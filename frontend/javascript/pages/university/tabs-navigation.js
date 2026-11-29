@@ -3,7 +3,6 @@ import { heroIcon } from "../../icons.js";
 
 /** Sub-pixel slack so a tab bar resting at an edge does not count as scrollable in that direction. */
 const EDGE_TOLERANCE = 1;
-const PHONE_QUERY = "(max-width: 768px)";
 
 function scrollBehavior() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
@@ -19,6 +18,23 @@ function ensureNavigation(tabs) {
   nav.insertAdjacentHTML("afterbegin", '<button type="button" data-tabs-previous></button>');
   nav.insertAdjacentHTML("beforeend", '<button type="button" data-tabs-next></button>');
   return nav;
+}
+
+/**
+ * The tab bar sticks under the site header, so the page scrolls to the content that follows the bar
+ * rather than to the bar itself (a stuck bar already counts as in view). The page moves only when the reader is
+ * past the start of the section: from the cover above, the new section is already below the bar.
+ * @param {HTMLElement} nav The sticky `.d-tabs-nav` bar.
+ */
+function revealSectionStart(nav) {
+  // The first rendered block after the bar: the admissions choice summary on some tabs, otherwise the panes.
+  let content = nav.nextElementSibling;
+  while (content && content.getClientRects().length === 0) content = content.nextElementSibling;
+  if (!content) return;
+  const stickyTop = Number.parseFloat(getComputedStyle(nav).top) || 0;
+  const target = content.getBoundingClientRect().top + window.scrollY - stickyTop - nav.offsetHeight;
+  // The whole section is replaced at once, so an instant move reads better than a long smooth ride through it.
+  if (window.scrollY > target + EDGE_TOLERANCE) window.scrollTo({ top: target, behavior: "instant" });
 }
 
 /**
@@ -57,7 +73,7 @@ export function mountTabsNavigation(card) {
     const nextUrl = new URL(window.location.href);
     nextUrl.hash = `#${button.dataset.tab}`;
     window.history.replaceState(window.history.state, "", nextUrl);
-    if (window.matchMedia(PHONE_QUERY).matches) nav.scrollIntoView({ block: "start" });
+    revealSectionStart(nav);
   };
 
   // The buttons overlay the bar edges, so a step scrolls to the first tab hidden under a button and puts it

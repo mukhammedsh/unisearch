@@ -16,6 +16,7 @@ On a phone, Universities, Saved, and Profile are now one tap away in a tab bar a
 - The "All / Saved" switch in the catalog filters opens the Saved list. On phones the Saved tab replaces it.
 - A university opened from the Saved list keeps the Saved tab highlighted.
 - When nothing is saved yet, the Saved list says so and offers a way to browse universities, instead of saying that no universities match your filters.
+- The section tabs on a university page (Overview, Programs, Admissions, Dates, Cost) stay under the header while you scroll, so you can switch sections without scrolling back up. Switching a tab from further down the page opens the new section at its start.
 - Program search on a university page updates the list as you type, so the Search button is gone; Enter shows results right away without reloading the page.
 
 ### Fixed

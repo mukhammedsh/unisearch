@@ -944,9 +944,12 @@ a.d-cover-credit:hover {
   display: none; /* Chrome, Safari, Opera */
 }
 
-/* Tabs that do not fit scroll sideways; previous/next buttons overlay fading edges without reserving empty side gutters. */
+/* Tabs that do not fit scroll sideways; previous/next buttons overlay fading edges without reserving empty side gutters.
+   The bar stays under the site header, so another section is one tap away at any depth. */
 .d-tabs-nav {
-  position: relative;
+  position: sticky;
+  top: var(--nav-height);
+  z-index: var(--z-card-elevated);
   min-width: 0;
   scroll-margin-top: var(--space-20);
   background: var(--card);

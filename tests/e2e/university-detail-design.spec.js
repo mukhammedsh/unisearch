@@ -453,3 +453,52 @@ test("university tabs align with the header on desktop and avoid an empty left g
   await expect.poll(() => page.locator(".d-tabs").evaluate((node) => node.scrollLeft)).toBeGreaterThan(0);
   await expect(page.locator("[data-tabs-previous]")).toBeEnabled();
 });
+
+for (const viewport of [
+  { name: "desktop", width: 1280, height: 900 },
+  { name: "phone", width: 390, height: 844 },
+]) test(`university tabs stay under the header on ${viewport.name} and a tab change opens the section at its start`, async ({ page }) => {
+  const navTop = () => page.locator(".d-tabs-nav").evaluate((node) => ({
+    top: node.getBoundingClientRect().top,
+    bottom: node.getBoundingClientRect().bottom,
+    header: document.querySelector(".navbar").getBoundingClientRect().bottom,
+  }));
+
+  await openDetailPage(page, { theme: "light", ...viewport, universityId: "mit-usa-cambridge" });
+  await expect(page.locator("#detailCard")).toHaveClass(/is-mounted/);
+
+  // From the cover, choosing a tab leaves the page where it is: the section already starts below the bar.
+  await page.locator('[data-tab="tab-programs"]').click();
+  await expect(page.locator("#tab-programs")).toHaveClass(/active/);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect.poll(async () => {
+    const { top, header } = await navTop();
+    return Math.abs(top - header);
+  }).toBeLessThanOrEqual(1);
+
+  const tab = page.locator('[data-tab="tab-finance"]');
+  await tab.click();
+  await expect(page.locator("#tab-finance")).toHaveClass(/active/);
+  await expect.poll(async () => {
+    const { bottom } = await navTop();
+    // The section opens with the admissions choice summary when it is shown, otherwise with the pane.
+    const contentTop = await page.locator(".d-tabs-nav").evaluate((nav) => {
+      let node = nav.nextElementSibling;
+      while (node && node.getClientRects().length === 0) node = node.nextElementSibling;
+      return node.getBoundingClientRect().top;
+    });
+    return Math.abs(contentTop - bottom);
+  }).toBeLessThanOrEqual(1);
+
+  // On a phone the bar still scrolls sideways; at any width the indicator sits under the active tab.
+  if (viewport.name === "phone") {
+    await expect.poll(() => page.locator(".d-tabs").evaluate((node) => node.scrollLeft)).toBeGreaterThan(0);
+  }
+  await expect.poll(() => page.evaluate(() => {
+    const indicator = document.querySelector(".d-tabs .sliding-indicator").getBoundingClientRect();
+    const active = document.querySelector('[data-tab="tab-finance"]').getBoundingClientRect();
+    return Math.abs(indicator.left + indicator.width / 2 - (active.left + active.width / 2));
+  })).toBeLessThanOrEqual(2);
+});
