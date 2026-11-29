@@ -80,6 +80,8 @@
   --surface-raised-hover: var(--interaction-hover-surface);
   --surface-raised-press: var(--interaction-press-surface);
   --dropdown-surface: var(--surface-solid);
+  --dropdown-input-bg: var(--surface-soft);
+  --dropdown-input-hover-bg: var(--interaction-hover-surface);
   --dropdown-radius: var(--radius-base);
   --dropdown-row-height: 36px;
   --control-height-sm: 32px;
@@ -239,6 +241,8 @@
   --surface-raised-hover: #343A46;
   --surface-raised-press: #252A33;
   --dropdown-surface: var(--surface-soft);
+  --dropdown-input-bg: var(--surface-raised);
+  --dropdown-input-hover-bg: var(--surface-raised-hover);
   --surface-control-on-bg: var(--surface-soft);
   --control-badge-bg: var(--surface-raised);
   --control-badge-hover-bg: var(--surface-raised-hover);
@@ -658,6 +662,89 @@ a {
   box-shadow: none;
 }
 
+/* Shared search field built on .ui-input-composite: loupe icon + search input + clear button. */
+.ui-search {
+  width: 100%;
+  padding-inline: var(--space-3) var(--space-1);
+}
+
+.ui-search:has(> .ui-search__clear[hidden]) {
+  padding-inline-end: var(--space-3);
+}
+
+.ui-search--lg {
+  min-block-size: var(--control-height-lg);
+}
+
+.ui-search--sm {
+  min-block-size: var(--dropdown-row-height);
+  padding-inline: var(--space-2) var(--space-1);
+  border-radius: var(--radius-sm);
+}
+
+.ui-search--sm:has(> .ui-search__clear[hidden]) {
+  padding-inline-end: var(--space-2);
+}
+
+.ui-search__icon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  pointer-events: none;
+  transition: color var(--motion-fast) var(--motion-ease-standard);
+}
+
+.ui-search:focus-within .ui-search__icon {
+  color: var(--interaction-active-text);
+}
+
+.ui-search__input {
+  min-width: 0;
+  line-height: var(--leading-tight);
+}
+
+.ui-search--sm > .ui-search__input {
+  font-size: var(--text-sm);
+}
+
+.ui-search__input::-webkit-search-cancel-button,
+.ui-search__input::-webkit-search-decoration,
+.ui-search__input::-webkit-search-results-button,
+.ui-search__input::-webkit-search-results-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
+.ui-search__clear {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  min-block-size: 0;
+  min-inline-size: 0;
+  padding: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.ui-search--sm > .ui-search__clear {
+  width: 28px;
+  height: 28px;
+}
+
+.ui-search__clear[hidden] {
+  display: none;
+}
+
+.ui-search .ui-search__clear:focus-visible {
+  background: var(--interaction-active-surface);
+  color: var(--interaction-active-text);
+  outline: none;
+}
+
 /* Contextual surface scoping: inside soft containers, nested controls step up to --surface-raised (--surface-solid in light, lighter slate in dark) with --shadow-xs and --surface-raised-hover. */
 :where(
   .overview-summary__card,
@@ -944,6 +1031,15 @@ textarea:disabled,
     background: transparent;
   }
 
+  .ui-search:not(:focus-within):hover .ui-search__icon {
+    color: var(--interaction-hover-text);
+  }
+
+  .ui-search .ui-search__clear:hover:not(:disabled, :active) {
+    background: var(--interaction-active-surface);
+    color: var(--interaction-hover-text);
+  }
+
   label:has(> .ui-switch:not(:disabled)):hover:not(:active) .ui-switch:not(:checked),
   .ui-switch:not(:disabled, :checked):hover:not(:active) {
     background: color-mix(in oklab, var(--text-muted) 56%, transparent);
@@ -994,12 +1090,19 @@ label:has(> .ui-switch:not(:disabled)):active .ui-switch:checked,
   color: var(--interaction-active-text);
 }
 
+.ui-search .ui-search__clear:active:not(:disabled) {
+  background: var(--interaction-active-surface);
+  color: var(--interaction-active-text);
+  outline: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ui-btn,
   .ui-segmented__item,
   .ui-input,
   .ui-select,
-  .ui-input-composite {
+  .ui-input-composite,
+  .ui-search__icon {
     transition: none;
   }
 }

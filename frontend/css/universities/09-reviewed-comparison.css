@@ -691,10 +691,6 @@ a.compare-reviewed__checklist-note {
   display: none;
 }
 
-.compare-picker__search {
-  color: var(--text-muted);
-}
-
 .compare-picker__levels {
   display: flex;
   flex-wrap: wrap;

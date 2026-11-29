@@ -3,6 +3,8 @@ import { t } from "../../i18n.js";
 import { applyPercentWidths } from "../../university-detail-helpers.js";
 import { translateWord } from "../../university-translations.js";
 import { loadProfile } from "../../utils/persistence.js";
+import { bindSearchFieldControls, renderSearchFieldHtml } from "../../utils/search-field.js";
+import { matchesSearchQuery } from "../../utils/search-match.js";
 import {
   admissionsDataTypeKey,
   admissionsDataTypeLabel,
@@ -366,11 +368,11 @@ function bindProgramSearchEvents({ container, universityKey }) {
   const searchEmpty = container.querySelector("[data-program-empty]");
   const searchForm = container.querySelector("[data-program-search-form]");
   const applyProgramFilter = () => {
-    const queryTokens = tokenizeName(searchInput ? searchInput.value : "");
+    const rawQuery = searchInput ? searchInput.value : "";
     let visibleCount = 0;
     container.querySelectorAll(".program-card").forEach((card) => {
       const haystack = String(card.getAttribute("data-search") || "");
-      const visible = !queryTokens.length || queryTokens.every((token) => haystack.includes(token));
+      const visible = matchesSearchQuery(haystack, rawQuery);
       if (visible) {
         card.removeAttribute("hidden");
         visibleCount += 1;
@@ -382,10 +384,6 @@ function bindProgramSearchEvents({ container, universityKey }) {
       if (visibleCount > 0) searchEmpty.setAttribute("hidden", "");
       else searchEmpty.removeAttribute("hidden");
     }
-    if (searchClear) {
-      if (searchInput && String(searchInput.value || "").trim()) searchClear.removeAttribute("hidden");
-      else searchClear.setAttribute("hidden", "");
-    }
   };
   searchForm?.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -393,27 +391,21 @@ function bindProgramSearchEvents({ container, universityKey }) {
   });
   if (searchInput) {
     searchInput.value = programSearchQueryByUniversity.get(universityKey) || "";
+    const clearSearch = () => {
+      programSearchQueryByUniversity.set(universityKey, "");
+      applyProgramFilter();
+    };
+    const controls = bindSearchFieldControls({
+      input: searchInput,
+      clearBtn: searchClear,
+      onClear: clearSearch,
+    });
     searchInput.addEventListener("input", () => {
       programSearchQueryByUniversity.set(universityKey, searchInput.value);
       applyProgramFilter();
     });
-    searchInput.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && String(searchInput.value || "")) {
-        searchInput.value = "";
-        programSearchQueryByUniversity.set(universityKey, "");
-        applyProgramFilter();
-      }
-    });
-    if (searchClear) {
-      searchClear.addEventListener("click", () => {
-        motionPress(searchClear);
-        searchInput.value = "";
-        programSearchQueryByUniversity.set(universityKey, "");
-        applyProgramFilter();
-        searchInput.focus();
-      });
-    }
     applyProgramFilter();
+    controls.sync();
   }
 }
 
@@ -528,21 +520,18 @@ export function renderProgramsSection({
       <form class="admissions-programs__toolbar admissions-programs__toolbar--catalog" data-program-search-form>
         <div class="admissions-context__field">
           <label for="program-search-input">${escapeHtml(t("university.admissions.catalog.search_label", "Study option or subject"))}</label>
-          <span class="ui-input-composite ui-input-composite--lg program-search">
-            ${renderInlineIcon("magnifying-glass", 18, "program-search__icon")}
-            <input
-              type="search"
-              id="program-search-input"
-              class="ui-input program-search__input"
-              maxlength="200"
-              placeholder="${escapeHtmlAttr(t("university.programs.search_placeholder", "Search programs..."))}"
-              autocomplete="off"
-              data-program-search
-            />
-            <button type="button" class="ui-btn ui-btn--sm ui-btn--icon ui-btn--ghost program-search__clear" data-program-search-clear hidden aria-label="${escapeHtmlAttr(t("university.programs.search_clear", "Clear search"))}">
-              ${renderInlineIcon("x-mark", 16)}
-            </button>
-          </span>
+          ${renderSearchFieldHtml({
+            tag: "span",
+            size: "lg",
+            wrapperClass: "program-search",
+            id: "program-search-input",
+            inputClass: "program-search__input",
+            inputAttrs: "data-program-search",
+            placeholder: t("university.programs.search_placeholder", "Search programs..."),
+            clearClass: "program-search__clear",
+            clearAttrs: "data-program-search-clear",
+            clearLabel: t("university.programs.search_clear", "Clear search"),
+          })}
         </div>
       </form>
       <div class="program-list" role="list">

@@ -1,6 +1,14 @@
 import { escapeHtml, getFlagImg } from "./format.js";
 import { safeFocus } from "./runtime.js";
 import { heroIcon } from "../icons.js";
+import { t } from "../i18n.js";
+import {
+  bindSearchFieldControls,
+  createSearchFieldElement,
+  isImeComposingEnter,
+  syncSearchClearButton,
+} from "./search-field.js";
+import { matchesSearchQuery } from "./search-match.js";
 
 let customSelectGlobalClickBound = false;
 
@@ -92,15 +100,22 @@ function setupCustomSelectElements(select, wrapper, selectId, isLanguageSelect) 
     customOptions.setAttribute("role", "listbox");
   }
 
+  let searchField = searchable ? customOptions.querySelector(".custom-select-search-field") : null;
   let searchInput = searchable ? customOptions.querySelector(".custom-select-search") : null;
-  if (searchable && !searchInput) {
-    searchInput = document.createElement("input");
-    searchInput.type = "search";
-    searchInput.className = "ui-input ui-input--sm custom-select-search";
-    searchInput.autocomplete = "off";
+  let searchClearBtn = searchable ? searchField?.querySelector(".ui-search__clear") || null : null;
+  if (searchable && (!searchField || !searchInput)) {
+    const created = createSearchFieldElement({
+      size: "sm",
+      wrapperClass: "custom-select-search-field",
+      inputClass: "custom-select-search",
+      clearLabel: t("universities.search_clear", "Clear search"),
+    });
+    searchField = created.wrapper;
+    searchInput = created.input;
+    searchClearBtn = created.clearBtn;
   }
 
-  return { trigger, customOptions, optionList, searchInput, listboxId };
+  return { trigger, customOptions, optionList, searchField, searchInput, searchClearBtn, listboxId };
 }
 
 /**
@@ -162,9 +177,9 @@ function createOptionNode(option, index, listboxId, showFlags) {
   return node;
 }
 
-function rebuildCustomOptions(select, customOptions, optionList, searchInput, listboxId, showFlags) {
+function rebuildCustomOptions(select, customOptions, optionList, searchField, listboxId, showFlags) {
   customOptions.replaceChildren();
-  if (searchInput) customOptions.appendChild(searchInput);
+  if (searchField) customOptions.appendChild(searchField);
   if (optionList) {
     optionList.replaceChildren();
     customOptions.appendChild(optionList);
@@ -245,18 +260,25 @@ function findTypeaheadMatch(enabled, currentIdx, buffer) {
   return -1;
 }
 
-function bindSearchInputEvents(searchInput, customOptions, closeSelect, setHighlightedOption, getSelectedOption, selectOptionByNode) {
+function bindSearchInputEvents(searchInput, searchClearBtn, customOptions, closeSelect, setHighlightedOption, getSelectedOption, selectOptionByNode) {
   if (!searchInput || searchInput.dataset.bound === "1") return;
   searchInput.dataset.bound = "1";
-  searchInput.addEventListener("input", () => {
-    const query = searchInput.value.trim().toLocaleLowerCase();
+  const applyFilter = () => {
+    const query = searchInput.value.trim();
     customOptions.querySelectorAll(".custom-option").forEach((option) => {
-      const label = String(option.getAttribute("data-label") || "").toLocaleLowerCase();
-      const value = String(option.getAttribute("data-value") || "").toLocaleLowerCase();
-      option.hidden = Boolean(query) && !label.includes(query) && !value.includes(query);
+      const label = String(option.getAttribute("data-label") || "");
+      const value = String(option.getAttribute("data-value") || "");
+      option.hidden = Boolean(query) && !matchesSearchQuery(`${label} ${value}`, query);
     });
     setHighlightedOption(0, false);
+  };
+  bindSearchFieldControls({
+    input: searchInput,
+    clearBtn: searchClearBtn,
+    onClear: applyFilter,
+    clearOnEscape: false,
   });
+  searchInput.addEventListener("input", applyFilter);
   searchInput.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
       event.preventDefault();
@@ -264,7 +286,7 @@ function bindSearchInputEvents(searchInput, customOptions, closeSelect, setHighl
     } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       setHighlightedOption(event.key === "ArrowDown" ? 1 : -1, true, true);
-    } else if (event.key === "Enter" && !event.isComposing && event.keyCode !== 229) {
+    } else if (event.key === "Enter" && !isImeComposingEnter(event)) {
       event.preventDefault();
       const option = getSelectedOption();
       if (option) selectOptionByNode(option);
@@ -390,7 +412,7 @@ function bindTriggerKeyboardEvents({ select, wrapper, trigger, getEnabledOptions
   });
 }
 
-function setupSelectStateController({ select, wrapper, trigger, customOptions, optionList, searchInput, listboxId, isLanguageSelect, showFlags }) {
+function setupSelectStateController({ select, wrapper, trigger, customOptions, optionList, searchField, searchInput, searchClearBtn, listboxId, isLanguageSelect, showFlags }) {
   let highlightedIndex = -1;
 
   const getEnabledOptions = () => Array.from(customOptions.querySelectorAll(".custom-option:not(.is-disabled)")).filter((opt) => !opt.hidden);
@@ -417,7 +439,10 @@ function setupSelectStateController({ select, wrapper, trigger, customOptions, o
   const closeSelect = (restoreFocus = false) => {
     if (!wrapper.classList.contains("open")) return;
     closeCustomSelectWrapper(wrapper);
-    if (searchInput) searchInput.value = "";
+    if (searchInput) {
+      searchInput.value = "";
+      syncSearchClearButton(searchInput, searchClearBtn);
+    }
     highlightedIndex = -1;
     if (restoreFocus) {
       safeFocus(trigger);
@@ -432,6 +457,7 @@ function setupSelectStateController({ select, wrapper, trigger, customOptions, o
 
     if (searchInput) {
       searchInput.value = "";
+      syncSearchClearButton(searchInput, searchClearBtn);
       customOptions.querySelectorAll(".custom-option[hidden]").forEach((option) => { option.hidden = false; });
     }
 
@@ -464,7 +490,12 @@ function setupSelectStateController({ select, wrapper, trigger, customOptions, o
       (optionList || customOptions).setAttribute("aria-label", currentLabel);
       if (searchInput) searchInput.setAttribute("aria-label", select.dataset.searchPlaceholder || currentLabel);
     }
-    rebuildCustomOptions(select, customOptions, optionList, searchInput, listboxId, showFlags);
+    if (searchClearBtn) {
+      const clearLabel = t("universities.search_clear", "Clear search");
+      searchClearBtn.setAttribute("aria-label", clearLabel);
+      searchClearBtn.setAttribute("title", clearLabel);
+    }
+    rebuildCustomOptions(select, customOptions, optionList, searchField, listboxId, showFlags);
     updateTriggerContent(trigger, select, isLanguageSelect, showFlags);
     syncSelectedOptionState();
   };
@@ -532,7 +563,7 @@ export function initCustomSelect(selectId) {
   const showFlags = select.dataset.flags !== "off";
   const wrapper = ensureSelectWrapper(select);
   const elements = setupCustomSelectElements(select, wrapper, selectId, isLanguageSelect);
-  const { trigger, customOptions, optionList, searchInput, listboxId } = elements;
+  const { trigger, customOptions, optionList, searchField, searchInput, searchClearBtn, listboxId } = elements;
 
   const selectLabel = getSelectLabel(select);
   if (searchInput) {
@@ -550,11 +581,11 @@ export function initCustomSelect(selectId) {
     (optionList || customOptions).setAttribute("aria-label", selectLabel);
   }
 
-  const state = setupSelectStateController({ select, wrapper, trigger, customOptions, optionList, searchInput, listboxId, isLanguageSelect, showFlags });
+  const state = setupSelectStateController({ select, wrapper, trigger, customOptions, optionList, searchField, searchInput, searchClearBtn, listboxId, isLanguageSelect, showFlags });
 
   state.syncFromNativeSelect();
 
-  bindSearchInputEvents(searchInput, customOptions, state.closeSelect, state.setHighlightedOption, state.getCurrentHighlightedOption, state.selectOptionByNode);
+  bindSearchInputEvents(searchInput, searchClearBtn, customOptions, state.closeSelect, state.setHighlightedOption, state.getCurrentHighlightedOption, state.selectOptionByNode);
 
   if (customOptions.dataset.bound !== "1") {
     customOptions.dataset.bound = "1";

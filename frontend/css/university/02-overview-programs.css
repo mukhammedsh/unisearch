@@ -476,50 +476,6 @@
   box-shadow: none;
 }
 
-.program-search {
-  width: 100%;
-}
-
-.program-search__icon {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  color: var(--text-muted);
-}
-
-.program-search__icon .ui-icon {
-  width: 18px;
-  height: 18px;
-}
-
-.program-search__input {
-  min-width: 0;
-}
-
-.program-search__input::placeholder {
-  color: var(--text-muted);
-}
-
-.program-search__clear {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text-muted);
-  cursor: pointer;
-  transition:
-    background-color var(--motion-fast) var(--motion-ease-standard),
-    color var(--motion-fast) var(--motion-ease-standard);
-}
-
-.program-search__clear[hidden] {
-  display: none;
-}
-
 /* ===== Admissions & Programs Level Filter ===== */
 .programs-level-filter {
   display: flex;
@@ -1524,21 +1480,11 @@
   .program-card__toggle:hover:not(:active) .program-card__title {
     color: var(--accent-text);
   }
-
-  .program-search__clear:hover:not(:active) {
-    background: var(--surface-raised);
-    color: var(--text);
-  }
 }
 
 .d-facts-sources__summary:active,
 .overview-summary__levels > .overview-summary__link:active {
   background: var(--interaction-press-surface);
-  color: var(--text);
-}
-
-.program-search__clear:active {
-  background: var(--surface-raised-press);
   color: var(--text);
 }
 
@@ -1555,7 +1501,6 @@
 
   .program-card__toggle,
   .program-card__chevron,
-  .program-search__clear,
   .d-facts-sources__summary,
   .d-facts-sources__chevron,
   .overview-summary__link,

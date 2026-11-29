@@ -9,6 +9,8 @@
 // value per university, with a compact sticky strip of names while the heads are out of view.
 import { API_BASE, bindImageFallbacks, debounce, loadProfile, loadProfileForApi, markMotionEnter, replayMotion, saveSelectedAdmissionChoice } from "../../utils.js";
 import { loadStaticCatalog } from "../../utils/static-snapshot.js";
+import { bindSearchFieldControls, renderSearchFieldHtml } from "../../utils/search-field.js";
+import { filterUniversitySearchEntries } from "./snapshot-filter.js";
 import { escapeHtml, escapeHtmlAttr } from "../../utils/format.js";
 import { getCurrentLanguage, t, tFormat } from "../../i18n.js";
 import { heroIcon } from "../../icons.js";
@@ -502,11 +504,17 @@ function pickerPanelHtml({ titleId, title, subtitle = "", body }) {
 }
 
 function pickerSearchHtml({ inputId, placeholder, value = "" }) {
-  return `<form class="ui-input-composite compare-picker__search" data-picker-search role="search">
-    <label class="sr-only" for="${escapeHtmlAttr(inputId)}">${escapeHtml(placeholder)}</label>
-    ${heroIcon("magnifying-glass", "ui-icon ui-icon--16")}
-    <input id="${escapeHtmlAttr(inputId)}" class="ui-input" type="search" maxlength="200" autocomplete="off" placeholder="${escapeHtmlAttr(placeholder)}" value="${escapeHtmlAttr(value)}">
-  </form>`;
+  return renderSearchFieldHtml({
+    tag: "form",
+    size: "lg",
+    wrapperClass: "compare-picker__search",
+    wrapperAttrs: 'data-picker-search role="search"',
+    leadingHtml: `<label class="sr-only" for="${escapeHtmlAttr(inputId)}">${escapeHtml(placeholder)}</label>`,
+    id: inputId,
+    value,
+    placeholder,
+    clearLabel: t("universities.search_clear", "Clear search"),
+  });
 }
 
 function pickerStateHtml(status, retryAttr) {
@@ -521,25 +529,21 @@ export function openUniversitySwapDialog({ currentUni, otherId = "", trigger, re
   let request = null;
   let search = "";
   let status = "loading";
-  let items = [];
+  let entries = [];
   const dialog = createPickerDialog({
     labelledBy: "compareSwapTitle",
     trigger,
     onClose: () => request?.abort(),
   });
 
-  const matchesQuery = (item, query) => {
-    if (!query) return true;
-    const haystack = [compareUniversityName(item), compareLocationText(item), item.name, item.id].filter(Boolean).join(" ").toLowerCase();
-    return haystack.includes(query);
-  };
-
   const resultsHtml = () => {
     if (status === "error" || status === "loading") return pickerStateHtml(status, "data-swap-retry");
-    const query = search.toLowerCase();
-    const filtered = items.filter((item) => matchesQuery(item, query));
+    const filtered = filterUniversitySearchEntries(entries, search, {
+      extraNames: (card) => [compareUniversityName(card), compareLocationText(card)],
+    });
     if (!filtered.length) return `<p class="compare-picker__state">${escapeHtml(t("universities.compare.swap_empty"))}</p>`;
-    return `<ul class="compare-picker__list">${filtered.map((item) => {
+    return `<ul class="compare-picker__list">${filtered.map((entry) => {
+      const item = entry.card;
       const location = compareLocationText(item);
       return `<li><button type="button" class="compare-picker__option" data-swap-option="${escapeHtmlAttr(item.id)}">
         <span class="compare-picker__option-text"><strong>${escapeHtml(compareUniversityName(item))}</strong>${location ? `<small>${escapeHtml(location)}</small>` : ""}</span>
@@ -563,19 +567,20 @@ export function openUniversitySwapDialog({ currentUni, otherId = "", trigger, re
         if (err?.name === "AbortError") throw err;
         return null;
       });
-      let rawItems;
+      let rawEntries;
       if (staticCatalog) {
-        rawItems = staticCatalog.items.map((entry) => entry.card);
+        rawEntries = staticCatalog.items;
       } else {
         const response = await fetch(`${API_BASE}/universities?limit=200&lang=${encodeURIComponent(lang)}`, { signal: current.signal });
         if (!response.ok) throw new Error(`Failed to load universities: ${response.status}`);
         const data = await response.json();
-        rawItems = Array.isArray(data?.items) ? data.items : [];
+        rawEntries = (Array.isArray(data?.items) ? data.items : []).map((card) => ({ card }));
       }
       if (current !== request) return;
       const currentId = String(currentUni?.id || "");
       const excludedId = String(otherId || "");
-      items = rawItems.filter((item) => {
+      entries = rawEntries.filter((entry) => {
+        const item = entry?.card;
         if (!item || item.id == null) return false;
         const isReviewed = item?.admissions_catalog?.availability === "reviewed";
         if (reviewedOnly ? !isReviewed : isReviewed) return false;
@@ -597,7 +602,7 @@ export function openUniversitySwapDialog({ currentUni, otherId = "", trigger, re
     if (target.matches("[data-picker-close]")) dialog.close();
     else if (target.matches("[data-swap-retry]")) void loadUniversities();
     else if (target.matches("[data-swap-option]")) {
-      const selected = items.find((item) => String(item.id) === target.dataset.swapOption);
+      const selected = entries.find((entry) => String(entry.card.id) === target.dataset.swapOption)?.card;
       if (selected) {
         dialog.close();
         void onChoose?.(selected);
@@ -619,8 +624,17 @@ export function openUniversitySwapDialog({ currentUni, otherId = "", trigger, re
     title: tFormat("universities.compare.swap_title", { name: compareUniversityName(currentUni) }),
     body: `${pickerSearchHtml({ inputId: "compareSwapSearch", placeholder: t("universities.compare.swap_search") })}<div class="compare-picker__results" data-swap-results>${resultsHtml()}</div>`,
   });
+  const swapInput = dialog.querySelector("#compareSwapSearch");
+  bindSearchFieldControls({
+    input: swapInput,
+    clearBtn: dialog.querySelector(".compare-picker__search .ui-search__clear"),
+    onClear: () => {
+      search = "";
+      renderResults();
+    },
+  });
   dialog.showModal();
-  dialog.querySelector("#compareSwapSearch")?.focus();
+  swapInput?.focus();
   void loadUniversities();
   return dialog;
 }
@@ -706,11 +720,22 @@ function openPicker({ column, trigger, onApply }) {
       subtitle: compareUniversityName(column.university),
       body,
     });
+    const searchInput = dialog.querySelector("#comparePickerSearch");
+    if (searchInput) {
+      bindSearchFieldControls({
+        input: searchInput,
+        clearBtn: dialog.querySelector(".compare-picker__search .ui-search__clear"),
+        onClear: () => {
+          picker.search = "";
+          picker.request?.abort();
+          void loadPrograms();
+        },
+      });
+    }
     if (animate) replayMotion(dialog.querySelector(".compare-picker__body"), "motion-panel-enter");
-    if (keepSearchFocus) {
-      const input = dialog.querySelector("#comparePickerSearch");
-      input?.focus();
-      input?.setSelectionRange(input.value.length, input.value.length);
+    if (keepSearchFocus && searchInput) {
+      searchInput.focus();
+      searchInput.setSelectionRange(searchInput.value.length, searchInput.value.length);
     }
   };
 

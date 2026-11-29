@@ -211,6 +211,7 @@ Use the shared calendar stylesheet for month grids, weekday labels, day states, 
 - Focus: `--focus-ring` outline (`2px solid var(--focus-ring)` with `2px` offset on `:focus-visible` / `:focus-within`); do not add a border only for focus.
 - Never show raw API/network errors in visible form messages.
 - Composite fields with an embedded icon, unit, clear button, reveal button, or similar action use one `.ui-input-composite` surface (with `.ui-input-composite--lg` for `44px` fields). The container owns hover, focus-within, invalid, and disabled states; its inner `.ui-input` remains transparent. Hovering or focusing an embedded action must preserve the state of the full field, while the action may use `--interaction-active-surface` as a local cue.
+- Search fields share one `.ui-search` primitive built on `.ui-input-composite` (rendered and wired via `frontend/javascript/utils/search-field.js`): leading magnifying-glass icon (`.ui-search__icon`, highlighted on hover and `:focus-within`), transparent `.ui-input.ui-search__input` with native WebKit cancel buttons suppressed and `autocomplete="off"` / `autocorrect="off"` / `autocapitalize="none"` / `spellcheck="false"` / `enterkeyhint="search"`, and an embedded `.ui-btn.ui-btn--icon.ui-btn--ghost.ui-search__clear` button shown while the input has text. Use `.ui-search--lg` (`44px`) in headers, program toolbars, and modal pickers, and `.ui-search--sm` (`36px`) inside searchable custom selects.
 
 ### Switches
 

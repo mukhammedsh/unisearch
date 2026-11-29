@@ -11,6 +11,7 @@ import { getReviewedDeadlineEvents } from "./deadline-calendar.js";
 import { mountDeadlineCalendar } from "./deadline-calendar-view.js";
 import { loadStaticStudyOptions } from "../../utils/static-snapshot.js";
 import { queryStaticStudyOptions } from "../universities/snapshot-filter.js";
+import { bindSearchFieldControls, isImeComposingEnter, renderSearchFieldHtml } from "../../utils/search-field.js";
 import {
   ADMISSION_LEVELS,
   buildMajorFilterOptions,
@@ -777,7 +778,16 @@ export function mountAdmissionsCatalog(institutionId) {
   programs.classList.add("admissions-programs");
   const majorOptions = () => buildMajorFilterOptions(filterMajor, label("all_majors"), translateProgramName);
   programs.innerHTML = `<form class="admissions-programs__toolbar" id="admissionsSearchForm">
-      <label class="admissions-context__field" for="admissionsSearch"><span>${escapeHtml(label("search_label"))}</span><span class="ui-input-composite ui-input-composite--lg program-search">${heroIcon("magnifying-glass", "ui-icon ui-icon--18 program-search__icon")}<input class="ui-input program-search__input" type="search" id="admissionsSearch" value="${escapeHtmlAttr(search)}" maxlength="200" placeholder="${escapeHtmlAttr(t("university.programs.search_placeholder"))}"></span></label>
+      <div class="admissions-context__field"><label for="admissionsSearch">${escapeHtml(label("search_label"))}</label>${renderSearchFieldHtml({
+        tag: "span",
+        size: "lg",
+        wrapperClass: "program-search",
+        id: "admissionsSearch",
+        inputClass: "program-search__input",
+        value: search,
+        placeholder: t("university.programs.search_placeholder"),
+        clearLabel: t("university.programs.search_clear", "Clear search"),
+      })}</div>
       ${selectHtml("admissionsMajor", label("major_label"), majorOptions(), filterMajor)}
       ${selectHtml("admissionsStudyLevel", label("level_label"), [["", label("all_levels")], ...ADMISSION_LEVELS.map((value) => [value, label(`level.${value}`)])], filterLevel)}
     </form><div id="admissionsProfileSuggestions" class="admissions-programs__suggestions" hidden></div><article id="admissionsSelectedProgram" class="program-card" hidden><div data-selected-program-heading></div><div class="program-card__select-actions" data-pinned-select-action></div></article>
@@ -824,6 +834,7 @@ export function mountAdmissionsCatalog(institutionId) {
       levelFromProfile = false;
       saveProgramFilters(institutionId, { major: "", level: "" });
       programs.querySelector("#admissionsSearch").value = "";
+      searchControls.sync();
       syncSelect(majorSelect, "");
       syncSelect(levelSelect, "");
       page = 1;
@@ -1173,6 +1184,14 @@ export function mountAdmissionsCatalog(institutionId) {
   majorSelect.addEventListener("change", submitOnFilterChange);
   levelSelect.addEventListener("change", submitOnFilterChange);
   const searchInput = programs.querySelector("#admissionsSearch");
+  const searchControls = bindSearchFieldControls({
+    input: searchInput,
+    clearBtn: programs.querySelector("#admissionsSearchForm .ui-search__clear"),
+    onClear: () => {
+      clearSearchDebounce();
+      programs.querySelector("#admissionsSearchForm").requestSubmit();
+    },
+  });
   searchInput.addEventListener("input", () => {
     clearSearchDebounce();
     searchDebounceTimer = setTimeout(() => {
@@ -1184,11 +1203,12 @@ export function mountAdmissionsCatalog(institutionId) {
   });
   // Results follow typing; Enter only skips the debounce and never relies on implicit form submission.
   searchInput.addEventListener("keydown", event => {
-    if (event.key !== "Enter" || event.isComposing) return;
+    if (event.key !== "Enter" || isImeComposingEnter(event)) return;
     event.preventDefault();
     programs.querySelector("#admissionsSearchForm").requestSubmit();
   });
   searchInput.addEventListener("search", event => {
+    searchControls.sync();
     if (!event.target.value) programs.querySelector("#admissionsSearchForm").requestSubmit();
   });
   previous.onclick = () => { page -= 1; void refreshPrograms(); };

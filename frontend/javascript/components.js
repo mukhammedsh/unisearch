@@ -21,6 +21,7 @@ import {
 import { initSettingsUI } from "./components/settings-ui.js";
 import { initGlobalNavbarSearch } from "./components/navbar-search.js";
 import { mountBottomNav } from "./components/bottom-nav.js";
+import { renderSearchFieldHtml } from "./utils/search-field.js";
 import {
   SETTING_STORE_RECENT_UNIVERSITIES,
   SETTING_OPEN_UNIVERSITIES_NEW_TAB,
@@ -77,13 +78,18 @@ const LAYOUT_HTML = `
 
   <search class="navbar-search" id="universitySearch" hidden>
     <button id="navbarSearchBack" class="ui-btn ui-btn--icon ui-btn--ghost navbar-search-back" type="button" aria-label="Back to navigation" data-i18n-aria-label="navbar.search.back" title="Back to navigation" data-i18n-title="navbar.search.back" hidden>${heroIcon("arrow-left", "ui-icon ui-icon--18")}</button>
-    <div class="navbar-search-field ui-input-composite ui-input-composite--lg">
-      <span class="navbar-search-icon" aria-hidden="true">${heroIcon("magnifying-glass", "ui-icon ui-icon--18")}</span>
-      <input id="qInput" class="ui-input" type="search" placeholder="Search university..." data-i18n-placeholder="universities.search_placeholder" aria-label="Search university" data-i18n-aria-label="universities.search_placeholder" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" />
-      <button id="searchClearBtn" class="ui-btn ui-btn--icon ui-btn--ghost navbar-search-clear" type="button" aria-label="Clear search" data-i18n-aria-label="universities.search_clear" title="Clear search" data-i18n-title="universities.search_clear" hidden>
-        ${heroIcon("x-mark", "ui-icon ui-icon--16")}
-      </button>
-    </div>
+    ${renderSearchFieldHtml({
+      size: "lg",
+      wrapperClass: "navbar-search-field",
+      id: "qInput",
+      placeholder: "Search university...",
+      ariaLabel: "Search university",
+      inputAttrs: 'data-i18n-placeholder="universities.search_placeholder" data-i18n-aria-label="universities.search_placeholder"',
+      clearId: "searchClearBtn",
+      clearClass: "navbar-search-clear",
+      clearLabel: "Clear search",
+      clearAttrs: 'data-i18n-aria-label="universities.search_clear" data-i18n-title="universities.search_clear"',
+    })}
   </search>
 
   <div class="navbar-right">

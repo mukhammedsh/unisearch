@@ -215,7 +215,7 @@ test("live inputs across catalog, profile, university, and compare picker share 
     };
   });
   expect(pickerCheck).toEqual({
-    height: 40,
+    height: 44,
     radius: "12px",
     borderWidth: "0px",
     outline: `2px solid ${focusColor}`,

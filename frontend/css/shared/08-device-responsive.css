@@ -69,8 +69,6 @@ body .has-sliding-indicator .active::after {
 
 .navbar-search-field {
   flex: 1 1 auto;
-  height: 44px;
-  padding: 0;
   box-shadow: var(--shadow-xs);
 }
 
@@ -125,71 +123,6 @@ body .has-sliding-indicator .active::after {
 
 .navbar-search-scrim[hidden] {
   display: none;
-}
-
-.navbar-search-icon {
-  position: absolute;
-  left: 14px;
-  top: 50%;
-  z-index: 1;
-  display: inline-flex;
-  width: 18px;
-  height: 18px;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-muted);
-  pointer-events: none;
-  transform: translateY(-50%);
-}
-
-.navbar-search .navbar-search-field > input {
-  height: 44px;
-  padding: 0 var(--space-10) 0 var(--space-10);
-  line-height: 1;
-}
-
-.navbar-search-field:focus-within .navbar-search-icon {
-  color: var(--interaction-active-text);
-}
-
-.navbar-search input::-webkit-search-cancel-button,
-.navbar-search input::-webkit-search-decoration,
-.navbar-search input::-webkit-search-results-button,
-.navbar-search input::-webkit-search-results-decoration {
-  -webkit-appearance: none;
-  appearance: none;
-  display: none;
-}
-
-.navbar-search-clear {
-  position: absolute;
-  top: 50%;
-  right: var(--space-1);
-  display: inline-flex;
-  width: 36px;
-  height: 36px;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text-muted);
-  cursor: pointer;
-  transform: translateY(-50%);
-  transition:
-    background-color var(--motion-fast) var(--motion-ease-standard),
-    color var(--motion-fast) var(--motion-ease-standard);
-}
-
-.navbar-search-clear[hidden] {
-  display: none;
-}
-
-.navbar-search-clear:active:not(:disabled),
-.navbar-search-clear:focus-visible {
-  background: var(--interaction-active-surface);
-  color: var(--interaction-active-text);
-  outline: none;
 }
 
 .navbar-search-suggestions {
@@ -324,15 +257,6 @@ body .has-sliding-indicator .active::after {
 @media (hover: hover) and (pointer: fine) {
   .navbar-search-back:hover:not(:active) {
     background: var(--interaction-hover-surface);
-    color: var(--interaction-hover-text);
-  }
-
-  .navbar-search-field:not(:focus-within):hover .navbar-search-icon {
-    color: var(--interaction-hover-text);
-  }
-
-  .navbar-search-clear:hover:not(:active) {
-    background: var(--interaction-active-surface);
     color: var(--interaction-hover-text);
   }
 
@@ -523,16 +447,12 @@ body .has-sliding-indicator .active::after {
     display: inline-flex;
   }
 
-  .navbar.has-university-search.is-search-open .navbar-search-icon {
-    display: none;
+  .navbar.has-university-search.is-search-open .navbar-search-field {
+    padding-inline-start: var(--space-4);
   }
 
-  .navbar.has-university-search.is-search-open .navbar-search input {
-    flex: 1 1 auto;
-    width: auto;
-    min-width: 0;
-    height: 44px;
-    padding-left: var(--space-4);
+  .navbar.has-university-search.is-search-open .navbar-search-field .ui-search__icon {
+    display: none;
   }
 
   .navbar.has-university-search.is-search-open .navbar-search-suggestions {
