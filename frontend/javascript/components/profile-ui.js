@@ -33,7 +33,6 @@ import {
   getBudgetCurrency,
   hasProfileForRanking,
   normalizeAmountRaw,
-  normalizeFundingType,
   normalizeGpaRaw,
   setFieldInvalid,
   stableProfileSignature,
@@ -55,7 +54,6 @@ import {
   isProfileDirty,
   refreshSaveState,
   renderGpaHint,
-  renderLowBudgetGrantHint,
   renderProfileSummary,
   setGpaScale,
   syncInputsToDraft,
@@ -122,10 +120,6 @@ const queryProfileElements = (modal) => {
         gpaHint: document.getElementById("gpaHint"),
         examNameSelect: document.getElementById("examNameSelect"),
         studyModeSelect: document.getElementById("studyModeSelect"),
-        profileFundingTypeSelect: document.getElementById("profileFundingTypeSelect"),
-        lowBudgetGrantHint: document.getElementById("profileLowBudgetGrantHint"),
-        lowBudgetGrantApplyBtn: document.getElementById("profileLowBudgetGrantApply"),
-        lowBudgetGrantDismissBtn: document.getElementById("profileLowBudgetGrantDismiss"),
         examScoreInput: document.getElementById("examScoreInput"),
         examTakenOnInput: document.getElementById("examTakenOnInput"),
         admissionEvidenceFields: document.getElementById("admissionEvidenceFields"),
@@ -176,7 +170,6 @@ const applyDraftToInputs = (els, state, { preserveExam = false } = {}) => {
     updateGpaScaleUI(els, state, Number(state.profile.gpaScale) === 5 ? 5 : 4);
     if (els.gpaInput) els.gpaInput.value = state.profile.gpa === "" ? "" : String(state.profile.gpa);
     if (els.studyModeSelect) els.studyModeSelect.value = state.profile.studyMode || "Any";
-    if (els.profileFundingTypeSelect) els.profileFundingTypeSelect.value = normalizeFundingType(state.profile.fundingType);
     if (els.profileMajorSelect) els.profileMajorSelect.value = state.profile.major || "";
     if (els.profileInterestsInput) els.profileInterestsInput.value = state.profile.interests || "";
     if (els.studyLevelSelect) els.studyLevelSelect.value = state.profile.studyLevel || "Any";
@@ -207,13 +200,12 @@ const applyDraftToInputs = (els, state, { preserveExam = false } = {}) => {
     }
     initCommonSelects([
         "studyModeSelect",
-        "profileFundingTypeSelect",
         "profileMajorSelect",
         "examNameSelect",
         "studyLevelSelect",
     ]);
     renderProfileData(els, state);
-    updateBudgetUI(els, state);
+    updateBudgetUI(els);
     refreshSaveState(els, state);
 };
 
@@ -253,7 +245,6 @@ const saveAllProfileChanges = (els, state) => {
     state.profile.gpaScale = Number(state.profile.gpaScale) === 5 ? 5 : 4;
     state.profile.interests = getInterestsDraft(els);
     state.profile.studyMode = String(els.studyModeSelect?.value || state.profile.studyMode || "Any").trim() || "Any";
-    state.profile.fundingType = normalizeFundingType(els.profileFundingTypeSelect?.value || state.profile.fundingType || "any");
     state.profile.major = String(els.profileMajorSelect?.value || state.profile.major || "").trim();
     state.profile.studyLevel = String(els.studyLevelSelect?.value || state.profile.studyLevel || "Any").trim() || "Any";
     state.profile = ensureProfileShape(state.profile);
@@ -280,12 +271,10 @@ const saveAllProfileChanges = (els, state) => {
 };
 
 const resetProfileData = (els, state) => {
-    state.lowBudgetGrantHintDismissed = false;
     state.profileStoragePersistent = clearProfile();
     const emptyProfile = ensureProfileShape({});
     setProfileDraft(state, els, emptyProfile, { markAsSaved: true });
     applyDraftToInputs(els, state);
-    renderLowBudgetGrantHint(els, state);
     closeResetDialog(els, state, false);
     window.dispatchEvent(new Event("profileUpdated"));
     showToast(t("profile.reset.done", "Profile data reset"), "success");
@@ -312,7 +301,7 @@ const retranslateProfileUi = (els, state) => {
     applyTranslations(els.modal);
     if (els.unsavedModal) applyTranslations(els.unsavedModal);
     if (els.resetModal) applyTranslations(els.resetModal);
-    updateBudgetUI(els, state);
+    updateBudgetUI(els);
     applyDraftToInputs(els, state, { preserveExam: true });
     examDraftControls(els).forEach((control, index) => { if (examValues[index] !== undefined) control.value = examValues[index]; });
     refreshExamActionButton(els, state);
@@ -325,7 +314,6 @@ const retranslateProfileUi = (els, state) => {
     initCommonSelects([
         "examNameSelect",
         "studyModeSelect",
-        "profileFundingTypeSelect",
         "profileMajorSelect",
         selectedLangCode ? "langCode" : null,
         selectedLangKind ? "langKind" : null,
@@ -342,7 +330,6 @@ const openProfile = (els, state) => {
     initCommonSelects([
         "examNameSelect",
         "studyModeSelect",
-        "profileFundingTypeSelect",
         "profileMajorSelect",
     ]);
     refreshExamActionButton(els, state);
@@ -458,14 +445,6 @@ const bindProfileEvents = (els, state) => {
         });
     }
 
-    if (els.profileFundingTypeSelect) {
-        els.profileFundingTypeSelect.addEventListener("change", () => {
-            state.profile.fundingType = normalizeFundingType(els.profileFundingTypeSelect.value);
-            state.lowBudgetGrantHintDismissed = false;
-            refreshSaveState(els, state);
-        });
-    }
-
     if (els.studyLevelSelect) {
         els.studyLevelSelect.addEventListener("change", () => {
             state.profile.studyLevel = String(els.studyLevelSelect.value || "Any").trim() || "Any";
@@ -501,26 +480,10 @@ const bindProfileEvents = (els, state) => {
         els.budgetInput.addEventListener("input", () => {
             setFieldInvalid(els.budgetInput, false);
             state.profile.budget = normalizeAmountRaw(els.budgetInput.value);
-            state.lowBudgetGrantHintDismissed = false;
             refreshSaveState(els, state);
         });
         els.budgetInput.addEventListener("keydown", handleEnterSave);
     }
-
-    els.lowBudgetGrantDismissBtn?.addEventListener("click", () => {
-        motionPress(els.lowBudgetGrantDismissBtn);
-        state.lowBudgetGrantHintDismissed = true;
-        renderLowBudgetGrantHint(els, state);
-    });
-
-    els.lowBudgetGrantApplyBtn?.addEventListener("click", () => {
-        motionPress(els.lowBudgetGrantApplyBtn);
-        if (!els.profileFundingTypeSelect) return;
-        state.lowBudgetGrantHintDismissed = true;
-        els.profileFundingTypeSelect.value = "grant";
-        initCommonSelects(["profileFundingTypeSelect"]);
-        els.profileFundingTypeSelect.dispatchEvent(new Event("change", { bubbles: true }));
-    });
 
     if (els.gpaInput) {
         els.gpaInput.addEventListener("input", () => {
@@ -665,7 +628,7 @@ const bindProfileEvents = (els, state) => {
             state.budgetInputCurrency = activeCurrency;
             els.budgetInput.value = String(budgetInCurrency(state.profile, activeCurrency));
         }
-        updateBudgetUI(els, state);
+        updateBudgetUI(els);
         refreshSaveState(els, state);
     };
     listenGlobal(window, "currencyChanged", handleCurrencyChanged);
@@ -766,7 +729,6 @@ export function initProfileUI() {
         profile: ensureProfileShape(loadProfile()),
         savedSignature: "",
         profileStoragePersistent: true,
-        lowBudgetGrantHintDismissed: false,
         isDiscarding: false,
         cleanupFocusTrap: null,
         cleanupUnsavedFocusTrap: null,

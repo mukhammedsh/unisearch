@@ -7,9 +7,20 @@ import { hasProfileForRanking } from "../../components/profile/profile-utils.js"
 import { numberLocale } from "../../utils/format.js";
 import { isSavedViewParams, SAVED_VIEW_PARAM } from "../../routes.js";
 import { MAX_COMPARE_UNIVERSITIES, normalizeSortMode } from "../_shared.js";
-import { applyProfileFilterDefaults, profileFilterDefaults } from "./profile-filter-defaults.js";
+import { applyProfileLevelDefault } from "./profile-filter-defaults.js";
+import { catalogStudyLevelFromProfile } from "./unifit-explanation.js";
 
 export { hasProfileForRanking };
+
+/**
+ * Normalize a catalog funding filter value.
+ * @param {unknown} value
+ * @returns {"" | "grant" | "paid"} "" means grant or paid
+ */
+export function normalizeFundingFilter(value) {
+    const raw = String(value || "").trim().toLowerCase();
+    return raw === "grant" || raw === "paid" ? raw : "";
+}
 
 /**
  * Determine whether the profile contains any exam or language evidence.
@@ -200,19 +211,19 @@ export function createInitialCatalogState({ pageParams, savedState: storedState,
         resolvedSort = "relevance";
     }
 
-    // The profile suggests the level and funding filters; the saved view lists every saved university.
-    const profileFilters = savedView
-        ? { study_level: "", funding_type: "", profile_seed: storedState.profile_seed }
-        : applyProfileFilterDefaults(savedState, savedState.profile_seed, profileFilterDefaults(loadProfile()));
+    // The profile suggests the level filter; the saved view lists every saved university.
+    const levelFilter = savedView
+        ? { study_level: "", profile_level_seed: storedState.profile_level_seed }
+        : applyProfileLevelDefault(savedState.study_level, savedState.profile_level_seed, catalogStudyLevelFromProfile(loadProfile()));
 
     const state = {
         q: initialQ,
         country: savedState.country || "",
         region: savedState.region || "",
         city: savedState.city || "",
-        study_level: profileFilters.study_level,
-        funding_type: profileFilters.funding_type,
-        profile_seed: profileFilters.profile_seed,
+        study_level: levelFilter.study_level,
+        funding_type: savedView ? "" : normalizeFundingFilter(savedState.funding_type),
+        profile_level_seed: levelFilter.profile_level_seed,
         currency: currentCurrency,
         min_tuition: initialMin,
         max_tuition: initialMax,
@@ -466,7 +477,7 @@ export function applyUrlParamsToState(state, { currentCurrency, currentLimits })
     if (sp.has("region")) state.region = sp.get("region");
     if (sp.has("city")) state.city = sp.get("city");
     if (sp.has("study_level")) state.study_level = sp.get("study_level");
-    if (sp.has("funding_type")) state.funding_type = ["grant", "paid"].includes(sp.get("funding_type")) ? sp.get("funding_type") : "";
+    if (sp.has("funding_type")) state.funding_type = normalizeFundingFilter(sp.get("funding_type"));
     if (sp.has("cost_basis")) state.cost_basis = sp.get("cost_basis") === "tuition" ? "tuition" : "annual_total";
 
     if (sp.has("min_tuition")) {

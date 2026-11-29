@@ -15,23 +15,12 @@ export const getMaxBudgetForCurrency = (currencyCode) => {
     return Math.max(1, Math.round(converted));
 };
 
-export const getLowBudgetGrantThreshold = (currencyCode) => {
-    const code = currencyCode || getBudgetCurrency();
-    const converted = convert(1000, "USD", code);
-    return Math.max(1, Math.round(converted));
-};
-
 export const getBudgetPlaceholderValue = (currencyCode) => {
     const code = currencyCode || getBudgetCurrency();
     const converted = convert(20000, "USD", code);
     const step = niceStep(converted / 10);
     const rounded = Math.round(converted / step) * step;
     return Math.max(1, rounded);
-};
-
-export const normalizeFundingType = (value) => {
-    const raw = String(value || "").trim().toLowerCase();
-    return (raw === "grant" || raw === "paid") ? raw : "any";
 };
 
 /**
@@ -57,7 +46,6 @@ export const hasProfileForRanking = (profile) => {
         || clean(profile.major)
         || clean(profile.interests)
         || nonAny(profile.studyMode)
-        || nonAny(profile.fundingType)
         || hasBudget
         || clean(profile.gpa)
     );
@@ -200,7 +188,6 @@ export const stableProfileSignature = (raw) => {
         major: String(p.major || "").trim(),
         interests: String(p.interests || "").trim(),
         studyMode: String(p.studyMode || "Any").trim() || "Any",
-        fundingType: normalizeFundingType(p.fundingType),
         studyLevel: String(p.studyLevel || "Any").trim() || "Any",
         exams,
         languages,

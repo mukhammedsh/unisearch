@@ -20,7 +20,6 @@ test("the compact UniFit toolbar line summarizes top profile inputs, keeps full 
       major: "Computer Science",
       budget: "6000",
       budgetCurrency: "USD",
-      fundingType: "any",
       gpa: "3.8",
       gpaScale: 4,
       exams: [{ exam: "SAT", score: 1450 }],

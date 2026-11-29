@@ -27,6 +27,9 @@ export const PROFILE_VERSION = 2;
 
 // Removed applicant inputs. Saved profiles may still carry them: they are stripped on load and never sent to the API.
 const REMOVED_PROFILE_KEYS = [
+  // Funding type is a catalog filter, not a profile answer.
+  "fundingType",
+  "funding_type",
   "citizenship",
   "citizenships",
   "familyIncomeAmount",
@@ -65,7 +68,6 @@ const PROFILE_DEFAULTS = {
   major: "",
   interests: "",
   studyMode: "Any",
-  fundingType: "any",
   studyLevel: "Any",
   selectedAdmissionChoices: {},
 };
@@ -292,7 +294,6 @@ export function isLegacyProfile(raw) {
   if (
     "name" in raw
     || "budget_currency" in raw
-    || "funding_type" in raw
     || "gpa_scale" in raw
     || "gpa_raw" in raw
     || "user_gpa_scale" in raw
@@ -382,7 +383,7 @@ export function normalizeProfileData(profile) {
     "_v", "name", "budget", "budgetCurrency", "budget_currency",
     "gpa", "gpaScale", "gpa_scale", "gpa_raw", "user_gpa_scale",
     "exams", "languages", "major", "interests",
-    "studyMode", "fundingType", "funding_type",
+    "studyMode",
     "studyLevel", "study_level",
     "languageEvidence", "language_evidence", "institutionalEvidence", "institutional_evidence",
     "selectedAdmissionChoices", "selected_admission_choices",
@@ -405,11 +406,6 @@ export function normalizeProfileData(profile) {
   const budgetCurrency = budgetCurrencyRaw || PROFILE_DEFAULTS.budgetCurrency;
   const major = String(raw.major ?? "").trim();
   const studyMode = String(raw.studyMode || PROFILE_DEFAULTS.studyMode).trim() || PROFILE_DEFAULTS.studyMode;
-  const parseFundingType = (val) => {
-    const s = String(val || "").trim().toLowerCase();
-    return s === "grant" || s === "paid" ? s : (s === "any" ? "any" : null);
-  };
-  const fundingType = parseFundingType(raw.fundingType) || parseFundingType(raw.funding_type) || PROFILE_DEFAULTS.fundingType;
 
   const studyLevel = typeof raw.studyLevel === "string"
     ? raw.studyLevel.trim()
@@ -574,7 +570,6 @@ export function normalizeProfileData(profile) {
     major,
     interests,
     studyMode,
-    fundingType,
     studyLevel: studyLevel || PROFILE_DEFAULTS.studyLevel,
     selectedAdmissionChoices,
     admissionChoiceResetNotices: [...resetNotices],
@@ -628,7 +623,6 @@ export function loadProfileForApi() {
   const profile = loadProfile();
   const payload = {
     studyMode: String(profile?.studyMode || "Any").trim() || "Any",
-    fundingType: String(profile?.fundingType || "any").trim() || "any",
     locale: getUiLanguageForApi(),
   };
 
@@ -790,9 +784,6 @@ export function calculateProfileCompletion(rawProfile) {
   const studyModeRaw = String((profile.studyMode ?? profile.study_mode) ?? "").trim();
   const hasStudyMode = studyModeRaw !== "";
 
-  const fundingTypeRaw = String((profile.fundingType ?? profile.funding_type) ?? "").trim();
-  const hasFundingType = fundingTypeRaw !== "";
-
   const gpaRaw = String(profile.gpa ?? "").trim();
   const hasGpa = gpaRaw !== "";
 
@@ -810,14 +801,13 @@ export function calculateProfileCompletion(rawProfile) {
   const details = {
     budget: hasBudget,
     studyMode: hasStudyMode,
-    fundingType: hasFundingType,
     gpa: hasGpa,
     exams: hasExams,
     languages: hasLanguages,
     major: hasMajor,
   };
 
-  const total = 7;
+  const total = 6;
   const completed = Object.values(details).filter(Boolean).length;
   const percentage = Math.round((completed / total) * 100);
 
@@ -844,7 +834,7 @@ export function saveFilters(state) {
     city: state.city,
     study_level: state.study_level,
     funding_type: state.funding_type || "",
-    profile_seed: state.profile_seed,
+    profile_level_seed: state.profile_level_seed,
     only_reviewed: !!state.only_reviewed,
     min_tuition: state.min_tuition,
     max_tuition: state.max_tuition,

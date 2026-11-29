@@ -19,7 +19,6 @@ function legacyProfile() {
     major: "Physics",
     interests: "Keep these profile preferences.",
     studyMode: "On-campus",
-    fundingType: "grant",
     studyLevel: "masters",
     applicantRoute: "graduate",
     intendedEntryCycle: "2029 entry",

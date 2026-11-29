@@ -73,7 +73,8 @@ import { createUnifitBannerController } from "./universities/unifit-banner.js";
 import { createCompareController } from "./universities/compare-controller.js";
 import { createFilterControls } from "./universities/filter-controls.js";
 import { mountQuickFilters } from "./universities/quick-filters.js";
-import { applyProfileFilterDefaults, profileFilterDefaults } from "./universities/profile-filter-defaults.js";
+import { applyProfileLevelDefault } from "./universities/profile-filter-defaults.js";
+import { catalogStudyLevelFromProfile } from "./universities/unifit-explanation.js";
 
 export { reviewedCardIndicators };
 export { universityCardPriceInfo, renderUniversityCardCosts, buildRankSourceTooltip } from "./universities/card-tooltips.js";
@@ -902,9 +903,9 @@ export function initUniversitiesPage() {
     }).catch((err) => console.error(err));
 
     bindWindowListener("profileUpdated", () => {
-        // A changed profile level or funding preference refills those catalog filters.
+        // A changed profile level refills the catalog's level filter.
         if (!state.saved_view) {
-            Object.assign(state, applyProfileFilterDefaults(state, state.profile_seed, profileFilterDefaults(loadProfile())));
+            Object.assign(state, applyProfileLevelDefault(state.study_level, state.profile_level_seed, catalogStudyLevelFromProfile(loadProfile())));
             filterControls.applyToForm();
         }
         state.page = 1;

@@ -413,65 +413,6 @@ body[data-page="profile"] {
   line-height: var(--leading-normal);
 }
 
-/* Low budget grant notice */
-.profile-budget-grant-hint {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--accent-faint);
-  color: var(--text);
-  font-size: var(--text-sm);
-  line-height: 1.35;
-}
-
-.profile-budget-grant-hint[hidden] {
-  display: none;
-}
-
-.profile-budget-grant-hint__content {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--interaction-active-text);
-  min-width: 0;
-}
-
-.profile-budget-grant-hint__text {
-  flex: 1 1 auto;
-  color: var(--text);
-  font-size: var(--text-sm);
-  line-height: var(--leading-normal);
-}
-
-.profile-budget-grant-hint__actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex-shrink: 0;
-}
-
-.profile-budget-grant-hint__cta {
-  font-size: var(--text-xs);
-}
-
-.profile-budget-grant-hint__dismiss {
-  width: 28px;
-  min-width: 28px;
-  height: 28px;
-  min-height: 28px;
-  background: var(--surface-solid);
-  box-shadow: var(--shadow-xs);
-  color: var(--text-muted);
-}
-
-.profile-budget-grant-hint__dismiss .ui-icon {
-  width: 14px;
-  height: 14px;
-}
-
 /* --------------------------------------------------------------------------
    GPA Compact Layout (input with unit suffix, left-aligned)
    -------------------------------------------------------------------------- */
@@ -1289,15 +1230,6 @@ textarea.profile-input,
 
   .profile-budget .profile-input {
     min-width: 0;
-  }
-
-  .profile-budget-grant-hint {
-    flex-wrap: wrap;
-  }
-
-  .profile-budget-grant-hint__actions {
-    width: 100%;
-    justify-content: flex-start;
   }
 
   .profile-confirm-actions {

@@ -44,7 +44,7 @@ describe('persistence.js - Profile & Filters Storage Contracts', () => {
       assert.strictEqual(p.major, '');
       assert.strictEqual(p.interests, '');
       assert.strictEqual(p.studyMode, 'Any');
-      assert.strictEqual(p.fundingType, 'any');
+      assert.ok(!('fundingType' in p), 'funding type is a catalog filter, not a profile answer');
       assert.ok(!('countryOfEducation' in p) && !('educationCredential' in p) && !('applicantRoute' in p));
       assert.ok(!('feeStatusContext' in p) && !('intendedEntryCycle' in p), 'entry cycle and fee status are per-university choices');
       assert.strictEqual(p.studyLevel, 'Any');
@@ -57,10 +57,10 @@ describe('persistence.js - Profile & Filters Storage Contracts', () => {
       assert.strictEqual(normalizeProfileData({ name: 'Alice', budget: 100 }).budget, 100);
     });
 
-    test('normalizes fundingType strictly to grant, paid, or any', () => {
-      assert.strictEqual(normalizeProfileData({ fundingType: 'GRANT' }).fundingType, 'grant');
-      assert.strictEqual(normalizeProfileData({ fundingType: 'paid' }).fundingType, 'paid');
-      assert.strictEqual(normalizeProfileData({ fundingType: 'scholarship' }).fundingType, 'any');
+    test('strips the removed funding type from saved profiles', () => {
+      const p = normalizeProfileData({ fundingType: 'grant', funding_type: 'paid', budget: 100 });
+      assert.ok(!('fundingType' in p) && !('funding_type' in p));
+      assert.strictEqual(p.budget, 100);
     });
 
     test('loads a saved profile that still has removed applicant inputs and never sends them to the API', () => {
@@ -223,7 +223,6 @@ describe('persistence.js - Profile & Filters Storage Contracts', () => {
     test('saves profile to localStorage and loads it back accurately', () => {
       const persisted = saveProfile({
         budget: 45000,
-        fundingType: 'grant',
         major: 'Economics',
       });
 
@@ -231,7 +230,6 @@ describe('persistence.js - Profile & Filters Storage Contracts', () => {
       const loaded = loadProfile();
       assert.ok(!('name' in loaded), 'nickname field must not exist');
       assert.strictEqual(loaded.budget, 45000);
-      assert.strictEqual(loaded.fundingType, 'grant');
       assert.strictEqual(loaded.major, 'Economics');
     });
 
@@ -279,7 +277,7 @@ describe('persistence.js - Profile & Filters Storage Contracts', () => {
       assert.strictEqual(apiPayload.user_gpa_scale, undefined);
       assert.strictEqual(apiPayload.major, 'Physics');
       assert.strictEqual(apiPayload.interests, 'Quantum computing');
-      assert.strictEqual(apiPayload.fundingType, 'grant');
+      assert.strictEqual(apiPayload.fundingType, undefined, 'a funding type left in an old profile is never sent');
       assert.strictEqual(apiPayload.exams.length, 1);
       assert.strictEqual(apiPayload.exams[0].id, 'SAT');
       assert.strictEqual(apiPayload.exams[0].score, 1550);
@@ -460,12 +458,11 @@ describe('persistence.js - Profile & Filters Storage Contracts', () => {
     test('returns 0 completed when profile is empty or null', () => {
       const res = calculateProfileCompletion(null);
       assert.strictEqual(res.completed, 0);
-      assert.strictEqual(res.total, 7);
+      assert.strictEqual(res.total, 6);
       assert.strictEqual(res.percentage, 0);
       assert.deepStrictEqual(res.details, {
         budget: false,
         studyMode: false,
-        fundingType: false,
         gpa: false,
         exams: false,
         languages: false,
@@ -473,14 +470,13 @@ describe('persistence.js - Profile & Filters Storage Contracts', () => {
       });
     });
 
-    test('counts studyMode and fundingType for default normalized profile (2/7)', () => {
+    test('counts studyMode for default normalized profile (1/6)', () => {
       const defaultProfile = normalizeProfileData(null);
       const res = calculateProfileCompletion(defaultProfile);
-      assert.strictEqual(res.completed, 2);
-      assert.strictEqual(res.total, 7);
-      assert.strictEqual(res.percentage, 29);
+      assert.strictEqual(res.completed, 1);
+      assert.strictEqual(res.total, 6);
+      assert.strictEqual(res.percentage, 17);
       assert.strictEqual(res.details.studyMode, true);
-      assert.strictEqual(res.details.fundingType, true);
       assert.strictEqual(res.details.budget, false);
       assert.strictEqual(res.details.gpa, false);
       assert.strictEqual(res.details.exams, false);
@@ -505,14 +501,6 @@ describe('persistence.js - Profile & Filters Storage Contracts', () => {
       assert.strictEqual(calculateProfileCompletion({ study_mode: 'On-campus' }).details.studyMode, true);
       assert.strictEqual(calculateProfileCompletion({ studyMode: '' }).details.studyMode, false);
       assert.strictEqual(calculateProfileCompletion({ studyMode: '   ' }).details.studyMode, false);
-    });
-
-    test('fundingType completion recognizes any selected funding type', () => {
-      assert.strictEqual(calculateProfileCompletion({ fundingType: 'any' }).details.fundingType, true);
-      assert.strictEqual(calculateProfileCompletion({ fundingType: 'grant' }).details.fundingType, true);
-      assert.strictEqual(calculateProfileCompletion({ fundingType: 'paid' }).details.fundingType, true);
-      assert.strictEqual(calculateProfileCompletion({ funding_type: 'grant' }).details.fundingType, true);
-      assert.strictEqual(calculateProfileCompletion({ fundingType: '' }).details.fundingType, false);
     });
 
     test('GPA completion recognizes non-empty values independently from exams', () => {
@@ -546,7 +534,6 @@ describe('persistence.js - Profile & Filters Storage Contracts', () => {
       const withoutInterests = calculateProfileCompletion({
         budget: '20000',
         studyMode: 'Any',
-        fundingType: 'any',
         gpa: '3.8',
         exams: [{ exam: 'SAT', score: 1400 }],
         languages: [{ code: 'en', kind: 'native' }],
@@ -555,32 +542,30 @@ describe('persistence.js - Profile & Filters Storage Contracts', () => {
       const withInterests = calculateProfileCompletion({
         budget: '20000',
         studyMode: 'Any',
-        fundingType: 'any',
         gpa: '3.8',
         exams: [{ exam: 'SAT', score: 1400 }],
         languages: [{ code: 'en', kind: 'native' }],
         major: '',
         interests: 'artificial intelligence, robotics, gamedev',
       });
-      assert.strictEqual(withoutInterests.completed, 6);
-      assert.strictEqual(withInterests.completed, 6);
-      assert.strictEqual(withInterests.percentage, 86);
+      assert.strictEqual(withoutInterests.completed, 5);
+      assert.strictEqual(withInterests.completed, 5);
+      assert.strictEqual(withInterests.percentage, 83);
       assert.strictEqual(withInterests.percentage, withoutInterests.percentage);
     });
 
-    test('profile reaches 100% (7/7) strictly when all 7 criteria are fulfilled', () => {
+    test('profile reaches 100% (6/6) strictly when all 6 criteria are fulfilled', () => {
       const fullProfile = {
         budget: '20000',
         studyMode: 'On-campus',
-        fundingType: 'grant',
         gpa: '3.9',
         exams: [{ exam: 'SAT', score: 1520 }],
         languages: [{ code: 'en', kind: 'native' }],
         major: 'Computer Science',
       };
       const res = calculateProfileCompletion(fullProfile);
-      assert.strictEqual(res.completed, 7);
-      assert.strictEqual(res.total, 7);
+      assert.strictEqual(res.completed, 6);
+      assert.strictEqual(res.total, 6);
       assert.strictEqual(res.percentage, 100);
       assert.strictEqual(Object.values(res.details).every(Boolean), true);
     });
@@ -589,15 +574,14 @@ describe('persistence.js - Profile & Filters Storage Contracts', () => {
       const withoutExams = {
         budget: '20000',
         studyMode: 'On-campus',
-        fundingType: 'grant',
         gpa: '3.9',
         exams: [],
         languages: [{ code: 'en', kind: 'native' }],
         major: 'Computer Science',
       };
       const res = calculateProfileCompletion(withoutExams);
-      assert.strictEqual(res.completed, 6);
-      assert.strictEqual(res.percentage, 86);
+      assert.strictEqual(res.completed, 5);
+      assert.strictEqual(res.percentage, 83);
       assert.strictEqual(res.details.exams, false);
       assert.strictEqual(res.details.gpa, true);
     });
@@ -606,15 +590,14 @@ describe('persistence.js - Profile & Filters Storage Contracts', () => {
       const withoutGpa = {
         budget: '20000',
         studyMode: 'On-campus',
-        fundingType: 'grant',
         gpa: '',
         exams: [{ exam: 'SAT', score: 1500 }],
         languages: [{ code: 'en', kind: 'native' }],
         major: 'Computer Science',
       };
       const res = calculateProfileCompletion(withoutGpa);
-      assert.strictEqual(res.completed, 6);
-      assert.strictEqual(res.percentage, 86);
+      assert.strictEqual(res.completed, 5);
+      assert.strictEqual(res.percentage, 83);
       assert.strictEqual(res.details.gpa, false);
       assert.strictEqual(res.details.exams, true);
     });

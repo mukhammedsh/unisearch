@@ -7,7 +7,7 @@ import { applyTranslations, getCurrentLanguage, t, tFormat } from "../../i18n.js
 import { formatPlural } from "../../utils/format.js";
 import { formatMoney } from "../../currency.js";
 import { fillBudgetCurrencyOptions, syncBudgetCurrencySelect } from "./budget-currency.js";
-import { buildSectionFillStates, fundingPreferenceLabel, parseSummaryBudget, studyLevelLabel } from "./profile-summary.js";
+import { buildSectionFillStates, parseSummaryBudget, studyLevelLabel } from "./profile-summary.js";
 import { translateProgramName } from "../../university-translations.js";
 import {
   applyBudgetEntry,
@@ -15,10 +15,8 @@ import {
   ensureProfileShape,
   getBudgetCurrency,
   getBudgetPlaceholderValue,
-  getLowBudgetGrantThreshold,
   getMaxBudgetForCurrency,
   normalizeAmountRaw,
-  normalizeFundingType,
   normalizeGpaRaw,
   setFieldInvalid,
   stableProfileSignature,
@@ -35,66 +33,7 @@ export const isProfileDirty = (state) =>
     !!(state.examEditorDirty || state.languageEditorDirty)
     || stableProfileSignature(state.profile) !== state.savedSignature;
 
-const parseBudgetDraftValue = (els, state) => {
-    const raw = String(els.budgetInput?.value || state.profile?.budget || "").trim();
-    if (!raw) return null;
-    if (raw.includes(".") || raw.includes(",")) return null;
-    const value = Number(raw);
-    if (!Number.isFinite(value) || value < 0) return null;
-    return value;
-};
-
-const shouldShowLowBudgetGrantHint = (els, state) => {
-    const budgetValue = parseBudgetDraftValue(els, state);
-    if (budgetValue === null) return false;
-    const currency = getBudgetCurrency();
-    const threshold = getLowBudgetGrantThreshold(currency);
-    if (budgetValue >= threshold) return false;
-    const fundingType = normalizeFundingType(els.profileFundingTypeSelect?.value || state.profile?.fundingType || "any");
-    return fundingType !== "grant";
-};
-
-export const renderLowBudgetGrantHint = (els, state) => {
-    if (!els.lowBudgetGrantHint) return;
-
-    const shouldShow = shouldShowLowBudgetGrantHint(els, state);
-    if (!shouldShow) {
-        state.lowBudgetGrantHintDismissed = false;
-        els.lowBudgetGrantHint.hidden = true;
-        return;
-    }
-
-    if (state.lowBudgetGrantHintDismissed) {
-        els.lowBudgetGrantHint.hidden = true;
-        return;
-    }
-
-    const currency = getBudgetCurrency();
-    const threshold = getLowBudgetGrantThreshold(currency);
-    const formattedAmount = formatMoney(threshold, currency);
-
-    const textEl = els.lowBudgetGrantHint.querySelector(".profile-budget-grant-hint__text");
-    if (textEl) {
-        textEl.removeAttribute("data-i18n");
-        textEl.textContent = tFormat(
-            "profile.hint.low_budget_grant",
-            { amount: formattedAmount },
-            `Budget is under ${formattedAmount}. Maybe you need Grant only.`
-        );
-    }
-    if (els.lowBudgetGrantApplyBtn) {
-        els.lowBudgetGrantApplyBtn.textContent = t("profile.hint.low_budget_grant_action", "Set Grant only");
-    }
-    if (els.lowBudgetGrantDismissBtn) {
-        const dismissTitle = t("profile.hint.dismiss", "Dismiss hint");
-        els.lowBudgetGrantDismissBtn.title = dismissTitle;
-        els.lowBudgetGrantDismissBtn.setAttribute("aria-label", dismissTitle);
-    }
-
-    els.lowBudgetGrantHint.hidden = false;
-};
-
-export const updateBudgetUI = (els, state) => {
+export const updateBudgetUI = (els) => {
     const currency = getBudgetCurrency();
     const maxBudget = getMaxBudgetForCurrency(currency);
     if (els.profileBudgetUnit) els.profileBudgetUnit.textContent = t("profile.unit.per_year", "/ year");
@@ -111,7 +50,6 @@ export const updateBudgetUI = (els, state) => {
         els.budgetInput.placeholder = tFormat("profile.placeholder.budget", { example: String(exampleVal) }, `e.g. ${exampleVal}`);
         els.budgetInput.maxLength = String(maxBudget).length * 2;
     }
-    renderLowBudgetGrantHint(els, state);
 };
 
 export const renderProfileSummary = (els, state) => {
@@ -137,10 +75,7 @@ export const renderProfileSummary = (els, state) => {
             String(saved.studyLevel).toLowerCase() !== "any" ? studyLevelLabel(saved.studyLevel, t) : "",
             saved.major ? translateProgramName(saved.major, saved.major) : "",
         ].filter(Boolean).join(" · "),
-        preferences: [
-            budget.state !== "empty" ? formatMoney(displayedBudget, preferredCurrency) : "",
-            fundingPreferenceLabel(saved.fundingType, t),
-        ].filter(Boolean).join(" · "),
+        preferences: budget.state !== "empty" ? formatMoney(displayedBudget, preferredCurrency) : "",
         scores: [
             saved.gpa === "" ? "" : `${t("profile.ux2.summary.requirements.gpa")} ${saved.gpa} ${t(saved.gpaScale === 5 ? "profile.unit.gpa_5" : "profile.unit.gpa_4")}`,
             ...visibleExams.map((exam) => getExamDisplayName(exam, { locale })),
@@ -183,7 +118,6 @@ export const refreshSaveState = (els, state) => {
         els.saveProfileBtn.disabled = !dirty;
     }
     els.profileSaveState?.classList.toggle("sr-only", !dirty && !state.showSavedStatus);
-    renderLowBudgetGrantHint(els, state);
     renderProfileSummary(els, state);
     return dirty;
 };
@@ -197,7 +131,6 @@ export const syncInputsToDraft = (els, state) => {
     if (els.gpaInput) state.profile.gpa = normalizeGpaRaw(els.gpaInput.value || "");
     state.profile.gpaScale = Number(state.profile.gpaScale) === 5 ? 5 : 4;
     if (els.studyModeSelect) state.profile.studyMode = String(els.studyModeSelect.value || "Any").trim() || "Any";
-    if (els.profileFundingTypeSelect) state.profile.fundingType = normalizeFundingType(els.profileFundingTypeSelect.value);
     if (els.profileMajorSelect) state.profile.major = String(els.profileMajorSelect.value || "").trim();
     if (els.profileInterestsInput) state.profile.interests = getInterestsDraft(els);
     if (els.studyLevelSelect) state.profile.studyLevel = String(els.studyLevelSelect.value || "Any").trim() || "Any";

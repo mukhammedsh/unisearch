@@ -40,7 +40,6 @@ test("basic budget profile without a major can discover, filter and shortlist un
       budget: 20000,
       budgetCurrency: "USD",
       studyMode: "On-campus",
-      fundingType: "any",
       exams: [{ exam: "SAT", score: 1450 }],
       feeStatusContext: "self_reported_international_overseas",
       intendedEntryCycle: "2027 entry",

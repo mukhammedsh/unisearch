@@ -11,6 +11,7 @@ On a phone, Universities, Saved, and Profile are now one tap away in a tab bar a
 - A Saved list with its own address (`?saved=1`) that you can bookmark or share. It shows every university you saved, whatever filters you use in the catalog, and changing filters there leaves the catalog's filters as they were.
 
 ### Changed
+- Grant or paid places are now chosen with a Funding filter in the catalog instead of in the profile; it hides universities known to lack that option. A funding choice saved in an older profile is not carried over, so set the filter once if you need it. The low-budget suggestion to pick grants only is gone with it.
 - On phones, Profile moves from the header to the tab bar; search, language, and settings stay in the header. The comparison bar and notifications sit above the tab bar.
 - The "All / Saved" switch in the catalog filters opens the Saved list. On phones the Saved tab replaces it.
 - A university opened from the Saved list keeps the Saved tab highlighted.
@@ -18,7 +19,7 @@ On a phone, Universities, Saved, and Profile are now one tap away in a tab bar a
 
 ### Fixed
 - Keep the list/map switch usable on an empty Saved list in map view.
-- The study level and funding preference in your profile now fill the catalog's filters instead of quietly hiding universities. A Funding filter (grant or paid) joins the catalog filters, both can be changed or cleared there, and Reset clears them. UniFit no longer narrows the list to your profile level when the level filter is set to all levels.
+- Your profile study level now fills the catalog's level filter instead of quietly hiding universities: change or clear it there, and Reset clears it. UniFit no longer narrows the list to your profile level when the level filter is set to all levels.
 
 ## 10.10.4 (2026-11-29) - Faster university loading and stable source disclosures
 

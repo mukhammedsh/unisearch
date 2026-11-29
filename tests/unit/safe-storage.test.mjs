@@ -159,7 +159,6 @@ describe('safe-storage.js', () => {
       assert.strictEqual(loaded.gpa, '');
       assert.strictEqual(loaded.interests, '');
       assert.strictEqual(loaded.studyMode, 'Any');
-      assert.strictEqual(loaded.fundingType, 'any');
       assert.deepStrictEqual(loaded.exams, []);
       assert.deepStrictEqual(loaded.languages, []);
     });

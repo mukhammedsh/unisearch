@@ -29,10 +29,11 @@ test("the catalog level filter takes the lower-case profile level and skips 'Any
 
 test("the banner lists only the answers that are set", () => {
   assert.deepEqual(describeRankingProfile({}, ctx), []);
-  assert.deepEqual(describeRankingProfile({ studyLevel: "Any", fundingType: "any", budget: "" }, ctx), []);
+  assert.deepEqual(describeRankingProfile({ studyLevel: "Any", budget: "" }, ctx), []);
   assert.deepEqual(
+    // A funding type left in an old profile is a catalog filter now, so the banner does not count it.
     describeRankingProfile({ studyLevel: "Master", major: "physics", budget: "6000", budgetCurrency: "EUR", fundingType: "grant" }, ctx),
-    ["profile.option.study_level_master", "PHYSICS", 'universities.ux2.banner.budget:{"amount":"6000 EUR"}', "profile.option.funding_grant"],
+    ["profile.option.study_level_master", "PHYSICS", 'universities.ux2.banner.budget:{"amount":"6000 EUR"}'],
   );
   // A zero budget is ignored by the ranking, so it is not announced.
   assert.deepEqual(describeRankingProfile({ budget: "0" }, ctx), []);

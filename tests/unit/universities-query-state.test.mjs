@@ -81,7 +81,7 @@ test("clampPercent, clampTuition, hasProfileEvidence, and compare ID list helper
   assert.equal(hasProfileEvidence({ exams: [{ id: "SAT", score: 1500 }], languages: [] }), true);
   assert.equal(hasProfileEvidence({ exams: [], languages: [{ code: "en", level: "C1" }] }), true);
 
-  assert.equal(hasProfileForRanking({ exams: [], languages: [], studyLevel: "Any", fundingType: "any", studyMode: "Any" }), false);
+  assert.equal(hasProfileForRanking({ exams: [], languages: [], studyLevel: "Any", studyMode: "Any" }), false);
   assert.equal(hasProfileForRanking({ major: "Computer Science", exams: [], languages: [] }), true);
   assert.equal(hasProfileForRanking({ budget: 12000, exams: [], languages: [] }), true);
   assert.equal(hasProfileForRanking({ gpa: "3.8", exams: [], languages: [] }), true);
@@ -92,17 +92,20 @@ test("clampPercent, clampTuition, hasProfileEvidence, and compare ID list helper
 
 test("createInitialCatalogState resolves defaults, query-triggered relevance sort, saved currency bounds, and minRangeGap", () => {
   const usdLimits = getFilterLimits("USD");
-  saveProfile({ fundingType: "grant", exams: [{ id: "SAT", score: 1450 }] });
+  saveProfile({ studyLevel: "Master", exams: [{ id: "SAT", score: 1450 }] });
 
   const withProfile = createInitialCatalogState({
     pageParams: new URLSearchParams(""),
-    savedState: {},
+    savedState: { funding_type: "grant" },
     currentCurrency: "USD",
     currentLimits: usdLimits,
   });
   assert.equal(withProfile.defaultSortMode, "uni_ai");
   assert.equal(withProfile.state.sort, "uni_ai");
+  // Funding is a stored catalog filter; the profile level fills the empty level filter.
   assert.equal(withProfile.state.funding_type, "grant");
+  assert.equal(withProfile.state.study_level, "master");
+  assert.equal(withProfile.state.profile_level_seed, "master");
   assert.equal(withProfile.state.min_tuition, usdLimits.min);
   assert.equal(withProfile.state.max_tuition, usdLimits.max);
 

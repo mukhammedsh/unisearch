@@ -163,32 +163,6 @@
                     <select id="profileBudgetCurrency" class="ui-select ui-select--lg profile-input profile-input--select profile-budget-currency" data-flags="off" aria-label="Budget currency" data-i18n-aria-label="profile.budget_currency_label"></select>
                   </div>
                 </div>
-
-                <div class="profile-field">
-                  <label class="profile-field-label" for="profileFundingTypeSelect" data-i18n="profile.label.funding_type">Funding you look for</label>
-                  <select id="profileFundingTypeSelect" class="ui-select ui-select--lg profile-input profile-input--select">
-                    <option value="any" data-i18n="profile.option.funding_any">Any (Grant + Paid)</option>
-                    <option value="grant" data-i18n="profile.option.funding_grant">Grant only</option>
-                    <option value="paid" data-i18n="profile.option.funding_paid">Paid only</option>
-                  </select>
-
-                  <div id="profileLowBudgetGrantHint" class="profile-budget-grant-hint" hidden>
-                    <div class="profile-budget-grant-hint__content">
-                      <span data-heroicon="information-circle" data-icon-size="16"></span>
-                      <span class="profile-budget-grant-hint__text" data-i18n="profile.hint.low_budget_grant">
-                        Budget is under $1000. Maybe you need Grant only.
-                      </span>
-                    </div>
-                    <div class="profile-budget-grant-hint__actions">
-                      <button id="profileLowBudgetGrantApply" type="button" class="ui-btn ui-btn--sm ui-btn--primary profile-budget-grant-hint__cta" data-i18n="profile.hint.low_budget_grant_action">
-                        Set Grant only
-                      </button>
-                      <button id="profileLowBudgetGrantDismiss" type="button" class="ui-btn ui-btn--sm ui-btn--icon profile-budget-grant-hint__dismiss" title="Dismiss hint" data-i18n-title="profile.hint.dismiss" aria-label="Dismiss hint" data-i18n-aria-label="profile.hint.dismiss">
-                        <span data-heroicon="x-mark" data-icon-size="16"></span>
-                      </button>
-                    </div>
-                  </div>
-                </div>
               </div>
             </section>
 

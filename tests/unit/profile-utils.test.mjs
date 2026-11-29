@@ -14,9 +14,7 @@ const {
   formatExamValidationToast,
   getBudgetCurrency,
   getBudgetPlaceholderValue,
-  getLowBudgetGrantThreshold,
   getMaxBudgetForCurrency,
-  normalizeFundingType,
   normalizeAmountRaw,
   normalizeGpaRaw,
   reportInvalidDate,
@@ -35,17 +33,11 @@ test("money drafts accept group spaces without changing decimal or missing-value
 test("currency and budget utility functions return calculated thresholds and values", () => {
   assert.equal(getBudgetCurrency(), "USD");
   assert.ok(getMaxBudgetForCurrency("USD") >= 1000000);
-  assert.ok(getLowBudgetGrantThreshold("USD") >= 1000);
   assert.ok(getBudgetPlaceholderValue("USD") >= 1000);
   assert.equal(getMaxBudgetForCurrency("INVALID"), 1000000);
 });
 
-test("funding type and profile cloning helpers normalize types and clone objects", () => {
-  assert.equal(normalizeFundingType("GRANT"), "grant");
-  assert.equal(normalizeFundingType("paid"), "paid");
-  assert.equal(normalizeFundingType("unknown"), "any");
-  assert.equal(normalizeFundingType(null), "any");
-
+test("profile cloning helper clones objects", () => {
   const original = { a: 1, b: [2, 3] };
   const cloned = cloneProfile(original);
   assert.deepEqual(cloned, original);

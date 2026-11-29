@@ -24,26 +24,9 @@ test.describe("Profile Budget Multi-Currency", () => {
     const budgetInput = page.locator(selectors.budgetInput);
     await expect(budgetInput).toBeVisible();
 
-    // 2. Low budget grant hint in USD (< $1,000)
-    await budgetInput.fill("500");
-    await budgetInput.dispatchEvent("input");
-
-    const grantHint = page.locator("#profileLowBudgetGrantHint");
-    await expect(grantHint).toBeVisible();
-    await expect(grantHint).toContainText("$1,000");
-
-    // Click "Set Grant only"
-    const grantApplyBtn = page.locator("#profileLowBudgetGrantApply");
-    await grantApplyBtn.click();
-    await expect(grantHint).toBeHidden();
-    const fundingSelect = page.locator("#profileFundingTypeSelect");
-    await expect(fundingSelect).toHaveValue("grant");
-
-    // Reset funding type to 'any' and set normal budget
-    await setNativeSelect(page, "profileFundingTypeSelect", "any");
+    // 2. Enter a budget in USD
     await budgetInput.fill("20000");
     await budgetInput.dispatchEvent("input");
-    await expect(grantHint).toBeHidden();
 
     // Save profile
     await page.click(selectors.saveProfileBtn);
