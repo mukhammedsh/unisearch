@@ -1980,6 +1980,8 @@ university.admissions.catalog.advanced_note: Only needed if costs or rules depen
 university.admissions.catalog.choose_program_hint: Choose a program in the Programs tab to see its published application paths.
 university.admissions.catalog.choose_program_profile: Admission is published for each program. Programs that match the subject in your profile:
 university.admissions.catalog.select_program: See admission for this program
+university.admissions.catalog.open_admission: Open admission
+university.admissions.catalog.selected_for_admission: Selected for admission
 university.admissions.catalog.requirements_tab_hint: Admission requirements: see the Admission tab.
 university.admissions.catalog.study_info: About the program
 university.admissions.catalog.program_detail.study: Study details

@@ -692,8 +692,12 @@ test("oxford admission selector narrows program-specific categories without dupl
   await expect(csCard).toBeVisible();
   await csCard.locator("[data-program-toggle]").click();
   await csCard.locator("[data-program-admission]").click();
+  await expect(page.locator("#tab-admission")).toHaveClass(/active/);
+  await page.locator('.d-tab-btn[data-tab="tab-programs"]').click();
   await expect(csCard.locator("[data-selected-program]")).toBeVisible();
-  await page.locator('.d-tab-btn[data-tab="tab-admission"]').click();
+  await expect(csCard.locator("[data-program-admission]")).toBeVisible();
+  await csCard.locator("[data-program-admission]").click();
+  await expect(page.locator("#tab-admission")).toHaveClass(/active/);
   await expect(page.locator("#tab-admission [data-admission-program]")).toHaveCount(0);
   await expect(categories).toHaveCount(1);
   const selectedCategoryIds = await categories.evaluateAll((nodes) => nodes.map((node) => node.dataset.admissionCategory).sort());

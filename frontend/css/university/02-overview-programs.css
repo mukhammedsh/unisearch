@@ -99,34 +99,34 @@
 
 .program-card__select-actions {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   /* The action starts where the card's text starts, so it reads as the card's next step;
      its top gap is the same whether the card is collapsed or expanded. */
   justify-content: flex-start;
+  gap: var(--space-2) var(--space-3);
   padding: var(--space-3) var(--space-6);
 }
 
-.program-card__select-actions :is(.program-card__admission-action, .program-card__selection-state) {
+.program-card__admission-action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  min-height: var(--control-height-lg);
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--control-radius-md);
-  font-size: var(--text-base);
-  font-weight: var(--font-weight-medium);
-  line-height: var(--leading-normal);
-}
-
-.program-card__admission-action {
   flex: 0 1 auto;
   min-inline-size: 0;
   max-inline-size: 100%;
+  min-height: var(--control-height-lg);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--control-radius-md);
   white-space: normal;
   background: var(--control-bg);
   box-shadow: var(--control-shadow);
   color: var(--text);
-  font: inherit;
+  font-family: inherit;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--leading-normal);
   cursor: pointer;
   align-self: flex-start;
   transition:
@@ -134,19 +134,37 @@
     color var(--motion-fast) var(--motion-ease-standard);
 }
 
-.program-card__admission-action:hover:not(:active) {
-  background: var(--interaction-hover-surface);
-  color: var(--text);
-}
-
 .program-card__admission-action:active {
   background: var(--interaction-press-surface);
   color: var(--text);
 }
 
-.program-card__selection-state {
+.program-card__admission-action.is-selected-program {
   background: var(--accent-active-surface);
+  box-shadow: none;
   color: var(--interaction-active-text);
+}
+
+.program-card__admission-action.is-selected-program:active {
+  background: var(--accent-active-press-surface);
+  color: var(--interaction-active-text);
+}
+
+.program-card__selection-state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  min-inline-size: 0;
+  padding: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--leading-tight);
+}
+
+.program-card__selection-state .ui-icon {
+  flex: 0 0 auto;
+  color: var(--accent-text);
 }
 
 /* The previous box already pads its bottom by --space-6, so the next one adds only a little: 32px between sections, same as on phones. */
@@ -1480,6 +1498,16 @@
   .program-card__toggle:hover:not(:active) .program-card__title {
     color: var(--accent-text);
   }
+
+  .program-card__admission-action:hover:not(:active) {
+    background: var(--interaction-hover-surface);
+    color: var(--text);
+  }
+
+  .program-card__admission-action.is-selected-program:hover:not(:active) {
+    background: var(--accent-active-hover-surface);
+    color: var(--interaction-active-text);
+  }
 }
 
 .d-facts-sources__summary:active,
@@ -1501,6 +1529,7 @@
 
   .program-card__toggle,
   .program-card__chevron,
+  .program-card__admission-action,
   .d-facts-sources__summary,
   .d-facts-sources__chevron,
   .overview-summary__link,

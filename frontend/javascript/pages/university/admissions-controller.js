@@ -866,9 +866,13 @@ export function mountAdmissionsCatalog(institutionId) {
   }
 
   function programSelectAction(option) {
-    return option.id === context.study_option_id
-      ? `<span class="program-card__selection-state" data-selected-study-option="${escapeHtmlAttr(option.id)}" role="status">${heroIcon("check", "ui-icon ui-icon--16")}${escapeHtml(t("admission.choice.selected"))}</span>`
-      : `<button type="button" class="ui-btn ui-btn--sm program-card__admission-action" data-select-study-option="${escapeHtmlAttr(option.id)}">${escapeHtml(label("select_program"))}</button>`;
+    const title = stabilizeNumericRanges(admissionsProgramLabel(option, { includeAward: true }).title);
+    const selected = option.id === context.study_option_id;
+    const buttonText = label(selected ? "open_admission" : "select_program");
+    const ariaLabel = title ? `${buttonText}: ${title}` : buttonText;
+    const button = `<button type="button" class="ui-btn ui-btn--sm program-card__admission-action${selected ? " is-selected-program" : ""}" data-select-study-option="${escapeHtmlAttr(option.id)}" aria-label="${escapeHtmlAttr(ariaLabel)}">${escapeHtml(buttonText)}${selected ? heroIcon("chevron-right", "ui-icon ui-icon--16") : ""}</button>`;
+    if (!selected) return button;
+    return `${button}<span class="program-card__selection-state" data-selected-study-option="${escapeHtmlAttr(option.id)}" role="status">${heroIcon("check", "ui-icon ui-icon--16")}${escapeHtml(label("selected_for_admission"))}</span>`;
   }
 
   function animateStudyHeight(body, optionId, from, to, close = false) {
@@ -954,10 +958,12 @@ export function mountAdmissionsCatalog(institutionId) {
       button.setAttribute("aria-expanded", String(open));
       if (!open) button.removeAttribute("aria-controls");
       else button.setAttribute("aria-controls", id === context.study_option_id ? studyDetails.id : previews.get(id)?.body.id || "");
-      button.closest(".program-card").classList.toggle("is-open", open);
-      const action = button.closest(".program-card").querySelector(".program-card__select-actions");
+      const card = button.closest(".program-card");
+      card.classList.toggle("is-open", open);
+      const action = card.querySelector(".program-card__select-actions");
       if (action && Boolean(action.querySelector("[data-selected-study-option]")) !== (id === context.study_option_id)) {
-        action.innerHTML = programSelectAction(items.find(row => row.id === id) || option);
+        const cardOption = items.find(row => row.id === id) || option;
+        if (cardOption) action.innerHTML = programSelectAction(cardOption);
       }
     });
     selectedProgramHost.classList.toggle("is-open", selectedOpen && selectedCard === selectedProgramHost);
@@ -1005,7 +1011,9 @@ export function mountAdmissionsCatalog(institutionId) {
   const onProgramClick = event => {
     const selectButton = event.target.closest("[data-select-study-option]");
     if (selectButton) {
-      const option = items.find(row => row.id === selectButton.dataset.selectStudyOption);
+      const targetId = selectButton.dataset.selectStudyOption;
+      const option = items.find(row => row.id === targetId)
+        || (resolved?.selected_option?.id === targetId ? resolved.selected_option : null);
       if (!option) return;
       const changedOption = option.id !== context.study_option_id;
       if (changedOption) selectStudyOption(option, { expand: openProgramIds.has(option.id) });

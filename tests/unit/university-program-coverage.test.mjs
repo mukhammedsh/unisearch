@@ -1331,3 +1331,23 @@ test("comprehensive unit tests for renderProgramsSection extracted helpers", () 
   assert.equal(selectedProgram.id, "p1");
   assert.equal(focusedInput, true);
 });
+
+test("renderProgramsSection keeps the admission navigation button clickable beside the selected status", () => {
+  const container = { innerHTML: "", querySelector: () => null, querySelectorAll: () => [] };
+  const programs = [
+    { id: "p-cs", name: "Computer Science", study_levels: ["Bachelor"] },
+    { id: "p-math", name: "Mathematics", study_levels: ["Bachelor"] },
+  ];
+  renderProgramsSection({
+    admissionsData: {},
+    container,
+    university: { id: "selected-action-test-uni", academics: { programs } },
+    selectedProgram: programs[0],
+  });
+
+  assert.equal((container.innerHTML.match(/data-program-admission=/g) || []).length, 2);
+  assert.equal((container.innerHTML.match(/data-selected-program/g) || []).length, 1);
+  assert.match(container.innerHTML, /class="ui-btn ui-btn--sm program-card__admission-action is-selected-program" data-program-admission="p-cs" aria-label="Open admission: Computer Science"/);
+  assert.match(container.innerHTML, /data-selected-program role="status"[^>]*>.*Selected for admission<\/span>/);
+  assert.match(container.innerHTML, /class="ui-btn ui-btn--sm program-card__admission-action" data-program-admission="p-math" aria-label="See admission for this program: Mathematics"/);
+});

@@ -1980,6 +1980,8 @@ university.admissions.catalog.advanced_note: Нужно, только если �
 university.admissions.catalog.choose_program_hint: Во вкладке «Программы» выберите программу, чтобы увидеть, как на неё поступают.
 university.admissions.catalog.choose_program_profile: Условия поступления здесь свои у каждой программы. Подходят по направлению из вашего профиля:
 university.admissions.catalog.select_program: Смотреть поступление на программу
+university.admissions.catalog.open_admission: Открыть поступление
+university.admissions.catalog.selected_for_admission: Выбрана для поступления
 university.admissions.catalog.requirements_tab_hint: Условия поступления — во вкладке «Поступление».
 university.admissions.catalog.study_info: О программе
 university.admissions.catalog.program_detail.study: Обучение

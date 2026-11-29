@@ -1980,6 +1980,8 @@ university.admissions.catalog.advanced_note: Баға не шарттар түс
 university.admissions.catalog.choose_program_hint: «Бағдарламалар» бөлімінде бағдарламаны таңдаңыз: оған қалай түсуге болатыны көрінеді.
 university.admissions.catalog.choose_program_profile: Мұнда түсу шарттары әр бағдарламада өзінше. Профиліңіздегі бағытқа сәйкес бағдарламалар:
 university.admissions.catalog.select_program: Осы бағдарламаға түсуді көру
+university.admissions.catalog.open_admission: Қабылдауды ашу
+university.admissions.catalog.selected_for_admission: Қабылдауға таңдалған
 university.admissions.catalog.requirements_tab_hint: Қабылдау талаптары — «Қабылдау» қойындысында.
 university.admissions.catalog.study_info: Бағдарлама туралы
 university.admissions.catalog.program_detail.study: Оқу

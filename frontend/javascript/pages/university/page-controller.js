@@ -393,22 +393,38 @@ async function renderLegacyUniversityPage({ id, university, universityId, cardEl
   }).dispose;
   renderExtraSection({ container: document.getElementById("detailExtra"), university });
 
+  const openLegacyTab = (tabId, { replace = false } = {}) => {
+    const nextUrl = new URL(window.location.href);
+    if (nextUrl.hash !== `#${tabId}`) {
+      nextUrl.hash = `#${tabId}`;
+      window.history[replace ? "replaceState" : "pushState"]({}, "", nextUrl);
+    }
+    document.querySelector(`[data-tab="${tabId}"]`)?.click();
+    document.getElementById("detailRequirements")?.scrollIntoView({ block: "start" });
+  };
+
   const renderProgramsTab = () => {
     const profile = getAdmissionContextProfile(university, loadProfile() || {});
     const selectedProgram = resolveProgramForProfile(university, universityId, profile, { allowPartial: true });
     const selectedChoice = profile.selectedAdmissionChoices?.[universityId] || {};
+    const activeSelectedProgram = selectedChoice.programId || selectedChoice.programName ? selectedProgram : null;
     const coverageProgram = resolveProgramForProfile(university, universityId, profile);
+    const programToken = (item) => String(item?.id || item?.source_name || item?.name || "").trim();
     renderProgramsSection({
       admissionsData,
       container: document.getElementById("detailPrograms"),
       university,
       profileMajor: String(profile.major || "").trim(),
       coverageProgram,
-      selectedProgram: selectedChoice.programId || selectedChoice.programName ? selectedProgram : null,
+      selectedProgram: activeSelectedProgram,
       onProgramAdmissionSelected: (program) => {
-        selectAdmissionProgram(university, program);
-        renderProgramsTab();
-        void refreshAdmissionContext({ skipPrograms: true });
+        const changedProgram = !activeSelectedProgram || programToken(activeSelectedProgram) !== programToken(program);
+        if (changedProgram) {
+          selectAdmissionProgram(university, program);
+          renderProgramsTab();
+          void refreshAdmissionContext({ skipPrograms: true });
+        }
+        openLegacyTab("tab-admission", { replace: changedProgram });
       },
     });
     renderQualificationGuidance({
@@ -463,7 +479,11 @@ async function renderLegacyUniversityPage({ id, university, universityId, cardEl
   };
   detailProfileUpdatedHandler = refreshAdmissionContext;
   window.addEventListener("profileUpdated", detailProfileUpdatedHandler);
-  detailPopStateHandler = refreshAdmissionContext;
+  detailPopStateHandler = () => {
+    const tab = window.location.hash.match(/^#(tab-(?:general|programs|admission|deadlines|finance))$/)?.[1];
+    if (tab) document.querySelector(`[data-tab="${tab}"]`)?.click();
+    refreshAdmissionContext();
+  };
   window.addEventListener("popstate", detailPopStateHandler);
 
   if (stateEl) stateEl.textContent = "";

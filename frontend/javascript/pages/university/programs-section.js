@@ -615,6 +615,10 @@ export function renderProgramsSection({
           const sourceDate = String(program.verified_at || "").trim();
 
           const toggleLabel = `${isOpen ? collapseLabel : expandLabel}${title ? `: ${title}` : ""}`;
+          const admissionActionLabel = item.isSelected
+            ? t("university.admissions.catalog.open_admission", "Open admission")
+            : t("university.admissions.catalog.select_program", "See admission for this program");
+          const admissionActionAria = title ? `${admissionActionLabel}: ${title}` : admissionActionLabel;
 
           return `
             <article class="program-card${isOpen ? " is-open" : ""}" role="listitem" data-program-key="${escapeHtmlAttr(key)}" data-search="${escapeHtmlAttr(haystack)}">
@@ -644,9 +648,9 @@ export function renderProgramsSection({
                   ${signalsHtml || sourceLinks.trim() ? `<div class="admissions-programs__sources"><details class="admissions-programs__references"><summary>${escapeHtml(t("university.admissions.reading.source_and_date"))}${renderInlineIcon("chevron-down", 16, "admissions-disclosure-icon")}</summary><div class="admissions-programs__references-body">${signalsHtml}${sourceLinks.trim() ? `<div class="program-card__actions">${sourceLinks}</div>` : ""}${sourceLinks.trim() && sourceDate ? `<p class="program-signal__meta">${escapeHtml(t("university.admissions.checked"))}: ${escapeHtml(sourceDate)}</p>` : ""}</div></details></div>` : ""}
                 </div>
               </div>
-              <div class="program-card__select-actions">${item.isSelected
-                ? `<span class="program-card__selection-state" data-selected-program role="status">${renderInlineIcon("check", 16)}${escapeHtml(t("admission.choice.selected"))}</span>`
-                : `<button type="button" class="ui-btn ui-btn--sm program-card__admission-action" data-program-admission="${escapeHtmlAttr(selectionToken)}">${escapeHtml(t("university.admissions.catalog.select_program"))}</button>`}</div>
+              <div class="program-card__select-actions"><button type="button" class="ui-btn ui-btn--sm program-card__admission-action${item.isSelected ? " is-selected-program" : ""}" data-program-admission="${escapeHtmlAttr(selectionToken)}" aria-label="${escapeHtmlAttr(admissionActionAria)}">${escapeHtml(admissionActionLabel)}${item.isSelected ? renderInlineIcon("chevron-right", 16) : ""}</button>${item.isSelected
+                ? `<span class="program-card__selection-state" data-selected-program role="status">${renderInlineIcon("check", 16)}${escapeHtml(t("university.admissions.catalog.selected_for_admission", "Selected for admission"))}</span>`
+                : ""}</div>
             </article>
           `;
         }).join("")}
