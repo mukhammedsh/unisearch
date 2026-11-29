@@ -18,7 +18,6 @@ import {
 } from "../utils.js";
 import { applyTranslations, t } from "../i18n.js";
 import { translateProgramName } from "../university-translations.js";
-import { bindInfoTooltips } from "../tooltip.js";
 import { hydrateHeroIcons } from "../icons.js";
 import { isProfilePath, isUniversitiesListPath } from "../routes.js";
 import { bindProfileSections } from "./profile/profile-sections.js";
@@ -714,7 +713,6 @@ export function initProfileUI() {
     }
 
     hydrateHeroIcons(modal);
-    bindInfoTooltips({ root: modal, wrapSelector: ".profile-info-wrap", buttonSelector: ".profile-info" });
 
     const els = queryProfileElements(modal);
     const returnUrl = getProfileReturnUrl();

@@ -782,7 +782,7 @@ test("global rank sort reorders catalog by rank and displays rank tooltip with v
   const rankMetric = firstCard.locator(".uni-metric--rank");
   await expect(rankMetric).toBeVisible();
   await expect(rankMetric).toContainText("#1");
-  const rankTooltip = firstCard.locator(".uni-metric-tooltip__content");
+  const rankTooltip = firstCard.locator(".uni-metric--rank + .ui-tooltip-bubble");
   await expect(rankTooltip).not.toBeVisible();
 
   // 4. Hover on the rank metric to show verification tooltip, then dismiss it without pinning on click

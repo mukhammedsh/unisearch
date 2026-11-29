@@ -21,11 +21,18 @@ On a phone, Universities, Saved, and Profile are now one tap away in a tab bar a
 - The arrow on a program card on a university page points down while the card is closed and up once it opens, so it reads as "show details" rather than "go to another page".
 - Keep the admission button clickable on a selected program card with a separate "Selected for admission" status label, move the chosen program to the top of the list right away, and open the Admission tab from program cards on every university page.
 - Use one consistent search input across the header, university program lists, comparison pickers, and searchable dropdowns, with the same icon, clear button, keyboard handling, and matching (including abbreviations and wrong keyboard layout when swapping a university in comparison).
+- All info tooltips (catalog filters, university cards, university metrics, the profile grade scale) now share one look, size, and behavior.
 
 ### Fixed
 - Keep the list/map switch usable on an empty Saved list in map view.
 - Your profile study level now fills the catalog's level filter instead of quietly hiding universities: change or clear it there, and Reset clears it. UniFit no longer narrows the list to your profile level when the level filter is set to all levels.
 - Remove the duplicate browser clear button that appeared next to the clear icon in university program search.
+- Info buttons on university metrics no longer show the browser's own tooltip on top of the explanation.
+- The comparison table header on phones stays above the table rows while you scroll.
+
+### Maintenance
+- Tooltip listeners are bound once for the whole app instead of once per page.
+- Repository checks now fail when a retired component style is used again, and the design-lint and UI primitive checks run in CI.
 
 ## 10.10.4 (2026-11-29) - Faster university loading and stable source disclosures
 

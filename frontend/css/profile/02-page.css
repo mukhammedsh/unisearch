@@ -531,41 +531,8 @@ body[data-page="profile"] {
   pointer-events: none;
 }
 
-.profile-info {
-  width: 24px;
-  height: 24px;
-  border-radius: var(--radius-full);
-  box-shadow: var(--shadow-xs);
-}
-
-.profile-info:focus-visible {
-  background: var(--surface-soft);
-  color: var(--text-muted);
-}
-
-.profile-tooltip {
-  --tooltip-display: flex;
-  width: min(280px, calc(100vw - 48px));
-  max-width: min(280px, calc(100vw - 48px));
-  padding: var(--space-3);
-  font-size: var(--text-sm);
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.profile-tooltip strong {
-  display: block;
-  color: var(--tooltip-text);
-  font-weight: var(--font-weight-medium);
-  font-size: var(--text-xs);
-}
-
-.profile-tooltip span {
-  display: block;
-}
-
-.profile-field--gpa:has(.profile-info-wrap:is(.is-open, .is-closed, .is-closing, :hover, :focus-within)),
-.profile-card-block:has(.profile-info-wrap:is(.is-open, .is-closed, .is-closing, :hover, :focus-within)) {
+.profile-field--gpa:has(.ui-tooltip-wrap:is(.is-open, .is-closed, .is-closing, :hover, :focus-within)),
+.profile-card-block:has(.ui-tooltip-wrap:is(.is-open, .is-closed, .is-closing, :hover, :focus-within)) {
   position: relative;
   z-index: var(--z-dropdown);
   transition-delay: 0s;
@@ -1051,8 +1018,7 @@ textarea.profile-input,
     .profile-add--secondary:not(:disabled),
     .profile-button-subtle,
     .profile-admission-evidence > summary
-  ):hover:not(:active),
-  .profile-info:not(:focus-visible):hover {
+  ):hover:not(:active) {
     background: var(--interaction-hover-surface);
     color: var(--interaction-hover-text);
   }
@@ -1072,13 +1038,6 @@ textarea.profile-input,
 ):active:not(:disabled) {
   background: var(--interaction-press-surface);
   color: var(--text);
-}
-
-@media (hover: none), (pointer: coarse) {
-  .profile-info:active:not(:disabled) {
-    background: var(--interaction-press-surface);
-    color: var(--text);
-  }
 }
 
 /* --------------------------------------------------------------------------
@@ -1183,11 +1142,6 @@ textarea.profile-input,
 }
 
 @media (max-width: 768px) {
-  .profile-info {
-    width: 38px;
-    height: 38px;
-  }
-
   .profile-inline-link {
     min-height: 40px;
   }
@@ -1256,10 +1210,6 @@ textarea.profile-input,
   .profile-add,
   .profile-delete {
     min-height: 44px;
-  }
-
-  .profile-tooltip {
-    right: 0;
   }
 }
 

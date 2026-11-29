@@ -186,14 +186,14 @@ export function renderUniversityCard(u, myBudget, idx = 99, options = {}, ctx = 
     const cleanDetail = String(detail || "").trim();
     const ariaText = cleanDetail ? `${cleanLabel}: ${cleanDetail}` : cleanLabel;
     const tooltipHtml = cleanDetail
-      ? `<strong class="uni-status-tooltip__title">${escapeHtml(cleanLabel)}</strong><span class="uni-status-tooltip__text">${escapeHtml(cleanDetail)}</span>`
-      : `<strong class="uni-status-tooltip__title">${escapeHtml(cleanLabel)}</strong>`;
+      ? `<strong class="ui-tooltip-title">${escapeHtml(cleanLabel)}</strong><span class="ui-tooltip-text">${escapeHtml(cleanDetail)}</span>`
+      : `<strong class="ui-tooltip-title">${escapeHtml(cleanLabel)}</strong>`;
     statusIndicators.push(`
-      <span class="uni-status-tooltip">
-        <button class="uni-status-trigger uni-status-trigger--${tone}${value ? " uni-status-trigger--score" : ""}" type="button"${legend ? ` data-legend="${escapeHtmlAttr(legend)}"` : ""} aria-label="${escapeHtmlAttr(ariaText)}" aria-expanded="false">
+      <span class="ui-tooltip-wrap ui-tooltip-wrap--card">
+        <button class="ui-tooltip-trigger uni-status-trigger uni-status-trigger--${tone}${value ? " uni-status-trigger--score" : ""}" type="button"${legend ? ` data-legend="${escapeHtmlAttr(legend)}"` : ""} aria-label="${escapeHtmlAttr(ariaText)}" aria-expanded="false">
           <span class="uni-status-icon-wrap" aria-hidden="true">${renderInlineIcon(iconName, 16, "uni-status-icon")}</span>${value ? `<span class="uni-status-value" aria-hidden="true">${escapeHtml(value)}</span>` : ""}
         </button>
-        <span class="u-tooltip uni-status-tooltip__content" role="tooltip">${tooltipHtml}</span>
+        <span class="ui-tooltip-bubble ui-tooltip-bubble--end" role="tooltip">${tooltipHtml}</span>
       </span>
     `);
   };
@@ -334,11 +334,11 @@ export function renderUniversityCard(u, myBudget, idx = 99, options = {}, ctx = 
     metricsHtml = `
     <div class="uni-metrics" aria-label="${escapeHtml(t("universities.card.metrics", "Key metrics"))}">
       ${sourceTooltip ? `
-      <span class="ui-tooltip-wrap uni-metric-tooltip">
-        <button type="button" class="ui-tooltip-trigger uni-metric uni-metric--rank uni-metric-trigger" aria-label="${escapeHtmlAttr(rankAriaLabel)}" aria-expanded="false">
+      <span class="ui-tooltip-wrap">
+        <button type="button" class="ui-tooltip-trigger uni-metric uni-metric--rank" aria-label="${escapeHtmlAttr(rankAriaLabel)}" aria-expanded="false">
 ${rankInnerHtml}
         </button>
-        <span class="ui-tooltip-bubble uni-metric-tooltip__content" role="tooltip">
+        <span class="ui-tooltip-bubble" role="tooltip">
           <strong class="ui-tooltip-title">${rankLabel}</strong>
           <span class="ui-tooltip-text">${escapeHtml(sourceTooltip)}</span>
         </span>

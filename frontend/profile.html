@@ -198,18 +198,19 @@
                   <fieldset class="profile-gpa-scale" id="gpaScaleChoice">
                     <legend class="profile-form-label profile-gpa-scale__legend">
                       <span data-i18n="profile.gpa_scale.legend">Your GPA is out of</span>
-                      <span class="profile-info-wrap">
+                      <span class="ui-tooltip-wrap">
                         <button
                           type="button"
-                          class="profile-info"
+                          class="ui-tooltip-trigger ui-tooltip-trigger--info"
+                          aria-expanded="false"
                           aria-label="How GPA works here"
                           data-i18n-aria-label="profile.gpa_info_title"
                         >
                           <span data-heroicon="information-circle" data-icon-size="16"></span>
                         </button>
-                        <span class="profile-tooltip" role="tooltip">
-                          <strong data-i18n="profile.gpa_info_title">How GPA works here</strong>
-                          <span data-i18n="profile.gpa_info_tooltip">
+                        <span class="ui-tooltip-bubble ui-tooltip-bubble--wide" role="tooltip">
+                          <span class="ui-tooltip-title" data-i18n="profile.gpa_info_title">How GPA works here</span>
+                          <span class="ui-tooltip-text" data-i18n="profile.gpa_info_tooltip">
                             Select your grading scale: 4.0 (international standard, US, NIS) or 5.0 (Kazakhstan and CIS school certificate). UniSearch automatically aligns your grade with university requirements.
                           </span>
                         </span>

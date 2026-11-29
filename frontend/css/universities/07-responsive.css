@@ -550,7 +550,7 @@
     width: auto;
   }
 
-  .uni-metric-trigger {
+  .uni-metric--rank.ui-tooltip-trigger {
     min-height: 38px;
     display: inline-flex;
     align-items: center;

@@ -34,7 +34,7 @@ import { applySavedViewLabels, bindSavedViewSwitch } from "./universities/saved-
 import { resolveAiSortResult } from "./universities/compare-helpers.js";
 import { showUniversitiesTour } from "./universities/tour-modals.js";
 import { describeActiveFilters, buildEmptyStateModel, renderEmptyStateCard } from "./universities/empty-state.js";
-import { bindInfoTooltips, shouldConsumeCardTooltipClick } from "../tooltip.js";
+import { shouldConsumeCardTooltipClick } from "../tooltip.js";
 
 import {
     MAX_COMPARE_UNIVERSITIES,
@@ -204,9 +204,6 @@ export function initUniversitiesPage() {
     let catalogDisposed = false;
     const isCurrentCatalog = () => !catalogDisposed && el.list.isConnected && isUniversitiesListPath(window.location.pathname);
 
-    bindInfoTooltips({ wrapSelector: ".u-info-wrap", buttonSelector: ".u-info" });
-    bindInfoTooltips({ wrapSelector: ".uni-status-tooltip", buttonSelector: ".uni-status-trigger" });
-    bindInfoTooltips({ wrapSelector: ".uni-metric-tooltip", buttonSelector: ".uni-metric-trigger" });
     setupSlidingIndicator(".u-saved-filter", ".u-saved-filter__btn", "is-active");
 
     const { state, defaultSortMode, initialCompareIds } = createInitialCatalogState({
@@ -831,9 +828,9 @@ export function initUniversitiesPage() {
     el.list.addEventListener("click", (e) => {
         const target = e.target instanceof Element ? e.target : null;
         if (!target) return;
-        if (target.closest(".uni-status-overflow, .ui-tooltip-bubble, .u-tooltip, .uni-status-tooltip__content")) return;
+        if (target.closest(".uni-status-overflow, .ui-tooltip-bubble")) return;
         if (
-            target.closest(".ui-tooltip-trigger, .ui-tooltip-wrap, .uni-status-trigger, .uni-metric-trigger")
+            target.closest(".ui-tooltip-trigger, .ui-tooltip-wrap")
             && shouldConsumeCardTooltipClick(e)
         ) {
             return;

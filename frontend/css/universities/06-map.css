@@ -264,7 +264,7 @@
   max-width: none;
 }
 
-.u-map-results-list .uni-card-statuses > .uni-status-tooltip {
+.u-map-results-list .uni-card-statuses > .ui-tooltip-wrap {
   position: relative;
 }
 

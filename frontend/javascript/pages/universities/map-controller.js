@@ -307,9 +307,9 @@ export function createUniversitiesMapController(ctx) {
       card.addEventListener("click", (event) => {
         const target = event.target instanceof Element ? event.target : null;
         if (!target) return;
-        if (target.closest(".uni-status-overflow, .u-tooltip, .ui-tooltip-bubble, .uni-status-tooltip__content")) return;
+        if (target.closest(".uni-status-overflow, .ui-tooltip-bubble")) return;
         if (
-          target.closest(".ui-tooltip-trigger, .ui-tooltip-wrap, .uni-status-trigger, .uni-metric-trigger")
+          target.closest(".ui-tooltip-trigger, .ui-tooltip-wrap")
           && shouldConsumeCardTooltipClick(event)
         ) {
           return;

@@ -302,7 +302,7 @@ test("profile controls follow the shared interaction contract in light and dark 
     await expect(scoresTab).toHaveAttribute("aria-current", "true");
     await expect(scoresTab).toHaveClass(/is-active/);
     await expect(page.locator('[data-profile-section="scores"]')).toBeVisible();
-    const infoButton = page.locator('[data-profile-section="scores"] .profile-info').first();
+    const infoButton = page.locator('[data-profile-section="scores"] .ui-tooltip-trigger--info').first();
     await expect(infoButton).toBeVisible();
     await expectColor(infoButton, mutedColor);
     await infoButton.hover();

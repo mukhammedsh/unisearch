@@ -140,8 +140,8 @@ for (const [language, heading, action, width, theme] of [
     await expect(card.locator(".uni-status-value")).toHaveText("50%");
     const preference = card.locator(".uni-status-trigger--match");
     await preference.hover();
-    await expect(card.locator(".uni-status-tooltip__content:visible")).not.toContainText("99/100");
-    await expect(card.locator(".uni-status-tooltip__content:visible")).not.toContainText("UniFit penalty");
+    await expect(card.locator(".ui-tooltip-wrap--card > .ui-tooltip-bubble:visible")).not.toContainText("99/100");
+    await expect(card.locator(".ui-tooltip-wrap--card > .ui-tooltip-bubble:visible")).not.toContainText("UniFit penalty");
     await expect(card.getByRole("link", { name: action })).toHaveCount(0);
     await page.keyboard.press("Escape");
     await card.locator(".uni-card-link-overlay").press("Enter");

@@ -10,7 +10,6 @@ import { classifyError } from "../../components/network-status.js";
 import { formatPrice } from "../../currency.js";
 import { t, tFormat } from "../../i18n.js";
 import { extractUniversityIdFromLocation, routeUniversities } from "../../routes.js";
-import { bindInfoTooltips } from "../../tooltip.js";
 import { initUniversityTranslations } from "../../university-translations.js";
 import { renderExtraSection, renderOverviewSection, renderProgramsSection, renderQualificationGuidance, resolveProgramByIdentifier, resolveProgramByName } from "./render-content.js";
 import { getAdmissionContextProfile, getFinanceChoicesForStudyLevel, getFinanceForChoice, renderAdmissionSection, renderDeadlinesTabSection, renderFinanceSection, selectAdmissionProgram } from "./render-sections.js";
@@ -512,7 +511,6 @@ export async function initUniversityPage(options = {}) {
   const loadingEl = document.getElementById("detailLoading");
 
   cleanupDetailListeners();
-  bindInfoTooltips({ wrapSelector: ".d-info-wrap", buttonSelector: ".d-info" });
 
   const setDetailLoading = (isLoading) => {
     if (!loadingEl) return;

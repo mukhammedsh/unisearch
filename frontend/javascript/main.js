@@ -11,6 +11,7 @@ import { safeSessionStorage } from "./utils/safe-storage.js";
 import { isStaticSnapshotReady, loadStaticSnapshotManifest } from "./utils/static-snapshot.js";
 import { startRatesLoading } from "./currency.js";
 import { initGlobalNavbarSearch, hideGlobalSearchSuggestions, syncMobileSearchOverlay } from "./components/navbar-search.js";
+import { bindInfoTooltips } from "./tooltip.js";
 import {
   captureCatalogReturnSnapshot,
   clearCatalogReturnSnapshot,
@@ -38,6 +39,7 @@ const routeModuleLoaders = {
   terms: () => import("./pages/legal.js"),
   profile: () => import("./pages/profile.js"),
 };
+bindInfoTooltips();
 const routeModulePromises = new Map();
 let lastLoadedAppRouteUrl = "";
 let activeAppRouteHistoryIndex = 0;

@@ -291,7 +291,7 @@ test("map results rail renders status badges in vertical column without overlapp
   await expect(page.locator("#viewMapBtn")).toHaveClass(/active/);
   await expect(page.locator("#mapStage")).toBeVisible();
 
-  const cardWithStatuses = page.locator("#mapResultsPanel .uni-card:has(.uni-card-statuses > .uni-status-tooltip:nth-child(2))").first();
+  const cardWithStatuses = page.locator("#mapResultsPanel .uni-card:has(.uni-card-statuses > .ui-tooltip-wrap--card:nth-child(2))").first();
   await expect(cardWithStatuses).toBeVisible();
 
   const triggers = cardWithStatuses.locator(".uni-status-trigger");

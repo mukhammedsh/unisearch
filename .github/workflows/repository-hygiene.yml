@@ -40,6 +40,12 @@ jobs:
       - name: Check inline styles and CSS custom properties
         run: npm run check:inline-styles
 
+      - name: Check design lint rules
+        run: npm run check:design-lint
+
+      - name: Check shared UI primitives and retired component classes
+        run: npm run check:ui-primitives
+
       - name: Audit CSS architecture
         run: npm run audit:css
 

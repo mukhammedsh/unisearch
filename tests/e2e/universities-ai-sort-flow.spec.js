@@ -134,7 +134,7 @@ test("unifit tradeoff tooltips are hidden by default and toggle on interaction",
     await prefsPanel.locator("> summary").click();
   }
 
-  const tooltips = page.locator(".u-tooltip");
+  const tooltips = prefsPanel.locator(".ui-tooltip-bubble");
   const count = await tooltips.count();
   expect(count).toBeGreaterThan(0);
 
@@ -148,10 +148,10 @@ test("unifit tradeoff tooltips are hidden by default and toggle on interaction",
   }
 
   // Hovering an info button on desktop opens its tooltip transiently without pinning .is-open on click
-  const firstInfoBtn = prefsPanel.locator(".u-info").first();
+  const firstInfoBtn = prefsPanel.locator(".ui-tooltip-trigger--info").first();
   const firstInfoWrap = firstInfoBtn.locator("..");
   await firstInfoBtn.hover();
-  const activeTooltip = firstInfoWrap.locator(".u-tooltip");
+  const activeTooltip = firstInfoWrap.locator(".ui-tooltip-bubble");
   await expect(activeTooltip).toBeVisible();
   await firstInfoBtn.click();
   await expect(firstInfoWrap).not.toHaveClass(/is-open/);

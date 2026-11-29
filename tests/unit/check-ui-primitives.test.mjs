@@ -26,7 +26,7 @@ test("excludes structural tab, segmented, and tooltip buttons without requiring 
     <div role="tablist">
       <button type="button" class="d-tab-btn" role="tab">Overview</button>
       <button type="button" class="ui-segmented__item active">List</button>
-      <button type="button" class="u-info" aria-label="Info">i</button>
+      <button type="button" class="ui-tooltip-trigger" aria-label="Info">i</button>
       <button type="button" class="program-card__toggle">Program</button>
     </div>
   `;
@@ -53,4 +53,17 @@ test("flags unstyled inputs, missing input types, unstyled selects, and unstyled
   assert.match(result.violations[3].reason, /\.ui-select/);
   assert.match(result.violations[4].reason, /\.ui-switch/);
   assert.match(result.violations[5].reason, /\.ui-btn/);
+});
+
+test("reports retired component classes in markup, scripts, and CSS selectors", async () => {
+  const { findRetiredClassUsage } = await import("../../scripts/check-ui-primitives.mjs");
+  const retired = new Map([["old-tip", ".ui-tooltip-wrap"]]);
+  const html = `<span class="old-tip"></span><span class="old-tip-extra"></span><!-- old-tip -->`;
+  const js = `// old-tip\nroot.querySelector(".old-tip");`;
+  const css = `/* .old-tip */\n.old-tip, .old-tipper { color: red; }\n.x { content: "old-tip"; }`;
+  assert.equal(findRetiredClassUsage(html, "a.html", retired).length, 1);
+  assert.deepEqual(findRetiredClassUsage(js, "a.js", retired).map((v) => v.line), [2]);
+  const cssHits = findRetiredClassUsage(css, "a.css", retired);
+  assert.deepEqual(cssHits.map((v) => v.line), [2]);
+  assert.match(cssHits[0].reason, /\.ui-tooltip-wrap/);
 });

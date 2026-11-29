@@ -483,19 +483,6 @@
   min-width: 0;
 }
 
-.uni-metric-tooltip {
-  position: relative;
-  display: inline-flex;
-  max-width: 100%;
-  z-index: 2;
-  transition: z-index 0s var(--motion-ease-linear) var(--motion-fast);
-}
-
-.uni-metric-tooltip:is(:hover, :focus-within, .is-open, .is-closed, .is-closing) {
-  z-index: calc(var(--z-dropdown) + 1);
-  transition-delay: 0s;
-}
-
 .uni-metric--rank {
   display: inline-flex;
   align-items: center;
@@ -517,14 +504,6 @@
   appearance: none;
   -webkit-appearance: none;
   transition: color var(--motion-fast) var(--motion-ease-standard);
-}
-
-.uni-metric-tooltip__content {
-  top: calc(100% + 4px);
-  left: 0;
-  width: max-content;
-  max-width: min(280px, calc(100vw - 48px));
-  z-index: var(--z-dropdown);
 }
 
 .uni-metric-icon {
@@ -921,22 +900,9 @@
   max-width: calc(100% - var(--space-6));
 }
 
-.uni-status-tooltip {
-  position: relative;
-  display: inline-flex;
-  flex: 0 0 auto;
-  z-index: 1;
-  transition: z-index 0s var(--motion-ease-linear) var(--motion-fast);
-}
-
 /* In the card's top-right row every tooltip aligns to the row's right edge so it stays inside card bounds. */
-.uni-card-statuses > .uni-status-tooltip {
+.uni-card-statuses > .ui-tooltip-wrap {
   position: static;
-}
-
-.uni-status-tooltip:is(.is-open, .is-closed, .is-closing, :not(.is-closed):hover, :not(.is-closed):focus-within) {
-  z-index: var(--z-card-tooltip);
-  transition-delay: 0s;
 }
 
 .uni-status-trigger {
@@ -1009,36 +975,11 @@
   color: var(--uni-status-info-text);
 }
 
-.uni-status-tooltip__content {
-  --tooltip-display: flex;
-  left: auto;
-  right: 0;
-  z-index: var(--z-card-tooltip);
-  width: max-content;
-  max-width: min(260px, calc(100vw - 48px));
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.uni-status-tooltip__title {
-  display: block;
-  font-weight: var(--font-weight-medium);
-  color: inherit;
-}
-
-.uni-status-tooltip__text {
-  display: block;
-  font-weight: var(--font-weight-regular);
-  color: inherit;
-  opacity: 0.92;
-  line-height: 1.35;
-}
-
 .uni-card:focus-within {
   z-index: 2;
 }
 
-.uni-card:has(:is(.uni-status-tooltip:is(.is-open, .is-closed, .is-closing, :not(.is-closed):hover, :not(.is-closed):focus-within), .uni-status-overflow.is-open)) {
+.uni-card:has(:is(.ui-tooltip-wrap--card:is(.is-open, .is-closed, .is-closing, :not(.is-closed):hover, :not(.is-closed):focus-within), .uni-status-overflow.is-open)) {
   z-index: var(--z-card-elevated);
 }
 

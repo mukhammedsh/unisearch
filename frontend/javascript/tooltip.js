@@ -1,10 +1,10 @@
 import { safeBlur, safeFocus } from "./utils/runtime.js";
 
-const __boundTooltipKeys = new Set();
+const __boundTooltipRoots = new WeakSet();
 
-const DEFAULT_TOOLTIP_WRAP_SELECTOR = ".ui-tooltip-wrap, .u-info-wrap, .uni-status-tooltip, .d-info-wrap, .profile-info-wrap, .uni-metric-tooltip";
-const DEFAULT_TOOLTIP_BUTTON_SELECTOR = ".ui-tooltip-trigger, .u-info, .uni-status-trigger, .d-info, .profile-info, .uni-metric-trigger";
-const DEFAULT_TOOLTIP_BUBBLE_SELECTOR = ".ui-tooltip-bubble, .u-tooltip, .profile-tooltip, .d-tooltip, .uni-status-tooltip__content";
+const DEFAULT_TOOLTIP_WRAP_SELECTOR = ".ui-tooltip-wrap";
+const DEFAULT_TOOLTIP_BUTTON_SELECTOR = ".ui-tooltip-trigger";
+const DEFAULT_TOOLTIP_BUBBLE_SELECTOR = ".ui-tooltip-bubble";
 
 /**
  * Compute horizontal pixel translation needed to keep a tooltip bubble inside the viewport.
@@ -172,12 +172,11 @@ export function bindInfoTooltips(options = {}) {
   const wrapSelector = String(options.wrapSelector || DEFAULT_TOOLTIP_WRAP_SELECTOR).trim() || DEFAULT_TOOLTIP_WRAP_SELECTOR;
   const buttonSelector = String(options.buttonSelector || DEFAULT_TOOLTIP_BUTTON_SELECTOR).trim() || DEFAULT_TOOLTIP_BUTTON_SELECTOR;
   const bubbleSelector = String(options.bubbleSelector || DEFAULT_TOOLTIP_BUBBLE_SELECTOR).trim() || DEFAULT_TOOLTIP_BUBBLE_SELECTOR;
-  const openClass = String(options.openClass || "is-open").trim() || "is-open";
-  const closedClass = String(options.closedClass || "is-closed").trim() || "is-closed";
-  const holdDelayMs = Number.isFinite(Number(options.holdDelayMs)) ? Number(options.holdDelayMs) : 420;
-  const key = `${wrapSelector}::${buttonSelector}::${openClass}::${closedClass}`;
-  if (__boundTooltipKeys.has(key)) return;
-  __boundTooltipKeys.add(key);
+  const openClass = "is-open";
+  const closedClass = "is-closed";
+  const holdDelayMs = 420;
+  if (__boundTooltipRoots.has(root)) return;
+  __boundTooltipRoots.add(root);
   bindTooltipWarmth(wrapSelector);
 
   const holdTimers = new WeakMap();
@@ -363,21 +362,3 @@ export function bindInfoTooltips(options = {}) {
   root.addEventListener("touchend", clearHold, { passive: true });
   root.addEventListener("touchcancel", clearHold, { passive: true });
 }
-
-function initGlobalTooltips(root = document) {
-  bindInfoTooltips({
-    root,
-    wrapSelector: DEFAULT_TOOLTIP_WRAP_SELECTOR,
-    buttonSelector: DEFAULT_TOOLTIP_BUTTON_SELECTOR,
-  });
-}
-
-if (typeof document !== "undefined") {
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => initGlobalTooltips(document), { once: true });
-  } else {
-    initGlobalTooltips(document);
-  }
-}
-
-

@@ -19,9 +19,6 @@ const STRUCTURAL_BUTTON_CLASSES = new Set([
   "programs-level-tab",
   "admissions-level-tab",
   "requirement-profile-tab",
-  "u-info",
-  "d-info",
-  "profile-info",
   "uni-status-trigger",
   "uni-status-overflow-trigger",
   "program-card__toggle",
@@ -40,6 +37,71 @@ const STRUCTURAL_BUTTON_CLASSES = new Set([
   "d-gallery-button",
   "custom-select-trigger",
 ]);
+
+/**
+ * Ratchet: component classes that were merged into a shared primitive.
+ * Each entry maps the retired class to the primitive that replaced it; any use in
+ * frontend HTML, JS, or CSS fails the check so the duplicate cannot return.
+ * @type {ReadonlyMap<string, string>}
+ */
+export const RETIRED_COMPONENT_CLASSES = new Map([
+  // Tooltips
+  ["u-info-wrap", ".ui-tooltip-wrap"],
+  ["d-info-wrap", ".ui-tooltip-wrap"],
+  ["profile-info-wrap", ".ui-tooltip-wrap"],
+  ["uni-status-tooltip", ".ui-tooltip-wrap"],
+  ["uni-metric-tooltip", ".ui-tooltip-wrap"],
+  ["u-info", ".ui-tooltip-trigger"],
+  ["d-info", ".ui-tooltip-trigger"],
+  ["profile-info", ".ui-tooltip-trigger"],
+  ["uni-metric-trigger", ".ui-tooltip-trigger"],
+  ["u-tooltip", ".ui-tooltip-bubble"],
+  ["d-tooltip", ".ui-tooltip-bubble"],
+  ["profile-tooltip", ".ui-tooltip-bubble"],
+  ["uni-status-tooltip__content", ".ui-tooltip-bubble"],
+  ["uni-metric-tooltip__content", ".ui-tooltip-bubble"],
+  ["uni-status-tooltip__title", ".ui-tooltip-title"],
+  ["uni-status-tooltip__text", ".ui-tooltip-text"],
+]);
+
+const CSS_COMMENT_RE = /\/\*[\s\S]*?\*\//g;
+
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * Report uses of retired component classes in one HTML, JS, or CSS source.
+ * CSS matches only `.class` selectors; markup and scripts match whole class tokens.
+ * @param {string} content
+ * @param {string} relPath
+ * @param {ReadonlyMap<string, string>} [retired=RETIRED_COMPONENT_CLASSES]
+ * @returns {Array<{ file: string, line: number, tag: string, reason: string, snippet: string }>}
+ */
+export function findRetiredClassUsage(content, relPath, retired = RETIRED_COMPONENT_CLASSES) {
+  if (retired.size === 0) return [];
+  const isCss = relPath.endsWith(".css");
+  const source = isCss
+    ? String(content || "").replace(CSS_COMMENT_RE, (block) => block.replace(/[^\n]/g, " "))
+    : maskComments(String(content || ""), relPath.endsWith(".js"));
+  const names = [...retired.keys()].sort((a, b) => b.length - a.length).map(escapeRegExp);
+  const re = new RegExp(`${isCss ? "\\." : "(?<![\\w-])"}(${names.join("|")})(?![\\w-])`, "g");
+  const lines = source.split(/\r?\n/);
+  const violations = [];
+  lines.forEach((text, index) => {
+    for (const match of text.matchAll(re)) {
+      const name = match[1];
+      violations.push({
+        file: relPath,
+        line: index + 1,
+        tag: "class",
+        reason: `Retired class .${name}: use ${retired.get(name)}`,
+        snippet: text.trim(),
+      });
+    }
+  });
+  return violations;
+}
 
 function listFiles(dir, ext) {
   if (!fs.existsSync(dir)) return [];
@@ -287,7 +349,12 @@ export function inspectMarkupFile(content, relPath) {
   return { counts, violations };
 }
 
-export function runUiPrimitivesAudit(files = [...listFiles(frontendDir, ".html"), ...listFiles(jsDir, ".js")].sort((left, right) => (left < right ? -1 : left > right ? 1 : 0))) {
+const byPath = (left, right) => (left < right ? -1 : left > right ? 1 : 0);
+
+export function runUiPrimitivesAudit(
+  files = [...listFiles(frontendDir, ".html"), ...listFiles(jsDir, ".js")].sort(byPath),
+  cssFiles = listFiles(path.resolve(frontendDir, "css"), ".css").sort(byPath),
+) {
   const totals = {
     inputs: { total: 0, adopted: 0 },
     switches: { total: 0, adopted: 0 },
@@ -307,10 +374,15 @@ export function runUiPrimitivesAudit(files = [...listFiles(frontendDir, ".html")
     totals.buttons.total += res.counts.buttons.total;
     totals.buttons.adopted += res.counts.buttons.adopted;
     totals.buttons.structuralExcluded += res.counts.buttons.structuralExcluded;
-    violations.push(...res.violations);
+    violations.push(...res.violations, ...findRetiredClassUsage(content, relPath));
   }
 
-  return { filesCount: files.length, totals, violations };
+  for (const filePath of cssFiles) {
+    const relPath = path.relative(rootDir, filePath).replace(/\\/g, "/");
+    violations.push(...findRetiredClassUsage(fs.readFileSync(filePath, "utf8"), relPath));
+  }
+
+  return { filesCount: files.length + cssFiles.length, totals, violations };
 }
 
 function pct(adopted, total) {
@@ -322,7 +394,7 @@ function main() {
   const { filesCount, totals, violations } = runUiPrimitivesAudit();
 
   console.log("=== UniSearch UI Primitives Adoption Guard ===");
-  console.log(`Scanned ${filesCount} HTML & JS files:`);
+  console.log(`Scanned ${filesCount} HTML, JS & CSS files (${RETIRED_COMPONENT_CLASSES.size} retired component classes guarded):`);
   console.table([
     { primitive: ".ui-input (text/number/search/date/textarea)", adopted: totals.inputs.adopted, total: totals.inputs.total, coverage: pct(totals.inputs.adopted, totals.inputs.total) },
     { primitive: ".ui-switch (role=\"switch\")", adopted: totals.switches.adopted, total: totals.switches.total, coverage: pct(totals.switches.adopted, totals.switches.total) },

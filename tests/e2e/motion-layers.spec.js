@@ -127,12 +127,12 @@ test("search suggestions appear instantly with reduced motion", async ({ page })
 });
 
 function filterTooltips(page) {
-  const wraps = page.locator(":is(.u-info-wrap, .ui-tooltip-wrap, .uni-status-tooltip):visible");
+  const wraps = page.locator(".ui-tooltip-wrap:visible");
   return { first: wraps.nth(0), second: wraps.nth(1) };
 }
 
 function bubbleOf(wrap) {
-  return wrap.locator(":scope > :is(.u-tooltip, .ui-tooltip-bubble, .uni-status-tooltip__content)");
+  return wrap.locator(":scope > .ui-tooltip-bubble");
 }
 
 async function bubbleDelay(wrap) {

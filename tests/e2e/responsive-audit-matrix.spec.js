@@ -68,8 +68,8 @@ async function collectResponsiveIssues(page, label) {
       issues.push(`${stepLabel}: horizontal overflow scrollWidth=${scrollWidth} > clientWidth=${clientWidth}${offenders.length ? ` (${offenders.join(", ")})` : ""}`);
     }
 
-    const bubbleSelector = ".ui-tooltip-bubble, .u-tooltip, .profile-tooltip, .d-tooltip, .uni-status-tooltip__content";
-    const wrapSelector = ".ui-tooltip-wrap, .u-info-wrap, .profile-info-wrap, .d-info-wrap, .uni-status-tooltip";
+    const bubbleSelector = ".ui-tooltip-bubble";
+    const wrapSelector = ".ui-tooltip-wrap";
     for (const bubble of document.querySelectorAll(bubbleSelector)) {
       const wrap = bubble.closest(wrapSelector);
       const cs = getComputedStyle(bubble);
@@ -210,7 +210,7 @@ test.describe("Responsive Audit Matrix", () => {
           await tab.click();
           expect(await collectResponsiveIssues(page, `mit@${width}:${lang}:${tabId}:closed`)).toEqual([]);
 
-          const triggers = page.locator("main .ui-tooltip-trigger, main .d-info");
+          const triggers = page.locator("main .ui-tooltip-trigger");
           const triggerCount = await triggers.count();
           for (let t = 0; t < triggerCount; t++) {
             const trigger = triggers.nth(t);

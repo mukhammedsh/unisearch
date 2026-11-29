@@ -17,7 +17,7 @@ export { hasProfileForRanking };
  * @param {unknown} value
  * @returns {"" | "grant" | "paid"} "" means grant or paid
  */
-export function normalizeFundingFilter(value) {
+function normalizeFundingFilter(value) {
     const raw = String(value || "").trim().toLowerCase();
     return raw === "grant" || raw === "paid" ? raw : "";
 }

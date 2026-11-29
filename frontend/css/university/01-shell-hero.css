@@ -773,41 +773,16 @@ a.d-cover-credit:hover {
   font-weight: var(--font-weight-regular);
 }
 
-:is(.d-kv-label, .d-kv):has(.d-info-wrap:is(:hover, :focus-within, .is-open, .is-closed, .is-closing)) {
+:is(.d-kv-label, .d-kv):has(.ui-tooltip-wrap:is(:hover, :focus-within, .is-open, .is-closed, .is-closing)) {
   position: relative;
   z-index: var(--z-dropdown);
 }
 
-.d-info {
-  width: 26px;
-  height: 26px;
-  border-radius: var(--radius-md);
-}
-
-.d-tooltip {
-  width: min(320px, calc(100vw - 48px));
-  max-width: calc(100vw - 48px);
-  padding: var(--space-3);
-  font-size: var(--text-sm);
+.d-kv .ui-tooltip-bubble {
   font-weight: var(--font-weight-regular);
 }
 
-.d-tooltip strong {
-  display: block;
-  margin-bottom: var(--space-1-5);
-}
-
-.d-tooltip span {
-  display: block;
-  margin-bottom: var(--space-1);
-}
-
-.d-tooltip span:last-child {
-  margin-bottom: 0;
-  color: var(--tooltip-text);
-}
-
-.d-tooltip a {
+.d-kv .ui-tooltip-bubble a {
   color: var(--tooltip-text);
   font-weight: var(--font-weight-medium);
   text-decoration: underline;
@@ -1133,11 +1108,6 @@ body[data-page="university"],
   animation: none;
 }
 
-.d-info-wrap.is-open .d-info {
-  background: var(--interaction-hover-surface);
-  color: var(--text);
-}
-
 /* ===== Unified interaction states ===== */
 @media (hover: hover) and (pointer: fine) {
   .d-gallery-button:hover:not(:active) {
@@ -1163,8 +1133,7 @@ body[data-page="university"],
     opacity: 0.12;
   }
 
-  .d-site-link:not(.is-saved):hover:not(:active),
-  .d-info:hover {
+  .d-site-link:not(.is-saved):hover:not(:active) {
     background: var(--interaction-hover-surface);
     color: var(--interaction-hover-text);
   }
@@ -1184,7 +1153,7 @@ body[data-page="university"],
     color: var(--interaction-hover-text);
   }
 
-  .d-tooltip a:hover {
+  .d-kv .ui-tooltip-bubble a:hover {
     color: var(--tooltip-text);
   }
 }
@@ -1192,13 +1161,6 @@ body[data-page="university"],
 .d-site-link:not(.is-saved):active {
   background: var(--interaction-press-surface);
   color: var(--text);
-}
-
-@media (hover: none), (pointer: coarse) {
-  .d-info:active {
-    background: var(--interaction-press-surface);
-    color: var(--text);
-  }
 }
 
 .d-site-link.is-saved:active {
@@ -1283,11 +1245,6 @@ body[data-page="university"],
 
   .d-cover {
     aspect-ratio: 16 / 9;
-  }
-
-  .d-info {
-    width: 36px;
-    height: 36px;
   }
 
   .d-head {
@@ -1404,10 +1361,6 @@ body[data-page="university"],
     font-size: var(--text-md);
   }
 
-  .d-tooltip {
-    left: auto;
-    right: 0;
-  }
 }
 
 @media (max-width: 480px) {
