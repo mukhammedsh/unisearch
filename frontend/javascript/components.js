@@ -20,6 +20,7 @@ import {
 } from "./components/shell.js";
 import { initSettingsUI } from "./components/settings-ui.js";
 import { initGlobalNavbarSearch } from "./components/navbar-search.js";
+import { mountBottomNav } from "./components/bottom-nav.js";
 import {
   SETTING_STORE_RECENT_UNIVERSITIES,
   SETTING_OPEN_UNIVERSITIES_NEW_TAB,
@@ -557,6 +558,7 @@ export async function loadGlobalLayout() {
     if (document.querySelector(".navbar")) return;
     try {
         document.body.insertAdjacentHTML("afterbegin", LAYOUT_HTML);
+        mountBottomNav();
         const navbar = document.querySelector(".navbar");
         const search = document.getElementById("universitySearch");
         if (navbar) navbar.classList.add("has-university-search");

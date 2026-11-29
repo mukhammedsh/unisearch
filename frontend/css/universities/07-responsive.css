@@ -414,14 +414,15 @@
   .compare-tray {
     left: var(--mobile-safe-gutter, 16px);
     right: var(--mobile-safe-gutter, 16px);
-    bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
+    /* The tab bar's space already includes the safe area. */
+    bottom: calc(var(--space-3) + max(env(safe-area-inset-bottom), var(--bottom-nav-space)));
     width: auto;
     transform: none;
     flex-wrap: wrap;
   }
 
   body:has(.compare-tray:not([hidden])) {
-    padding-bottom: calc(128px + env(safe-area-inset-bottom));
+    padding-bottom: calc(var(--space-24) + var(--space-8) + max(env(safe-area-inset-bottom), var(--bottom-nav-space)));
   }
 
   /* Names get a full-width row on phones; the count and actions share the row below.
@@ -575,6 +576,11 @@
 @media (max-width: 640px) {
   .u-page {
     padding-top: var(--space-3);
+  }
+
+  /* On phones the Saved tab in the bottom bar replaces the "All / Saved" switch. */
+  .u-field--saved-scope {
+    display: none;
   }
 
   .u-section-bar {

@@ -75,6 +75,25 @@ export function routeUniversities(queryOrParams = "") {
   return withQuery(usePrettyUrls() ? "/" : "index.html", queryOrParams);
 }
 
+/** The catalog query parameter that opens the saved-universities view: `?saved=1`. */
+export const SAVED_VIEW_PARAM = "saved";
+
+/** The saved-universities view of the catalog, which ignores the catalog filters. */
+export function routeSavedUniversities(queryOrParams = "") {
+  const params = new URLSearchParams(toQueryString(queryOrParams));
+  params.set(SAVED_VIEW_PARAM, "1");
+  return routeUniversities(params);
+}
+
+/**
+ * Whether catalog query parameters ask for the saved-universities view.
+ * `only_saved=1` is the address older versions wrote for the same list.
+ * @param {URLSearchParams} params
+ * @returns {boolean}
+ */
+export function isSavedViewParams(params) {
+  return params?.get(SAVED_VIEW_PARAM) === "1" || params?.get("only_saved") === "1";
+}
 
 export function routeCompare(ids = [], choices = [], queryOrParams = "") {
   const params = new URLSearchParams(toQueryString(queryOrParams));

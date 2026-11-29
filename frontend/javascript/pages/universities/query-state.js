@@ -5,6 +5,7 @@ import { getCurrentLanguage } from "../../i18n.js";
 import { convert, getFilterLimits, getPreferredCurrency } from "../../currency.js";
 import { hasProfileForRanking } from "../../components/profile/profile-utils.js";
 import { numberLocale } from "../../utils/format.js";
+import { isSavedViewParams, SAVED_VIEW_PARAM } from "../../routes.js";
 import {
     MAX_COMPARE_UNIVERSITIES,
     fundingPreferenceToQueryValue,
@@ -158,11 +159,28 @@ function convertUsdUrlTuitionBound(rawValue, { currentCurrency, currentLimits, f
  *   currentLimits: { min: number, max: number, step: number },
  * }} options
  */
-export function createInitialCatalogState({ pageParams, savedState, currentCurrency, currentLimits }) {
+export function createInitialCatalogState({ pageParams, savedState: storedState, currentCurrency, currentLimits }) {
     const initialCompareIds = parseCompareIds(pageParams.get("ids"));
     const tabFromUrl = pageParams.get("tab");
-    const tabFromSaved = savedState.activeTab || null;
+    const tabFromSaved = storedState.activeTab || null;
     const initialTab = normalizeUniversitiesTab(tabFromUrl || tabFromSaved || "catalog");
+
+    // The saved view lists every saved university: the catalog's stored filters do not apply
+    // there, and its own filter changes are not stored. Sort, view mode, and UniFit
+    // preferences are the user's choices for any list, so they carry over.
+    const savedView = isSavedViewParams(pageParams);
+    const savedState = savedView
+        ? {
+            sort: storedState.sort,
+            viewMode: storedState.viewMode,
+            practice_vs_science: storedState.practice_vs_science,
+            social_vs_hardcore: storedState.social_vs_hardcore,
+            admission_bias: storedState.admission_bias,
+            budget_vs_prestige: storedState.budget_vs_prestige,
+            ai_balance: storedState.ai_balance,
+            city_vs_campus: storedState.city_vs_campus,
+        }
+        : storedState;
 
     const pageParamsSort = pageParams.get("sort");
     const pageParamsQ = pageParams.get("q");
@@ -216,7 +234,9 @@ export function createInitialCatalogState({ pageParams, savedState, currentCurre
             50
         ),
         city_vs_campus: clampPercent(savedState.city_vs_campus, 50),
-        only_saved: savedState.only_saved === true || savedState.only_saved === "true" || savedState.only_saved === "1",
+        // Saved universities are a view with its own address, not a stored catalog filter.
+        saved_view: savedView,
+        only_saved: savedView,
         only_reviewed: savedState.only_reviewed === true || savedState.only_reviewed === "true" || savedState.only_reviewed === "1",
         activeTab: initialTab,
         viewMode: savedState.viewMode || "list",
@@ -243,7 +263,6 @@ export function countActiveFilters(state, limits) {
     if (state.sort && state.sort !== "name_asc" && !(state.q && state.sort === "relevance")) count += 1;
     if (state.study_level) count += 1;
     if (state.funding_type && state.funding_type !== "any") count += 1;
-    if (state.only_saved) count += 1;
     if (state.only_reviewed) count += 1;
     return count;
 }
@@ -343,7 +362,7 @@ export function buildCatalogParams(state, {
     }
     if (state.viewMode) p.set("view", state.viewMode);
     if (!forApi && state.sort && state.sort !== "name_asc") p.set("sort", state.sort);
-    if (!forApi && state.only_saved) p.set("only_saved", "1");
+    if (!forApi && state.saved_view) p.set(SAVED_VIEW_PARAM, "1");
     if (!forApi && state.only_reviewed) p.set("only_reviewed", "1");
     if (!forApi && focusUniId) p.set("focus_uni", focusUniId);
     return p;
@@ -471,9 +490,7 @@ export function applyUrlParamsToState(state, { currentCurrency, currentLimits })
             fallback: state.max_tuition,
         });
     }
-    if (sp.has("only_saved")) {
-        state.only_saved = ["1", "true", "yes", "on"].includes(String(sp.get("only_saved") || "").trim().toLowerCase());
-    }
+    // `saved=1` (or the older `only_saved=1`) opens a separate view; createInitialCatalogState reads it.
     if (sp.has("only_reviewed")) {
         state.only_reviewed = ["1", "true", "yes", "on"].includes(String(sp.get("only_reviewed") || "").trim().toLowerCase());
     }

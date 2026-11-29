@@ -360,6 +360,13 @@ export function createUniversitiesMapController(ctx) {
     syncMapResultsObserver();
   }
 
+  /** An empty saved view says that nothing is saved yet rather than that nothing was found. */
+  function emptyMapResultsText() {
+    return state.saved_view && savedUniversityIds.size === 0
+      ? t("universities.state.empty_saved_none", "You have not saved any universities yet. Save one from its card and it will appear here.")
+      : t("universities.state.empty", "No universities found.");
+  }
+
   function renderMapResultsPanel(items, options = {}) {
     if (!el.mapResults) return;
     const append = options.append === true;
@@ -367,7 +374,7 @@ export function createUniversitiesMapController(ctx) {
 
     if (!append && !nextItems.length) {
       el.mapResults.innerHTML = `
-        <div class="u-map-results-empty">${escapeHtml(t("universities.state.empty", "No universities found."))}</div>
+        <div class="u-map-results-empty">${escapeHtml(emptyMapResultsText())}</div>
       `;
       return;
     }

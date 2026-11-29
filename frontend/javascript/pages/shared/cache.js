@@ -21,6 +21,8 @@ export const COMPARE_ADMISSION_CHOICES_KEY = "unisearch_compare_admission_choice
 export const RECENT_UNIVERSITIES_KEY = "unisearch_recent_university_ids_v1";
 export const MAX_COMPARE_UNIVERSITIES = 2;
 export const MAX_RECENT_UNIVERSITIES = 12;
+/** Fired on `window` after `writeIdListStorage`; `event.detail.key` names the changed list. */
+export const ID_LIST_CHANGE_EVENT = "unisearch:id-list-change";
 
 let __guideExternalUpdateHandler = null;
 let __guideHashChangeHandler = null;
@@ -89,6 +91,9 @@ export function writeIdListStorage(key, ids) {
       .filter(Boolean),
   ));
   safeLocalStorage.setJson(key, normalized);
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent(ID_LIST_CHANGE_EVENT, { detail: { key } }));
+  }
 }
 
 export function rememberRecentUniversity(id) {

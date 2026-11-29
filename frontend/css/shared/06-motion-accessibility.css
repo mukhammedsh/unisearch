@@ -481,11 +481,13 @@
     animation-timing-function: var(--motion-ease-standard);
   }
 
-  ::view-transition-old(main-navbar) {
+  ::view-transition-old(main-navbar),
+  ::view-transition-old(bottom-nav) {
     display: none;
   }
 
-  ::view-transition-new(main-navbar) {
+  ::view-transition-new(main-navbar),
+  ::view-transition-new(bottom-nav) {
     animation: none;
     mix-blend-mode: normal;
   }
@@ -899,7 +901,7 @@ body.route-loading main {
   .toast-container {
     left: 10px;
     right: 10px;
-    bottom: 12px;
+    bottom: calc(12px + var(--bottom-nav-space));
   }
 
   .toast {

@@ -201,7 +201,8 @@ for (const viewport of viewports) {
     await expect(page.locator("#tab-finance .finance-box")).toBeVisible();
     await expectNoHorizontalOverflow(page, `university finance tab ${viewport.name}`);
 
-    await page.click("#profileBtn");
+    // Phones reach Profile from the bottom tab bar; wider screens from the header.
+    await page.locator("#profileBtn:visible, #bottomNav [data-bottom-nav-tab='profile']:visible").first().click();
     await expect(page.locator("#profileModal")).toHaveClass(/is-open/);
     await expectNoHorizontalOverflow(page, `profile modal ${viewport.name}`);
   });

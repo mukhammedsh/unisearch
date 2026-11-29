@@ -8,8 +8,10 @@ test(`reset profile button clears profile inputs and removes profile from localS
   await markTourAsSeen(page);
   await page.goto("/index.html");
 
-  await expect(page.locator(selectors.profileBtn)).toBeVisible();
-  await page.click(selectors.profileBtn);
+  // Phones reach Profile from the bottom tab bar.
+  const profileEntry = phone ? page.locator("#bottomNav [data-bottom-nav-tab='profile']") : page.locator(selectors.profileBtn);
+  await expect(profileEntry).toBeVisible();
+  await profileEntry.click();
   await expect(page.locator(selectors.profileModal)).toHaveClass(/is-open/);
 
   // Fill in profile data

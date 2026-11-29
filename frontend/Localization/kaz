@@ -123,6 +123,10 @@ nav.lang.rus: Орыс тілі
 nav.lang.kaz: Қазақша
 nav.language: Тіл
 nav.profile: Профиль
+nav.bottom.aria: Негізгі бөлімдер
+nav.bottom.universities: Университеттер
+nav.bottom.saved: Таңдаулылар
+nav.bottom.saved_count: ({count})
 nav.settings: Баптаулар
 settings.section.appearance: Сыртқы түрі
 settings.section.regional: Тіл және аймақ
@@ -396,6 +400,10 @@ universities.filter.favorites: Таңдаулылар
 universities.filter.saved_scope: Университеттер тізімінің қамтуы
 universities.found_prefix: Табылды:
 universities.found_suffix: университет
+universities.saved_view.heading: Сақталған университеттер
+universities.saved_view.found_prefix: Сақталды:
+universities.saved_view.browse: Университеттерді қарау
+universities.saved_view.empty_title: Әзірге ештеңе сақталмаған
 universities.global: Барлық елдер
 universities.loading: Университеттер жүктеліп жатыр
 universities.map_panel.title: Картадағы нәтижелер

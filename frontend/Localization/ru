@@ -126,6 +126,10 @@ nav.lang.rus: Русский
 nav.lang.kaz: Қазақша
 nav.language: Язык
 nav.profile: Профиль
+nav.bottom.aria: Основные разделы
+nav.bottom.universities: Вузы
+nav.bottom.saved: Сохраненные
+nav.bottom.saved_count: ({count})
 nav.settings: Настройки
 settings.section.appearance: Оформление
 settings.section.regional: Язык и регион
@@ -399,6 +403,10 @@ universities.filter.favorites: Сохраненные
 universities.filter.saved_scope: Область списка университетов
 universities.found_prefix: Найдено
 universities.found_suffix: университетов
+universities.saved_view.heading: Сохраненные университеты
+universities.saved_view.found_prefix: Сохранено
+universities.saved_view.browse: Перейти к университетам
+universities.saved_view.empty_title: Пока ничего не сохранено
 universities.global: Все страны
 universities.loading: Загрузка университетов
 universities.map_panel.title: Результаты на карте

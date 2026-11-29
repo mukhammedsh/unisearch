@@ -859,7 +859,7 @@
   position: fixed;
   top: auto;
   left: auto;
-  bottom: var(--space-5);
+  bottom: calc(var(--space-5) + var(--bottom-nav-space));
   right: var(--space-5);
   width: auto;
   height: auto;

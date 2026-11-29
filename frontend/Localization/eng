@@ -123,6 +123,10 @@ nav.lang.rus: Русский
 nav.lang.kaz: Қазақша
 nav.language: Language
 nav.profile: Profile
+nav.bottom.aria: Main sections
+nav.bottom.universities: Universities
+nav.bottom.saved: Saved
+nav.bottom.saved_count: ({count})
 nav.settings: Settings
 settings.section.appearance: Appearance
 settings.section.regional: Language & region
@@ -396,6 +400,10 @@ universities.filter.favorites: Favorites
 universities.filter.saved_scope: University list scope
 universities.found_prefix: Found
 universities.found_suffix: universities
+universities.saved_view.heading: Saved universities
+universities.saved_view.found_prefix: Saved
+universities.saved_view.browse: Browse universities
+universities.saved_view.empty_title: No saved universities yet
 universities.global: All countries
 universities.loading: Loading universities
 universities.map_panel.title: Results on the map

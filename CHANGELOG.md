@@ -2,6 +2,23 @@
 
 All notable changes to UniSearch are documented here.
 
+## 10.11.0 (2026-11-30) - Bottom tab bar on phones
+
+On a phone, Universities, Saved, and Profile are now one tap away in a tab bar at the bottom of the screen, and saved universities have a list of their own.
+
+### Added
+- A bottom tab bar on phones with Universities, Saved (with the number of saved universities), and Profile. Tapping the tab you are on scrolls back to the top. The bar steps aside while you edit a profile section, set up a comparison, use the filters, or search.
+- A Saved list with its own address (`?saved=1`) that you can bookmark or share. It shows every university you saved, whatever filters you use in the catalog, and changing filters there leaves the catalog's filters as they were.
+
+### Changed
+- On phones, Profile moves from the header to the tab bar; search, language, and settings stay in the header. The comparison bar and notifications sit above the tab bar.
+- The "All / Saved" switch in the catalog filters opens the Saved list. On phones the Saved tab replaces it.
+- A university opened from the Saved list keeps the Saved tab highlighted.
+- When nothing is saved yet, the Saved list says so and offers a way to browse universities, instead of saying that no universities match your filters.
+
+### Fixed
+- Keep the list/map switch usable on an empty Saved list in map view.
+
 ## 10.10.4 (2026-11-29) - Faster university loading and stable source disclosures
 
 Opening a reviewed university page now sends a single admissions request instead of overlapping duplicates, and expanded program source sections stay open when the page refreshes.

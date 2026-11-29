@@ -437,11 +437,22 @@ describe('persistence.js - Profile & Filters Storage Contracts', () => {
       assert.strictEqual(loaded.max_tuition, 60000);
       assert.strictEqual(loaded.cost_basis, 'tuition');
       assert.strictEqual(loaded.sort, 'uni_ai');
-      assert.strictEqual(loaded.only_saved, true);
+      // Saved universities have their own view (`?saved=1`), so the flag is not stored.
+      assert.strictEqual(loaded.only_saved, undefined);
       assert.strictEqual(loaded.only_reviewed, true);
 
       saveFilters({ ...filters, only_reviewed: false });
       assert.strictEqual(loadFilters().only_reviewed, false);
+    });
+
+    test('the saved view keeps the catalog filters and stores only its list or map choice', () => {
+      saveFilters({ country: 'USA', study_level: 'bachelor', sort: 'uni_ai', viewMode: 'list' });
+      saveFilters({ saved_view: true, country: '', study_level: '', sort: 'name_asc', viewMode: 'map' });
+      const loaded = loadFilters();
+      assert.strictEqual(loaded.country, 'USA');
+      assert.strictEqual(loaded.study_level, 'bachelor');
+      assert.strictEqual(loaded.sort, 'uni_ai');
+      assert.strictEqual(loaded.viewMode, 'map');
     });
   });
 

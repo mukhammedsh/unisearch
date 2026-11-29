@@ -339,6 +339,14 @@ body .has-sliding-indicator .active::after {
   .navbar-search-suggestion:hover:not(:active) {
     background: var(--interaction-hover-surface);
   }
+
+  .bottom-nav__link:not(.is-active):hover:not(:active) {
+    color: var(--interaction-hover-text);
+  }
+
+  .bottom-nav__link:not(.is-active):hover:not(:active) .bottom-nav__icon {
+    background: var(--interaction-hover-surface);
+  }
 }
 
 .navbar-search-back:active:not(:disabled) {
@@ -598,6 +606,38 @@ body .has-sliding-indicator .active::after {
     width: 20px;
     height: 15px;
   }
+
+  /* Phone tab bar: rules for the component itself are at the end of this file. */
+  body:has(> .bottom-nav) {
+    --bottom-nav-space: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px));
+    padding-bottom: var(--bottom-nav-space);
+  }
+
+  /* `body >` outranks the hidden base rule that comes later in this file. */
+  body > .bottom-nav {
+    display: block;
+  }
+
+  /* Profile moves from the header into the tab bar; search, language, and settings stay. */
+  .navbar .profile-trigger-btn {
+    display: none;
+  }
+
+  /* Full-screen editors and sheets own the bottom of the screen: the profile section editor,
+     the comparison setup, the filter sheet, and the open search. */
+  html.sidebar-filters-open body,
+  body:has([data-profile-view="editor"]),
+  body:has(.compare-config-panel),
+  body:has(.navbar.is-search-open) {
+    --bottom-nav-space: 0px;
+  }
+
+  html.sidebar-filters-open body > .bottom-nav,
+  body:has([data-profile-view="editor"]) > .bottom-nav,
+  body:has(.compare-config-panel) > .bottom-nav,
+  body:has(.navbar.is-search-open) > .bottom-nav {
+    display: none;
+  }
 }
 
 @media (max-width: 480px) {
@@ -689,5 +729,116 @@ body .has-sliding-indicator .active::after {
     justify-content: center;
     gap: var(--space-2);
     margin-left: 0;
+  }
+}
+
+/* --- Phone tab bar (components/bottom-nav.js) --- */
+.bottom-nav {
+  display: none;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--z-nav);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: var(--surface);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  /* A separator line, like the one under the header. */
+  box-shadow: 0 -1px 0 var(--line-faint);
+  view-transition-name: bottom-nav;
+}
+
+.bottom-nav__list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  height: var(--bottom-nav-height);
+  margin: 0;
+  padding: 0 var(--space-2);
+  list-style: none;
+}
+
+.bottom-nav__item {
+  min-width: 0;
+}
+
+.bottom-nav__link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  height: 100%;
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.2;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: color var(--motion-fast) var(--motion-ease-standard);
+}
+
+.bottom-nav__link:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.bottom-nav__icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 30px;
+  border-radius: var(--radius-full);
+  transition: background-color var(--motion-fast) var(--motion-ease-standard);
+}
+
+.bottom-nav__label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bottom-nav__link:active .bottom-nav__icon {
+  background: var(--interaction-press-surface);
+}
+
+.bottom-nav__link.is-active {
+  color: var(--accent-text);
+  font-weight: var(--font-weight-semibold);
+}
+
+.bottom-nav__link.is-active .bottom-nav__icon {
+  background: var(--accent-soft);
+}
+
+.bottom-nav__badge {
+  position: absolute;
+  top: 0;
+  left: calc(50% + var(--space-1-5));
+  min-width: 18px;
+  height: 18px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  color: var(--text-inverse);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: 18px;
+  text-align: center;
+  /* Cuts the badge out of the icon behind it. */
+  box-shadow: 0 0 0 2px var(--surface-solid);
+}
+
+.bottom-nav__badge[hidden] {
+  display: none;
+}
+
+@media (forced-colors: active) {
+  .bottom-nav__link.is-active .bottom-nav__icon {
+    outline: 2px solid Highlight;
   }
 }

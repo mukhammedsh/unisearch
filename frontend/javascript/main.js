@@ -1,5 +1,6 @@
 import { addFooterProductLinks, loadGlobalLayout, renderErrorScreen } from "./components.js";
 import { wakeBackend } from "./components/backend-wake.js";
+import { syncBottomNav } from "./components/bottom-nav.js";
 import { classifyError, initNetworkStatusMonitor } from "./components/network-status.js";
 import { API_BASE, aiName, bindImageFallbacks, initTheme, ensureExamConfig, ensureLanguageConfig, ensureCityDatabase, initGlobalApiLoadingIndicator, frontendStaticAsset, prefersReducedMotion } from "./utils.js";
 import { applyTranslations, initI18n } from "./i18n.js";
@@ -277,6 +278,7 @@ function syncSkipLinkTarget() {
 
 function hydrateRouteShell(ctx = currentRouteContext(), options = {}) {
   syncNavbarSearchVisibility(ctx);
+  syncBottomNav();
   syncSkipLinkTarget();
   applyRouteLinks(document);
   hydrateHeroIcons(document);

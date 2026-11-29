@@ -831,13 +831,18 @@ export function calculateProfileCompletion(rawProfile) {
 
 export function saveFilters(state) {
   if (!state) return;
-  const payload = {
+  // Filters changed inside the saved-universities view (`?saved=1`) stay in that view, so the
+  // catalog keeps the filters the user set there; only the list/map choice is shared.
+  if (state.saved_view) {
+    writeFiltersPayload({ ...loadFilters(), viewMode: state.viewMode || "list" });
+    return;
+  }
+  writeFiltersPayload({
     q: state.q,
     country: state.country,
     region: state.region,
     city: state.city,
     study_level: state.study_level,
-    only_saved: !!state.only_saved,
     only_reviewed: !!state.only_reviewed,
     min_tuition: state.min_tuition,
     max_tuition: state.max_tuition,
@@ -849,7 +854,10 @@ export function saveFilters(state) {
     city_vs_campus: state.city_vs_campus,
     viewMode: state.viewMode || "list",
     activeTab: state.activeTab || "catalog",
-  };
+  });
+}
+
+function writeFiltersPayload(payload) {
   filtersMemoryFallback = { ...payload };
   if (!safeLocalStorage.setJson(FILTERS_KEY, payload)) {
     console.warn("Failed to persist filters in localStorage; using in-memory fallback.");

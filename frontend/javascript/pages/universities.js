@@ -29,7 +29,8 @@ import {
     getFilterLimits,
     formatMoney,
 } from "../currency.js";
-import { isUniversitiesListPath, navigateToAppRoute, routeCompare } from "../routes.js";
+import { isUniversitiesListPath, navigateToAppRoute, routeCompare, routeUniversities } from "../routes.js";
+import { applySavedViewLabels, bindSavedViewSwitch } from "./universities/saved-view.js";
 import { resolveAiSortResult } from "./universities/compare-helpers.js";
 import { showUniversitiesTour } from "./universities/tour-modals.js";
 import { describeActiveFilters, buildEmptyStateModel, renderEmptyStateCard } from "./universities/empty-state.js";
@@ -213,6 +214,8 @@ export function initUniversitiesPage() {
         currentCurrency,
         currentLimits,
     });
+
+    if (state.saved_view) applySavedViewLabels();
 
     let focusUniId = "";
     let focusUniDone = false;
@@ -795,15 +798,7 @@ export function initUniversitiesPage() {
         el.searchClearBtn?.removeEventListener("click", onCatalogSearchClear);
     };
 
-    el.savedFilterButtons.forEach((btn) => {
-        btn.addEventListener("click", () => {
-            const nextOnlySaved = String(btn.getAttribute("data-saved-filter") || "") === "favorites";
-            if (state.only_saved === nextOnlySaved) return;
-            state.only_saved = nextOnlySaved;
-            syncSavedFilterButtons();
-            refetch();
-        });
-    });
+    bindSavedViewSwitch(el.savedFilterButtons, state);
 
     el.sortSelect?.addEventListener("change", () => {
         const nextSort = el.sortSelect.value;
@@ -820,6 +815,10 @@ export function initUniversitiesPage() {
         if (clearPriceBtn) {
             motionPress(clearPriceBtn);
             filterControls.handleClearPriceFilter();
+            return;
+        }
+        if (target?.closest('[data-action="open-catalog"]')) {
+            navigateToAppRoute(routeUniversities());
             return;
         }
         const btn = target?.closest('[data-action="reset-filters"]');
@@ -1073,6 +1072,10 @@ export function initUniversitiesPage() {
                 mapController.invalidateSize({ pan: false, animate: false });
                 if (state.only_saved && savedIds.size === 0) {
                     mapController.resetForEmptySaved();
+                    // Nothing to load, so the list/map switch and the "nothing saved" card are ready now.
+                    viewModesReady = true;
+                    syncViewModeControls();
+                    renderUniversitiesState({ emptyHtml: buildCatalogEmptyState() });
                     return;
                 }
 

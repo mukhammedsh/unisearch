@@ -475,7 +475,8 @@ export function createFilterControls({
         Object.assign(state, buildFilterResetPatch(state, {
             fundingType: getProfileFundingQueryValue(),
             limits: getCurrentLimits(),
-            onlySaved: keepSaved ? state.only_saved : false,
+            // The saved view always lists saved universities; a reset there clears only its filters.
+            onlySaved: Boolean(state.saved_view) || (keepSaved ? state.only_saved : false),
         }));
         if (persistAndFetch) saveFilters(state);
         applyToForm();

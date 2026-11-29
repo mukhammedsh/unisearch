@@ -81,7 +81,7 @@ export function describeActiveFilters(filters, limits, deps) {
 /**
  * Build the empty-state card: why nothing is shown, which filters hide results, and the way out.
  * @param {{ onlySaved: boolean, summary: ActiveFilterSummary }} input
- * @returns {{ text: string, filtersText: string, actions: Array<{ action: string, label: string }> }}
+ * @returns {{ title: string, text: string, filtersText: string, actions: Array<{ action: string, label: string }> }}
  */
 export function buildEmptyStateModel({ onlySaved, summary }) {
   const hasFilters = summary.labels.length > 0;
@@ -95,6 +95,9 @@ export function buildEmptyStateModel({ onlySaved, summary }) {
   if (hasFilters) {
     actions.push({ action: "reset-filters", label: t("universities.empty.reset_filters", "Reset filters") });
   }
+  if (onlySaved && !hasFilters) {
+    actions.push({ action: "open-catalog", label: t("universities.saved_view.browse", "Browse universities") });
+  }
   if (summary.price === "max" || summary.price === "range") {
     actions.push({ action: "clear-price-filter", label: t("universities.empty.show_above_budget", "Show universities above my budget") });
   } else if (summary.price === "min") {
@@ -103,7 +106,11 @@ export function buildEmptyStateModel({ onlySaved, summary }) {
   const filtersText = hasFilters
     ? tFormat("universities.empty.filters_intro", { filters: summary.labels.join(" · ") }, `Hidden by your filters: ${summary.labels.join(" · ")}`)
     : "";
-  return { text, filtersText, actions };
+  // Nothing saved is not a filter result, so the title does not blame the filters.
+  const title = onlySaved && !hasFilters
+    ? t("universities.saved_view.empty_title", "No saved universities yet")
+    : t("universities.state.empty_title", "No results for current filters");
+  return { title, text, filtersText, actions };
 }
 
 /**
@@ -118,7 +125,7 @@ export function renderEmptyStateCard(model, options = {}) {
     .join("");
   return `
     <div class="u-state-card u-state-card--empty" role="status">
-        <div class="u-state-card__title">${escapeHtml(t("universities.state.empty_title", "No results for current filters"))}</div>
+        <div class="u-state-card__title">${escapeHtml(model.title)}</div>
         <div class="u-state-card__text">${escapeHtml(model.text)}</div>
         ${model.filtersText ? `<div class="u-state-card__text u-state-card__filters" data-empty-filters>${escapeHtml(model.filtersText)}</div>` : ""}
         ${buttons ? `<div class="u-state-card__actions">${buttons}</div>` : ""}

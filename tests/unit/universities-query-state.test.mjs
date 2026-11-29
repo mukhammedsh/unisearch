@@ -123,10 +123,55 @@ test("createInitialCatalogState resolves defaults, query-triggered relevance sor
   assert.equal(withSearchAndConvertedBounds.state.activeTab, "compare");
   assert.equal(withSearchAndConvertedBounds.state.q, "MIT");
   assert.equal(withSearchAndConvertedBounds.state.sort, "relevance");
-  assert.equal(withSearchAndConvertedBounds.state.only_saved, true);
+  // A stored "saved only" flag from an older version no longer filters the catalog.
+  assert.equal(withSearchAndConvertedBounds.state.only_saved, false);
+  assert.equal(withSearchAndConvertedBounds.state.saved_view, false);
   assert.equal(withSearchAndConvertedBounds.state.max_tuition, kztLimits.max);
   assert.ok(withSearchAndConvertedBounds.state.min_tuition >= kztLimits.min);
   assert.ok(withSearchAndConvertedBounds.state.max_tuition >= withSearchAndConvertedBounds.state.min_tuition + kztLimits.step);
+});
+
+test("the saved view ignores the stored catalog filters but keeps sort, view mode, and UniFit preferences", () => {
+  const usdLimits = getFilterLimits("USD");
+  const storedState = {
+    q: "MIT",
+    country: "Kazakhstan",
+    city: "Almaty",
+    study_level: "bachelor",
+    min_tuition: 5000,
+    only_reviewed: true,
+    sort: "rank_asc",
+    viewMode: "map",
+    practice_vs_science: 80,
+  };
+  for (const search of ["?saved=1", "?only_saved=1"]) {
+    const { state } = createInitialCatalogState({
+      pageParams: new URLSearchParams(search),
+      savedState: storedState,
+      currentCurrency: "USD",
+      currentLimits: usdLimits,
+    });
+    assert.equal(state.saved_view, true, search);
+    assert.equal(state.only_saved, true, search);
+    assert.equal(state.q, "");
+    assert.equal(state.country, "");
+    assert.equal(state.city, "");
+    assert.equal(state.study_level, "");
+    assert.equal(state.only_reviewed, false);
+    assert.equal(state.min_tuition, usdLimits.min);
+    assert.equal(state.sort, "rank_asc");
+    assert.equal(state.viewMode, "map");
+    assert.equal(state.practice_vs_science, 80);
+  }
+
+  const { state: catalog } = createInitialCatalogState({
+    pageParams: new URLSearchParams(""),
+    savedState: storedState,
+    currentCurrency: "USD",
+    currentLimits: usdLimits,
+  });
+  assert.equal(catalog.saved_view, false);
+  assert.equal(catalog.country, "Kazakhstan");
 });
 
 test("countActiveFilters, buildCatalogParams, buildSectionUrlParams, buildCatalogAiSortPayload, and buildFallbackListParams match API and URL contracts", () => {
@@ -170,10 +215,12 @@ test("countActiveFilters, buildCatalogParams, buildSectionUrlParams, buildCatalo
     cost_basis: "tuition",
     sort: "uni_ai",
     activeTab: "compare",
+    saved_view: true,
     only_saved: true,
     only_reviewed: true,
   };
-  assert.equal(countActiveFilters(aiState, limits), 8);
+  // The saved view is a separate list, not a filter, so it does not add to the count.
+  assert.equal(countActiveFilters(aiState, limits), 7);
 
   const apiParams = buildCatalogParams(aiState, {
     forApi: true,
@@ -200,7 +247,8 @@ test("countActiveFilters, buildCatalogParams, buildSectionUrlParams, buildCatalo
   });
   assert.equal(sectionParams.get("tab"), "compare");
   assert.equal(sectionParams.get("sort"), "uni_ai");
-  assert.equal(sectionParams.get("only_saved"), "1");
+  assert.equal(sectionParams.get("saved"), "1");
+  assert.equal(sectionParams.get("only_saved"), null);
   assert.equal(sectionParams.get("only_reviewed"), "1");
   assert.equal(sectionParams.get("focus_uni"), "mit-usa-cambridge");
   assert.equal(sectionParams.get("compare"), null);
@@ -259,7 +307,8 @@ test("readPageParams and applyUrlParamsToState hydrate URL parameters and focus_
   assert.equal(state.sort, "relevance");
   assert.equal(state.viewMode, "map");
   assert.equal(state.page, 4);
-  assert.equal(state.only_saved, true);
+  // The saved view is chosen when the state is created, not by a later URL pass.
+  assert.equal(state.only_saved, false);
   assert.equal(state.cost_basis, "tuition");
   assert.equal(state.min_tuition, 10000);
   assert.equal(state.max_tuition, 50000);

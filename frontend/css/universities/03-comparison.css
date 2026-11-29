@@ -19,7 +19,7 @@
 
 /* Leave room so the last cards and the footer can scroll above the floating tray. */
 body:has(.compare-tray:not([hidden])) {
-  padding-bottom: 96px;
+  padding-bottom: var(--space-24);
 }
 
 .compare-tray.motion-panel-enter {

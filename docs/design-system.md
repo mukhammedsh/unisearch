@@ -377,6 +377,7 @@ Raw numeric z-indices outside `[-1, 0, 1, 2]` are strictly forbidden and guarded
 - Toolbars should wrap into clear rows instead of shrinking text until it overlaps.
 - Fixed-format UI such as tabs, cards, icon buttons, and filter controls need stable dimensions.
 - Long university names, city names, program names, and translated Russian text must wrap cleanly.
+- Phones (up to 640px) get a bottom tab bar, `frontend/javascript/components/bottom-nav.js`: Universities · Saved (`?saved=1`) · Profile. The Profile button leaves the header there; search, language, and settings stay, because the default language is Kazakh and a hidden switcher would trap Russian-speaking newcomers. The bar hides while a full-screen editor owns the bottom of the screen: the profile section editor, the comparison setup, the filter sheet, and the open search. Fixed or sticky bottom controls add `--bottom-nav-space` (bar height plus safe area, `0px` wherever the bar is hidden) to their offset, so the compare tray and toasts sit above the bar.
 
 ## Implementation Checklist
 

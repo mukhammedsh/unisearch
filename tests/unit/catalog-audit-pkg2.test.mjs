@@ -95,7 +95,11 @@ test("P11: the empty state names the filters that hide results and the way out",
   const none = describeActiveFilters({ min_tuition: 0, max_tuition: 20000000 }, limits, deps);
   assert.equal(none.price, "none");
   const bare = buildEmptyStateModel({ onlySaved: true, summary: none });
-  assert.equal(bare.actions.length, 0);
+  // With nothing saved and no filters, the way out is the catalog.
+  assert.deepEqual(bare.actions.map((item) => item.action), ["open-catalog"]);
+  assert.equal(bare.title, "No saved universities yet");
+  assert.equal(model.title, "No results for current filters");
+  assert.equal(buildEmptyStateModel({ onlySaved: false, summary: none }).actions.length, 0);
   assert.equal(bare.filtersText, "");
 });
 
