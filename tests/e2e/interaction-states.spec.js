@@ -282,6 +282,12 @@ test("profile controls follow the shared interaction contract in light and dark 
     await budgetUnit.hover({ force: true });
     await expectBackground(fieldComposite, hoverSurface);
 
+    const budgetCurrencyTrigger = page.locator("#profileBudgetCurrency + .custom-select-trigger");
+    await expect(budgetCurrencyTrigger).toBeVisible();
+    await budgetCurrencyTrigger.hover();
+    await expectBackground(budgetCurrencyTrigger, hoverSurface);
+    await expectFocusRing(budgetCurrencyTrigger, focusColor);
+
     await saveAction.click();
     await openProfileTab(page, "scores");
     const gpaUnit = page.locator("#gpaUnit");
@@ -292,6 +298,9 @@ test("profile controls follow the shared interaction contract in light and dark 
     await expectBackground(gpaComposite, hoverSurface);
     await expectCompositeFocus(gpaField, gpaComposite, focusColor);
 
+    const scoresTab = page.locator('[data-profile-tab="scores"]');
+    await expect(scoresTab).toHaveAttribute("aria-current", "true");
+    await expect(scoresTab).toHaveClass(/is-active/);
     await expect(page.locator('[data-profile-section="scores"]')).toBeVisible();
     const infoButton = page.locator('[data-profile-section="scores"] .profile-info').first();
     await expect(infoButton).toBeVisible();

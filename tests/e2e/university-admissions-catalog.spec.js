@@ -465,7 +465,7 @@ test("Stanford deadline and GRE table labels stay readable in a mobile admission
   const isDetails = await table.evaluate((node) => node.tagName === "DETAILS");
   if (isDetails && !(await table.evaluate((node) => node.open))) await table.locator(":scope > summary").click();
   await expect(table).toContainText("Computer Science (MS)");
-  await expect(table).toContainText(/2026[-‑–]12-08/);
+  await expect(table).toContainText(/2026[-‑]12-08/);
   await expect(table).toContainText("Aeronautics and Astronautics (MS)");
   await expect(table).not.toContainText(/stanford-aa-ms|stanford-cs-ms|source-[a-f0-9]+/i);
 

@@ -2,6 +2,14 @@
 
 All notable changes to UniSearch are documented here.
 
+## 10.10.4 (2026-11-29) - Faster university loading and stable source disclosures
+
+Opening a reviewed university page now sends a single admissions request instead of overlapping duplicates, and expanded program source sections stay open when the page refreshes.
+
+### Fixed
+- Avoid duplicate admissions requests when opening a reviewed university page or updating your profile.
+- Keep an expanded program Sources section open when admissions details refresh or the interface language changes.
+
 ## 10.10.3 (2026-11-28) - University comparison on phones
 
 Comparing two universities now works on a phone from the catalog to the results: the selection bar names both universities, the setup step keeps Continue in reach, and the results show both universities side by side.
