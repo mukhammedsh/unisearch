@@ -843,6 +843,8 @@ export function saveFilters(state) {
     region: state.region,
     city: state.city,
     study_level: state.study_level,
+    funding_type: state.funding_type || "",
+    profile_seed: state.profile_seed,
     only_reviewed: !!state.only_reviewed,
     min_tuition: state.min_tuition,
     max_tuition: state.max_tuition,

@@ -64,7 +64,6 @@ import {
     buildFallbackListParams,
     buildSectionUrlParams,
     createInitialCatalogState,
-    getProfileFundingQueryValue,
     hasProfileForRanking,
     parseCompareIds,
     readPageParams,
@@ -74,6 +73,7 @@ import { createUnifitBannerController } from "./universities/unifit-banner.js";
 import { createCompareController } from "./universities/compare-controller.js";
 import { createFilterControls } from "./universities/filter-controls.js";
 import { mountQuickFilters } from "./universities/quick-filters.js";
+import { applyProfileFilterDefaults, profileFilterDefaults } from "./universities/profile-filter-defaults.js";
 
 export { reviewedCardIndicators };
 export { universityCardPriceInfo, renderUniversityCardCosts, buildRankSourceTooltip } from "./universities/card-tooltips.js";
@@ -902,7 +902,11 @@ export function initUniversitiesPage() {
     }).catch((err) => console.error(err));
 
     bindWindowListener("profileUpdated", () => {
-        state.funding_type = getProfileFundingQueryValue();
+        // A changed profile level or funding preference refills those catalog filters.
+        if (!state.saved_view) {
+            Object.assign(state, applyProfileFilterDefaults(state, state.profile_seed, profileFilterDefaults(loadProfile())));
+            filterControls.applyToForm();
+        }
         state.page = 1;
         saveFilters(state);
         // The level chip follows the study level saved in the profile.

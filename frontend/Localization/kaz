@@ -3087,21 +3087,21 @@ profile.overview.exam_result.many: нәтиже
 profile.overview.empty.languages: Тілдер, деңгейлер және сертификаттар
 profile.overview.empty.specific: Ағылшын тілі және оқу туралы мәліметтер
 profile.ux2.section.study.title: Нені оқығыңыз келеді
-profile.ux2.section.study.desc: Оқу деңгейі тізімді тарылтады. Мамандық пен тақырыптар реттілікті өзгертеді.
+profile.ux2.section.study.desc: Оқу деңгейі каталог сүзгісіне қойылады. Мамандық пен тақырыптар реттілікті өзгертеді.
 profile.ux2.section.budget.title: Бюджет және қаржыландыру
-profile.ux2.section.budget.desc: Бюджет университеттер реттілігін өзгертеді; қаржыландыру түрі ол жоқ екені анық университеттерді жасырады.
+profile.ux2.section.budget.desc: Бюджет университеттер реттілігін өзгертеді; қаржыландыру түрі каталог сүзгісіне қойылады.
 profile.ux2.section.scores.title: Бағалар мен емтихандар
 profile.ux2.section.scores.desc: Әр университет жариялаған ең төменгі талаптармен салыстырылады. Бұл оқуға түсу мүмкіндігі емес.
 profile.ux2.section.languages.title: Тілдер
 profile.ux2.section.languages.desc: Жарияланған тіл талаптарымен салыстырылады; ана тілі немесе CEFR деңгейі талап етілетін тестті алмастырмайды.
 profile.ux2.section.specific.title: Қосымша мәліметтер
 profile.ux2.section.specific.desc: Міндетті емес. Бұл мәліметтерді бірнеше тексерілген университет жекелеген бағдарламалар үшін қарайды.
-profile.ux2.hint.study_level: Тек осы деңгейі бар университеттерді көрсетеді және соған баға мен талаптарды салыстырады.
+profile.ux2.hint.study_level: Каталогтағы деңгей сүзгісіне қойылады, оны сол жерде өзгертуге болады. Баға мен талаптар осы деңгей үшін салыстырылады.
 profile.ux2.hint.major: Сәйкес бағдарламасы жоқ университеттер төменірек тұрады.
 profile.ux2.hint.interests: Қысқа тақырыптар, егер мәтінді талдайтын қызмет қолжетімді болса, университеттердің реттілігін өзгертуі мүмкін; олар түсу құқығын растамайды.
 profile.ux2.hint.study_mode: Бюджет күндізгі немесе онлайн бағамен салыстырылатынын анықтайды.
 profile.ux2.hint.budget: Жылдық құны осы сомадан жоғары университеттер төмен тұрады; белгісіз баға төмендетпейді, гранттар шегерілмейді.
-profile.ux2.hint.funding: Мұндай нұсқасы жоқ екені анық университеттерді жасырады; қаржыландыруы белгісіздері қалады.
+profile.ux2.hint.funding: Каталогтағы қаржыландыру сүзгісіне қойылады, оны сол жерде өзгертуге болады. Мұндай нұсқасы жоқ екені анық университеттерді жасырады.
 profile.ux2.hint.gpa: Университеттер жариялаған ең төменгі GPA-мен салыстырылады.
 profile.ux2.hint.exams: Жарияланған емтихан минимумдарымен салыстырылады; сұралған емтихандар талаптарға сәйкестікті есептеуге мүмкіндік береді.
 profile.ux2.gpa.scale_hint: Балыңыз неше балдық шкалада екенін таңдаңыз: Қазақстан мен ТМД мектептерінде әдетте 5.0.
@@ -3126,7 +3126,7 @@ profile.ux2.summary.state.used: Ескеріледі
 profile.ux2.summary.state.partial: Ішінара ескеріледі
 profile.ux2.summary.state.not_used: Ескерілмейді
 profile.ux2.summary.level.title: Оқу деңгейі
-profile.ux2.summary.level.used: Тек осы деңгейі бар университеттер көрсетіледі; соған баға мен талаптар салыстырылады.
+profile.ux2.summary.level.used: Каталогтағы деңгей сүзгісіне қойылды; баға мен талаптар осы деңгей үшін салыстырылады.
 profile.ux2.summary.level.unused: Кез келген деңгейдегі университеттер көрсетіледі. Деңгей болмаса, баға деңгейге байланысты болатын жерде UniFit бюджетті салыстырмауы мүмкін.
 profile.ux2.summary.subject.title: Мамандық және қызығушылықтар
 profile.ux2.summary.subject.major: Сәйкес бағдарламасы жоқ университеттер төменірек тұрады.
@@ -3141,7 +3141,7 @@ profile.ux2.summary.budget.unused: Бағалар бюджетпен салыс�
 profile.ux2.summary.format.title: Қаржыландыру және оқу форматы
 profile.ux2.summary.format.mode: Формат бюджетіңіз күндізгі немесе онлайн оқу бағасымен салыстырылатынын анықтайды.
 profile.ux2.summary.format.mode_no_budget: Формат бюджет көрсетілгенде ғана ескеріледі.
-profile.ux2.summary.format.funding: Қаржыландыру түрі мұндай нұсқасы жоқ екені анық университеттерді жасырады; белгісізі қалады.
+profile.ux2.summary.format.funding: Қаржыландыру түрі каталог сүзгісіне қойылды; қаржыландыруы белгісіз университеттер қалады.
 profile.ux2.summary.format.unused: Кез келген формат пен қаржыландыру: ештеңе тарылтылмайды.
 profile.ux2.summary.requirements.title: GPA, емтихандар және тілдер
 profile.ux2.summary.requirements.gpa: GPA
@@ -3315,7 +3315,7 @@ universities.empty.filter.country: ел: {value}
 universities.empty.filter.region: штат / өңір: {value}
 universities.empty.filter.city: қала: {value}
 universities.empty.filter.study_level: оқу деңгейі: {value}
-universities.empty.filter.funding: профильдегі қаржыландыру: {value}
+universities.empty.filter.funding: қаржыландыру: {value}
 universities.empty.filter.price_max: баға {amount} дейін
 universities.empty.filter.price_min: баға {amount} бастап
 universities.empty.filter.price_range: баға {min} бастап {max} дейін
@@ -3326,6 +3326,10 @@ profile.unit.per_year: / жыл
 profile.budget_currency_label: Бюджет валютасы
 universities.filter.reviewed_only: Түсудің толық шарттары
 universities.filter.reviewed_only_hint: Әр бағдарлама бойынша талаптар, мерзімдер мен бағалар
+universities.filter.funding: Қаржыландыру
+universities.filter.funding_any: Грант немесе ақылы
+universities.filter.funding_grant: Грант бар
+universities.filter.funding_paid: Ақылы орын бар
 universities.unifit.prefs_summary: UniFit қалаулары
 universities.tip.budget_level_needed: Оқу деңгейіне қарай жылына {cost}. Салыстыру үшін деңгейді таңдаңыз.
 guide.start.nav: Неден бастау керек

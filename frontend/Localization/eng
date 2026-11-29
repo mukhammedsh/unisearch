@@ -3087,21 +3087,21 @@ profile.overview.exam_result.many: results
 profile.overview.empty.languages: Languages, levels, and certificates
 profile.overview.empty.specific: English and education background
 profile.ux2.section.study.title: What you want to study
-profile.ux2.section.study.desc: Study level narrows the list. Subject and topics change the order.
+profile.ux2.section.study.desc: Study level is suggested to the catalog's level filter. Subject and topics change the order.
 profile.ux2.section.budget.title: Budget and funding
-profile.ux2.section.budget.desc: Budget changes the order of universities; funding type hides those known to lack it.
+profile.ux2.section.budget.desc: Budget changes the order of universities; funding type is suggested to the catalog's funding filter.
 profile.ux2.section.scores.title: Grades and exams
 profile.ux2.section.scores.desc: Compared with the minimums each university publishes. This is not an admission chance.
 profile.ux2.section.languages.title: Languages
 profile.ux2.section.languages.desc: Compared with published language requirements; a native language or CEFR level does not replace a required test.
 profile.ux2.section.specific.title: Additional details
 profile.ux2.section.specific.desc: Optional. A few reviewed universities check these details for particular programs.
-profile.ux2.hint.study_level: Lists only universities that offer this level and compares its prices and requirements.
+profile.ux2.hint.study_level: Sets the catalog's level filter, which you can change there, and compares prices and requirements for this level.
 profile.ux2.hint.major: Universities without a matching program rank lower.
 profile.ux2.hint.interests: Short topics can reorder universities when the language model is available; they do not prove eligibility.
 profile.ux2.hint.study_mode: Decides whether your budget is compared with the on-campus or the online price.
 profile.ux2.hint.budget: Known yearly costs above this rank lower; unknown prices are not penalised and grants are not subtracted.
-profile.ux2.hint.funding: Hides universities known to lack this option; those with unknown funding stay visible.
+profile.ux2.hint.funding: Sets the catalog's funding filter, which you can change there. It hides universities known to lack this option.
 profile.ux2.hint.gpa: Compared with the GPA minimums that universities publish.
 profile.ux2.hint.exams: Compared with published exam minimums; exams a university asks for can produce a minimum requirements match.
 profile.ux2.gpa.scale_hint: Choose what your GPA is out of: school grades in Kazakhstan and the CIS are usually out of 5.0.
@@ -3126,7 +3126,7 @@ profile.ux2.summary.state.used: Used
 profile.ux2.summary.state.partial: Partly used
 profile.ux2.summary.state.not_used: Not used
 profile.ux2.summary.level.title: Study level
-profile.ux2.summary.level.used: Lists only universities that offer this level and compares its prices and requirements.
+profile.ux2.summary.level.used: Set as the catalog's level filter; prices and requirements are compared for this level.
 profile.ux2.summary.level.unused: Universities at every level are listed. Without a level, UniFit may skip the budget comparison where prices differ by level.
 profile.ux2.summary.subject.title: Subject and interests
 profile.ux2.summary.subject.major: Universities without a matching program rank lower.
@@ -3141,7 +3141,7 @@ profile.ux2.summary.budget.unused: Prices are not compared with a budget. Enter 
 profile.ux2.summary.format.title: Funding and study format
 profile.ux2.summary.format.mode: The study format decides whether your budget is compared with the on-campus or the online price.
 profile.ux2.summary.format.mode_no_budget: The study format only matters once you enter a budget.
-profile.ux2.summary.format.funding: Funding type hides universities known to lack that option; unknown funding stays visible.
+profile.ux2.summary.format.funding: Funding type is set as the catalog's funding filter; universities with unknown funding stay visible.
 profile.ux2.summary.format.unused: Any format and any funding: nothing is narrowed.
 profile.ux2.summary.requirements.title: GPA, exams and languages
 profile.ux2.summary.requirements.gpa: GPA
@@ -3315,7 +3315,7 @@ universities.empty.filter.country: country: {value}
 universities.empty.filter.region: state / region: {value}
 universities.empty.filter.city: city: {value}
 universities.empty.filter.study_level: study level: {value}
-universities.empty.filter.funding: funding in your profile: {value}
+universities.empty.filter.funding: funding: {value}
 universities.empty.filter.price_max: price up to {amount}
 universities.empty.filter.price_min: price from {amount}
 universities.empty.filter.price_range: price from {min} to {max}
@@ -3326,6 +3326,10 @@ profile.unit.per_year: / year
 profile.budget_currency_label: Budget currency
 universities.filter.reviewed_only: Detailed admission terms
 universities.filter.reviewed_only_hint: Requirements, deadlines, and costs for each program
+universities.filter.funding: Funding
+universities.filter.funding_any: Grant or paid
+universities.filter.funding_grant: Grant available
+universities.filter.funding_paid: Paid places
 universities.unifit.prefs_summary: UniFit preferences
 universities.tip.budget_level_needed: {cost}/yr depending on study level. Pick a study level to compare.
 guide.start.nav: Getting started

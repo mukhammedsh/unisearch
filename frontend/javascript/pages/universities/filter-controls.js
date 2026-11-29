@@ -24,7 +24,6 @@ import {
     countActiveFilters,
     formatTuitionInput,
     parseTuitionInput,
-    getProfileFundingQueryValue,
 } from "./query-state.js";
 import {
     normalizeSortMode,
@@ -399,6 +398,8 @@ export function createFilterControls({
         }
         const studyLevelSelect = $("studyLevelSelect");
         if (studyLevelSelect) studyLevelSelect.value = state.study_level || "";
+        const fundingTypeSelect = $("fundingTypeSelect");
+        if (fundingTypeSelect) fundingTypeSelect.value = state.funding_type || "";
         const costBasisSelect = $("costBasisSelect");
         if (costBasisSelect) costBasisSelect.value = state.cost_basis;
         TRADEOFF_CONFIGS.forEach(({ sliderKey, sliderProp }) => {
@@ -420,7 +421,7 @@ export function createFilterControls({
         fillTrack();
         updateSliderLabels();
 
-        ["countrySelect", "stateSelect", "citySelect", "sortSelect", "studyLevelSelect", "costBasisSelect"].forEach((id) => initCustomSelect(id));
+        ["countrySelect", "stateSelect", "citySelect", "sortSelect", "studyLevelSelect", "fundingTypeSelect", "costBasisSelect"].forEach((id) => initCustomSelect(id));
         updateSliderVisibility();
         updateTradeoffLabels();
         updateMobileFilterUi();
@@ -473,7 +474,6 @@ export function createFilterControls({
     const resetFilterState = ({ keepSaved = false, persistAndFetch = false } = {}) => {
         clearSavedScrollPosition();
         Object.assign(state, buildFilterResetPatch(state, {
-            fundingType: getProfileFundingQueryValue(),
             limits: getCurrentLimits(),
             // The saved view always lists saved universities; a reset there clears only its filters.
             onlySaved: Boolean(state.saved_view) || (keepSaved ? state.only_saved : false),
@@ -691,6 +691,10 @@ export function createFilterControls({
                 refetch();
             });
         }
+        $("fundingTypeSelect")?.addEventListener("change", () => {
+            state.funding_type = $("fundingTypeSelect").value;
+            refetch();
+        });
         $("costBasisSelect")?.addEventListener("change", () => {
             state.cost_basis = $("costBasisSelect").value;
             refetch();

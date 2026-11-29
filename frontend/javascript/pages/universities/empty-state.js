@@ -52,8 +52,8 @@ export function describeActiveFilters(filters, limits, deps) {
   }
   const funding = String(filters.funding_type || "").trim();
   if (funding && funding !== "any") {
-    const fundingLabel = t(`profile.option.funding_${funding}`, funding);
-    labels.push(tFormat("universities.empty.filter.funding", { value: fundingLabel }, `funding in your profile: ${fundingLabel}`));
+    const fundingLabel = t(`universities.filter.funding_${funding}`, funding);
+    labels.push(tFormat("universities.empty.filter.funding", { value: fundingLabel }, `funding: ${fundingLabel}`));
   }
   if (filters.only_reviewed) {
     labels.push(t("universities.filter.reviewed_only", "Detailed admission terms"));

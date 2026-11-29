@@ -18,6 +18,7 @@ On a phone, Universities, Saved, and Profile are now one tap away in a tab bar a
 
 ### Fixed
 - Keep the list/map switch usable on an empty Saved list in map view.
+- The study level and funding preference in your profile now fill the catalog's filters instead of quietly hiding universities. A Funding filter (grant or paid) joins the catalog filters, both can be changed or cleared there, and Reset clears them. UniFit no longer narrows the list to your profile level when the level filter is set to all levels.
 
 ## 10.10.4 (2026-11-29) - Faster university loading and stable source disclosures
 

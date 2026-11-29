@@ -3087,21 +3087,21 @@ profile.overview.exam_result.many: результатов
 profile.overview.empty.languages: Языки, уровни и сертификаты
 profile.overview.empty.specific: Английский и сведения об обучении
 profile.ux2.section.study.title: Что вы хотите изучать
-profile.ux2.section.study.desc: Уровень обучения сужает список. Специальность и темы меняют порядок.
+profile.ux2.section.study.desc: Уровень обучения подставляется в фильтр каталога. Специальность и темы меняют порядок.
 profile.ux2.section.budget.title: Бюджет и финансирование
-profile.ux2.section.budget.desc: Бюджет меняет порядок университетов; тип финансирования скрывает те, где его точно нет.
+profile.ux2.section.budget.desc: Бюджет меняет порядок университетов; тип финансирования подставляется в фильтр каталога.
 profile.ux2.section.scores.title: Оценки и экзамены
 profile.ux2.section.scores.desc: Сравниваются с минимумами, которые публикует каждый университет. Это не шанс поступления.
 profile.ux2.section.languages.title: Языки
 profile.ux2.section.languages.desc: Сравниваются с опубликованными языковыми требованиями; родной язык или уровень CEFR не заменяют требуемый тест.
 profile.ux2.section.specific.title: Дополнительные сведения
 profile.ux2.section.specific.desc: Необязательно. Эти сведения проверяют несколько проверенных университетов для отдельных программ.
-profile.ux2.hint.study_level: Показывает только университеты с этим уровнем и сравнивает для него цены и требования.
+profile.ux2.hint.study_level: Подставляется в фильтр уровня в каталоге, там его можно изменить. Цены и требования сравниваются для этого уровня.
 profile.ux2.hint.major: Университеты без подходящей программы стоят ниже.
 profile.ux2.hint.interests: Короткие темы могут изменить порядок, если доступна языковая модель; они не подтверждают право на поступление.
 profile.ux2.hint.study_mode: Определяет, с какой ценой сравнивается бюджет: очной или онлайн.
 profile.ux2.hint.budget: Известная годовая стоимость выше суммы понижает позицию; неизвестная цена не штрафуется, гранты не вычитаются.
-profile.ux2.hint.funding: Скрывает университеты, где такого варианта точно нет; с неизвестным финансированием остаются.
+profile.ux2.hint.funding: Подставляется в фильтр финансирования в каталоге, там его можно изменить. Скрывает университеты, где такого варианта точно нет.
 profile.ux2.hint.gpa: Сравнивается с минимальным GPA, который публикуют университеты.
 profile.ux2.hint.exams: Сравниваются с опубликованными минимумами; нужные университету экзамены дают соответствие минимальным требованиям.
 profile.ux2.gpa.scale_hint: Выберите, из скольки ваш балл: в школах Казахстана и СНГ обычно из 5.0.
@@ -3126,7 +3126,7 @@ profile.ux2.summary.state.used: Учитывается
 profile.ux2.summary.state.partial: Учитывается частично
 profile.ux2.summary.state.not_used: Не учитывается
 profile.ux2.summary.level.title: Уровень обучения
-profile.ux2.summary.level.used: Показываются только университеты с этим уровнем; для него сравниваются цены и требования.
+profile.ux2.summary.level.used: Подставлен в фильтр уровня в каталоге; цены и требования сравниваются для этого уровня.
 profile.ux2.summary.level.unused: Показываются университеты любого уровня. Без уровня UniFit может не сравнивать бюджет там, где цены зависят от уровня.
 profile.ux2.summary.subject.title: Специальность и интересы
 profile.ux2.summary.subject.major: Университеты без подходящей программы стоят ниже.
@@ -3141,7 +3141,7 @@ profile.ux2.summary.budget.unused: Цены не сравниваются с б�
 profile.ux2.summary.format.title: Финансирование и формат обучения
 profile.ux2.summary.format.mode: Формат определяет, с какой ценой сравнивается бюджет: очной или онлайн.
 profile.ux2.summary.format.mode_no_budget: Формат учитывается, только когда указан бюджет.
-profile.ux2.summary.format.funding: Тип финансирования скрывает университеты, где такого варианта точно нет; неизвестное остаётся.
+profile.ux2.summary.format.funding: Тип финансирования подставлен в фильтр каталога; университеты с неизвестным финансированием остаются.
 profile.ux2.summary.format.unused: Любой формат и любое финансирование: ничего не сужается.
 profile.ux2.summary.requirements.title: GPA, экзамены и языки
 profile.ux2.summary.requirements.gpa: GPA
@@ -3315,7 +3315,7 @@ universities.empty.filter.country: страна: {value}
 universities.empty.filter.region: штат / регион: {value}
 universities.empty.filter.city: город: {value}
 universities.empty.filter.study_level: уровень обучения: {value}
-universities.empty.filter.funding: финансирование в профиле: {value}
+universities.empty.filter.funding: финансирование: {value}
 universities.empty.filter.price_max: цена до {amount}
 universities.empty.filter.price_min: цена от {amount}
 universities.empty.filter.price_range: цена от {min} до {max}
@@ -3326,6 +3326,10 @@ profile.unit.per_year: / год
 profile.budget_currency_label: Валюта бюджета
 universities.filter.reviewed_only: Подробные условия поступления
 universities.filter.reviewed_only_hint: Требования, сроки и цены для каждой программы
+universities.filter.funding: Финансирование
+universities.filter.funding_any: Грант или платно
+universities.filter.funding_grant: Есть грант
+universities.filter.funding_paid: Есть платные места
 universities.unifit.prefs_summary: Предпочтения UniFit
 universities.tip.budget_level_needed: {cost} в год в зависимости от уровня. Выберите уровень обучения для сравнения.
 guide.start.nav: С чего начать

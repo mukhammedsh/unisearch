@@ -6,22 +6,10 @@ import { convert, getFilterLimits, getPreferredCurrency } from "../../currency.j
 import { hasProfileForRanking } from "../../components/profile/profile-utils.js";
 import { numberLocale } from "../../utils/format.js";
 import { isSavedViewParams, SAVED_VIEW_PARAM } from "../../routes.js";
-import {
-    MAX_COMPARE_UNIVERSITIES,
-    fundingPreferenceToQueryValue,
-    normalizeSortMode,
-} from "../_shared.js";
+import { MAX_COMPARE_UNIVERSITIES, normalizeSortMode } from "../_shared.js";
+import { applyProfileFilterDefaults, profileFilterDefaults } from "./profile-filter-defaults.js";
 
 export { hasProfileForRanking };
-
-/**
- * Resolve the active funding preference from the stored applicant profile.
- * @returns {string}
- */
-export function getProfileFundingQueryValue() {
-    const profile = loadProfile();
-    return fundingPreferenceToQueryValue(profile?.fundingType || profile?.funding_type || "any");
-}
 
 /**
  * Determine whether the profile contains any exam or language evidence.
@@ -212,13 +200,19 @@ export function createInitialCatalogState({ pageParams, savedState: storedState,
         resolvedSort = "relevance";
     }
 
+    // The profile suggests the level and funding filters; the saved view lists every saved university.
+    const profileFilters = savedView
+        ? { study_level: "", funding_type: "", profile_seed: storedState.profile_seed }
+        : applyProfileFilterDefaults(savedState, savedState.profile_seed, profileFilterDefaults(loadProfile()));
+
     const state = {
         q: initialQ,
         country: savedState.country || "",
         region: savedState.region || "",
         city: savedState.city || "",
-        study_level: savedState.study_level || "",
-        funding_type: getProfileFundingQueryValue(),
+        study_level: profileFilters.study_level,
+        funding_type: profileFilters.funding_type,
+        profile_seed: profileFilters.profile_seed,
         currency: currentCurrency,
         min_tuition: initialMin,
         max_tuition: initialMax,
@@ -317,7 +311,6 @@ export function buildCatalogParams(state, {
     const uiLang = getCurrentLanguage();
     if (uiLang) p.set("lang", uiLang);
     if (forApi) p.set("fields", "card");
-    state.funding_type = getProfileFundingQueryValue();
     if (state.q) p.set("q", state.q);
     if (state.country) p.set("country", state.country);
     if (state.region) p.set("region", state.region);
@@ -420,7 +413,6 @@ export function buildCatalogAiSortPayload(state, {
         page: (isMapMode || shouldClientPageSaved) ? 1 : state.page,
         limit: shouldClientPageSaved ? 2000 : (isMapMode ? 200 : state.limit),
     };
-    state.funding_type = getProfileFundingQueryValue();
     if (state.q) payload.q = state.q;
     if (state.country) payload.country = state.country;
     if (state.region) payload.region = state.region;
@@ -474,6 +466,7 @@ export function applyUrlParamsToState(state, { currentCurrency, currentLimits })
     if (sp.has("region")) state.region = sp.get("region");
     if (sp.has("city")) state.city = sp.get("city");
     if (sp.has("study_level")) state.study_level = sp.get("study_level");
+    if (sp.has("funding_type")) state.funding_type = ["grant", "paid"].includes(sp.get("funding_type")) ? sp.get("funding_type") : "";
     if (sp.has("cost_basis")) state.cost_basis = sp.get("cost_basis") === "tuition" ? "tuition" : "annual_total";
 
     if (sp.has("min_tuition")) {
