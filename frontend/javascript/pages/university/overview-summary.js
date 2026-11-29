@@ -458,7 +458,7 @@ function openProgramsAtLevel(level) {
 
 // Mounts the summary into `container` and keeps it current. `legacy` carries the values the legacy page already computed.
 // Returns { dispose }; every request is cancelled and every listener removed on dispose.
-export function mountOverviewSummary({ container, university, universityId, reviewed, legacy = {} }) {
+export function mountOverviewSummary({ container, university, universityId, reviewed, legacy = {}, waitForAdmissionContext = false }) {
   if (!container) return { dispose() {} };
   const hasSelection = ctx => Boolean(ctx?.study_option_id || ctx?.application_route_id);
   const readActiveContext = () => {
@@ -474,6 +474,9 @@ export function mountOverviewSummary({ container, university, universityId, revi
   // Active program or route context read from URL, saved choice, or the Admission tab; overrides the default first-year route.
   let activeContext = readActiveContext();
   let activeResolved = null;
+  // When mounted alongside admissions-controller, wait for its broadcast instead of firing a duplicate POST.
+  let awaitingController = Boolean(reviewed && waitForAdmissionContext);
+  let controllerFailed = false;
   const hasContent = () => Boolean(container.querySelector(".overview-summary__grid"));
 
   const show = html => { if (!disposed) container.innerHTML = html; };
@@ -494,7 +497,11 @@ export function mountOverviewSummary({ container, university, universityId, revi
     const level = event.target.closest?.("[data-open-level]")?.dataset.openLevel;
     if (level) openProgramsAtLevel(level);
     else if (tab) openTab(tab, activeContext ? "" : (route?.id || ""));
-    else if (event.target.closest?.("[data-summary-retry]")) void loadReviewed();
+    else if (event.target.closest?.("[data-summary-retry]")) {
+      awaitingController = false;
+      controllerFailed = false;
+      void loadReviewed();
+    }
   };
   container.addEventListener("click", onClick);
 
@@ -529,6 +536,11 @@ export function mountOverviewSummary({ container, university, universityId, revi
       }
       if (activeResolved?.selected_route) {
         renderReviewed(activeResolved, activeContext);
+        return;
+      }
+      if (awaitingController) return;
+      if (controllerFailed) {
+        show(renderError());
         return;
       }
       const apiProfile = loadProfileForApi();
@@ -574,11 +586,16 @@ export function mountOverviewSummary({ container, university, universityId, revi
     }
     activeContext = readActiveContext();
     activeResolved = null;
-    void loadReviewed();
+    controllerFailed = false;
+    awaitingController = Boolean(waitForAdmissionContext);
+    if (!awaitingController) void loadReviewed();
   };
   window.addEventListener("profileUpdated", onProfileUpdated);
   const onAdmissionContext = event => {
     if (!reviewed || event.detail?.institutionId !== universityId) return;
+    const wasAwaiting = awaitingController;
+    awaitingController = false;
+    controllerFailed = Boolean(event.detail?.failed);
     const incomingResolved = event.detail?.resolved || null;
     const incomingContext = event.detail?.context && hasSelection(event.detail.context) ? { ...event.detail.context } : null;
     if (incomingResolved?.selected_route) {
@@ -593,14 +610,25 @@ export function mountOverviewSummary({ container, university, universityId, revi
       }
       return;
     }
+    if (controllerFailed) {
+      activeResolved = null;
+      if (routeLoaded) {
+        version += 1;
+        controller?.abort();
+        show(renderError());
+      } else {
+        void loadReviewed();
+      }
+      return;
+    }
     if (incomingResolved === null && "resolved" in (event.detail || {})) {
-      if (!activeContext && !activeResolved) return;
+      if (!wasAwaiting && !activeContext && !activeResolved) return;
       activeContext = null;
       activeResolved = null;
       void loadReviewed();
       return;
     }
-    if (!incomingContext || JSON.stringify(incomingContext) === JSON.stringify(activeContext)) return;
+    if (!incomingContext || (!wasAwaiting && JSON.stringify(incomingContext) === JSON.stringify(activeContext))) return;
     activeContext = incomingContext;
     activeResolved = null;
     void loadReviewed();

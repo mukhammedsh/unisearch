@@ -321,6 +321,79 @@ test("mounted Overview updates for a selected route or program even when the uni
   }
 });
 
+test("waiting for admissions-controller reuses its payload without a duplicate admissions-context POST", async () => {
+  const { mountOverviewSummary } = await import("../../frontend/javascript/pages/university/overview-summary.js");
+  const previousFetch = global.fetch;
+  const previousWindow = global.window;
+  const listeners = new Map();
+  const fakeWindow = {
+    location: { href: "http://localhost/university.html?id=mit-usa-cambridge" },
+    addEventListener(type, handler) { listeners.set(type, [...(listeners.get(type) || []), handler]); },
+    removeEventListener(type, handler) { listeners.set(type, (listeners.get(type) || []).filter(item => item !== handler)); },
+    dispatchEvent(event) { (listeners.get(event.type) || []).forEach(handler => handler(event)); },
+  };
+  global.window = fakeWindow;
+
+  const firstYearResolved = resolvedWith([fact("tests", "standardized_tests", "SAT or ACT required for first-year.")], [], {
+    selected_route: { id: "first-year", title: "First-year admission", applicant_route: "first_year", shared_policy_context_ids: ["a"] },
+  });
+  const sharedRoutes = [route("first-year", "first_year", ["undergraduate"], ["a"])];
+  let contextRequests = 0;
+  global.fetch = async (url) => {
+    const href = String(url);
+    if (href.includes("/study-options")) {
+      return { ok: true, json: async () => ({ items: [], total: 0, shared_routes: sharedRoutes }) };
+    }
+    if (href.includes("/admissions-context")) {
+      contextRequests += 1;
+      return { ok: true, json: async () => firstYearResolved };
+    }
+    return { ok: false, status: 404, json: async () => ({}) };
+  };
+
+  const container = {
+    innerHTML: "",
+    querySelector(selector) { return selector === ".overview-summary__grid" && this.innerHTML.includes("overview-summary__grid") ? {} : null; },
+    addEventListener() {},
+    removeEventListener() {},
+  };
+
+  const mounted = mountOverviewSummary({
+    container,
+    university: {},
+    universityId: "mit-usa-cambridge",
+    reviewed: true,
+    waitForAdmissionContext: true,
+  });
+  try {
+    await new Promise(resolve => setTimeout(resolve, 20));
+    assert.equal(contextRequests, 0);
+
+    fakeWindow.dispatchEvent({
+      type: "unisearch:admission-context",
+      detail: { institutionId: "mit-usa-cambridge", context: { application_route_id: "first-year" }, resolved: firstYearResolved },
+    });
+    assert.equal(contextRequests, 0);
+    assert.match(container.innerHTML, /SAT or ACT required for first-year\./);
+
+    // Profile updates also wait for the admissions controller broadcast rather than issuing a duplicate POST.
+    fakeWindow.dispatchEvent({ type: "profileUpdated" });
+    await new Promise(resolve => setTimeout(resolve, 20));
+    assert.equal(contextRequests, 0);
+
+    // A controller failure surfaces the retry state cleanly instead of spinning forever.
+    fakeWindow.dispatchEvent({
+      type: "unisearch:admission-context",
+      detail: { institutionId: "mit-usa-cambridge", context: {}, resolved: null, failed: true },
+    });
+    assert.match(container.innerHTML, /data-summary-retry/);
+  } finally {
+    mounted.dispose();
+    global.fetch = previousFetch;
+    global.window = previousWindow;
+  }
+});
+
 test("summary links open the shared first-year route unless the page already has a selection", async () => {
   const { summaryTabUrl } = await import("../../frontend/javascript/pages/university/overview-summary.js");
   const base = "http://localhost/university.html?id=mit";

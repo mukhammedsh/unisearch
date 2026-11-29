@@ -526,11 +526,9 @@ for (const item of [journeys[0], journeys[1], journeys[2]]) {
       .map(selector => getComputedStyle(element.querySelector(selector)).fontSize));
     expect(new Set(sizes).size).toBe(1);
     const sources = card.locator(".admissions-programs__references");
-    // A late re-render (for example when the translation pack arrives) can collapse the group again, so open it until it stays open.
-    await expect(async () => {
-      if (!(await sources.evaluate(node => node.open))) await sources.locator(":scope > summary").click();
-      await expect(sources.locator(".admissions-catalog__meta").first()).toBeVisible({ timeout: 2000 });
-    }).toPass();
+    await sources.locator(":scope > summary").click();
+    await expect(sources).toHaveAttribute("open", "");
+    await expect(sources.locator(".admissions-catalog__meta").first()).toBeVisible();
     await expect(sources.locator("a[href^='https://']")).not.toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(item.viewport.width);
     await saveScreenshot(page, `${item.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-selected-program.png`);

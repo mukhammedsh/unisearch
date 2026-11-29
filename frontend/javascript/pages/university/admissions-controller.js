@@ -250,6 +250,7 @@ export function mountAdmissionsCatalog(institutionId) {
   let fundingReturnRouteId = "";
   let advancedOpen = false;
   const browsing = browsingByInstitution.get(institutionId) || null;
+  let studySourcesOpenOptionId = browsing?.studySourcesOpenOptionId || "";
   const initialFilters = resolveInitialProgramFilters({ institutionId, profile: loadProfileForApi(), browsing });
   let filterMajor = initialFilters.major;
   let majorFromProfile = initialFilters.majorFromProfile;
@@ -673,8 +674,21 @@ export function mountAdmissionsCatalog(institutionId) {
 
   function renderStudyDetails(body, data, status, retry = refreshContext) {
     const option = data?.selected_option;
+    const optionId = String(option?.id || "");
     const studyInfo = body.querySelector("[data-study-info]");
     const sourceHost = body.querySelector("[data-study-sources]");
+    const prevReferences = sourceHost.querySelector(".admissions-programs__references");
+    const prevOptionId = body.dataset.renderedStudyOptionId || "";
+    if (body === studyDetails && prevReferences && prevOptionId) {
+      studySourcesOpenOptionId = prevReferences.open ? prevOptionId : (studySourcesOpenOptionId === prevOptionId ? "" : studySourcesOpenOptionId);
+    }
+    const keepSourcesOpen = Boolean(
+      optionId && (
+        (body === studyDetails && studySourcesOpenOptionId === optionId)
+        || (prevReferences?.open && prevOptionId === optionId)
+      ),
+    );
+    if (optionId) body.dataset.renderedStudyOptionId = optionId;
     body.querySelector(".program-card__body-inner").insertBefore(studyInfo, sourceHost);
     const heading = body.querySelector("h3");
     if (heading) heading.textContent = stabilizeNumericRanges(option ? admissionsProgramLabel(option, { includeAward: true }).title : label("study_info"));
@@ -690,6 +704,15 @@ export function mountAdmissionsCatalog(institutionId) {
     studyInfo.hidden = !studyInfo.innerHTML.trim();
     sourceHost.innerHTML = status === "ready" ? renderStudyOptionSources(data, { includeStudyInfo: !studyInfo.hidden }) : "";
     sourceHost.querySelector(".admissions-programs__references-body")?.append(studyInfo);
+    const nextReferences = sourceHost.querySelector(".admissions-programs__references");
+    if (nextReferences && optionId) {
+      if (keepSourcesOpen) nextReferences.open = true;
+      if (body === studyDetails) {
+        nextReferences.addEventListener("toggle", () => {
+          studySourcesOpenOptionId = nextReferences.open ? optionId : "";
+        });
+      }
+    }
   }
 
   async function refreshContext({ revealSelection = false } = {}) {
@@ -744,6 +767,9 @@ export function mountAdmissionsCatalog(institutionId) {
       resolved = null;
       renderControls("error");
       renderContextContent("error");
+      window.dispatchEvent(new CustomEvent("unisearch:admission-context", {
+        detail: { institutionId, context: { ...context }, resolved: null, failed: true },
+      }));
     }
   }
 
@@ -1203,8 +1229,17 @@ export function mountAdmissionsCatalog(institutionId) {
   };
   window.addEventListener("profileUpdated", onProfileUpdated);
   window.addEventListener("popstate", onPopState);
-  void Promise.all([refreshPrograms(), refreshContext()])
-    .catch((error) => console.error(error));
+  const initialLoad = async () => {
+    if (context.study_option_id || context.application_route_id) {
+      await Promise.all([refreshPrograms(), refreshContext()]);
+      return;
+    }
+    // Load study options first so a default shared first-year route is applied before the single initial context POST.
+    await refreshPrograms();
+    if (!currentPage() || contextAbort) return;
+    await refreshContext();
+  };
+  void initialLoad().catch((error) => console.error(error));
   const dispose = () => {
     clearSearchDebounce();
     browsingByInstitution.set(institutionId, {
@@ -1215,6 +1250,7 @@ export function mountAdmissionsCatalog(institutionId) {
       majorFromProfile,
       levelFromProfile,
       page,
+      studySourcesOpenOptionId,
     });
     disposed = true;
     contextAbort?.abort();
