@@ -19,7 +19,7 @@ On a phone, Universities, Saved, and Profile are now one tap away in a tab bar a
 - The section tabs on a university page (Overview, Programs, Admissions, Dates, Cost) stay under the header while you scroll, so you can switch sections without scrolling back up. Switching a tab from further down the page opens the new section at its start.
 - Program search on a university page updates the list as you type, so the Search button is gone; Enter shows results right away without reloading the page.
 - The arrow on a program card on a university page points down while the card is closed and up once it opens, so it reads as "show details" rather than "go to another page".
-- Keep the admission button clickable on a selected program card with a separate "Selected for admission" status label, and open the Admission tab from program cards on every university page.
+- Keep the admission button clickable on a selected program card with a separate "Selected for admission" status label, move the chosen program to the top of the list right away, and open the Admission tab from program cards on every university page.
 - Use one consistent search input across the header, university program lists, comparison pickers, and searchable dropdowns, with the same icon, clear button, keyboard handling, and matching (including abbreviations and wrong keyboard layout when swapping a university in comparison).
 
 ### Fixed

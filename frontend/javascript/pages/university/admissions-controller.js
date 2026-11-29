@@ -927,6 +927,12 @@ export function mountAdmissionsCatalog(institutionId) {
     }
     const selectedCard = findProgramCard(context.study_option_id);
     if (selectedCard) {
+      const selectedParentList = selectedCard.parentElement;
+      if (selectedParentList?.classList.contains("program-list") && selectedParentList.firstElementChild !== selectedCard) {
+        selectedParentList.prepend(selectedCard);
+      }
+      const selectedIndex = items.findIndex(row => row.id === context.study_option_id);
+      if (selectedIndex > 0) items.unshift(items.splice(selectedIndex, 1)[0]);
       selectedCard.querySelector(".program-card__select-actions").before(studyDetails);
       const restrictionDisclosure = selectedButton?.closest(".admissions-programs__restricted");
       if (restrictionDisclosure) restrictionDisclosure.open = true;

@@ -352,6 +352,7 @@ test("the selected program leads the list after search and page reload", async (
   await expect(page.locator("#admissionsContext")).toHaveAttribute("data-state", "ready");
   await expect(page.locator("#tab-admission")).toHaveClass(/active/);
   await page.locator('.d-tab-btn[data-tab="tab-programs"]').click();
+  await expect(page.locator("#admissionsProgramList [data-study-option]").first()).toHaveAttribute("data-study-option", selectedId);
   await page.locator("#admissionsSearch").press("Enter");
   await expect(page.locator("#admissionsProgramCount")).not.toBeEmpty();
   await expect(page.locator("#admissionsProgramList [data-study-option]").first()).toHaveAttribute("data-study-option", selectedId);
