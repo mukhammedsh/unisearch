@@ -851,7 +851,7 @@ export function mountAdmissionsCatalog(institutionId) {
     const restriction = programRestriction(option);
     return `<button type="button" class="admissions-programs__option program-card__toggle" data-study-option="${escapeHtmlAttr(option.id)}" aria-expanded="false" aria-controls="admissionsStudyDetails">
       <span class="program-card__text"><span class="program-card__kicker">${escapeHtml([...levelLabels, ...visibleAwards].join(" · "))}</span><span class="admissions-programs__option-title program-card__title">${escapeHtml(displayTitle)}</span>${original ? `<span class="admissions-programs__original" lang="en">${escapeHtml(original)}</span>` : ""}${summary ? `<span class="program-card__summary">${escapeHtml(summary)}</span>` : ""}${restriction ? `<span class="admissions-programs__restriction">${escapeHtml(t(`university.programs.entry.${restriction}`))}</span>` : ""}</span>
-      <span class="program-card__chevron" aria-hidden="true">${heroIcon("chevron-right", "ui-icon ui-icon--16")}</span></button>`;
+      <span class="program-card__chevron" aria-hidden="true">${heroIcon("chevron-down", "ui-icon ui-icon--16")}</span></button>`;
   }
 
   function programSelectAction(option) {

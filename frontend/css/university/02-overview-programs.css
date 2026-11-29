@@ -369,7 +369,7 @@
 }
 
 .program-card.is-open .program-card__chevron {
-  transform: translateY(var(--space-2)) rotate(90deg);
+  transform: translateY(var(--space-2)) rotate(180deg);
 }
 
 .program-card__body {

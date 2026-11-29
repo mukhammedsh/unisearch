@@ -18,6 +18,7 @@ On a phone, Universities, Saved, and Profile are now one tap away in a tab bar a
 - When nothing is saved yet, the Saved list says so and offers a way to browse universities, instead of saying that no universities match your filters.
 - The section tabs on a university page (Overview, Programs, Admissions, Dates, Cost) stay under the header while you scroll, so you can switch sections without scrolling back up. Switching a tab from further down the page opens the new section at its start.
 - Program search on a university page updates the list as you type, so the Search button is gone; Enter shows results right away without reloading the page.
+- The arrow on a program card on a university page points down while the card is closed and up once it opens, so it reads as "show details" rather than "go to another page".
 
 ### Fixed
 - Keep the list/map switch usable on an empty Saved list in map view.

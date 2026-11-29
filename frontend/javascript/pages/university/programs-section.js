@@ -642,7 +642,7 @@ export function renderProgramsSection({
                   <span class="program-card__title">${escapeHtml(title)}</span>
                   ${original ? `<span class="admissions-programs__original" lang="en">${escapeHtml(original)}</span>` : ""}
                 </span>
-                <span class="program-card__chevron" aria-hidden="true">${renderInlineIcon("chevron-right", 16)}</span>
+                <span class="program-card__chevron" aria-hidden="true">${renderInlineIcon("chevron-down", 16)}</span>
               </button>
               <div class="program-card__body" id="${bodyId}" role="region" aria-label="${escapeHtmlAttr(title)}" aria-hidden="${!isOpen}"${isOpen ? "" : " hidden inert"}>
                 <div class="program-card__body-inner">
