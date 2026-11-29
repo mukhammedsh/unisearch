@@ -23,7 +23,7 @@ test("NU guest discovers Foundation, reads its own price and searches without an
   await expect(page.locator("#admissionsContext")).toHaveAttribute("data-state", "ready");
   await showTab(page, "programs");
   await page.locator("#admissionsSearch").fill("Foundation");
-  await page.locator("#admissionsSearchSubmit").click();
+  await page.locator("#admissionsSearch").press("Enter");
   const foundation = page.locator(`[data-study-option='${FOUNDATION}']`).locator("xpath=..");
   await foundation.locator(`[data-study-option='${FOUNDATION}']`).click();
   await expect(foundation.locator("[data-study-overview]")).toContainText("one academic year");
@@ -44,7 +44,7 @@ test("NU guest discovers Foundation, reads its own price and searches without an
   await expect(tuition).not.toContainText("15,000");
   await showTab(page, "programs");
   await page.locator("#admissionsSearch").fill("Nursing");
-  await page.locator("#admissionsSearchSubmit").click();
+  await page.locator("#admissionsSearch").press("Enter");
   await expect(page.locator("#admissionsProgramList")).toContainText("Bachelor in Nursing");
   await expect(page.locator("#admissionsSelectedProgram [data-study-option]")).toHaveAttribute("aria-expanded", "false");
   await expect(page.locator("#admissionsStudyDetails")).toBeHidden();
@@ -447,9 +447,9 @@ test("NU refreshes a legacy cache, resets only its old choice, retries an outage
   for (const level of ["preparation", "undergraduate", "masters", "doctoral", "professional", "residency", "non_degree"]) {
     const selected = page.locator(".custom-select-wrapper:has(#admissionsStudyLevel)");
     await selected.locator(".custom-select-trigger").click();
-    await selected.locator(`.custom-option[data-value='${level}']`).click();
+    // Choosing a level starts the search on its own.
     const ready = page.waitForResponse(item => item.url().includes(`/universities/${NU}/study-options?`) && new URL(item.url()).searchParams.get("study_level") === level);
-    await page.locator("#admissionsSearchSubmit").click();
+    await selected.locator(`.custom-option[data-value='${level}']`).click();
     const result = await (await ready).json();
     expect(result.total).toBeGreaterThan(0);
     expect(result.items.every(option => option.levels.includes(level))).toBe(true);

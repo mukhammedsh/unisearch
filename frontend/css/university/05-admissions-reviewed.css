@@ -784,7 +784,6 @@ details[open] > summary > .admissions-disclosure-icon {
 :is(
   .admissions-context__heading button,
   .admissions-context__actions button,
-  .admissions-programs__toolbar > button,
   .admissions-programs__pagination button,
   .admissions-state button
 ) {
@@ -810,14 +809,14 @@ details[open] > summary > .admissions-disclosure-icon {
 
 .admissions-programs__toolbar {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(150px, 210px) minmax(140px, 200px) auto;
+  grid-template-columns: minmax(0, 1.35fr) minmax(150px, 210px) minmax(140px, 200px);
   align-items: end;
   gap: var(--space-3);
   min-width: 0;
 }
 
 .admissions-programs__toolbar--catalog {
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .admissions-programs__toolbar label {
@@ -827,10 +826,6 @@ details[open] > summary > .admissions-disclosure-icon {
   color: var(--text-muted);
   font-size: var(--text-sm);
   font-weight: var(--font-weight-medium);
-}
-
-.admissions-programs__toolbar > button {
-  box-shadow: none;
 }
 
 .admissions-catalog__list {
@@ -1692,8 +1687,7 @@ details[open] > summary > .admissions-disclosure-icon {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .admissions-programs__toolbar:not(.admissions-programs__toolbar--catalog) > :first-child,
-  .admissions-programs__toolbar > button {
+  .admissions-programs__toolbar:not(.admissions-programs__toolbar--catalog) > :first-child {
     grid-column: 1 / -1;
   }
 
@@ -1796,10 +1790,6 @@ details[open] > summary > .admissions-disclosure-icon {
 
   .admissions-programs__toolbar {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .admissions-programs__toolbar > button {
-    grid-column: auto;
   }
 
   .admissions-programs__pagination {

@@ -273,6 +273,32 @@ for (const language of ["eng", "rus"]) {
   });
 }
 
+test("program search filters while typing and Enter keeps the page", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.addInitScript(() => {
+    localStorage.setItem("unisearch_ui_language_v1", "eng");
+    localStorage.setItem("unisearch_theme", "light");
+    localStorage.setItem("unisearch_universities_tour_seen_v1", "1");
+  });
+  await page.goto("/university.html?id=imperial-college-london-uk");
+  await expect(page.locator("#admissionsContext")).toHaveAttribute("data-state", "ready");
+  await page.locator('.d-tab-btn[data-tab="tab-programs"]').click();
+  await expect(page.locator("#admissionsProgramCount")).not.toBeEmpty();
+  await expect(page.locator('#admissionsSearchForm button[type="submit"]')).toHaveCount(0);
+
+  const search = page.locator("#admissionsSearch");
+  await search.pressSequentially("no-such-option-123");
+  await expect(page.locator("#admissionsProgramList .admissions-state")).toContainText(/no.*study options|no options/i);
+
+  const urlBefore = page.url();
+  await page.evaluate(() => { window.__programSearchMarker = true; });
+  await search.fill("Computing");
+  await search.press("Enter");
+  await expect(page.locator('#admissionsProgramList button[data-study-option="imperial-option-computing-meng"]')).toBeVisible();
+  expect(page.url()).toBe(urlBefore);
+  expect(await page.evaluate(() => window.__programSearchMarker)).toBe(true);
+});
+
 test("program search resolves its sole route from applicant context without changing the saved profile", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.addInitScript(() => {
@@ -290,11 +316,11 @@ test("program search resolves its sole route from applicant context without chan
   await page.locator('.d-tab-btn[data-tab="tab-programs"]').click();
   await setNativeSelect(page, "admissionsStudyLevel", "undergraduate");
   await page.locator("#admissionsSearch").fill("no-such-option-123");
-  await page.locator("#admissionsSearchSubmit").click();
+  await page.locator("#admissionsSearch").press("Enter");
   await expect(page.locator("#admissionsProgramList .admissions-state")).toContainText(/no.*study options|no options/i);
 
   await page.locator("#admissionsSearch").fill("Computing");
-  await page.locator("#admissionsSearchSubmit").click();
+  await page.locator("#admissionsSearch").press("Enter");
   const program = page.locator('#admissionsProgramList button[data-study-option="imperial-option-computing-meng"]');
   await expect(program).toBeVisible();
   await program.click();

@@ -57,9 +57,9 @@ async function searchOptions(page, query, level = "") {
     return url.pathname.endsWith("/study-options") && response.request().method() === "GET"
       && url.searchParams.get("search") === query && url.searchParams.get("study_level") === level;
   });
-  await page.locator("#admissionsSearchSubmit").click();
+  await page.locator("#admissionsSearch").press("Enter");
   expect((await response).ok()).toBe(true);
-  await expect(page.locator("#admissionsSearchSubmit")).toBeEnabled();
+  await expect(page.locator("#admissionsProgramList")).not.toHaveAttribute("aria-busy", "true");
 }
 
 async function chooseOption(page, id, query, level) {

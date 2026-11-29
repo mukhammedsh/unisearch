@@ -108,10 +108,9 @@ test("catalog search uses the reviewed toolbar layout and finds stored program n
   const form = page.locator("#detailPrograms [data-program-search-form]");
   const label = form.locator('label[for="program-search-input"]');
   const search = form.locator("[data-program-search]");
-  const submit = form.locator("[data-program-search-submit]");
   await expect(label).toHaveText("Программа или предмет");
   await expect(search).toHaveAttribute("placeholder", "Поиск программ...");
-  await expect(submit).toHaveText("Найти");
+  await expect(form.locator("button[type=\"submit\"]")).toHaveCount(0);
   const positions = await form.evaluate((element) => {
     const caption = element.querySelector("label").getBoundingClientRect();
     const input = element.querySelector("input").getBoundingClientRect();
@@ -119,7 +118,6 @@ test("catalog search uses the reviewed toolbar layout and finds stored program n
   });
   expect(positions.inputTop).toBeGreaterThan(positions.captionBottom);
   await search.fill("PPE");
-  await submit.click();
   const cards = page.locator("#detailPrograms .program-list .program-card:visible");
   await expect(cards).toHaveCount(1);
   await expect(cards.first().locator(".program-card__title")).toContainText("PPE");
@@ -144,7 +142,7 @@ for (const { university, option, search, hasEssentials } of [
     await expect(page.locator("#admissionsContext")).toHaveAttribute("data-state", "ready");
     await page.locator('[data-tab="tab-programs"]').click();
     await page.locator("#admissionsSearch").fill(search);
-    await page.locator("#admissionsSearchSubmit").click();
+    await page.locator("#admissionsSearch").press("Enter");
     const toggle = page.locator(`[data-study-option="${option}"]`);
     await expect(toggle).toBeVisible();
     await toggle.click();

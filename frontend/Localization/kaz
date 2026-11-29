@@ -2029,7 +2029,6 @@ university.admissions.catalog.loading: Тексерілген ақпарат ж�
 university.admissions.catalog.load_error: Тексерілген ақпаратты жүктеу мүмкін болмады. Қайталап көріңіз.
 university.admissions.catalog.retry: Қайталау
 university.admissions.catalog.search_label: Оқу нұсқасы немесе пән саласы
-university.admissions.catalog.search: Іздеу
 university.admissions.catalog.major_label: Мамандық
 university.admissions.catalog.all_majors: Барлық мамандықтар
 university.admissions.catalog.level_label: Оқу деңгейі

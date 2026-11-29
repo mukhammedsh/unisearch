@@ -699,7 +699,7 @@ test("renderProgramsSection formats program details, level filter, search filter
   assert.ok(container.innerHTML.includes("MSc in Computer Science"));
   assert.match(container.innerHTML, /<form class="admissions-programs__toolbar admissions-programs__toolbar--catalog" data-program-search-form>/);
   assert.match(container.innerHTML, /<label for="program-search-input">Study option or subject<\/label>/);
-  assert.match(container.innerHTML, /data-program-search-submit/);
+  assert.doesNotMatch(container.innerHTML, /type="submit"/);
   assert.ok(container.innerHTML.includes("Advanced study of computer science principles."));
   assert.ok(container.innerHTML.includes("Software"));
   const essentials = container.innerHTML.match(/<dl class="program-card-rows admissions-programs__essentials">([\s\S]*?)<\/dl>/)?.[1];

@@ -544,7 +544,6 @@ export function renderProgramsSection({
             </button>
           </span>
         </div>
-        <button type="submit" class="ui-btn ui-btn--lg ui-btn--primary" data-program-search-submit>${escapeHtml(t("university.admissions.catalog.search", "Search"))}</button>
       </form>
       <div class="program-list" role="list">
         ${displayItems.map((item, displayIdx) => {

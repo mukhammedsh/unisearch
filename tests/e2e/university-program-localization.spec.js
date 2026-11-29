@@ -29,9 +29,9 @@ for (const program of programs) for (const language of ["eng", "rus", "kaz"]) {
       return url.pathname.endsWith("/study-options") && response.request().method() === "GET"
         && url.searchParams.get("search") === title && url.searchParams.get("study_level") === program.level;
     });
-    await page.locator("#admissionsSearchSubmit").click();
+    await page.locator("#admissionsSearch").press("Enter");
     expect((await response).ok()).toBe(true);
-    await expect(page.locator("#admissionsSearchSubmit")).toBeEnabled();
+    await expect(page.locator("#admissionsProgramList")).not.toHaveAttribute("aria-busy", "true");
     const option = page.locator(`[data-study-option="${program.option}"]`);
     await revealRestrictedProgram(option);
     await expect(option).toBeVisible();
@@ -46,7 +46,7 @@ for (const program of programs) for (const language of ["eng", "rus", "kaz"]) {
     await expect(page.locator("#admissionsStudyTitle")).toHaveText(title);
     await expect(page.locator("#admissionsReferenceSummary strong")).toHaveText(title);
     await page.locator("#admissionsSearch").fill("no such published program");
-    await page.locator("#admissionsSearchSubmit").click();
+    await page.locator("#admissionsSearch").press("Enter");
     await expect(page.locator("#admissionsProgramList [data-study-option]")).toHaveCount(0);
     await expect(page.locator("#admissionsSelectedProgram")).toBeVisible();
     await expect(page.locator("#admissionsSelectedProgram .program-card__title")).toHaveText(title);

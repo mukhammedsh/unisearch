@@ -16,6 +16,7 @@ On a phone, Universities, Saved, and Profile are now one tap away in a tab bar a
 - The "All / Saved" switch in the catalog filters opens the Saved list. On phones the Saved tab replaces it.
 - A university opened from the Saved list keeps the Saved tab highlighted.
 - When nothing is saved yet, the Saved list says so and offers a way to browse universities, instead of saying that no universities match your filters.
+- Program search on a university page updates the list as you type, so the Search button is gone; Enter shows results right away without reloading the page.
 
 ### Fixed
 - Keep the list/map switch usable on an empty Saved list in map view.

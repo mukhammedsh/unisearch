@@ -67,7 +67,7 @@ test("MIT study-level filters remain usable at a 390px viewport", async ({ page 
       && url.searchParams.get("study_level") === "undergraduate"
       && url.searchParams.get("search") === "Computer Science and Engineering";
   });
-  await page.locator("#admissionsSearchSubmit").click();
+  await page.locator("#admissionsSearch").press("Enter");
   const response = await responsePromise;
   expect(response.status()).toBe(200);
   const results = await response.json();

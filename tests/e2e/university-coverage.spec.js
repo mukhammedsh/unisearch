@@ -96,7 +96,7 @@ test("MBA study options use canonical levels for reviewed universities and retai
         && url.searchParams.get("study_level") === item.level
         && url.searchParams.get("search") === "MBA";
     });
-    await page.locator("#admissionsSearchSubmit").click();
+    await page.locator("#admissionsSearch").press("Enter");
     const response = await responsePromise;
     expect(response.status()).toBe(200);
     const results = await response.json();

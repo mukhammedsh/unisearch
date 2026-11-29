@@ -2029,7 +2029,6 @@ university.admissions.catalog.loading: Загружаем проверенные
 university.admissions.catalog.load_error: Не удалось загрузить проверенные сведения. Попробуйте ещё раз.
 university.admissions.catalog.retry: Повторить
 university.admissions.catalog.search_label: Программа или предмет
-university.admissions.catalog.search: Найти
 university.admissions.catalog.major_label: Специальность
 university.admissions.catalog.all_majors: Все специальности
 university.admissions.catalog.level_label: Уровень обучения

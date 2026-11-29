@@ -780,7 +780,6 @@ export function mountAdmissionsCatalog(institutionId) {
       <label class="admissions-context__field" for="admissionsSearch"><span>${escapeHtml(label("search_label"))}</span><span class="ui-input-composite ui-input-composite--lg program-search">${heroIcon("magnifying-glass", "ui-icon ui-icon--18 program-search__icon")}<input class="ui-input program-search__input" type="search" id="admissionsSearch" value="${escapeHtmlAttr(search)}" maxlength="200" placeholder="${escapeHtmlAttr(t("university.programs.search_placeholder"))}"></span></label>
       ${selectHtml("admissionsMajor", label("major_label"), majorOptions(), filterMajor)}
       ${selectHtml("admissionsStudyLevel", label("level_label"), [["", label("all_levels")], ...ADMISSION_LEVELS.map((value) => [value, label(`level.${value}`)])], filterLevel)}
-      <button type="submit" id="admissionsSearchSubmit" class="ui-btn ui-btn--lg ui-btn--primary">${escapeHtml(label("search"))}</button>
     </form><div id="admissionsProfileSuggestions" class="admissions-programs__suggestions" hidden></div><article id="admissionsSelectedProgram" class="program-card" hidden><div data-selected-program-heading></div><div class="program-card__select-actions" data-pinned-select-action></div></article>
     <section id="admissionsStudyDetails" class="admissions-study program-card__body" role="region" aria-labelledby="admissionsStudyTitle" hidden>
       <div class="admissions-context__heading sr-only"><h3 id="admissionsStudyTitle"></h3></div>
@@ -809,7 +808,6 @@ export function mountAdmissionsCatalog(institutionId) {
   const list = programs.querySelector("#admissionsProgramList");
   const previous = programs.querySelector("#admissionsPrevious");
   const next = programs.querySelector("#admissionsNext");
-  const submit = programs.querySelector("#admissionsSearchSubmit");
 
   function renderProfileSuggestions() {
     const host = programs.querySelector("#admissionsProfileSuggestions");
@@ -1072,7 +1070,8 @@ export function mountAdmissionsCatalog(institutionId) {
     selectedProgramHost.insertBefore(studyDetails, pinnedSelectAction);
     selectedProgramHost.hidden = !context.study_option_id;
     list.innerHTML = loading();
-    previous.disabled = next.disabled = submit.disabled = true;
+    list.setAttribute("aria-busy", "true");
+    previous.disabled = next.disabled = true;
     try {
       let data = null;
       const staticPayload = await loadStaticStudyOptions(institutionId, { signal: request.signal }).catch((err) => {
@@ -1132,7 +1131,7 @@ export function mountAdmissionsCatalog(institutionId) {
       list.querySelector("button").onclick = refreshPrograms;
       programs.querySelector("#admissionsProgramCount").textContent = "";
     } finally {
-      if (request === catalogAbort && currentPage()) submit.disabled = false;
+      if (request === catalogAbort && currentPage()) list.removeAttribute("aria-busy");
     }
   }
   let searchDebounceTimer = null;
@@ -1182,6 +1181,12 @@ export function mountAdmissionsCatalog(institutionId) {
         programs.querySelector("#admissionsSearchForm").requestSubmit();
       }
     }, 250);
+  });
+  // Results follow typing; Enter only skips the debounce and never relies on implicit form submission.
+  searchInput.addEventListener("keydown", event => {
+    if (event.key !== "Enter" || event.isComposing) return;
+    event.preventDefault();
+    programs.querySelector("#admissionsSearchForm").requestSubmit();
   });
   searchInput.addEventListener("search", event => {
     if (!event.target.value) programs.querySelector("#admissionsSearchForm").requestSubmit();

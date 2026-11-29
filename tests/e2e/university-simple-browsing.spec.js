@@ -137,7 +137,7 @@ async function chooseOption(page, item) {
   await expect(page.locator("#tab-programs")).toHaveClass(/active/);
   await expect(page.locator("#admissionsProgramCount")).not.toBeEmpty();
   await page.locator("#admissionsSearch").fill(item.search);
-  await page.locator("#admissionsSearchForm").locator('button[type="submit"]').click();
+  await page.locator("#admissionsSearch").press("Enter");
   const option = page.locator(`#admissionsProgramList [data-study-option="${item.option}"]`);
   await expect(option).toBeVisible();
   const browseUrl = page.url();
@@ -212,7 +212,7 @@ for (const item of [journeys[0], journeys[3], {
     await page.locator('[data-tab="tab-programs"]').click();
     await expect(page.locator("#admissionsProgramCount")).not.toBeEmpty();
     await page.locator("#admissionsSearch").fill(item.search);
-    await page.locator("#admissionsSearchSubmit").click();
+    await page.locator("#admissionsSearch").press("Enter");
     const card = page.locator(`#admissionsProgramList [data-study-option="${item.option}"]`).locator("xpath=..");
     await expect(card).toBeVisible();
     const before = await card.evaluate(element => ({
@@ -290,7 +290,7 @@ test("program cards expand independently, including after one is selected", asyn
   await page.locator('[data-tab="tab-programs"]').click();
   await expect(page.locator("#admissionsProgramCount")).not.toBeEmpty();
   await page.locator("#admissionsSearch").fill("Computer Science");
-  await page.locator("#admissionsSearchSubmit").click();
+  await page.locator("#admissionsSearch").press("Enter");
   const first = page.locator('#admissionsProgramList [data-study-option="mit-course-6-3-bachelor"]').locator("xpath=..");
   const second = page.locator('#admissionsProgramList [data-study-option="mit-bs-6-7"]').locator("xpath=..");
   await expect(first).toBeVisible();
@@ -336,7 +336,7 @@ test("the selected program leads the list after search and page reload", async (
   await page.locator('[data-tab="tab-programs"]').click();
   await expect(page.locator("#admissionsProgramCount")).not.toBeEmpty();
   await page.locator("#admissionsSearch").fill("Computer Science");
-  await page.locator("#admissionsSearchSubmit").click();
+  await page.locator("#admissionsSearch").press("Enter");
   const selectedId = "mit-bs-6-7";
   const selected = page.locator(`#admissionsProgramList [data-study-option="${selectedId}"]`).locator("xpath=..");
   await expect(selected).toBeVisible();
@@ -344,7 +344,7 @@ test("the selected program leads the list after search and page reload", async (
   await expect(page.locator("#admissionsContext")).toHaveAttribute("data-state", "ready");
   await expect(page.locator("#tab-admission")).toHaveClass(/active/);
   await page.locator('.d-tab-btn[data-tab="tab-programs"]').click();
-  await page.locator("#admissionsSearchSubmit").click();
+  await page.locator("#admissionsSearch").press("Enter");
   await expect(page.locator("#admissionsProgramCount")).not.toBeEmpty();
   await expect(page.locator("#admissionsProgramList [data-study-option]").first()).toHaveAttribute("data-study-option", selectedId);
   await page.reload();
@@ -361,7 +361,7 @@ test("Imperial's selected card is compact without changing its outer button offs
   await page.locator('[data-tab="tab-programs"]').click();
   await expect(page.locator("#admissionsProgramCount")).not.toBeEmpty();
   await page.locator("#admissionsSearch").fill(item.search);
-  await page.locator("#admissionsSearchSubmit").click();
+  await page.locator("#admissionsSearch").press("Enter");
   const card = page.locator(`#admissionsProgramList [data-study-option="${item.option}"]`).locator("xpath=..");
   await card.locator("[data-select-study-option]").click();
   await expect(page.locator("#tab-admission")).toHaveClass(/active/);
@@ -484,7 +484,7 @@ for (const item of [journeys[0], journeys[1], journeys[2]]) {
     await page.locator('[data-tab="tab-programs"]').click();
     await expect(page.locator("#admissionsProgramCount")).not.toBeEmpty();
     await page.locator("#admissionsSearch").fill(item.search);
-    await page.locator("#admissionsSearchSubmit").click();
+    await page.locator("#admissionsSearch").press("Enter");
     const card = page.locator(`#admissionsProgramList [data-study-option="${item.option}"]`).locator("xpath=..");
     const selectProgram = card.locator("[data-select-study-option]");
     await expect(selectProgram).toBeVisible();
@@ -545,7 +545,7 @@ test("a program remains readable outside search results without losing its selec
   const selectedUrl = page.url();
 
   await page.locator("#admissionsSearch").fill("Physics");
-  await page.locator("#admissionsSearchSubmit").click();
+  await page.locator("#admissionsSearch").press("Enter");
   await expect(page.locator("#admissionsProgramList [data-study-option]").first()).toContainText("Physics");
   const pinned = page.locator("#admissionsSelectedProgram");
   await expect(pinned).toBeVisible();
@@ -715,7 +715,7 @@ test.describe("study-option and detail error recovery with route interception", 
     const url = new URL(response.url());
     return url.pathname.endsWith("/study-options") && url.searchParams.get("search") === "No real study option should match this query";
   });
-  await page.locator("#admissionsSearchForm").locator('button[type="submit"]').click();
+  await page.locator("#admissionsSearch").press("Enter");
   await emptyResults;
   await expect(page.locator("#admissionsProgramList [data-study-option]")).toHaveCount(0);
   await expect(page.locator("#admissionsProgramList .admissions-state")).toBeVisible();
