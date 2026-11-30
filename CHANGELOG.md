@@ -26,6 +26,7 @@ On a phone, Universities, Saved, and Profile are now one tap away in a tab bar a
 - University section tabs, study level filters (Programs, Admission, Dates), admission requirement profiles, the All / Saved switch, and the comparison level and fee status choices now share one tab style with a rounded underline. On phones, level filters stay on one line and scroll instead of wrapping.
 - Catalog filters on phones and tablets use the same dialog as the rest of the site. On tablets they now fill the full height of the screen, over the header.
 - Status, funding, and level labels and number counters (the Saved tab, filters, map clusters, sources, the comparison tray) now share one badge and one counter style across the catalog, university pages, comparison, and profile. In comparison, majors and funding details appear as labels.
+- Refresh the site palette and logos to deep teal accents on warm paper surfaces in light mode and balanced slate surfaces in dark mode, keeping status colors and text contrast distinct.
 
 ### Fixed
 - Keep the list/map switch usable on an empty Saved list in map view.

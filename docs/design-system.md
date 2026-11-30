@@ -27,7 +27,7 @@ Use existing CSS variables instead of new hard-coded palettes. All colors in com
 - Type Scale: `--text-xs` (11px), `--text-sm` (13px), `--text-base` (14px), `--text-md` (16px), `--text-lg` (18px), `--text-xl` (20px), `--text-2xl` (24px), `--text-3xl` (28px).
 - Line Heights: `--leading-tight` (1.25), `--leading-normal` (1.5), `--leading-loose` (1.7).
 - Spacing uses shared `--space-*` primitives from 1px to 96px and semantic aliases (`--layout-page-gutter`, `--layout-section-gap`, `--component-card-padding`, and `--component-control-gap`) for repeated roles and responsive changes.
-- Accent: `--accent` (`#4F46E5` light / `#5850EC` dark, reserved for solid fills and indicators), `--accent-text` (`#4338CA` light / `#A5B4FC` dark, for foreground text and icons), `--accent-strong`, `--accent-press`, `--accent-soft`, `--accent-faint`, `--accent-panel`, `--accent-active-surface`, `--accent-active-hover-surface`, `--accent-active-press-surface`. Browser chrome reads `--accent` through `theme-init.js`; external SVG logos mirror `#4F46E5` (`whitelogo.svg`, `minilogo.svg`) and `#818CF8` (`darklogo.svg`) because they do not inherit CSS custom properties.
+- Accent: Deep Atlas Teal — `--accent` (`#0F5C6E` light / `#1F7A8C` dark, reserved for solid fills and indicators), `--accent-text` (`#0B4A59` light / `#67C5D6` dark, for foreground text and icons), `--accent-strong`, `--accent-press`, `--accent-soft`, `--accent-faint`, `--accent-panel`, `--accent-active-surface`, `--accent-active-hover-surface`, `--accent-active-press-surface`. Browser chrome reads `--accent` through `theme-init.js`; external SVG logos mirror `#0F5C6E` (`whitelogo.svg`, light `minilogo.svg`) and `#67C5D6` (`darklogo.svg`, dark `prefers-color-scheme` branch of `minilogo.svg`) because they do not inherit CSS custom properties.
 - Interaction states: `--interaction-hover-text`, `--interaction-hover-surface`, `--interaction-press-surface`, `--interaction-active-text`, `--interaction-active-surface`, `--focus-ring`, and `--interaction-disabled-opacity`. Reusable links, tabs, buttons, and icon controls must use these tokens instead of choosing local hover, press, focus, or disabled values. Semantic danger, warning, and success controls keep their matching status tokens.
 - Backgrounds & Surfaces: `--bg`, `--bg-soft`, `--surface-solid` (alias `--card`), `--surface`, `--surface-soft`, `--surface-raised`, `--surface-raised-hover`, `--surface-raised-press`, plus context-scoped `--control-bg`, `--control-shadow`, `--interaction-hover-surface`, and `--interaction-press-surface` (defaulting to `--surface-soft` / `none` on `--surface-solid` and flipping automatically to `--surface-raised` / `--shadow-xs` / `--surface-raised-hover` / `--surface-raised-press` inside soft containers).
 - Text: `--text`, `--text-muted`.
@@ -46,31 +46,32 @@ Use existing CSS variables instead of new hard-coded palettes. All colors in com
 
 | Semantic Token | Light (`:root`) | Dark (`:root[data-theme="dark"]`) | Purpose |
 | :--- | :--- | :--- | :--- |
-| `--bg` | `#F5F6F8` | `#0B0C0E` | Page body background |
-| `--bg-soft` | `#ECEEF3` | `#111317` | Toolbar, filter bar, secondary background |
-| `--surface-solid` (`--card`) | `#FFFFFF` | `#15181D` | Main cards, modals, lists |
+| `--bg` | `#F6F5F2` | `#0D1013` | Page body background (warm paper in light, slate neutral in dark) |
+| `--bg-soft` | `#EFECE6` | `#12161B` | Toolbar, filter bar, secondary background |
+| `--surface-solid` (`--card`) | `#FFFFFF` | `#151A1F` | Main cards, modals, lists |
 | `--dropdown-surface` | `var(--surface-solid)` | `var(--surface-soft)` | Open select triggers and dropdown panels (with `--shadow-dropdown-trigger` / `--shadow-dropdown` so they stay separated from cards) |
-| `--surface` | `rgba(255, 255, 255, 0.90)` | `rgba(21, 24, 29, 0.88)` | Translucent header, floating docked bars |
-| `--surface-soft` | `#ECEFF4` | `#20242B` | Form inputs, chip/tag pills, nested controls |
-| `--surface-raised` | `var(--surface-solid)` | `#2B303A` | Nested controls and pills elevated above `--surface-soft` |
-| `--surface-raised-hover` | `var(--interaction-hover-surface)` | `#343A46` | Hover fill for `--surface-raised` controls inside soft containers |
-| `--surface-raised-press` | `var(--interaction-press-surface)` | `#252A33` | Press (`:active`) fill for `--surface-raised` controls inside soft containers |
+| `--surface` | `rgba(255, 255, 255, 0.90)` | `rgba(21, 26, 31, 0.88)` | Translucent header, floating docked bars |
+| `--surface-soft` | `#ECEAE4` | `#1F262D` | Form inputs, chip/tag pills, nested controls |
+| `--surface-raised` | `var(--surface-solid)` | `#29323B` | Nested controls and pills elevated above `--surface-soft` |
+| `--surface-raised-hover` | `var(--interaction-hover-surface)` | `#323D48` | Hover fill for `--surface-raised` controls inside soft containers |
+| `--surface-raised-press` | `var(--interaction-press-surface)` | `#222931` | Press (`:active`) fill for `--surface-raised` controls inside soft containers |
 | `--surface-control-on-bg` | `var(--surface-solid)` | `var(--surface-soft)` | Neutral interactive buttons and segmented shells sitting directly on `--bg` |
 | `--control-badge-bg` | `var(--surface-soft)` | `var(--surface-raised)` | Count badges inside `--surface-control-on-bg` controls at rest |
 | `--control-badge-hover-bg` | `var(--surface-solid)` | `var(--surface-raised-hover)` | Count badges inside `--surface-control-on-bg` controls on hover or open |
 | `--dropdown-surface` | `var(--surface-solid)` | `var(--surface-soft)` | Floating menu surface shared by `.custom-options`, `.u-recent-popover`, `.navbar-search-suggestions`, and `.uni-status-overflow-popover` |
 | `--dropdown-radius` | `var(--radius-base)` | `var(--radius-base)` | Shared corner radius for floating menus and select triggers (`12px`) |
 | `--dropdown-row-height` | `36px` (`44px` coarse) | `36px` (`44px` coarse) | Shared minimum row block-size inside dropdowns and floating menus |
-| `--text` | `#111827` | `#F3F4F6` | Primary high-contrast typography |
-| `--text-muted` | `#525D70` | `#9AA4B4` | Secondary labels, descriptions, captions |
-| `--interaction-hover-surface` | `#E6E9F0` | `#282C34` | Neutral hover fill and open menu/popover trigger fill |
-| `--interaction-press-surface` | `#DCE0E9` | `#1B1E24` | Neutral deeper press (`:active`) fill |
+| `--text` | `#14181F` | `#F2F4F6` | Primary high-contrast typography |
+| `--text-muted` | `#525864` | `#99A3AE` | Secondary labels, descriptions, captions |
+| `--interaction-hover-surface` | `#E5E2DA` | `#262E36` | Neutral hover fill and open menu/popover trigger fill |
+| `--interaction-press-surface` | `#DBD7CD` | `#1A2026` | Neutral deeper press (`:active`) fill |
 | `--line` | `rgba(15, 23, 42, 0.16)` | `rgba(255, 255, 255, 0.16)` | Focus ring or structural separator, never a default component box |
 | `--line-strong` | `rgba(15, 23, 42, 0.28)` | `rgba(255, 255, 255, 0.28)` | Prominent structural separator or non-box state ring |
 | `--line-faint` | `rgba(15, 23, 42, 0.08)` | `rgba(255, 255, 255, 0.08)` | Subtle separator where whitespace alone cannot express structure |
-| `--accent` | `#4F46E5` | `#5850EC` | Primary action button fill, active indicator |
-| `--accent-text` | `#4338CA` | `#A5B4FC` | Accent foreground text and icons on light or dark surfaces |
-| `--accent-press` | `#312E81` | `#4338CA` | Primary CTA `:active` press fill |
+| `--accent` | `#0F5C6E` | `#1F7A8C` | Primary action button fill, active indicator (Deep Atlas Teal) |
+| `--accent-text` | `#0B4A59` | `#67C5D6` | Accent foreground text and icons on light or dark surfaces |
+| `--accent-strong` | `#0A4352` | `#2A8FA3` | Primary CTA `:hover` fill |
+| `--accent-press` | `#083945` | `#165D6B` | Primary CTA `:active` press fill |
 | `--accent-soft` | `color-mix(in oklab, var(--accent) 12%, transparent)` | `color-mix(in oklab, var(--accent) 22%, transparent)` | Active row highlight, soft badge background |
 | `--accent-active-surface` | `color-mix(in oklab, var(--accent) 16%, var(--surface-solid))` | `color-mix(in oklab, var(--accent) 26%, var(--surface-solid))` | Persistent selected control fill (toggles, active radio segments) |
 | `--accent-active-hover-surface` | `color-mix(in oklab, var(--accent) 22%, var(--surface-solid))` | `color-mix(in oklab, var(--accent) 33%, var(--surface-solid))` | Hover fill for interactive selected toggles |
@@ -84,10 +85,10 @@ Use existing CSS variables instead of new hard-coded palettes. All colors in com
 | `--color-danger-bg` | `#fef2f2` | `rgba(239, 68, 68, 0.14)` | Error badge/banner background |
 | `--color-info` | `#1d4ed8` | `#93c5fd` | Informational note, exam group badge |
 | `--color-info-bg` | `#eff6ff` | `rgba(59, 130, 246, 0.14)` | Info badge/banner background |
-| `--skeleton-base` | `#e5e7eb` | `#222427` | Base layer of loading placeholder |
+| `--skeleton-base` | `#E6E3DC` | `#22282F` | Base layer of loading placeholder |
 | `--skeleton-highlight` | `rgba(255, 255, 255, 0.65)` | `rgba(255, 255, 255, 0.08)` | Shimmer wave of loading placeholder |
 | `--selection-bg` | `color-mix(var(--accent) 16%)` | `color-mix(var(--accent) 35%)` | User mouse text selection background |
-| `--selection-text` | `#111827` | `#ffffff` | User mouse text selection color |
+| `--selection-text` | `#14181F` | `#ffffff` | User mouse text selection color |
 
 When a page has older local tokens or arbitrary HEX/RGB values, map them back toward the shared tokens rather than expanding the local palette. Hardcoding colors in page-specific CSS files is strictly prohibited.
 
