@@ -23,13 +23,15 @@ export function applySavedViewLabels() {
  * Make the "All / Saved" switch open the catalog or the saved view.
  * @param {HTMLElement[]} buttons `[data-saved-filter="all" | "favorites"]`
  * @param {{ saved_view?: boolean }} state
+ * @param {{ signal?: AbortSignal }} [options]
  */
-export function bindSavedViewSwitch(buttons, state) {
+export function bindSavedViewSwitch(buttons, state, options = {}) {
+    const listenerOpts = options.signal ? { signal: options.signal } : undefined;
     buttons.forEach((btn) => {
         btn.addEventListener("click", () => {
             const toSavedView = btn.getAttribute("data-saved-filter") === "favorites";
             if (Boolean(state.saved_view) === toSavedView) return;
             navigateToAppRoute(toSavedView ? routeSavedUniversities() : routeUniversities());
-        });
+        }, listenerOpts);
     });
 }
