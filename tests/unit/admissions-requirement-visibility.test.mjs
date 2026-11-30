@@ -1,10 +1,12 @@
 import "./setup.mjs";
+import { initTestI18n } from "./helpers/i18n-test-loader.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
 global.fetch = async url => ({ ok: true, text: () => readFile(new URL(`../../frontend/${String(url).split("?")[0]}`, import.meta.url), "utf8") });
-const { initI18n, setLanguage } = await import("../../frontend/javascript/i18n.js");
+const i18n = await import("../../frontend/javascript/i18n.js");
+const { setLanguage } = i18n;
 const { readForSinglePublishedCycle } = await import("../../frontend/javascript/pages/university/admissions-cycle.js");
 const { englishRequirementItems } = await import("../../frontend/javascript/pages/university/admissions-english.js");
 const { applicationFeeText, fundingKeyLines } = await import("../../frontend/javascript/pages/university/admissions-funding-lines.js");
@@ -12,7 +14,7 @@ const { sectionMinimumsText } = await import("../../frontend/javascript/pages/un
 const { glossaryTerms, termsForRoute } = await import("../../frontend/javascript/pages/university/admissions-glossary.js");
 const { costFact, deadlineFact, fundingFact, minimumChecklist, renderAdmissionsKeyFacts } = await import("../../frontend/javascript/pages/university/admissions-key-facts.js");
 const { checklistItems, deadlineCard } = await import("../../frontend/javascript/pages/university/overview-summary.js");
-await initI18n();
+await initTestI18n(i18n);
 setLanguage("eng", { emit: false });
 
 const published = { publication: "published", review: "verified" };

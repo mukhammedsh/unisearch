@@ -1,12 +1,14 @@
 import "./setup.mjs";
+import { initTestI18n } from "./helpers/i18n-test-loader.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
 global.fetch = async url => ({ ok: true, text: () => readFile(new URL(`../../frontend/${String(url).split("?")[0]}`, import.meta.url), "utf8") });
-const { initI18n, setLanguage } = await import("../../frontend/javascript/i18n.js");
+const i18n = await import("../../frontend/javascript/i18n.js");
+const { setLanguage } = i18n;
 const { renderDeadlineCalendar } = await import("../../frontend/javascript/pages/university/deadline-calendar-view.js");
-await initI18n();
+await initTestI18n(i18n);
 
 test("calendar exposes native date controls, source time and applicant restrictions in each language", () => {
   const events = [{ id: "deadline", kind: "application", deadline: "2027-01-13", name: "Round 2", time: "18:00", timezone: "Europe/London", sourceFactId: "official",

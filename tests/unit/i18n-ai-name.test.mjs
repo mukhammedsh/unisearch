@@ -1,28 +1,19 @@
 import "./setup.mjs";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { test } from "node:test";
+import { initTestI18n } from "./helpers/i18n-test-loader.mjs";
 
-const localizationDir = new URL("../../frontend/Localization/", import.meta.url);
-global.fetch = async (url) => {
-  const language = String(url).split("?")[0].split("/").at(-1);
-  return {
-    ok: true,
-    text: async () => readFile(new URL(language, localizationDir), "utf8"),
-  };
-};
-
-const { initI18n, setLanguage } = await import("../../frontend/javascript/i18n.js");
+const i18n = await import("../../frontend/javascript/i18n.js");
 const { aiName } = await import("../../frontend/javascript/utils/runtime.js");
 
 test("the requirements match display name follows the active UI language", async () => {
-  await initI18n();
+  await initTestI18n(i18n, { namespaces: ["common"] });
   assert.equal(aiName("chance"), "Minimum requirements match");
 
-  setLanguage("rus", { persist: false, emit: false });
+  i18n.setLanguage("rus", { persist: false, emit: false });
   assert.equal(aiName("chance"), "Соответствие минимальным требованиям");
 
-  setLanguage("kaz", { persist: false, emit: false });
+  i18n.setLanguage("kaz", { persist: false, emit: false });
   assert.equal(aiName("chance"), "Ең төменгі талаптарға сәйкестік");
   assert.equal(aiName("fit"), "UniFit");
 });

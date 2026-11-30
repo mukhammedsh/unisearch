@@ -14,7 +14,7 @@ import {
 
 import { heroIcon, stripLeadingDecorations } from "../icons.js";
 import { badgeClass } from "../components/badge.js";
-import { getCurrentLanguage, t, tFormat } from "../i18n.js";
+import { getCurrentLanguage, t, tFormat, tPlural } from "../i18n.js";
 import { normalizeTranslationKey } from "../utils/text.js";
 import {
   humanizeMachineLabel,
@@ -455,12 +455,10 @@ export function campusAreaFact(studentLife) {
   const ha = formatUiNumber(hectares >= 10 ? Math.round(hectares) : Math.round(hectares * 10) / 10, { maximumFractionDigits: 1 });
   const km = area >= 1000000 ? formatUiNumber(Math.round(area / 100000) / 10, { maximumFractionDigits: 1 }) : "";
   const pitches = Math.round(area / FOOTBALL_PITCH_M2);
-  const lang = { eng: "en", rus: "ru", kaz: "kk" }[getCurrentLanguage()] || "en";
-  const form = new Intl.PluralRules(lang).select(pitches);
   return {
     text: `${studentLife?.size_is_approximate ? "≈ " : ""}${tFormat(`university.ux2.campus.${km ? "area_km" : "area_ha"}`, { ha, km })}`,
     comparison: pitches >= 1 && pitches <= MAX_PITCH_COMPARISON
-      ? tFormat(`university.ux2.campus.pitches_${form}`, { count: formatUiNumber(pitches) }) || tFormat("university.ux2.campus.pitches_other", { count: formatUiNumber(pitches) })
+      ? tPlural("university.ux2.campus.pitches", pitches, { count: formatUiNumber(pitches) })
       : "",
     sourceUrl: safeUrl(studentLife?.size_source_url),
     sourceTitle: String(studentLife?.size_source_title || "").trim(),
@@ -485,25 +483,8 @@ export function formatFundingOptionsCount(count) {
   const numericCount = Number(count);
   const safeCount = Number.isFinite(numericCount) ? numericCount : 0;
   const formattedCount = formatUiNumber(safeCount, { maximumFractionDigits: 0 });
-
-  if (getCurrentLanguage() === "rus") {
-    return `${formattedCount} ${ruPlural(
-      safeCount,
-      "вариант финансирования",
-      "варианта финансирования",
-      "вариантов финансирования"
-    )}`;
-  }
-
-  if (getCurrentLanguage() === "kaz") {
-    return tFormat(
-      "admission.track.options_count",
-      { count: formattedCount },
-      `${formattedCount} қаржыландыру нұсқасы`
-    );
-  }
-
-  return `${formattedCount} ${safeCount === 1 ? "funding option" : "funding options"}`;
+  const fallback = `${formattedCount} ${safeCount === 1 ? "funding option" : "funding options"}`;
+  return tPlural("admission.track.options_count", safeCount, { count: formattedCount }, fallback);
 }
 
 export function formatAdmissionsPercent(value) {
@@ -774,7 +755,7 @@ export function renderAdmissionsOverview(admissions) {
   const hasProgramMetrics = programStatus === "official_counts" || programStatus === "official_signals" || programStatus === "competition_ratio_only";
   if (hasProgramMetrics) {
     programValue = formatUiNumber(publishedProgramRows.length);
-    programSub = tFormat("university.admissions.rows_count", { count: formatUiNumber(publishedProgramRows.length) }, `${publishedProgramRows.length} official rows`);
+    programSub = tPlural("university.admissions.rows_count", publishedProgramRows.length, { count: formatUiNumber(publishedProgramRows.length) }, `${publishedProgramRows.length} official rows`);
   } else {
     programSub = programReportedUniversityWide
       ? t(

@@ -3,24 +3,28 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { readAdmissionsCatalog } from "./admissions-catalog-fixture.mjs";
+import { initTestI18n } from "./helpers/i18n-test-loader.mjs";
 
 const catalog = await readAdmissionsCatalog();
 const packs = JSON.parse(await readFile(new URL("../../backend/data/universities_translations.json", import.meta.url), "utf8"));
-global.fetch = async url => {
-  if (String(url).includes("/universities/translations?")) {
-    const language = new URL(url, "https://example.test").searchParams.get("lang");
-    return { ok: true, json: async () => ({ lang: language, data: packs.languages[language] }) };
-  }
-  return { ok: true, text: () => readFile(new URL(`../../frontend/${String(url).split("?")[0]}`, import.meta.url), "utf8") };
-};
-const { initI18n, setLanguage } = await import("../../frontend/javascript/i18n.js");
+const i18n = await import("../../frontend/javascript/i18n.js");
+const { setLanguage } = i18n;
 const { initUniversityTranslations } = await import("../../frontend/javascript/university-translations.js");
 const { admissionsProgramLabel, admissionsRouteName, renderAdmissionsContext, renderAdmissionsValue, renderStudyOptionOverview, studyOptionEssentials } = await import("../../frontend/javascript/pages/university/admissions-render.js");
 const { translateAdmissionSummary, translateFactSource } = await import("../../frontend/javascript/university-translations.js");
 const { publishedTuitionQuotes, renderApplicantSection } = await import("../../frontend/javascript/pages/university/admissions-presentation.js");
 const { getReviewedDeadlineEvents, createDeadlineIcs } = await import("../../frontend/javascript/pages/university/deadline-calendar.js");
 const { admissionDeadlineTitle } = await import("../../frontend/javascript/pages/university/admissions-render.js");
-await initI18n();
+await initTestI18n(i18n, {
+  namespaces: ["common", "university", "compare"],
+  fallbackFetch: async (url) => {
+    if (String(url).includes("/universities/translations?")) {
+      const language = new URL(url, "https://example.test").searchParams.get("lang");
+      return { ok: true, json: async () => ({ lang: language, data: packs.languages[language] }) };
+    }
+    return { ok: false, status: 404, text: async () => "", json: async () => ({}) };
+  },
+});
 
 test("MIT titles explain catalog codes separately from localized program names", async () => {
   const option = catalog.institutions[0].study_options.find(option => option.id === "mit-course-6-3-bachelor");

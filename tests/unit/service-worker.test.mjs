@@ -96,9 +96,11 @@ function request(pathname, options = {}) {
   };
 }
 
+const CURRENT_SW_VERSION = "2026-11-30-1";
+
 test("activating the worker removes old UniSearch caches and claims clients", async () => {
   const worker = loadWorker();
-  const currentCache = "unisearch-api-2026-11-24-2";
+  const currentCache = `unisearch-api-${CURRENT_SW_VERSION}`;
   await worker.seedCache("unisearch-api-old");
   await worker.seedCache(currentCache);
   await worker.seedCache("unrelated-cache");
@@ -138,7 +140,7 @@ test("API cache never stores unexpected text/html responses", async () => {
 
   const result = await worker.dispatchFetch(htmlFallbackRequest);
   assert.equal(await result.response.text(), "<!DOCTYPE html>");
-  assert.equal(worker.cached("unisearch-api-2026-11-24-2", htmlFallbackRequest.url), undefined);
+  assert.equal(worker.cached(`unisearch-api-${CURRENT_SW_VERSION}`, htmlFallbackRequest.url), undefined);
 });
 
 test("university assets try the network first and fall back to their cached copy", async () => {
@@ -154,18 +156,23 @@ test("university assets try the network first and fall back to their cached copy
   assert.equal(await (await worker.dispatchFetch(thumbnail)).response.text(), "campus thumbnail");
 });
 
-test("localization cache ignores failed and no-store responses", async () => {
+test("localization cache ignores failed, HTML fallback, and no-store responses", async () => {
   let response = new TestResponse("unavailable", { status: 503 });
   const worker = loadWorker(async () => response);
-  const failedRequest = request("/Localization/eng");
+  const failedRequest = request("/Localization/eng/common.json");
 
   assert.equal((await worker.dispatchFetch(failedRequest)).response.status, 503);
-  assert.equal(worker.cached("unisearch-static-2026-11-24-2", failedRequest.url), undefined);
+  assert.equal(worker.cached(`unisearch-static-${CURRENT_SW_VERSION}`, failedRequest.url), undefined);
 
   response = new TestResponse("private", { headers: { "cache-control": "no-store" } });
-  const privateRequest = request("/Localization/ru");
+  const privateRequest = request("/Localization/rus/common.json");
   await worker.dispatchFetch(privateRequest);
-  assert.equal(worker.cached("unisearch-static-2026-11-24-2", privateRequest.url), undefined);
+  assert.equal(worker.cached(`unisearch-static-${CURRENT_SW_VERSION}`, privateRequest.url), undefined);
+
+  response = new TestResponse("<!DOCTYPE html>", { headers: { "content-type": "text/html; charset=utf-8" } });
+  const htmlFallbackRequest = request("/Localization/kaz/catalog.json");
+  await worker.dispatchFetch(htmlFallbackRequest);
+  assert.equal(worker.cached(`unisearch-static-${CURRENT_SW_VERSION}`, htmlFallbackRequest.url), undefined);
 });
 
 test("image cache evicts the oldest entry when it exceeds its configured limit", async () => {
@@ -179,7 +186,7 @@ test("image cache evicts the oldest entry when it exceeds its configured limit",
   }
 
   const keys = await worker.cacheNames();
-  const imageCache = "unisearch-images-2026-11-24-2";
+  const imageCache = `unisearch-images-${CURRENT_SW_VERSION}`;
   assert.equal(keys.includes(imageCache), true);
   assert.equal(worker.cached(imageCache, firstUrl), undefined);
   assert.equal(worker.cached(imageCache, lastUrl).body, "network");
@@ -199,7 +206,7 @@ test("a backend on another origin is cached when the page registers the worker w
   const offline = await worker.dispatchFetch(catalog);
   assert.equal(await offline.response.text(), "catalog page");
   await offline.settled();
-  assert.equal(worker.cached("unisearch-api-2026-11-24-2-10.8.0", catalog.url).body, "catalog page");
+  assert.equal(worker.cached(`unisearch-api-${CURRENT_SW_VERSION}-10.8.0`, catalog.url).body, "catalog page");
 
   assert.equal((await worker.dispatchFetch(request(`${backend}/universities`, { method: "POST" }))).response, undefined);
   assert.equal((await worker.dispatchFetch(request("https://other.test/universities"))).response, undefined);
@@ -216,11 +223,11 @@ test("a cross-origin backend is ignored when the registration names no usable or
 
 test("each app version gets its own caches and activation drops the previous release", async () => {
   const worker = loadWorker(undefined, { search: "?v=10.9.0" });
-  await worker.seedCache("unisearch-api-2026-11-24-2-10.8.0");
-  await worker.seedCache("unisearch-api-2026-11-24-2-10.9.0");
+  await worker.seedCache(`unisearch-api-${CURRENT_SW_VERSION}-10.8.0`);
+  await worker.seedCache(`unisearch-api-${CURRENT_SW_VERSION}-10.9.0`);
   await worker.lifecycle("activate");
 
-  assert.deepEqual(await worker.cacheNames(), ["unisearch-api-2026-11-24-2-10.9.0"]);
+  assert.deepEqual(await worker.cacheNames(), [`unisearch-api-${CURRENT_SW_VERSION}-10.9.0`]);
 });
 
 test("static snapshot JSON and campus assets use the static and image caches", async () => {
@@ -238,8 +245,8 @@ test("static snapshot JSON and campus assets use the static and image caches", a
 
   assert.equal(await (await worker.dispatchFetch(catalogReq)).response.text(), '{"items":[]}');
   assert.equal(await (await worker.dispatchFetch(assetReq)).response.text(), "snapshot-webp");
-  assert.equal(worker.cached("unisearch-static-2026-11-24-2", catalogReq.url).body, '{"items":[]}');
-  assert.equal(worker.cached("unisearch-images-2026-11-24-2", assetReq.url).body, "snapshot-webp");
+  assert.equal(worker.cached(`unisearch-static-${CURRENT_SW_VERSION}`, catalogReq.url).body, '{"items":[]}');
+  assert.equal(worker.cached(`unisearch-images-${CURRENT_SW_VERSION}`, assetReq.url).body, "snapshot-webp");
 
   online = false;
   assert.equal(await (await worker.dispatchFetch(catalogReq)).response.text(), '{"items":[]}');

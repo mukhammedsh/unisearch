@@ -9,7 +9,7 @@ import * as esbuild from "esbuild";
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const defaultRootDir = path.resolve(scriptDir, "..");
 
-const STATIC_DIRS = ["Localization", "images", "fonts"];
+const STATIC_DIRS = ["images", "fonts"];
 const OPTIONAL_STATIC_DIRS = ["snapshot"];
 const STATIC_FILES = ["robots.txt", "sitemap.xml", ".htaccess"];
 
@@ -287,6 +287,31 @@ function copyStaticDirectory(srcDir, dstDir) {
   fs.cpSync(srcDir, dstDir, { recursive: true, force: true });
 }
 
+function buildLocalizationDirectory(srcDir, dstDir) {
+  assert.ok(fs.existsSync(srcDir), `Missing static directory: ${srcDir}`);
+  const outputs = [];
+  for (const langEntry of fs.readdirSync(srcDir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    if (!langEntry.isDirectory()) continue;
+    const langSrc = path.join(srcDir, langEntry.name);
+    const langDst = path.join(dstDir, langEntry.name);
+    fs.mkdirSync(langDst, { recursive: true });
+    for (const fileEntry of fs.readdirSync(langSrc, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      if (!fileEntry.isFile() || !fileEntry.name.endsWith(".json")) continue;
+      const srcFile = path.join(langSrc, fileEntry.name);
+      const parsed = JSON.parse(fs.readFileSync(srcFile, "utf8"));
+      const minified = Buffer.from(JSON.stringify(parsed), "utf8");
+      const dstFile = path.join(langDst, fileEntry.name);
+      fs.writeFileSync(dstFile, minified);
+      outputs.push({
+        relPath: `Localization/${langEntry.name}/${fileEntry.name}`,
+        bytes: minified.byteLength,
+      });
+    }
+  }
+  assert.ok(outputs.length > 0, `No localization JSON namespaces found in ${srcDir}`);
+  return outputs;
+}
+
 /**
  * Builds the production Firebase Hosting frontend artifact into `outDir`.
  * @param {{ rootDir?: string, frontendDir?: string, outDir?: string, silent?: boolean }} [options]
@@ -490,7 +515,11 @@ export async function buildFrontend(options = {}) {
     });
   }
 
-  // 6. Copy static directories and root files.
+  // 6. Copy static directories, build minified localization JSON namespaces, and copy root files.
+  const localizationOutputs = buildLocalizationDirectory(
+    path.join(frontendDir, "Localization"),
+    path.join(outDir, "Localization"),
+  );
   for (const dirName of STATIC_DIRS) {
     const srcDir = path.join(frontendDir, dirName);
     assert.ok(fs.existsSync(srcDir), `Missing static directory: frontend/${dirName}`);
@@ -518,6 +547,7 @@ export async function buildFrontend(options = {}) {
     configRelPath: configScript.relPath,
     jsOutputs,
     cssOutputs,
+    localizationOutputs,
     pages: rewrittenPages,
     copiedSnapshot,
   };

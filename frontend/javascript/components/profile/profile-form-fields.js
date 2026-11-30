@@ -3,8 +3,7 @@ import {
   initCustomSelect,
   loadProfile,
 } from "../../utils.js";
-import { applyTranslations, getCurrentLanguage, t, tFormat } from "../../i18n.js";
-import { formatPlural } from "../../utils/format.js";
+import { applyTranslations, getCurrentLanguage, t, tFormat, tPlural } from "../../i18n.js";
 import { formatMoney } from "../../currency.js";
 import { fillBudgetCurrencyOptions, syncBudgetCurrencySelect } from "./budget-currency.js";
 import { buildSectionFillStates, parseSummaryBudget, studyLevelLabel } from "./profile-summary.js";
@@ -62,14 +61,7 @@ export const renderProfileSummary = (els, state) => {
     const examIds = saved.exams.map((exam) => exam?.exam || exam?.id).filter(Boolean);
     const visibleExams = examIds.slice(0, examIds.length > 2 ? 1 : 2);
     const moreExams = examIds.length - visibleExams.length;
-    const moreExamLabel = moreExams ? tFormat("profile.overview.more_exams", {
-        count: moreExams,
-        results: formatPlural(moreExams, [
-            t("profile.overview.exam_result.one"),
-            t("profile.overview.exam_result.few"),
-            t("profile.overview.exam_result.many"),
-        ], locale),
-    }) : "";
+    const moreExamLabel = moreExams ? tPlural("profile.overview.more_exams", moreExams) : "";
     const details = {
         basics: [
             String(saved.studyLevel).toLowerCase() !== "any" ? studyLevelLabel(saved.studyLevel, t) : "",

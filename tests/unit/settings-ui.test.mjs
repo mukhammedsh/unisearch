@@ -245,21 +245,17 @@ test("settings modal displays and reactively updates currency rate status in use
     constructor(type, options = {}) { this.type = type; this.detail = options.detail; }
   };
 
-  const readLoc = (rel) => fs.readFileSync(path.resolve(process.cwd(), rel), "utf8");
-  global.fetch = async (url) => {
-    const textUrl = String(url);
-    if (textUrl.includes("Localization/eng")) return { ok: true, text: async () => readLoc("frontend/Localization/eng") };
-    if (textUrl.includes("Localization/ru")) return { ok: true, text: async () => readLoc("frontend/Localization/ru") };
-    if (textUrl.includes("Localization/kaz")) return { ok: true, text: async () => readLoc("frontend/Localization/kaz") };
-    throw new Error("API offline");
-  };
-
+  const { initTestI18n } = await import("./helpers/i18n-test-loader.mjs");
   try {
-    const { initI18n, setLanguage } = await import("../../frontend/javascript/i18n.js");
+    const i18n = await import("../../frontend/javascript/i18n.js");
+    const { setLanguage } = i18n;
     const { FALLBACK_RATES, FALLBACK_RATES_DATE, formatRatesTimestamp, loadRates } = await import("../../frontend/javascript/currency.js");
     const { initSettingsUI } = await import("../../frontend/javascript/components/settings-ui.js?case=rates-status");
 
-    await initI18n();
+    await initTestI18n(i18n, {
+      namespaces: ["common"],
+      fallbackFetch: async () => { throw new Error("API offline"); },
+    });
     setLanguage("eng", { emit: false });
     await loadRates();
 

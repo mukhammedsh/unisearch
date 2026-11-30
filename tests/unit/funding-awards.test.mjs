@@ -1,18 +1,9 @@
 import "./setup.mjs";
+import { initTestI18n } from "./helpers/i18n-test-loader.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
-global.fetch = async (url) => {
-  const target = String(url || "").split("?")[0];
-  if (target.endsWith("Localization/eng")) {
-    return { ok: true, async text() { return readFile(new URL("../../frontend/Localization/eng", import.meta.url), "utf8"); } };
-  }
-  if (target.endsWith("Localization/ru")) {
-    return { ok: true, async text() { return readFile(new URL("../../frontend/Localization/ru", import.meta.url), "utf8"); } };
-  }
-  return { ok: false, async text() { return ""; } };
-};
 global.DOMParser = class {
   parseFromString(html) {
     if (!html) return { body: { textContent: "" } };
@@ -22,7 +13,8 @@ global.DOMParser = class {
   }
 };
 
-const { initI18n, setLanguage, t } = await import("../../frontend/javascript/i18n.js");
+const i18n = await import("../../frontend/javascript/i18n.js");
+const { setLanguage, t } = i18n;
 const { translateFundingAwardField } = await import("../../frontend/javascript/university-translations.js");
 const { getFundingAwardsForSelection, renderFinanceSection } = await import(
   "../../frontend/javascript/pages/university/render-sections.js"
@@ -30,7 +22,7 @@ const { getFundingAwardsForSelection, renderFinanceSection } = await import(
 const { buildCompareSpecs } = await import(
   "../../frontend/javascript/pages/universities/compare-specs.js"
 );
-await initI18n();
+await initTestI18n(i18n);
 
 test("funding awards accept both legacy and current study-level shapes", () => {
   const finance = {

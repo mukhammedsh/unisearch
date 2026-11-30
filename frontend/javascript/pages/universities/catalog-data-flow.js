@@ -14,6 +14,7 @@ import { classifyError } from "../../components/network-status.js";
 import { isCoverTransitionActive, waitForCoverTransition } from "../../components/cover-transition.js";
 import { setTextWithFade } from "../../utils/motion-reveal.js";
 import { t } from "../../i18n.js";
+import { updateCatalogCountLabels } from "./saved-view.js";
 import { resolveAiSortResult } from "./compare-helpers.js";
 import {
     fetchUniversitiesAiSort,
@@ -122,6 +123,7 @@ export function createCatalogDataFlow({
             state.lastCatalogTotal = total;
             // The first count after load is placed as is; later changes settle with a fade.
             setTextWithFade(el.total, String(total), { instant: !listView.hasInitialPaint() });
+            updateCatalogCountLabels(total, { savedView: Boolean(state.saved_view) });
             listView.markInitialPaint();
 
             if (!items.length) {
@@ -147,6 +149,7 @@ export function createCatalogDataFlow({
         if (state.viewMode === "map") {
             state.lastCatalogTotal = items.length;
             setTextWithFade(el.total, String(items.length), { instant: !listView.hasInitialPaint() });
+            updateCatalogCountLabels(items.length, { savedView: Boolean(state.saved_view) });
             mapController.updateMapMarkers(items);
             if (el.list) renderCardList(items);
             renderPagination(total);
@@ -228,6 +231,7 @@ export function createCatalogDataFlow({
         if (!listView.hasInitialPaint()) {
             state.lastCatalogTotal = 0;
             if (el.total) el.total.textContent = "0";
+            updateCatalogCountLabels(0, { savedView: Boolean(state.saved_view) });
             listView.renderState();
             if (state.viewMode === "list") el.list.replaceChildren();
             if (el.pagination) el.pagination.replaceChildren();
@@ -318,6 +322,7 @@ export function createCatalogDataFlow({
         bindWindowListener("languageChangeFinished", listView.clearLanguageCardSkeletons);
         bindWindowListener("languageChanged", (event) => {
             const refreshPromise = (async () => {
+                updateCatalogCountLabels(state.lastCatalogTotal || 0, { savedView: Boolean(state.saved_view) });
                 unifitBanner.applyAISortOptionLabel();
                 filterControls.refreshLocationFilterLabels();
                 filterControls.applyToForm();

@@ -1,9 +1,10 @@
 import "./setup.mjs";
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
-import { readFile } from "node:fs/promises";
 import { getFilterLimits } from "../../frontend/javascript/currency.js";
-import { initI18n, setLanguage } from "../../frontend/javascript/i18n.js";
+import * as i18n from "../../frontend/javascript/i18n.js";
+import { setLanguage } from "../../frontend/javascript/i18n.js";
+import { initTestI18n } from "./helpers/i18n-test-loader.mjs";
 import { saveProfile } from "../../frontend/javascript/utils/persistence.js";
 import {
   applyUrlParamsToState,
@@ -25,19 +26,7 @@ import {
 } from "../../frontend/javascript/pages/universities/query-state.js";
 
 const previousFetch = global.fetch;
-global.fetch = async (url) => {
-  const target = String(url || "").split("?")[0];
-  if (target.endsWith("Localization/eng")) {
-    return {
-      ok: true,
-      async text() {
-        return readFile(new URL("../../frontend/Localization/eng", import.meta.url), "utf8");
-      },
-    };
-  }
-  return { ok: false, async text() { return ""; } };
-};
-await initI18n();
+await initTestI18n(i18n, { languages: ["eng"], namespaces: ["common", "catalog"] });
 global.fetch = previousFetch;
 
 let savedLocalStorage;

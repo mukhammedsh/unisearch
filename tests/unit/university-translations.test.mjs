@@ -2,18 +2,17 @@ import "./setup.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
+import { initTestI18n, tryFetchLocalizationJson } from "./helpers/i18n-test-loader.mjs";
 
 const backendPacks = JSON.parse(await readFile(new URL("../../backend/data/universities_translations.json", import.meta.url), "utf8"));
 
 const calls = [];
 let kazApiUnavailable = false;
 global.fetch = async (url) => {
+  const locResponse = await tryFetchLocalizationJson(url);
+  if (locResponse) return locResponse;
   const target = String(url || "");
   const resourcePath = target.split("?")[0];
-  if (resourcePath.endsWith("Localization/eng") || resourcePath.endsWith("Localization/ru") || resourcePath.endsWith("Localization/kaz")) {
-    const language = resourcePath.endsWith("/ru") ? "ru" : resourcePath.endsWith("/kaz") ? "kaz" : "eng";
-    return { ok: true, text: () => readFile(new URL(`../../frontend/Localization/${language}`, import.meta.url), "utf8") };
-  }
   if (resourcePath.endsWith("snapshot/manifest.json")) {
     return {
       ok: true,
@@ -58,10 +57,11 @@ global.fetch = async (url) => {
   return { ok: false, status: 503, json: async () => ({}) };
 };
 
-const { initI18n, setLanguage } = await import("../../frontend/javascript/i18n.js");
+const i18n = await import("../../frontend/javascript/i18n.js");
+const { setLanguage } = i18n;
 const { resetStaticSnapshotCache } = await import("../../frontend/javascript/utils/static-snapshot.js");
 const translations = await import("../../frontend/javascript/university-translations.js");
-await initI18n();
+await initTestI18n(i18n, { installFetch: false });
 
 test("university translation packs load once per language and drive typed translation helpers", async () => {
   setLanguage("rus", { persist: false, emit: false });

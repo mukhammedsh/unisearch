@@ -1,4 +1,5 @@
 import "./setup.mjs";
+import { initTestI18n } from "./helpers/i18n-test-loader.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
@@ -18,8 +19,9 @@ import { fillBudgetCurrencyOptions } from "../../frontend/javascript/components/
 
 // Labels come from the language packs, so the English pack is loaded as in the app.
 global.fetch = async (url) => ({ ok: true, text: () => readFile(new URL(`../../frontend/${String(url).split("?")[0]}`, import.meta.url), "utf8") });
-const { initI18n, setLanguage } = await import("../../frontend/javascript/i18n.js");
-await initI18n();
+const i18n = await import("../../frontend/javascript/i18n.js");
+const { setLanguage } = i18n;
+await initTestI18n(i18n);
 setLanguage("eng", { emit: false });
 
 const examDefinitions = JSON.parse(await readFile(new URL("../../backend/data/exams.json", import.meta.url), "utf8"));

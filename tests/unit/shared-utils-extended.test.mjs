@@ -1,4 +1,5 @@
 import "./setup.mjs";
+import { initTestI18n } from "./helpers/i18n-test-loader.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
@@ -13,9 +14,10 @@ global.fetch = async (url) => {
   return { ok: false, text: async () => "" };
 };
 
-const { initI18n, setLanguage } = await import("../../frontend/javascript/i18n.js");
+const i18n = await import("../../frontend/javascript/i18n.js");
+const { setLanguage } = i18n;
 const shared = await import("../../frontend/javascript/pages/_shared.js");
-await initI18n();
+await initTestI18n(i18n);
 
 test("shared URL and asset helpers encode untrusted identifiers", () => {
   assert.equal(shared.safePathSegment(" a/b?c "), "a%2Fb%3Fc");

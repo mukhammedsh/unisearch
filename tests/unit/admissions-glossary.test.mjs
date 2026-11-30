@@ -1,12 +1,14 @@
 import "./setup.mjs";
+import { initTestI18n } from "./helpers/i18n-test-loader.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
 global.fetch = async url => ({ ok: true, text: () => readFile(new URL(`../../frontend/${String(url).split("?")[0]}`, import.meta.url), "utf8") });
-const { initI18n, setLanguage } = await import("../../frontend/javascript/i18n.js");
+const i18n = await import("../../frontend/javascript/i18n.js");
+const { setLanguage } = i18n;
 const { glossaryTerms, renderTermHelp, renderTermList, routeWording } = await import("../../frontend/javascript/pages/university/admissions-glossary.js");
-await initI18n();
+await initTestI18n(i18n);
 setLanguage("eng", { emit: false });
 
 const TERMS = ["restrictive_early_action", "early_action", "regular_action", "regular_decision", "ucas", "tmua", "foundation", "css_profile", "fee_status"];

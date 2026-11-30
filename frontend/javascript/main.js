@@ -3,7 +3,7 @@ import { wakeBackend } from "./components/backend-wake.js";
 import { syncBottomNav } from "./components/bottom-nav.js";
 import { classifyError, initNetworkStatusMonitor } from "./components/network-status.js";
 import { API_BASE, aiName, bindImageFallbacks, initTheme, ensureExamConfig, ensureLanguageConfig, ensureCityDatabase, initGlobalApiLoadingIndicator, frontendStaticAsset, prefersReducedMotion } from "./utils.js";
-import { applyTranslations, initI18n } from "./i18n.js";
+import { applyTranslations, ensureNamespaces, initI18n, namespacesForPage } from "./i18n.js";
 import { hydrateHeroIcons } from "./icons.js";
 import { initUniversityTranslations } from "./university-translations.js";
 import { applyRouteLinks, extractUniversityIdFromLocation, isAboutPath, isComparePath, isGuidePath, isPrivacyPath, isProfilePath, isTermsPath, isUniversitiesListPath, isUniversityDetailPath, resolveAppBasePath, resolveAppBaseUrl, routeGuide } from "./routes.js";
@@ -667,9 +667,18 @@ async function loadAppRoute(rawHref, options = {}) {
   document.body.classList.add("route-loading");
 
   try {
-    const html = await fetchRouteHtml(url.href, controller.signal);
+    const targetRoutePage = routePageFromPath(url.pathname);
+    const [html] = await Promise.all([
+      fetchRouteHtml(url.href, controller.signal),
+      targetRoutePage ? ensureNamespaces(namespacesForPage(targetRoutePage)) : Promise.resolve(true),
+    ]);
     controller.signal.throwIfAborted();
     const nextDoc = new DOMParser().parseFromString(html, "text/html");
+    const nextDocPage = String(nextDoc.body?.dataset?.page || targetRoutePage || "").trim().toLowerCase();
+    if (nextDocPage && nextDocPage !== targetRoutePage) {
+      await ensureNamespaces(namespacesForPage(nextDocPage));
+      controller.signal.throwIfAborted();
+    }
 
     applyTranslations(nextDoc);
     applyAINameConfig(nextDoc);
@@ -903,7 +912,9 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   try {
     initTheme();
-    const i18nInitPromise = initI18n().catch((e) => {
+    syncBodyPageFromRoute();
+    const initialPage = String(routePageFromPath(path) || document.body.dataset.page || "").trim().toLowerCase();
+    const i18nInitPromise = initI18n({ page: initialPage }).catch((e) => {
       console.warn("i18n init failed, continuing with source text:", e);
     });
     initGlobalApiLoadingIndicator();

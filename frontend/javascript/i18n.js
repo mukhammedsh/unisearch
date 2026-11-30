@@ -9,20 +9,45 @@ import {
 } from "./utils/locale.js";
 import { aiName, registerRuntimeTranslator } from "./utils/runtime.js";
 
-// Fingerprint of the three localization files (first 8 hex characters of their SHA-256 with LF line endings).
-// It names the tab's cached packs, so a changed file is fetched again even when the app version is unchanged.
+// Fingerprint of all JSON localization namespaces (first 8 hex chars of their SHA-256 with LF line endings).
+// It names the tab's cached namespace packs, so a changed file is fetched again even when the app version is unchanged.
 // tests/unit/i18n-pack-revision.test.mjs fails with the expected value whenever a localization file changes.
-const I18N_PACK_REVISION = "29b1eee5";
-const I18N_SESSION_CACHE_PREFIX = `unisearch_i18n_pack_v${I18N_PACK_REVISION}_${window.APP_VERSION || "dev"}_`;
+const I18N_PACK_REVISION = "a91f3be2";
 
 const LANG_ENG = "eng";
 const LANG_RUS = "rus";
 const LANG_KAZ = "kaz";
-const LANG_FILE_BY_CODE = {
+
+export const I18N_NAMESPACES = Object.freeze([
+  "common",
+  "catalog",
+  "university",
+  "compare",
+  "profile",
+  "guide",
+  "legal",
+]);
+const VALID_NAMESPACES = new Set(I18N_NAMESPACES);
+
+const LANG_DIR_BY_CODE = {
   [LANG_ENG]: "Localization/eng",
-  [LANG_RUS]: "Localization/ru",
+  [LANG_RUS]: "Localization/rus",
   [LANG_KAZ]: "Localization/kaz",
 };
+
+const PAGE_NAMESPACES = {
+  universities: ["common", "catalog"],
+  home: ["common", "catalog"],
+  university: ["common", "university"],
+  compare: ["common", "compare", "university"],
+  profile: ["common", "profile"],
+  guide: ["common", "guide"],
+  about: ["common", "legal"],
+  privacy: ["common", "legal"],
+  terms: ["common", "legal"],
+  "error-404": ["common", "legal"],
+};
+
 const I18N_PACK_FETCH_TIMEOUT_MS = 4000;
 
 const HTML_LANG_MAP = {
@@ -31,56 +56,145 @@ const HTML_LANG_MAP = {
   [LANG_KAZ]: "kk",
 };
 
+/** @type {Record<string, Map<string, string | Record<string, string>>>} */
 const DICT = {
-  [LANG_ENG]: {},
-  [LANG_RUS]: {},
-  [LANG_KAZ]: {},
+  [LANG_ENG]: new Map(),
+  [LANG_RUS]: new Map(),
+  [LANG_KAZ]: new Map(),
 };
 
 let currentLang = LANG_ENG;
-const __loadedPacks = new Set();
-const __packLoadPromises = new Map();
+/** @type {Map<string, Record<string, string | Record<string, string>>>} */
+const __namespaceCache = new Map();
+/** @type {Map<string, Promise<boolean>>} */
+const __namespaceLoadPromises = new Map();
+/** @type {Set<string>} */
+const __activeNamespaces = new Set(["common"]);
+/** @type {Map<string, Intl.PluralRules>} */
+const __pluralRulesCache = new Map();
 let __i18nInitialized = false;
+
+function getSessionCachePrefix() {
+  const version = typeof window !== "undefined" && window.APP_VERSION ? window.APP_VERSION : "dev";
+  return `unisearch_i18n_ns_v${I18N_PACK_REVISION}_${version}_`;
+}
 
 function normalizeLang(value) {
   return normalizeUiLanguageForApi(value);
 }
 
 function setHtmlLang(lang) {
+  if (typeof document === "undefined" || !document.documentElement) return;
   const htmlLang = HTML_LANG_MAP[lang] || "en";
   document.documentElement.setAttribute("lang", htmlLang);
 }
 
-function _parseLocalizationFile(content) {
-  const out = {};
-  const rows = String(content || "").split(/\r?\n/);
-  for (const rawRow of rows) {
-    const row = String(rawRow || "").trim();
-    if (!row || row.startsWith("#")) continue;
-    const idx = row.indexOf(":");
-    if (idx <= 0) continue;
-    const key = row.slice(0, idx).trim();
-    const value = row.slice(idx + 1).trim().replaceAll("\\n", "\n");
-    if (!key) continue;
-    out[key] = value;
-  }
-  return out;
+/**
+ * Returns the localization namespaces required for a given route page name.
+ * @param {string} pageName
+ * @returns {string[]}
+ */
+export function namespacesForPage(pageName) {
+  const normalized = String(pageName || "").trim().toLowerCase();
+  const list = PAGE_NAMESPACES[normalized] || ["common"];
+  return [...list];
 }
 
-async function _fetchLocalizationText(file, timeoutMs) {
-  const controller = typeof AbortController === "function" ? new AbortController() : null;
+/**
+ * Returns the list of namespaces active in the current session.
+ * @returns {string[]}
+ */
+export function getActiveNamespaces() {
+  return [...__activeNamespaces];
+}
+
+function normalizeNamespacesList(namespaces, { includeCommon = true } = {}) {
+  const result = new Set();
+  if (includeCommon) result.add("common");
+  const list = Array.isArray(namespaces) ? namespaces : [namespaces];
+  for (const raw of list) {
+    const ns = String(raw || "").trim().toLowerCase();
+    if (VALID_NAMESPACES.has(ns)) result.add(ns);
+  }
+  return [...result];
+}
+
+function isPlainObject(value) {
+  return Boolean(value && typeof value === "object" && !Array.isArray(value));
+}
+
+function mergeNamespaceEntries(lang, ns, parsed) {
+  const dict = DICT[lang];
+  if (!dict || !isPlainObject(parsed)) return false;
+  const entries = Object.entries(parsed);
+  if (entries.length === 0) return false;
+
+  for (const [key, value] of entries) {
+    if (!key) continue;
+    if (typeof value === "string" || isPlainObject(value)) {
+      dict.set(key, value);
+    }
+  }
+
+  if (ns === "common") {
+    const code = String(parsed["meta.code"] || "").trim();
+    const navKey = `nav.lang.${lang}`;
+    if (code && !String(dict.get(navKey) || "").trim()) {
+      dict.set(navKey, code.toUpperCase());
+    }
+  }
+
+  __namespaceCache.set(`${lang}:${ns}`, parsed);
+  return true;
+}
+
+function _hydrateNamespaceFromSession(lang, ns) {
+  const cacheKey = `${lang}:${ns}`;
+  if (__namespaceCache.has(cacheKey)) return true;
+  try {
+    const cached = safeSessionStorage.get(`${getSessionCachePrefix()}${lang}_${ns}`, "");
+    if (!cached) return false;
+    const parsed = JSON.parse(cached);
+    return mergeNamespaceEntries(lang, ns, parsed);
+  } catch (error) {
+    console.warn(`Failed to hydrate cached localization namespace "${lang}/${ns}":`, error);
+    return false;
+  }
+}
+
+async function _fetchLocalizationJson(file, timeoutMs) {
+  const hasSignalTimeout = typeof AbortSignal === "function" && typeof AbortSignal.timeout === "function";
+  const controller = !hasSignalTimeout && typeof AbortController === "function" ? new AbortController() : null;
   let timeoutId = 0;
+
+  const signal = hasSignalTimeout ? AbortSignal.timeout(timeoutMs) : controller?.signal;
   const fetchPromise = fetch(file, {
     cache: "no-cache",
-    ...(controller ? { signal: controller.signal } : {}),
+    ...(signal ? { signal } : {}),
   })
-    .then((res) => (res.ok ? res.text() : ""))
-    .catch(() => "");
+    .then(async (res) => {
+      if (!res || !res.ok) return null;
+      if (typeof res.text === "function") {
+        const raw = await res.text();
+        if (!raw) return null;
+        return { raw, parsed: JSON.parse(raw) };
+      }
+      if (typeof res.json === "function") {
+        const parsed = await res.json();
+        return { raw: JSON.stringify(parsed), parsed };
+      }
+      return null;
+    })
+    .catch(() => null);
+
+  if (hasSignalTimeout) {
+    return fetchPromise;
+  }
 
   const timeoutPromise = new Promise((resolve) => {
     timeoutId = setTimeout(() => {
       if (controller && !controller.signal.aborted) controller.abort();
-      resolve("");
+      resolve(null);
     }, timeoutMs);
   });
 
@@ -91,62 +205,99 @@ async function _fetchLocalizationText(file, timeoutMs) {
   }
 }
 
-function _hydratePacksFromSession() {
-  const langs = [LANG_ENG, LANG_RUS, LANG_KAZ];
-  langs.forEach((lang) => {
-    if (Object.keys(DICT[lang] || {}).length > 0) return;
-    try {
-      const cached = safeSessionStorage.get(`${I18N_SESSION_CACHE_PREFIX}${lang}`, "");
-      if (!cached) return;
-      const parsed = _parseLocalizationFile(cached);
-      if (!parsed || typeof parsed !== "object" || Object.keys(parsed).length === 0) return;
-      DICT[lang] = { ...DICT[lang], ...parsed };
-      __loadedPacks.add(lang);
+function _loadNamespace(lang, ns) {
+  const cacheKey = `${lang}:${ns}`;
+  if (__namespaceCache.has(cacheKey)) return Promise.resolve(true);
+  if (_hydrateNamespaceFromSession(lang, ns)) return Promise.resolve(true);
+  if (__namespaceLoadPromises.has(cacheKey)) return __namespaceLoadPromises.get(cacheKey);
 
-      const code = String(parsed["meta.code"] || "").trim();
-      const navKey = `nav.lang.${lang}`;
-      if (code && !String(DICT[lang][navKey] || "").trim()) DICT[lang][navKey] = code.toUpperCase();
-    } catch (error) {
-      console.warn(`Failed to hydrate cached localization pack "${lang}":`, error);
-    }
-  });
-}
+  const dir = LANG_DIR_BY_CODE[lang];
+  if (!dir || !VALID_NAMESPACES.has(ns)) return Promise.resolve(false);
 
-async function _loadLocalizationPacks() {
-  _hydratePacksFromSession();
-  await Promise.all([LANG_ENG, LANG_RUS, LANG_KAZ].map(_loadLocalizationPack));
-}
-
-function _loadLocalizationPack(lang) {
-  if (__loadedPacks.has(lang)) return Promise.resolve(true);
-  if (__packLoadPromises.has(lang)) return __packLoadPromises.get(lang);
-
-  const file = LANG_FILE_BY_CODE[lang];
-  if (!file) return Promise.resolve(false);
+  const appVersion = typeof window !== "undefined" && window.APP_VERSION ? window.APP_VERSION : "dev";
+  const url = `${dir}/${ns}.json?v=${encodeURIComponent(appVersion)}&r=${I18N_PACK_REVISION}`;
 
   const promise = (async () => {
     try {
-      const raw = await _fetchLocalizationText(`${file}?v=${encodeURIComponent(window.APP_VERSION || "dev")}&r=${I18N_PACK_REVISION}`, I18N_PACK_FETCH_TIMEOUT_MS);
-      if (!raw) return false;
-      const parsed = _parseLocalizationFile(raw);
-      if (Object.keys(parsed).length === 0) return false;
-      DICT[lang] = { ...DICT[lang], ...parsed };
-      __loadedPacks.add(lang);
-      safeSessionStorage.set(`${I18N_SESSION_CACHE_PREFIX}${lang}`, raw);
-
-      const code = String(parsed["meta.code"] || "").trim();
-      const navKey = `nav.lang.${lang}`;
-      if (code && !String(DICT[lang][navKey] || "").trim()) DICT[lang][navKey] = code.toUpperCase();
+      const payload = await _fetchLocalizationJson(url, I18N_PACK_FETCH_TIMEOUT_MS);
+      if (!payload || !isPlainObject(payload.parsed)) return false;
+      const merged = mergeNamespaceEntries(lang, ns, payload.parsed);
+      if (!merged) return false;
+      safeSessionStorage.set(`${getSessionCachePrefix()}${lang}_${ns}`, payload.raw);
       return true;
     } catch (error) {
-      console.warn(`Failed to load localization pack "${lang}":`, error);
+      console.warn(`Failed to load localization namespace "${lang}/${ns}":`, error);
       return false;
     }
   })();
-  __packLoadPromises.set(lang, promise);
+
+  __namespaceLoadPromises.set(cacheKey, promise);
   return promise.finally(() => {
-    if (__packLoadPromises.get(lang) === promise) __packLoadPromises.delete(lang);
+    if (__namespaceLoadPromises.get(cacheKey) === promise) {
+      __namespaceLoadPromises.delete(cacheKey);
+    }
   });
+}
+
+/**
+ * Ensures the given localization namespaces are loaded for `lang` (defaulting to the active language).
+ * Loaded namespaces are cached in memory and `sessionStorage` keyed by pack revision and app version.
+ * @param {string | string[]} namespaces
+ * @param {string} [lang]
+ * @param {{ includeCommon?: boolean, trackActive?: boolean }} [options]
+ * @returns {Promise<boolean>}
+ */
+export async function ensureNamespaces(namespaces, lang = currentLang, options = {}) {
+  const targetLang = normalizeLang(lang) || currentLang;
+  const list = normalizeNamespacesList(namespaces, {
+    includeCommon: options.includeCommon !== false,
+  });
+  if (options.trackActive !== false) {
+    for (const ns of list) __activeNamespaces.add(ns);
+  }
+  const results = await Promise.all(list.map((ns) => _loadNamespace(targetLang, ns)));
+  const failed = list.filter((_, index) => !results[index]);
+  if (failed.length > 0 && targetLang !== LANG_ENG) {
+    // Keep the English fallback that `t()` relies on when a localized namespace cannot be loaded.
+    await Promise.all(failed.map((ns) => _loadNamespace(LANG_ENG, ns)));
+  }
+  return failed.length === 0;
+}
+
+function getPluralRules(lang) {
+  const htmlLang = HTML_LANG_MAP[lang] || "en";
+  let rules = __pluralRulesCache.get(htmlLang);
+  if (!rules) {
+    rules = new Intl.PluralRules(htmlLang);
+    __pluralRulesCache.set(htmlLang, rules);
+  }
+  return rules;
+}
+
+function selectPluralTemplate(entry, count, lang, fallback = "") {
+  if (typeof entry === "string") return entry;
+  if (!isPlainObject(entry)) return String(fallback || "");
+  let category = "other";
+  try {
+    category = getPluralRules(lang).select(count);
+  } catch {
+    category = count === 1 ? "one" : "other";
+  }
+  const resolved = entry[category] ?? entry.other ?? entry.many ?? entry.one;
+  return resolved !== undefined && resolved !== null ? String(resolved) : String(fallback || "");
+}
+
+function resolveEntry(key, language = currentLang) {
+  const targetLang = normalizeLang(language) || currentLang;
+  const active = DICT[targetLang];
+  if (active && active.has(key)) {
+    return { value: active.get(key), lang: targetLang };
+  }
+  const en = DICT[LANG_ENG];
+  if (en && en.has(key)) {
+    return { value: en.get(key), lang: LANG_ENG };
+  }
+  return { value: undefined, lang: targetLang };
 }
 
 export function getCurrentLanguage() {
@@ -156,20 +307,48 @@ export function getCurrentLanguage() {
 export function t(key, fallback = "", language = currentLang) {
   const k = String(key || "").trim();
   if (!k) return stabilizeNumericRanges(String(fallback || ""));
-  const active = DICT[normalizeLang(language) || currentLang] || {};
-  const en = DICT[LANG_ENG] || {};
-  const value = active[k];
-  if (value !== undefined && value !== null) return stabilizeNumericRanges(String(value));
-  const enValue = en[k];
-  if (enValue !== undefined && enValue !== null) return stabilizeNumericRanges(String(enValue));
+  const { value, lang } = resolveEntry(k, language);
+  if (typeof value === "string") return stabilizeNumericRanges(value);
+  if (isPlainObject(value)) {
+    return stabilizeNumericRanges(selectPluralTemplate(value, 0, lang, fallback));
+  }
   return stabilizeNumericRanges(String(fallback || ""));
 }
 
 registerRuntimeTranslator(t);
 
-export function tFormat(key, params = {}, fallback = "") {
-  let out = t(key, fallback);
-  const map = params && typeof params === "object" ? params : {};
+export function tFormat(key, params = {}, fallback = "", language = currentLang) {
+  let out = t(key, fallback, language);
+  const map = isPlainObject(params) ? params : {};
+  Object.keys(map).forEach((paramKey) => {
+    out = out.replaceAll(`{${paramKey}}`, String(map[paramKey]));
+  });
+  return stabilizeNumericRanges(out);
+}
+
+/**
+ * Resolves a pluralized translation using native `Intl.PluralRules` and interpolates `{count}` and `params`.
+ * @param {string} key
+ * @param {number | string} count
+ * @param {Record<string, unknown>} [params]
+ * @param {string} [fallback]
+ * @param {string} [language]
+ * @returns {string}
+ */
+export function tPlural(key, count, params = {}, fallback = "", language = currentLang) {
+  const k = String(key || "").trim();
+  const numericCount = Number(count);
+  const safeCount = Number.isFinite(numericCount) ? numericCount : 0;
+  const { value, lang } = k ? resolveEntry(k, language) : { value: undefined, lang: normalizeLang(language) || currentLang };
+  let out = value !== undefined && value !== null
+    ? selectPluralTemplate(value, safeCount, lang, fallback)
+    : String(fallback || "");
+
+  const map = isPlainObject(params) ? params : {};
+  const hasExplicitCount = Object.hasOwn(map, "count") && map.count !== undefined && map.count !== null;
+  if (!hasExplicitCount) {
+    out = out.replaceAll("{count}", String(safeCount));
+  }
   Object.keys(map).forEach((paramKey) => {
     out = out.replaceAll(`{${paramKey}}`, String(map[paramKey]));
   });
@@ -333,6 +512,13 @@ export function applyTranslations(root = document) {
   });
 }
 
+function hasAllActiveNamespacesLoaded(lang) {
+  for (const ns of __activeNamespaces) {
+    if (!__namespaceCache.has(`${lang}:${ns}`)) return false;
+  }
+  return true;
+}
+
 export function setLanguage(lang, options = {}) {
   const next = normalizeLang(lang) || LANG_ENG;
   const persist = options.persist !== false;
@@ -341,8 +527,8 @@ export function setLanguage(lang, options = {}) {
   currentLang = next;
   setHtmlLang(next);
   if (persist) writeStoredUiLanguage(next);
-  if (__i18nInitialized) {
-    void _loadLocalizationPack(next).then((loaded) => {
+  if (__i18nInitialized && !hasAllActiveNamespacesLoaded(next)) {
+    void ensureNamespaces(getActiveNamespaces(), next).then((loaded) => {
       if (loaded && currentLang === next) applyTranslations();
     });
   }
@@ -352,12 +538,21 @@ export function setLanguage(lang, options = {}) {
   return next;
 }
 
-export async function initI18n() {
-  _hydratePacksFromSession();
+/**
+ * Initializes i18n by resolving the user's language and loading only the namespaces needed for the active page.
+ * @param {{ page?: string, namespaces?: string[] }} [options]
+ * @returns {Promise<string>}
+ */
+export async function initI18n(options = {}) {
   const { language, source } = resolveUiLanguage();
   setLanguage(language, { persist: source === "url", emit: false });
 
-  await _loadLocalizationPacks();
+  const pageFromDom = typeof document !== "undefined" ? document.body?.dataset?.page : "";
+  const initialNamespaces = Array.isArray(options?.namespaces)
+    ? normalizeNamespacesList(options.namespaces)
+    : namespacesForPage(options?.page || pageFromDom || "");
+
+  await ensureNamespaces(initialNamespaces, currentLang);
   __i18nInitialized = true;
   return currentLang;
 }
@@ -371,4 +566,3 @@ if (typeof window !== "undefined" && typeof window.addEventListener === "functio
     }
   });
 }
-

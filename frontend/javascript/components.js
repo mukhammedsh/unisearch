@@ -3,7 +3,14 @@ import {
   escapeHtml,
   initCustomSelect,
 } from "./utils.js";
-import { applyTranslations, getCurrentLanguage, setLanguage, t } from "./i18n.js";
+import {
+    applyTranslations,
+    ensureNamespaces,
+    getActiveNamespaces,
+    getCurrentLanguage,
+    setLanguage,
+    t,
+} from "./i18n.js";
 import { heroIcon } from "./icons.js";
 import {
   loadUniversityTranslationsForLanguage,
@@ -498,13 +505,20 @@ function initLanguageSwitcher() {
         });
 
         try {
+            const preloadTasks = [
+                ensureNamespaces(getActiveNamespaces(), nextLang).catch((error) => {
+                    console.warn("Failed to load localization namespaces for language switch:", error);
+                    return false;
+                }),
+            ];
             if (pageNeedsUniversityTranslations()) {
-                try {
-                    await loadUniversityTranslationsForLanguage(nextLang);
-                } catch (error) {
-                    console.warn("Failed to refresh university translations, keeping fallback localization:", error);
-                }
+                preloadTasks.push(
+                    loadUniversityTranslationsForLanguage(nextLang).catch((error) => {
+                        console.warn("Failed to refresh university translations, keeping fallback localization:", error);
+                    })
+                );
             }
+            await Promise.all(preloadTasks);
 
             if (transitionSequence !== languageTransitionSequence) return;
 

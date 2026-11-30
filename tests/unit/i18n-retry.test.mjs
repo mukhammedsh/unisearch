@@ -4,18 +4,23 @@ import { test } from "node:test";
 
 let russianFetches = 0;
 global.fetch = async (url) => {
-  if (String(url).split("?")[0].endsWith("Localization/ru")) {
+  const cleanUrl = String(url).split("?")[0];
+  if (cleanUrl.endsWith("Localization/rus/common.json")) {
     russianFetches += 1;
     if (russianFetches === 1) return { ok: false, text: async () => "" };
-    return { ok: true, text: async () => "meta.code: RU\ntest.retry: loaded after retry\n" };
+    return {
+      ok: true,
+      text: async () => JSON.stringify({ "meta.code": "RU", "test.retry": "loaded after retry" }),
+    };
   }
   return { ok: false, text: async () => "" };
 };
 
-const { initI18n, setLanguage, t } = await import(`../../frontend/javascript/i18n.js?retry=${Date.now()}`);
+const { initI18n, ensureNamespaces, setLanguage, t } = await import(`../../frontend/javascript/i18n.js?retry=${Date.now()}`);
 
-test("a failed locale pack is retried when the user selects that language", async () => {
-  await initI18n();
+test("a failed locale namespace pack is retried when the user selects that language", async () => {
+  await initI18n({ namespaces: ["common"] });
+  await ensureNamespaces(["common"], "rus");
   assert.equal(russianFetches, 1);
   assert.equal(t("test.retry", "fallback"), "fallback");
 

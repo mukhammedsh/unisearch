@@ -1,22 +1,14 @@
 import "./setup.mjs";
+import { initTestI18n } from "./helpers/i18n-test-loader.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
-global.fetch = async (url) => {
-  const target = String(url || "").split("?")[0];
-  if (target.endsWith("Localization/eng")) {
-    return { ok: true, async text() { return readFile(new URL("../../frontend/Localization/eng", import.meta.url), "utf8"); } };
-  }
-  if (target.endsWith("Localization/ru")) {
-    return { ok: true, async text() { return readFile(new URL("../../frontend/Localization/ru", import.meta.url), "utf8"); } };
-  }
-  return { ok: false, async text() { return ""; } };
-};
 
-const { initI18n, setLanguage } = await import("../../frontend/javascript/i18n.js");
+const i18n = await import("../../frontend/javascript/i18n.js");
+const { setLanguage } = i18n;
 const { renderAdmissionSection } = await import("../../frontend/javascript/pages/university/admission-section.js");
-await initI18n();
+await initTestI18n(i18n);
 setLanguage("eng", { emit: false });
 
 function createContainer() {

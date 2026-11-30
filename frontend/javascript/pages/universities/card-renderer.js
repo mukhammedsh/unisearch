@@ -13,7 +13,7 @@ import {
 } from "../../university-detail-helpers.js";
 import { heroIcon } from "../../icons.js";
 import { badgeClass } from "../../components/badge.js";
-import { getCurrentLanguage, t, tFormat } from "../../i18n.js";
+import { getCurrentLanguage, t, tFormat, tPlural } from "../../i18n.js";
 import { convert, formatMoney, getPreferredCurrency } from "../../currency.js";
 import { routeUniversityDetail } from "../../routes.js";
 import {
@@ -83,7 +83,7 @@ export function reviewedCardIndicators(match, budget) {
     // Name how many programs match and what choosing one unlocks, instead of restating the label.
     const count = Array.isArray(match.subjectMatch.option_ids) ? match.subjectMatch.option_ids.length : 0;
     const detail = programSelected ? t("universities.tip.subject_selected")
-      : count ? tFormat("universities.tip.subject_options", { count }) : t("universities.match.subject_matched_detail");
+      : count ? tPlural("universities.tip.subject_options", count) : t("universities.match.subject_matched_detail");
     add("academic-cap", "match", t("universities.match.subject_matched"), detail, 2, "", "subject_matched");
   }
   const mismatch = match.preferenceMismatch == null ? Number.NaN : Number(match.preferenceMismatch);
@@ -297,7 +297,7 @@ export function renderUniversityCard(u, myBudget, idx = 99, options = {}, ctx = 
     const visible = statusIndicators.slice(0, MAX_VISIBLE_BADGES - 1);
     const hidden = statusIndicators.slice(MAX_VISIBLE_BADGES - 1);
     const hiddenCount = hidden.length;
-    const overflowLabel = tFormat("universities.badge.overflow_more", { count: String(hiddenCount) }, `+${hiddenCount} more badges`);
+    const overflowLabel = tPlural("universities.badge.overflow_more", hiddenCount, { count: String(hiddenCount) }, `+${hiddenCount} more badges`);
     const overflowAria = t("universities.badge.overflow_label", "Additional status indicators");
     const overflowHtml = `
       <span class="uni-status-overflow">

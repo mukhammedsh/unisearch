@@ -11,7 +11,7 @@ import {
 } from "../../utils.js";
 import { heroIcon } from "../../icons.js";
 import { renderKeepingFocus, setupTabs } from "../../components/tabs.js";
-import { t } from "../../i18n.js";
+import { t, tPlural } from "../../i18n.js";
 import { formatPrice } from "../../currency.js";
 import {
   admissionChoiceKey,
@@ -471,7 +471,7 @@ function renderAdmissionCategoryCard({
           ${categoryDescription && categoryDescription !== trTrackDescription(university.id, activeProfile.id || category.id, activeProfile.requirements_note || category.requirements_note || "") ? `<p class="admission-category-description">${escapeHtml(categoryDescription)}</p>` : ""}
           ${deadlinePillHtml}
         </div>
-        ${profileRows.length > 1 ? `<div class="ui-badge admission-category-count">${escapeHtml(t("admission.profile_count", "{count} profiles").replace("{count}", String(profileRows.length)))}</div>` : ""}
+        ${profileRows.length > 1 ? `<div class="ui-badge admission-category-count">${escapeHtml(tPlural("admission.profile_count", profileRows.length, { count: String(profileRows.length) }, `${profileRows.length} profiles`))}</div>` : ""}
       </div>
 
       ${hasExplicitProgramSelection ? "" : renderApplicablePrograms(category, activeProfile)}

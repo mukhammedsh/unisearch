@@ -29,6 +29,8 @@ On a phone, Universities, Saved, and Profile are now one tap away in a tab bar a
 - Refresh the site palette and logos to deep teal accents on warm paper surfaces in light mode and balanced slate surfaces in dark mode, keeping status colors and text contrast distinct.
 - Align prices, rankings, counters, comparison table values, admission dates, and calendar numbers with tabular figures across the site.
 - Tighten dark-mode primary button hover contrast to meet WCAG AA, right-align university reference cost amounts, refine Guide reading rhythm, and align numbers across scholarship and comparison checklists.
+- Each page now downloads only the interface text it needs in the current language, instead of every phrase in all three languages, so pages open faster on slow connections. Switching language fetches only the text for the pages you have open.
+- Counts read naturally in English, Russian, and Kazakh: the number of universities found or saved, extra badges on a card, matching programs, more exam results in the profile, and the number of requirement profiles, funding options, qualifications, source rules, and official rows on a university page.
 
 ### Fixed
 - Keep the list/map switch usable on an empty Saved list in map view.
@@ -59,6 +61,7 @@ On a phone, Universities, Saved, and Profile are now one tap away in a tab bar a
 - Add CI quality gates for zero-clone duplicate detection, file and function complexity limits, and opt-in JSDoc static typechecking on core utility and routing modules.
 - Add a production Firebase Hosting build pipeline with code-split JavaScript bundles, minified shared and per-page stylesheets, immutable asset caching, and CI bundle-size budgets while keeping local development and browser tests running directly from source.
 - Replace the design system reference archetypes with the Academic Atlas and Admissions Handbook principles, move global layout and motion tokens into the shared foundation stylesheet, and flatten high-specificity selectors.
+- Move interface translations from three single text files to per-language JSON namespaces (common, catalog, university, compare, profile, guide, legal) loaded per route and cached per session, with plural forms chosen by the browser's built-in plural rules. The translation check now validates JSON, duplicate and cross-namespace keys, key parity per namespace, placeholders, and the plural forms each language needs.
 
 ## 10.10.4 (2026-11-29) - Faster university loading and stable source disclosures
 

@@ -1,21 +1,25 @@
 import "./setup.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { renderAdmissionsValue } from "../../frontend/javascript/pages/university/admissions-render.js";
 import { readAdmissionsCatalog } from "./admissions-catalog-fixture.mjs";
+import { initTestI18n } from "./helpers/i18n-test-loader.mjs";
 
 // Admissions labels come only from the language packs, so the English pack is loaded as in the app.
-global.fetch = async url => ({ ok: true, text: () => readFile(new URL(`../../frontend/${String(url).split("?")[0]}`, import.meta.url), "utf8") });
-const { initI18n, setLanguage } = await import("../../frontend/javascript/i18n.js");
-await initI18n();
+const i18n = await import("../../frontend/javascript/i18n.js");
+const { setLanguage } = i18n;
+await initTestI18n(i18n, { namespaces: ["common", "university"] });
 setLanguage("eng", { emit: false });
 
 const catalog = await readAdmissionsCatalog();
-const LOCALIZATION = ["eng", "ru", "kaz"].map(language => readFileSync(new URL(`../../frontend/Localization/${language}`, import.meta.url), "utf8"));
-const ENUM_KEY = /^university\.admissions\.catalog\.enum\.([a-z0-9_]+):/gm;
-const enumKeys = LOCALIZATION.map(text => new Set([...text.matchAll(ENUM_KEY)].map(match => match[1])));
+const LOCALIZATION = ["eng", "rus", "kaz"].map((language) =>
+  JSON.parse(readFileSync(new URL(`../../frontend/Localization/${language}/university.json`, import.meta.url), "utf8"))
+);
+const ENUM_PREFIX = "university.admissions.catalog.enum.";
+const enumKeys = LOCALIZATION.map((dict) => new Set(
+  Object.keys(dict).filter((key) => key.startsWith(ENUM_PREFIX)).map((key) => key.slice(ENUM_PREFIX.length))
+));
 
 // Snake_case codes are internal enum values; a plain-language label must replace them in applicant text.
 const RAW_CODE = /(?<![\w@./-])[a-z][a-z0-9]*(?:_[a-z0-9]+)+(?![\w@/-])/;
