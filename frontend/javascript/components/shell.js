@@ -20,11 +20,13 @@ export function bindThemeUiSync() {
   themeUiSyncBound = true;
 
   const syncNow = () => syncNavbarLogo();
-  try {
-    const observer = new MutationObserver(syncNow);
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-  } catch {
-    // noop
+  if (typeof MutationObserver === "function" && document.documentElement) {
+    try {
+      const observer = new MutationObserver(syncNow);
+      observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    } catch (error) {
+      console.warn("Failed to observe theme changes for navbar logo:", error);
+    }
   }
 
   window.addEventListener("load", syncNow);

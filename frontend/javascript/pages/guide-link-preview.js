@@ -46,12 +46,19 @@ function placePreview(card, link) {
  *   guideContent: HTMLElement | null,
  *   resolveTarget: (id: string) => GuideTarget | null,
  *   groupLabel: (sectionId: string) => string,
+ *   signal?: AbortSignal,
  * }} options
- * @returns {{ refresh: () => void }}
+ * @returns {{ refresh: () => void, dispose: () => void }}
  */
-export function bindGuideLinkPreviews({ page, guideContent, resolveTarget, groupLabel }) {
+export function bindGuideLinkPreviews({ page, guideContent, resolveTarget, groupLabel, signal }) {
   // Without the Popover API the links simply work without previews.
-  if (!guideContent || !Object.hasOwn(HTMLElement.prototype, "popover")) return { refresh: () => {} };
+  if (!guideContent || !Object.hasOwn(HTMLElement.prototype, "popover")) {
+    return { refresh: () => {}, dispose: () => {} };
+  }
+
+  const listeners = new AbortController();
+  const listenerSignal = listeners.signal;
+  let disposed = false;
 
   /** @type {Map<string, HTMLElement>} */
   const cards = new Map();
@@ -68,8 +75,8 @@ export function bindGuideLinkPreviews({ page, guideContent, resolveTarget, group
     card.setAttribute("popover", "manual");
     card.setAttribute("role", "tooltip");
     card.innerHTML = '<span class="guide-link-preview__eyebrow"></span><strong class="guide-link-preview__title"></strong><span class="guide-link-preview__text"></span>';
-    card.addEventListener("pointerenter", () => window.clearTimeout(hideTimer));
-    card.addEventListener("pointerleave", () => scheduleHide());
+    card.addEventListener("pointerenter", () => window.clearTimeout(hideTimer), { signal: listenerSignal });
+    card.addEventListener("pointerleave", () => scheduleHide(), { signal: listenerSignal });
     page.append(card);
     cards.set(id, card);
     return card;
@@ -89,6 +96,8 @@ export function bindGuideLinkPreviews({ page, guideContent, resolveTarget, group
   const hideNow = () => {
     window.clearTimeout(showTimer);
     window.clearTimeout(hideTimer);
+    showTimer = 0;
+    hideTimer = 0;
     if (open?.card.matches(":popover-open")) open.card.hidePopover();
     open = null;
   };
@@ -96,14 +105,17 @@ export function bindGuideLinkPreviews({ page, guideContent, resolveTarget, group
   const scheduleHide = () => {
     window.clearTimeout(showTimer);
     window.clearTimeout(hideTimer);
+    showTimer = 0;
     hideTimer = window.setTimeout(hideNow, HIDE_DELAY_MS);
   };
 
   const show = (link) => {
+    if (disposed) return;
     const card = cards.get(link.hash.slice(1));
     if (!card || !link.isConnected) return;
     if (open && open.card !== card) hideNow();
     window.clearTimeout(hideTimer);
+    hideTimer = 0;
     if (!card.matches(":popover-open")) card.showPopover();
     placePreview(card, link);
     open = { link, card };
@@ -113,6 +125,7 @@ export function bindGuideLinkPreviews({ page, guideContent, resolveTarget, group
   const scheduleShow = (link) => {
     window.clearTimeout(showTimer);
     window.clearTimeout(hideTimer);
+    hideTimer = 0;
     if (open?.link === link) return;
     showTimer = window.setTimeout(() => show(link), open ? 0 : SHOW_DELAY_MS);
   };
@@ -125,30 +138,31 @@ export function bindGuideLinkPreviews({ page, guideContent, resolveTarget, group
   guideContent.addEventListener("pointerover", (event) => {
     const link = previewLink(event);
     if (link && event.pointerType === "mouse") scheduleShow(link);
-  });
+  }, { signal: listenerSignal });
   guideContent.addEventListener("pointerout", (event) => {
     const link = previewLink(event);
     if (link && !link.contains(/** @type {Node | null} */ (event.relatedTarget))) scheduleHide();
-  });
+  }, { signal: listenerSignal });
   guideContent.addEventListener("focusin", (event) => {
     const link = previewLink(event);
     if (link?.matches(":focus-visible")) scheduleShow(link);
-  });
+  }, { signal: listenerSignal });
   guideContent.addEventListener("focusout", (event) => {
     if (previewLink(event)) scheduleHide();
-  });
+  }, { signal: listenerSignal });
   guideContent.addEventListener("click", (event) => {
     if (previewLink(event)) hideNow();
-  });
+  }, { signal: listenerSignal });
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && open) hideNow();
-  });
+  }, { signal: listenerSignal });
   window.addEventListener("scroll", () => {
     if (open) hideNow();
-  }, { passive: true, capture: true });
+  }, { passive: true, capture: true, signal: listenerSignal });
 
   // Localized text replaces the links and headings, so cards and descriptions are rebuilt from the page.
   const refresh = () => {
+    if (disposed) return;
     hideNow();
     guideContent.querySelectorAll(PREVIEW_LINK_SELECTOR).forEach((link) => {
       if (!(link instanceof HTMLAnchorElement)) return;
@@ -161,6 +175,24 @@ export function bindGuideLinkPreviews({ page, guideContent, resolveTarget, group
     });
   };
 
+  const dispose = () => {
+    if (disposed) return;
+    disposed = true;
+    hideNow();
+    listeners.abort();
+    signal?.removeEventListener("abort", dispose);
+    cards.forEach((card) => card.remove());
+    cards.clear();
+  };
+
+  if (signal) {
+    if (signal.aborted) {
+      dispose();
+      return { refresh, dispose };
+    }
+    signal.addEventListener("abort", dispose, { once: true });
+  }
+
   refresh();
-  return { refresh };
+  return { refresh, dispose };
 }

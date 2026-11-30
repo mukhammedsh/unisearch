@@ -281,3 +281,53 @@ export function safeBlur(element) {
     return false;
   }
 }
+
+/**
+ * Dispatch a standard or custom DOM event safely when the target is available.
+ * @param {string} type
+ * @param {unknown} [detail]
+ * @param {EventTarget | null} [target]
+ * @returns {boolean}
+ */
+export function safeDispatchEvent(type, detail = undefined, target = typeof window !== "undefined" ? window : null) {
+  if (!target || typeof target.dispatchEvent !== "function") return false;
+  try {
+    const event = detail === undefined
+      ? new Event(type)
+      : new CustomEvent(type, { detail });
+    target.dispatchEvent(event);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Update the current history entry URL without throwing in restricted origins or sandboxes.
+ * @param {string} url
+ * @param {unknown} [state=null]
+ * @returns {boolean}
+ */
+export function safeReplaceHistoryState(url, state = null) {
+  if (typeof window === "undefined" || typeof window.history?.replaceState !== "function") return false;
+  try {
+    window.history.replaceState(state, "", url);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Parse a URL string without throwing on malformed input.
+ * @param {string | URL} raw
+ * @param {string | URL} [base]
+ * @returns {URL | null}
+ */
+export function safeParseUrl(raw, base = typeof window !== "undefined" ? window.location?.href : undefined) {
+  try {
+    return base !== undefined ? new URL(raw, base) : new URL(raw);
+  } catch {
+    return null;
+  }
+}

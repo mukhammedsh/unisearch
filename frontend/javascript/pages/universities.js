@@ -32,7 +32,7 @@ import {
 import { isUniversitiesListPath, navigateToAppRoute, routeCompare, routeUniversities } from "../routes.js";
 import { applySavedViewLabels, bindSavedViewSwitch } from "./universities/saved-view.js";
 import { resolveAiSortResult } from "./universities/compare-helpers.js";
-import { showUniversitiesTour } from "./universities/tour-modals.js";
+import { disposeUniversitiesTour, showUniversitiesTour } from "./universities/tour-modals.js";
 import { describeActiveFilters, buildEmptyStateModel, renderEmptyStateCard } from "./universities/empty-state.js";
 import { shouldConsumeCardTooltipClick } from "../tooltip.js";
 
@@ -95,6 +95,7 @@ function bindWindowListener(eventName, handler) {
 }
 
 export function disposeUniversitiesPage() {
+    disposeUniversitiesTour();
     __universitiesSearchCleanup?.();
     __universitiesSearchCleanup = null;
     __universitiesLayoutSync?.dispose();
@@ -733,6 +734,7 @@ export function initUniversitiesPage() {
     layoutSync.syncSidebarMaxHeight();
 
     loadRates().then(() => {
+        if (!isCurrentCatalog()) return;
         const pref = getPreferredCurrency();
         if (pref === currentCurrency) {
             const freshLimits = getFilterLimits(pref);
@@ -741,7 +743,7 @@ export function initUniversitiesPage() {
             filterControls.fillTrack();
             filterControls.updateSliderLabels();
         }
-    }).catch(() => {});
+    }).catch((error) => console.warn("Catalog currency rates refresh failed:", error));
 
     switchView(state.viewMode, false).catch((err) => console.error(err));
 

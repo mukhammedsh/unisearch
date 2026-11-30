@@ -639,7 +639,8 @@ export const compareSpecRawValue = (spec, u) => {
         if (spec.type === "number") return toFiniteNumber(value);
         if (spec.type === "boolean") return !!value;
         return value;
-    } catch {
+    } catch (error) {
+        console.warn(`Compare spec "${spec?.key || "unknown"}" failed for "${u?.id || "unknown"}":`, error);
         return spec.type === "number" ? null : "";
     }
 };

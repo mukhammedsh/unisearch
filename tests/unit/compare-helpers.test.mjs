@@ -647,7 +647,16 @@ test("compare specs produce complete rows, metrics, sources, and accessible tabl
 
 test("spec comparison rejects unsafe, tied, immaterial, and incomparable winners", () => {
   const universities = [{ id: "a", value: 100 }, { id: "b", value: 95 }];
-  assert.equal(compareSpecRawValue({ type: "number", getter: () => { throw new Error("bad"); } }, universities[0]), null);
+  const originalWarn = console.warn;
+  const warnings = [];
+  console.warn = (...args) => warnings.push(args);
+  try {
+    assert.equal(compareSpecRawValue({ key: "broken_metric", type: "number", getter: () => { throw new Error("bad"); } }, universities[0]), null);
+    assert.equal(warnings.length, 1);
+    assert.match(String(warnings[0][0]), /broken_metric/);
+  } finally {
+    console.warn = originalWarn;
+  }
   assert.equal(compareSpecRawValue({ type: "boolean", getter: () => 1 }, universities[0]), true);
   assert.deepEqual([...compareBestIdsForSpec(universities, { type: "number", direction: "higher", getter: (u) => u.value, materiality: 0.1 })], []);
   assert.deepEqual([...compareBestIdsForSpec(universities, { type: "number", direction: "sideways", getter: (u) => u.value })], []);

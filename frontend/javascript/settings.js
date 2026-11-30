@@ -1,4 +1,6 @@
 import { COUNTRY_CURRENCY, TIME_ZONE_COUNTRY } from "./data/region-currency.js";
+import { safeDispatchEvent } from "./utils/runtime.js";
+import { safeLocalStorage } from "./utils/safe-storage.js";
 
 export const SETTINGS_CACHE_KEY = "unisearch_settings_cache_v1";
 export const SETTING_STORE_RECENT_UNIVERSITIES = "disable_recent_universities";
@@ -228,19 +230,15 @@ function normalizeSettingValue(definition, value) {
 }
 
 function getRawSettingsMap() {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(SETTINGS_CACHE_KEY) || "[]");
-    const rawRows = Array.isArray(parsed) ? parsed : [];
-    const byKey = new Map();
-    rawRows.forEach((row) => {
-      const key = String(row?.key || "").trim();
-      if (!key) return;
-      byKey.set(key, row?.value);
-    });
-    return byKey;
-  } catch {
-    return new Map();
-  }
+  const parsed = safeLocalStorage.getJson(SETTINGS_CACHE_KEY, []);
+  const rawRows = Array.isArray(parsed) ? parsed : [];
+  const byKey = new Map();
+  rawRows.forEach((row) => {
+    const key = String(row?.key || "").trim();
+    if (!key) return;
+    byKey.set(key, row?.value);
+  });
+  return byKey;
 }
 
 export function readSettingsArray() {
@@ -255,21 +253,16 @@ export function readSettingsArray() {
 }
 
 export function writeSettingsArray(settings) {
-  try {
-    const input = Array.isArray(settings) ? settings : [];
-    const byKey = new Map(input.map((row) => [String(row?.key || "").trim(), row?.value]));
-    const normalized = SETTINGS_DEFINITIONS.map((definition) => ({
-      key: definition.key,
-      type: definition.type,
-      value: byKey.has(definition.key)
-        ? normalizeSettingValue(definition, byKey.get(definition.key))
-        : definition.defaultValue,
-    }));
-    localStorage.setItem(SETTINGS_CACHE_KEY, JSON.stringify(normalized));
-    return normalized;
-  } catch {
-    return readSettingsArray();
-  }
+  const input = Array.isArray(settings) ? settings : [];
+  const byKey = new Map(input.map((row) => [String(row?.key || "").trim(), row?.value]));
+  const normalized = SETTINGS_DEFINITIONS.map((definition) => ({
+    key: definition.key,
+    type: definition.type,
+    value: byKey.has(definition.key)
+      ? normalizeSettingValue(definition, byKey.get(definition.key))
+      : definition.defaultValue,
+  }));
+  return safeLocalStorage.setJson(SETTINGS_CACHE_KEY, normalized) ? normalized : readSettingsArray();
 }
 
 /**
@@ -328,11 +321,7 @@ export function setSettingValue(key, value) {
       : row
   ));
   const saved = writeSettingsArray(next);
-  try {
-    window.dispatchEvent(new CustomEvent("settingsChanged", { detail: { settings: saved, key, value } }));
-  } catch {
-    // ignore event dispatch errors
-  }
+  safeDispatchEvent("settingsChanged", { settings: saved, key, value });
   return saved;
 }
 

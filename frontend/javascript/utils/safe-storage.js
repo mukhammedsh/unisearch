@@ -1,6 +1,8 @@
 function storageApi(kind = "local") {
-  if (typeof window === "undefined") return null;
-  return kind === "session" ? window.sessionStorage : window.localStorage;
+  const key = kind === "session" ? "sessionStorage" : "localStorage";
+  if (typeof window !== "undefined" && window[key]) return window[key];
+  if (typeof globalThis !== "undefined" && globalThis[key]) return globalThis[key];
+  return null;
 }
 
 function read(store, key, fallback = "") {

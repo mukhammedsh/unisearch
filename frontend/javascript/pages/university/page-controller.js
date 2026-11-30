@@ -576,8 +576,8 @@ function bindDetailRefreshLifecycle() {
     const refreshPromise = (async () => {
       try {
         await initUniversityTranslations();
-      } catch {
-        // keep local fallback copy when translation pack refresh fails
+      } catch (error) {
+        console.warn("Failed to refresh university translations, keeping fallback copy:", error);
       }
       await initUniversityPage({ preserveVisibleContent: true });
     })();

@@ -79,11 +79,7 @@ async function _fetchLocalizationText(file, timeoutMs) {
 
   const timeoutPromise = new Promise((resolve) => {
     timeoutId = setTimeout(() => {
-      try {
-        controller?.abort();
-      } catch {
-        // ignore
-      }
+      if (controller && !controller.signal.aborted) controller.abort();
       resolve("");
     }, timeoutMs);
   });
@@ -110,8 +106,8 @@ function _hydratePacksFromSession() {
       const code = String(parsed["meta.code"] || "").trim();
       const navKey = `nav.lang.${lang}`;
       if (code && !String(DICT[lang][navKey] || "").trim()) DICT[lang][navKey] = code.toUpperCase();
-    } catch {
-      // ignore
+    } catch (error) {
+      console.warn(`Failed to hydrate cached localization pack "${lang}":`, error);
     }
   });
 }
@@ -142,7 +138,8 @@ function _loadLocalizationPack(lang) {
       const navKey = `nav.lang.${lang}`;
       if (code && !String(DICT[lang][navKey] || "").trim()) DICT[lang][navKey] = code.toUpperCase();
       return true;
-    } catch {
+    } catch (error) {
+      console.warn(`Failed to load localization pack "${lang}":`, error);
       return false;
     }
   })();
@@ -369,8 +366,8 @@ if (typeof window !== "undefined" && typeof window.addEventListener === "functio
   window.addEventListener("currencyChanged", () => {
     try {
       applyTranslations();
-    } catch {
-      // ignore
+    } catch (error) {
+      console.warn("Failed to reapply translations after currency change:", error);
     }
   });
 }

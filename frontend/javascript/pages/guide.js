@@ -218,9 +218,22 @@ function updateGuideNavHrefs(navLinks) {
   });
 }
 
+/** @type {(() => void) | null} */
+let activeGuideDispose = null;
+
+export function disposeGuidePage() {
+  activeGuideDispose?.();
+  activeGuideDispose = null;
+}
+
 export function initGuidePage() {
+  disposeGuidePage();
+
   const page = document.getElementById("guidePage");
   if (!page) return;
+
+  const controller = new AbortController();
+  const { signal } = controller;
 
   const navLinks = Array.from(page.querySelectorAll(".guide-nav a[href^='#guide-']"));
   const sections = sectionsInNavOrder(Array.from(page.querySelectorAll(".guide-section[id]")), navLinks);
@@ -231,7 +244,7 @@ export function initGuidePage() {
   launchTourBtn?.addEventListener("click", () => {
     requestUniversitiesTourOpen();
     navigateToAppRoute(routeUniversities());
-  });
+  }, { signal });
 
   backLink?.addEventListener("click", (event) => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -245,7 +258,7 @@ export function initGuidePage() {
 
     event.preventDefault();
     window.history.back();
-  });
+  }, { signal });
 
   const academicWrap = document.getElementById("guideAcademicExams");
   const languageWrap = document.getElementById("guideLanguageExams");
@@ -262,6 +275,7 @@ export function initGuidePage() {
     navLinks,
     sections,
     guideNav,
+    signal,
   });
 
   syncGuideSidebarOffset(page);
@@ -272,6 +286,7 @@ export function initGuidePage() {
     guideContent: page.querySelector(".guide-content"),
     resolveTarget: navControl.resolveTarget,
     groupLabel: navControl.groupLabel,
+    signal,
   });
 
   const initialHash = String(window.location.hash || "").replace("#", "");
@@ -286,13 +301,20 @@ export function initGuidePage() {
 
   window.addEventListener("resize", () => {
     syncGuideSidebarOffset(page);
-  });
+  }, { signal });
 
-  bindGuideExternalUpdates(() => {
+  const disposeExternalUpdates = bindGuideExternalUpdates(() => {
     syncGuideSidebarOffset(page);
     updateGuideNavHrefs(navLinks);
     renderAll();
     navControl.refreshLabels();
     linkPreviews.refresh();
   });
+
+  activeGuideDispose = () => {
+    controller.abort();
+    disposeExternalUpdates();
+    linkPreviews.dispose();
+    navControl.dispose();
+  };
 }

@@ -52,6 +52,8 @@ export function createRecentlyViewedController({
     const recentIds = readIdListStorage(RECENT_UNIVERSITIES_KEY).slice(0, 6);
     if (!recentIds.length) {
       if (existingPopover?.matches?.(":popover-open")) existingPopover.hidePopover?.();
+      fallbackListeners?.abort();
+      fallbackListeners = null;
       container.hidden = true;
       container.replaceChildren();
       scheduleSyncWorkspaceDepth();
@@ -62,6 +64,8 @@ export function createRecentlyViewedController({
       .filter((row) => row.label);
     if (!rows.length) {
       if (existingPopover?.matches?.(":popover-open")) existingPopover.hidePopover?.();
+      fallbackListeners?.abort();
+      fallbackListeners = null;
       container.hidden = true;
       container.replaceChildren();
       scheduleSyncWorkspaceDepth();

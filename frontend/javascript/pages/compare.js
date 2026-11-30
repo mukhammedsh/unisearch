@@ -88,6 +88,7 @@ let compareLoadRun = 0;
 let comparePopStateHandler = null;
 let compareProfileUpdatedHandler = null;
 let compareLanguageChangedHandler = null;
+let compareReconnectHandler = null;
 function getCompareIdsFromUrl() {
   const params = new URLSearchParams(window.location.search || "");
   const rawIds = String(params.get("ids") || "").split(",");
@@ -509,6 +510,10 @@ export function disposeComparePage() {
   window.removeEventListener("popstate", comparePopStateHandler);
   window.removeEventListener("profileUpdated", compareProfileUpdatedHandler);
   window.removeEventListener("languageChanged", compareLanguageChangedHandler);
+  if (compareReconnectHandler) {
+    window.removeEventListener("app:online-reconnect", compareReconnectHandler);
+    compareReconnectHandler = null;
+  }
   comparePopStateHandler = compareProfileUpdatedHandler = compareLanguageChangedHandler = null;
 }
 
@@ -520,6 +525,10 @@ export async function initComparePage() {
   window.removeEventListener("popstate", comparePopStateHandler);
   window.removeEventListener("profileUpdated", compareProfileUpdatedHandler);
   window.removeEventListener("languageChanged", compareLanguageChangedHandler);
+  if (compareReconnectHandler) {
+    window.removeEventListener("app:online-reconnect", compareReconnectHandler);
+    compareReconnectHandler = null;
+  }
   comparePopStateHandler = () => {
     if (!container.isConnected || document.body.dataset.page !== "compare" || reviewedView) return;
     const targetStage = getStageFromUrl();
@@ -627,8 +636,10 @@ export async function initComparePage() {
       targetEl: container,
       onRetry: () => initComparePage(),
     });
-    window.addEventListener("app:online-reconnect", () => {
-      initComparePage().catch(() => {});
-    }, { once: true });
+    compareReconnectHandler = () => {
+      compareReconnectHandler = null;
+      initComparePage().catch((error) => console.warn("Comparison reconnect reload failed:", error));
+    };
+    window.addEventListener("app:online-reconnect", compareReconnectHandler, { once: true });
   }
 }

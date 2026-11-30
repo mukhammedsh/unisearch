@@ -7,6 +7,7 @@ import { applyTranslations, initI18n } from "./i18n.js";
 import { hydrateHeroIcons } from "./icons.js";
 import { initUniversityTranslations } from "./university-translations.js";
 import { applyRouteLinks, extractUniversityIdFromLocation, isAboutPath, isComparePath, isGuidePath, isPrivacyPath, isProfilePath, isTermsPath, isUniversitiesListPath, isUniversityDetailPath, resolveAppBasePath, resolveAppBaseUrl, routeGuide } from "./routes.js";
+import { safeParseUrl } from "./utils/runtime.js";
 import { safeSessionStorage } from "./utils/safe-storage.js";
 import { isStaticSnapshotReady, loadStaticSnapshotManifest } from "./utils/static-snapshot.js";
 import { startRatesLoading } from "./currency.js";
@@ -39,6 +40,15 @@ const routeModuleLoaders = {
   terms: () => import("./pages/legal.js"),
   profile: () => import("./pages/profile.js"),
 };
+const ROUTE_DISPOSERS = {
+  universities: "disposeUniversitiesPage",
+  compare: "disposeComparePage",
+  university: "disposeUniversityPage",
+  guide: "disposeGuidePage",
+  privacy: "disposeLegalPage",
+  terms: "disposeLegalPage",
+  profile: "disposeProfilePage",
+};
 bindInfoTooltips();
 const routeModulePromises = new Map();
 let lastLoadedAppRouteUrl = "";
@@ -53,6 +63,40 @@ function loadRouteModule(routeName) {
     routeModulePromises.set(key, loader());
   }
   return routeModulePromises.get(key);
+}
+
+/**
+ * Collects page-level disposers for the routes being left before SPA DOM replacement.
+ * @param {{ currentPage: string, currentPathPage: string, leavingUniversitiesPage: boolean }} params
+ * @returns {Promise<Array<() => void>>}
+ */
+async function collectRouteDisposers({ currentPage, currentPathPage, leavingUniversitiesPage }) {
+  const routeKeys = new Set();
+  if (leavingUniversitiesPage) routeKeys.add("universities");
+
+  for (const candidate of [currentPage, currentPathPage]) {
+    if (!candidate || candidate === "universities") continue;
+    if (Object.hasOwn(ROUTE_DISPOSERS, candidate)) routeKeys.add(candidate);
+  }
+  if (document.getElementById("profileModal")?.classList.contains("is-open")) {
+    routeKeys.add("profile");
+  }
+
+  const disposers = [];
+  const seenFns = new Set();
+  for (const key of routeKeys) {
+    const modulePromise = routeModulePromises.get(key);
+    if (!modulePromise) continue;
+    // Sequential lookup over at most 2 active route modules keeps disposal order deterministic.
+    // oxlint-disable-next-line no-await-in-loop
+    const module = await modulePromise;
+    const disposeFn = module?.[ROUTE_DISPOSERS[key]];
+    if (typeof disposeFn === "function" && !seenFns.has(disposeFn)) {
+      seenFns.add(disposeFn);
+      disposers.push(() => disposeFn());
+    }
+  }
+  return disposers;
 }
 
 /**
@@ -399,11 +443,7 @@ function syncDocumentBase(pathname = window.location.pathname) {
 function stylesheetKeyFrom(link, baseUrl) {
   const href = String(link.getAttribute("href") || "").trim();
   if (!href) return "";
-  try {
-    return new URL(href, baseUrl).href;
-  } catch {
-    return href;
-  }
+  return safeParseUrl(href, baseUrl)?.href || href;
 }
 
 async function syncDocumentHeadFromRoute(nextDoc, routeUrl) {
@@ -519,14 +559,10 @@ async function fetchRouteHtml(urlHref, signal) {
 
 export function prefetchRoute(href) {
   if (typeof window === "undefined") return;
-  try {
-    const url = new URL(href, window.location.href);
-    if (!isAppRouteUrl(url)) return;
-    if (getCachedRouteHtml(url.href)) return;
-    fetchRouteHtml(url.href).catch(() => {});
-  } catch {
-    return;
-  }
+  const url = safeParseUrl(href, window.location.href);
+  if (!url || !isAppRouteUrl(url)) return;
+  if (getCachedRouteHtml(url.href)) return;
+  fetchRouteHtml(url.href).catch(() => {});
 }
 
 function shouldPrefetchLink(link) {
@@ -537,12 +573,8 @@ function shouldPrefetchLink(link) {
   const rawHref = String(link.getAttribute("href") || "").trim();
   if (!rawHref || rawHref.startsWith("#")) return false;
   if (link.closest(".legal-nav, .guide-nav")) return false;
-  try {
-    const url = new URL(link.getAttribute("href") || "", window.location.href);
-    return isAppRouteUrl(url);
-  } catch {
-    return false;
-  }
+  const url = safeParseUrl(rawHref, window.location.href);
+  return Boolean(url && isAppRouteUrl(url));
 }
 
 function focusRouteDestination(hash = "") {
@@ -643,39 +675,17 @@ async function loadAppRoute(rawHref, options = {}) {
     applyAINameConfig(nextDoc);
     hydrateHeroIcons(nextDoc);
 
-    const disposeCallbacks = [];
     if (leavingUniversitiesPage) {
       const catalogUrl = options.history === false ? currentUrl : new URL(window.location.href);
       captureCatalogReturnSnapshot(catalogUrl, url);
-      const universitiesModule = routeModulePromises.get("universities");
-      if (universitiesModule) {
-        const module = await universitiesModule;
-        if (module?.disposeUniversitiesPage) disposeCallbacks.push(() => module.disposeUniversitiesPage());
-      }
     } else if (!isUniversitiesListPath(url.pathname)) {
       clearCatalogReturnSnapshot();
     }
-    if (document.body.dataset.page === "university") {
-      const universityModule = routeModulePromises.get("university");
-      if (universityModule) {
-        const module = await universityModule;
-        if (module?.disposeUniversityPage) disposeCallbacks.push(() => module.disposeUniversityPage());
-      }
-    }
-    if (document.body.dataset.page === "compare") {
-      const compareModule = routeModulePromises.get("compare");
-      if (compareModule) {
-        const module = await compareModule;
-        if (module?.disposeComparePage) disposeCallbacks.push(() => module.disposeComparePage());
-      }
-    }
-    if (document.body.dataset.page === "profile" || document.getElementById("profileModal")?.classList.contains("is-open")) {
-      const profileModule = routeModulePromises.get("profile");
-      if (profileModule) {
-        const module = await profileModule;
-        if (module?.disposeProfilePage) disposeCallbacks.push(() => module.disposeProfilePage());
-      }
-    }
+    const disposeCallbacks = await collectRouteDisposers({
+      currentPage: String(document.body.dataset.page || "").trim().toLowerCase(),
+      currentPathPage: routePageFromPath(currentUrl.pathname),
+      leavingUniversitiesPage,
+    });
 
     await syncDocumentHeadFromRoute(nextDoc, url.href);
     controller.signal.throwIfAborted();
@@ -853,7 +863,8 @@ function installClientRouter() {
       force: true,
       targetAppRouteHistoryIndex: targetHistoryIndex,
       restoreAppRouteHistoryIndex: activeAppRouteHistoryIndex,
-    }).catch(() => {
+    }).catch((error) => {
+      console.warn("Client-side popstate navigation failed, reloading:", error);
       window.location.reload();
     });
   });

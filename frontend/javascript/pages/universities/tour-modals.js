@@ -18,6 +18,10 @@ const MOBILE_BREAKPOINT_PX = 768;
 let universitiesTourModal = null;
 let activeTourCleanup = null;
 
+export function disposeUniversitiesTour() {
+    activeTourCleanup?.({ immediate: true });
+}
+
 function buildTourSteps() {
     const fit = aiName("fit");
     const chance = aiName("chance");

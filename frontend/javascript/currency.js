@@ -1,4 +1,4 @@
-import { API_BASE } from "./utils/runtime.js";
+import { API_BASE, safeDispatchEvent } from "./utils/runtime.js";
 import { safeLocalStorage, safeSessionStorage } from "./utils/safe-storage.js";
 import { formatCurrency, numberLocale } from "./utils/format.js";
 import {
@@ -360,18 +360,12 @@ export function setPreferredCurrency(code) {
   const normalized = String(code || "USD").trim().toUpperCase();
   safeLocalStorage.set("unisearch_preferred_currency", normalized);
   setSettingValue(SETTING_PREFERRED_CURRENCY, normalized);
-  try {
-    window.dispatchEvent(new CustomEvent("currencyChanged", {
-      detail: {
-        currency: normalized,
-        preferredCurrency: normalized,
-        mode: getCurrencyDisplayMode(),
-        displayMode: getCurrencyDisplayMode(),
-      },
-    }));
-  } catch {
-    // ignore event error
-  }
+  safeDispatchEvent("currencyChanged", {
+    currency: normalized,
+    preferredCurrency: normalized,
+    mode: getCurrencyDisplayMode(),
+    displayMode: getCurrencyDisplayMode(),
+  });
   return normalized;
 }
 
@@ -385,58 +379,44 @@ export function setCurrencyDisplayMode(mode) {
   const normalized = String(mode || "preferred").trim().toLowerCase();
   const valid = ["preferred", "original", "both"].includes(normalized) ? normalized : "preferred";
   setSettingValue(SETTING_CURRENCY_DISPLAY, valid);
-  try {
-    window.dispatchEvent(new CustomEvent("currencyChanged", {
-      detail: {
-        mode: valid,
-        displayMode: valid,
-        currency: getPreferredCurrency(),
-        preferredCurrency: getPreferredCurrency(),
-      },
-    }));
-  } catch {
-    // ignore event error
-  }
+  safeDispatchEvent("currencyChanged", {
+    mode: valid,
+    displayMode: valid,
+    currency: getPreferredCurrency(),
+    preferredCurrency: getPreferredCurrency(),
+  });
   return valid;
 }
 
 function restoreFromSessionStorage() {
-  try {
-    const parsed = safeSessionStorage.getJson(RATES_STORAGE_KEY);
-    if (!parsed || typeof parsed !== "object") return false;
-    const now = Date.now();
-    const timestamp = Number(parsed.timestamp || 0);
-    if (now - timestamp > RATES_CACHE_TTL_MS) return false;
-    const cachedSource = String(parsed.source || "cache").trim().toLowerCase();
-    if (cachedSource === "fallback") return false;
+  const parsed = safeSessionStorage.getJson(RATES_STORAGE_KEY);
+  if (!parsed || typeof parsed !== "object") return false;
+  const now = Date.now();
+  const timestamp = Number(parsed.timestamp || 0);
+  if (now - timestamp > RATES_CACHE_TTL_MS) return false;
+  const cachedSource = String(parsed.source || "cache").trim().toLowerCase();
+  if (cachedSource === "fallback") return false;
 
-    if (parsed.rates && typeof parsed.rates === "object" && Object.keys(parsed.rates).length > 0) {
-      memoryRates = { ...FALLBACK_RATES, ...parsed.rates };
-      if (parsed.filter_limits && typeof parsed.filter_limits === "object") {
-        memoryFilterLimits = { ...STATIC_FILTER_LIMITS, ...parsed.filter_limits };
-      }
-      memoryRatesDate = normalizeRatesDate(parsed.date);
-      memoryRatesSource = cachedSource || "cache";
-      return true;
+  if (parsed.rates && typeof parsed.rates === "object" && Object.keys(parsed.rates).length > 0) {
+    memoryRates = { ...FALLBACK_RATES, ...parsed.rates };
+    if (parsed.filter_limits && typeof parsed.filter_limits === "object") {
+      memoryFilterLimits = { ...STATIC_FILTER_LIMITS, ...parsed.filter_limits };
     }
-  } catch {
-    // ignore storage read error
+    memoryRatesDate = normalizeRatesDate(parsed.date);
+    memoryRatesSource = cachedSource || "cache";
+    return true;
   }
   return false;
 }
 
 function persistToSessionStorage(data) {
-  try {
-    safeSessionStorage.setJson(RATES_STORAGE_KEY, {
-      rates: data.rates,
-      filter_limits: data.filter_limits,
-      date: data.date,
-      source: data.source,
-      timestamp: Date.now(),
-    });
-  } catch {
-    // ignore storage write error
-  }
+  safeSessionStorage.setJson(RATES_STORAGE_KEY, {
+    rates: data.rates,
+    filter_limits: data.filter_limits,
+    date: data.date,
+    source: data.source,
+    timestamp: Date.now(),
+  });
 }
 
 // Live rates cached earlier in this session apply from the first render of every page.
@@ -452,11 +432,7 @@ export function startRatesLoading(waitMs = 1000) {
   let waited = false;
   const loading = loadRates().then(() => {
     if (!waited || sameRates(before, memoryRates)) return;
-    try {
-      window.dispatchEvent(new CustomEvent("currencyRatesUpdated", { detail: { currency: getPreferredCurrency() } }));
-    } catch {
-      // ignore event error
-    }
+    safeDispatchEvent("currencyRatesUpdated", { currency: getPreferredCurrency() });
   });
   return Promise.race([loading, new Promise(resolve => setTimeout(resolve, waitMs))]).then(() => { waited = true; });
 }
@@ -505,8 +481,9 @@ export async function loadRates() {
           });
         }
       }
-    } catch {
+    } catch (error) {
       // If fetch fails, keep cached or static fallback
+      console.warn("Currency rates fetch failed, using cached or fallback rates:", error);
       if (!restoreFromSessionStorage()) {
         memoryRates = { ...FALLBACK_RATES };
         memoryFilterLimits = { ...STATIC_FILTER_LIMITS };
@@ -515,13 +492,7 @@ export async function loadRates() {
       }
     } finally {
       inFlightRatesPromise = null;
-      try {
-        window.dispatchEvent(new CustomEvent("currencyRatesStatusUpdated", {
-          detail: getRatesMetadata(),
-        }));
-      } catch {
-        // ignore event error
-      }
+      safeDispatchEvent("currencyRatesStatusUpdated", getRatesMetadata());
     }
 
     return {
@@ -745,20 +716,14 @@ if (typeof window !== "undefined" && typeof window.addEventListener === "functio
   window.addEventListener("settingsChanged", (e) => {
     const key = e?.detail?.key;
     if (key === SETTING_PREFERRED_CURRENCY || key === SETTING_CURRENCY_DISPLAY) {
-      try {
-        window.dispatchEvent(new CustomEvent("currencyChanged", {
-          detail: {
-            key,
-            value: e.detail.value,
-            currency: getPreferredCurrency(),
-            preferredCurrency: getPreferredCurrency(),
-            mode: getCurrencyDisplayMode(),
-            displayMode: getCurrencyDisplayMode(),
-          },
-        }));
-      } catch {
-        // ignore
-      }
+      safeDispatchEvent("currencyChanged", {
+        key,
+        value: e.detail.value,
+        currency: getPreferredCurrency(),
+        preferredCurrency: getPreferredCurrency(),
+        mode: getCurrencyDisplayMode(),
+        displayMode: getCurrencyDisplayMode(),
+      });
     }
   });
 }

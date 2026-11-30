@@ -501,8 +501,8 @@ function initLanguageSwitcher() {
             if (pageNeedsUniversityTranslations()) {
                 try {
                     await loadUniversityTranslationsForLanguage(nextLang);
-                } catch {
-                    // keep fallback localization when translation endpoint is unavailable
+                } catch (error) {
+                    console.warn("Failed to refresh university translations, keeping fallback localization:", error);
                 }
             }
 

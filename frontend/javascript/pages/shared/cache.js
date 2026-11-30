@@ -34,19 +34,35 @@ export function bindGuideExternalUpdates(handler) {
     window.removeEventListener("languageChanged", __guideExternalUpdateHandler);
     window.removeEventListener("examConfigLoaded", __guideExternalUpdateHandler);
     window.removeEventListener("languageConfigLoaded", __guideExternalUpdateHandler);
+    __guideExternalUpdateHandler = null;
   }
+  if (typeof handler !== "function") return () => {};
   __guideExternalUpdateHandler = handler;
   window.addEventListener("languageChanged", __guideExternalUpdateHandler);
   window.addEventListener("examConfigLoaded", __guideExternalUpdateHandler);
   window.addEventListener("languageConfigLoaded", __guideExternalUpdateHandler);
+  return () => {
+    if (__guideExternalUpdateHandler !== handler) return;
+    window.removeEventListener("languageChanged", handler);
+    window.removeEventListener("examConfigLoaded", handler);
+    window.removeEventListener("languageConfigLoaded", handler);
+    __guideExternalUpdateHandler = null;
+  };
 }
 
 export function bindGuideHashChange(handler) {
   if (__guideHashChangeHandler) {
     window.removeEventListener("hashchange", __guideHashChangeHandler);
+    __guideHashChangeHandler = null;
   }
+  if (typeof handler !== "function") return () => {};
   __guideHashChangeHandler = handler;
   window.addEventListener("hashchange", __guideHashChangeHandler);
+  return () => {
+    if (__guideHashChangeHandler !== handler) return;
+    window.removeEventListener("hashchange", handler);
+    __guideHashChangeHandler = null;
+  };
 }
 
 export function hasSeenUniversitiesTour() {

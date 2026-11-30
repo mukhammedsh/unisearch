@@ -6,7 +6,7 @@ const UNIVERSITIES_SCROLL_KEY = "unisearch_universities_scroll";
 
 /**
  * Manage universities workspace depth alignment, sidebar sizing, status overflow popovers,
- * mobile filter button footer clearance, and list scroll persistence.
+ * and list scroll persistence.
  * @param {{
  *   el: Record<string, any>,
  *   state: Record<string, any>,
@@ -193,20 +193,6 @@ export function createLayoutSyncController({ el, state, onResize }) {
         });
     };
 
-    const syncMobileFilterFooterClearance = () => {
-        const toggleBtn = el.mobileFilterToggle || $("mobileFilterToggle");
-        if (!toggleBtn) return;
-        if (window.innerWidth > 1024) {
-            toggleBtn.style.removeProperty("--u-mobile-filter-footer-clearance");
-            return;
-        }
-
-        const footer = document.querySelector(".site-footer");
-        if (!footer) return;
-        const footerClearance = Math.max(0, window.innerHeight - footer.getBoundingClientRect().top + 16);
-        toggleBtn.style.setProperty("--u-mobile-filter-footer-clearance", `${Math.ceil(footerClearance)}px`);
-    };
-
     const bindEvents = () => {
         overflowClickHandler = (evt) => {
             const target = evt.target instanceof Element ? evt.target : null;
@@ -254,9 +240,7 @@ export function createLayoutSyncController({ el, state, onResize }) {
 
         scrollHandler = () => {
             // Independent panels invariant: window scroll must never recompute
-            // sidebar geometry (see syncSidebarMaxHeight). Only viewport
-            // clearance and scroll persistence are scroll-safe here.
-            syncMobileFilterFooterClearance();
+            // sidebar geometry (see syncSidebarMaxHeight). Only scroll persistence runs here.
             if (scrollSaveTimer) return;
             scrollSaveTimer = window.setTimeout(() => {
                 scrollSaveTimer = null;
@@ -273,11 +257,9 @@ export function createLayoutSyncController({ el, state, onResize }) {
         resizeHandler = () => {
             scheduleSyncWorkspaceDepth();
             scheduleSyncSidebarMaxHeight();
-            syncMobileFilterFooterClearance();
             onResize?.();
         };
         window.addEventListener("resize", resizeHandler, { passive: true });
-        syncMobileFilterFooterClearance();
 
         if (typeof ResizeObserver !== "undefined") {
             resizeObserver = new ResizeObserver(() => {
@@ -345,7 +327,6 @@ export function createLayoutSyncController({ el, state, onResize }) {
         syncSidebarMaxHeight,
         scheduleSyncSidebarMaxHeight,
         scheduleSyncWorkspaceDepth,
-        syncMobileFilterFooterClearance,
         bindEvents,
         dispose,
     };

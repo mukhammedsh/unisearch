@@ -757,8 +757,9 @@ function openPicker({ column, trigger, onApply }) {
       picker.items = append ? [...picker.items, ...data.items] : data.items;
       picker.total = data.total;
       picker.status = "ready";
-    } catch {
+    } catch (error) {
       if (request.signal.aborted || request !== picker.request) return;
+      console.warn("Failed to load comparison study options:", error);
       picker.status = "error";
     }
     if (picker.step === "programs") {
@@ -796,8 +797,9 @@ function openPicker({ column, trigger, onApply }) {
       }
       onApply(context, resolved);
       void closeDialog(dialog);
-    } catch {
+    } catch (error) {
       if (!dialog.open) return;
+      console.warn("Failed to apply comparison program:", error);
       picker.step = "programs";
       picker.status = "error";
       render();
@@ -813,8 +815,9 @@ function openPicker({ column, trigger, onApply }) {
       if (!dialog.open) return;
       onApply(context, resolved);
       void closeDialog(dialog);
-    } catch {
+    } catch (error) {
       if (!dialog.open) return;
+      console.warn("Failed to apply comparison route:", error);
       picker.step = "routes";
       render();
     }

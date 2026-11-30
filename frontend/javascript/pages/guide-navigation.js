@@ -38,6 +38,7 @@ const COMPACT_GUIDE_QUERY = "(max-width: 1024px)";
  *   navLinks: HTMLAnchorElement[],
  *   sections: HTMLElement[],
  *   guideNav: HTMLElement | null,
+ *   signal?: AbortSignal,
  * }} options
  */
 export function setupGuideSectionNavigation({
@@ -45,7 +46,15 @@ export function setupGuideSectionNavigation({
   navLinks,
   sections,
   guideNav,
+  signal,
 }) {
+  const listeners = new AbortController();
+  const listenerSignal = listeners.signal;
+  let disposed = false;
+  let anchorScrollRafId = 0;
+  let focusHeadingRafId = 0;
+  let disposeDialogDismiss = null;
+
   const sectionById = new Map(sections.map((section) => [section.id, section]));
   const guideLayout = page.querySelector(".guide-layout");
   const guideContent = page.querySelector(".guide-content");
@@ -205,7 +214,12 @@ export function setupGuideSectionNavigation({
       const behavior = scrollBehavior || (prefersReducedMotion() || compactViewChange ? "instant" : "smooth");
       if (anchor && view === "section") {
         // The section has only just been shown, so measure the subsection on the next frame.
-        window.requestAnimationFrame(() => anchor.scrollIntoView({ block: "start", behavior: sectionChanged ? "instant" : behavior }));
+        if (anchorScrollRafId) window.cancelAnimationFrame(anchorScrollRafId);
+        anchorScrollRafId = window.requestAnimationFrame(() => {
+          anchorScrollRafId = 0;
+          if (disposed) return;
+          anchor.scrollIntoView({ block: "start", behavior: sectionChanged ? "instant" : behavior });
+        });
       } else if (compactLayout.matches && view === "hub") {
         window.scrollTo({ top: 0, left: 0, behavior: "instant" });
       } else if (compactLayout.matches && guideLayout) {
@@ -234,7 +248,10 @@ export function setupGuideSectionNavigation({
   };
 
   const focusHeading = (heading) => {
-    window.requestAnimationFrame(() => {
+    if (focusHeadingRafId) window.cancelAnimationFrame(focusHeadingRafId);
+    focusHeadingRafId = window.requestAnimationFrame(() => {
+      focusHeadingRafId = 0;
+      if (disposed) return;
       if (heading instanceof HTMLElement) {
         heading.tabIndex = -1;
         heading.focus({ preventScroll: true });
@@ -270,14 +287,16 @@ export function setupGuideSectionNavigation({
       }
       if (navSheet instanceof HTMLDialogElement && navSheet.open) {
         // Closing the sheet returns focus to its button; move it on to the section just chosen.
-        void closeDialog(navSheet).then(() => moveToSection(targetId));
+        void closeDialog(navSheet).then(() => {
+          if (!disposed) moveToSection(targetId);
+        });
         return;
       }
       activateSection(targetId, {
         historyMode: "replace",
         scroll: true,
       });
-    });
+    }, { signal: listenerSignal });
   });
 
   guideContent?.addEventListener("click", (event) => {
@@ -286,7 +305,7 @@ export function setupGuideSectionNavigation({
     if (!link || !isGuideSectionHash(link.hash)) return;
     event.preventDefault();
     moveToSection(link.hash.slice(1), "push");
-  });
+  }, { signal: listenerSignal });
 
   hubLink?.addEventListener("click", (event) => {
     if (!isPlainClick(event)) return;
@@ -299,27 +318,28 @@ export function setupGuideSectionNavigation({
     }
     history.replaceState(history.state, "", `${window.location.pathname}${window.location.search}`);
     showHub();
-  });
+  }, { signal: listenerSignal });
 
   if (navSheet instanceof HTMLDialogElement && mobileNavToggle) {
-    bindDialogDismiss(navSheet);
+    disposeDialogDismiss = bindDialogDismiss(navSheet);
     mobileNavToggle.addEventListener("click", () => {
       placeNav();
       openDialog(navSheet);
       mobileNavToggle.setAttribute("aria-expanded", "true");
       guideNav?.querySelector('a[aria-current="page"]')?.scrollIntoView({ block: "nearest" });
-    });
+    }, { signal: listenerSignal });
     navSheet.addEventListener("close", () => {
       mobileNavToggle.setAttribute("aria-expanded", "false");
-    });
+    }, { signal: listenerSignal });
   }
 
-  compactLayout.addEventListener("change", placeNav);
+  compactLayout.addEventListener("change", placeNav, { signal: listenerSignal });
 
-  previousSectionButton.addEventListener("click", () => moveToSection(previousSectionButton.dataset.sectionId));
-  nextSectionButton.addEventListener("click", () => moveToSection(nextSectionButton.dataset.sectionId));
+  previousSectionButton.addEventListener("click", () => moveToSection(previousSectionButton.dataset.sectionId), { signal: listenerSignal });
+  nextSectionButton.addEventListener("click", () => moveToSection(nextSectionButton.dataset.sectionId), { signal: listenerSignal });
 
-  bindGuideHashChange(() => {
+  const disposeHashChange = bindGuideHashChange(() => {
+    if (disposed) return;
     const hash = String(window.location.hash || "");
     if (hash && !isGuideSectionHash(hash)) return;
     if (!hash) {
@@ -333,15 +353,44 @@ export function setupGuideSectionNavigation({
     });
   });
 
+  const dispose = () => {
+    if (disposed) return;
+    disposed = true;
+    listeners.abort();
+    signal?.removeEventListener("abort", dispose);
+    disposeDialogDismiss?.();
+    disposeDialogDismiss = null;
+    disposeHashChange();
+    if (anchorScrollRafId) {
+      window.cancelAnimationFrame(anchorScrollRafId);
+      anchorScrollRafId = 0;
+    }
+    if (focusHeadingRafId) {
+      window.cancelAnimationFrame(focusHeadingRafId);
+      focusHeadingRafId = 0;
+    }
+    if (navSheet instanceof HTMLDialogElement && navSheet.open) {
+      navSheet.close();
+    }
+    sectionNavigation.remove();
+  };
+
+  if (signal) {
+    if (signal.aborted) dispose();
+    else signal.addEventListener("abort", dispose, { once: true });
+  }
+
   return {
     activateSection,
     resolveTarget,
     groupLabel,
     getActiveGuideId: () => activeGuideId,
     refreshLabels: () => {
+      if (disposed) return;
       syncMobileNavigation(activeGuideId);
       updateSectionNavigation(activeGuideId);
     },
+    dispose,
     sectionById,
   };
 }

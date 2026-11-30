@@ -1078,8 +1078,9 @@ export function mountAdmissionsCatalog(institutionId) {
       renderStudyDetails(entry.body, data, "ready");
       entry.body.removeAttribute("aria-busy");
       animateStudyHeight(entry.body, option.id, height, entry.body.scrollHeight);
-    } catch {
+    } catch (error) {
       if (request.signal.aborted || request !== entry.abort || previews.get(option.id) !== entry || !openProgramIds.has(option.id) || !currentPage()) return;
+      console.warn(`Failed to preview study option "${option.id}":`, error);
       entry.abort = null;
       renderStudyDetails(entry.body, null, "error", () => void previewStudyOption(option, entry));
       entry.body.removeAttribute("aria-busy");
@@ -1150,8 +1151,9 @@ export function mountAdmissionsCatalog(institutionId) {
       programs.querySelector("#admissionsProgramCount").textContent = tFormat("university.admissions.catalog.results", { from: total ? (page - 1) * limit + 1 : 0, to: Math.min(page * limit, total), total });
       previous.disabled = page === 1;
       next.disabled = page * limit >= total;
-    } catch {
+    } catch (error) {
       if (request.signal.aborted || request !== catalogAbort || !currentPage()) return;
+      console.warn(`Failed to load study options for "${institutionId}":`, error);
       list.innerHTML = failure("programs");
       list.querySelector("button").onclick = refreshPrograms;
       programs.querySelector("#admissionsProgramCount").textContent = "";

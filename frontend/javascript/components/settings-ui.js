@@ -1,4 +1,5 @@
 import { applyTheme, getThemePreference, initCustomSelect, replayMotion } from "../utils.js";
+import { safeDispatchEvent } from "../utils/runtime.js";
 import { bindDialogDismiss, openDialog } from "./dialog.js";
 import { formatRatesTimestamp, getRatesMetadata } from "../currency.js";
 import { getCurrentLanguage, tFormat } from "../i18n.js";
@@ -103,18 +104,12 @@ export function initSettingsUI() {
         replayMotion(input, "motion-switch-toggle", { timeoutMs: 260 });
       }
       if (key === SETTING_PREFERRED_CURRENCY || key === SETTING_CURRENCY_DISPLAY) {
-        try {
-          window.dispatchEvent(new CustomEvent("currencyChanged", {
-            detail: {
-              key,
-              value: nextValue,
-              preferredCurrency: key === SETTING_PREFERRED_CURRENCY ? nextValue : getSettingValue(SETTING_PREFERRED_CURRENCY),
-              displayMode: key === SETTING_CURRENCY_DISPLAY ? nextValue : getSettingValue(SETTING_CURRENCY_DISPLAY),
-            },
-          }));
-        } catch {
-          // ignore event error
-        }
+        safeDispatchEvent("currencyChanged", {
+          key,
+          value: nextValue,
+          preferredCurrency: key === SETTING_PREFERRED_CURRENCY ? nextValue : getSettingValue(SETTING_PREFERRED_CURRENCY),
+          displayMode: key === SETTING_CURRENCY_DISPLAY ? nextValue : getSettingValue(SETTING_CURRENCY_DISPLAY),
+        });
       }
     });
   });

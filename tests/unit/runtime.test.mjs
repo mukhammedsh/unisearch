@@ -12,6 +12,9 @@ import {
   markMotionEnter,
   prefersReducedMotion,
   replayMotion,
+  safeDispatchEvent,
+  safeParseUrl,
+  safeReplaceHistoryState,
   setUrlParams,
 } from "../../frontend/javascript/utils/runtime.js";
 
@@ -229,6 +232,25 @@ describe("runtime.js", () => {
     window.history = { replaceState: (_state, _title, value) => { replacement = value; } };
     setUrlParams(new URLSearchParams({ q: "data science", page: "2" }));
     assert.equal(replacement, "https://example.test/catalog?q=data+science&page=2#results");
+  });
+
+  it("safeDispatchEvent, safeReplaceHistoryState, and safeParseUrl guard failures cleanly", () => {
+    const dispatched = [];
+    const target = { dispatchEvent: (event) => dispatched.push(event) };
+    assert.equal(safeDispatchEvent("custom:ok", { count: 2 }, target), true);
+    assert.equal(dispatched.length, 1);
+    assert.equal(safeDispatchEvent("custom:fail", { count: 1 }, { dispatchEvent() { throw new Error("boom"); } }), false);
+    assert.equal(safeDispatchEvent("custom:missing", undefined, null), false);
+
+    let replacedUrl = "";
+    window.history = { replaceState: (_state, _title, url) => { replacedUrl = url; } };
+    assert.equal(safeReplaceHistoryState("/privacy#intro"), true);
+    assert.equal(replacedUrl, "/privacy#intro");
+    window.history = { replaceState: () => { throw new Error("restricted"); } };
+    assert.equal(safeReplaceHistoryState("/privacy#intro"), false);
+
+    assert.equal(safeParseUrl("/guide", "https://example.test/")?.href, "https://example.test/guide");
+    assert.equal(safeParseUrl("http://[::1", undefined), null);
   });
 
   it("tracks only backend requests in the global loading indicator", async () => {
