@@ -8,6 +8,9 @@ global.fetch = async url => ({ ok: true, text: () => readFile(new URL(`../../fro
 const i18n = await import("../../frontend/javascript/i18n.js");
 const { setLanguage } = i18n;
 const { costFact, coveredRequirementFactIds, deadlineFact, englishRecommendationItem, englishStatus, fundingFact, minimumChecklist, renderAdmissionsKeyFacts, renderTabAnswers, requirementsFact } = await import("../../frontend/javascript/pages/university/admissions-key-facts.js");
+const { renderApplicantSection } = await import("../../frontend/javascript/pages/university/admissions-presentation.js");
+const { pdfDeadlineItems } = await import("../../frontend/javascript/pages/universities/compare-pdf.js");
+const { getReviewedDeadlineEvents } = await import("../../frontend/javascript/pages/university/reviewed-dates.js");
 await initTestI18n(i18n);
 setLanguage("eng", { emit: false });
 
@@ -20,8 +23,26 @@ const context = (extra = {}) => ({
   selected_route: { id: "first-year", title: "First-year admission", shared_policy_context_ids: [] }, facts: [], fact_groups: {},
   sources: [{ id: "official", url: "https://example.edu/apply" }], available_routes: [], ...extra,
 });
-const withRows = rows => context({ facts: rows, fact_groups: { deadlines: rows.map(row => row.id) } });
-const withDates = list => withRows([events(list)]);
+/**
+ * A strict date record of one fact, as the admissions-context response carries it.
+ * @param {string} factId
+ * @param {object} fields The record fields (event, name, date or month_day or text, group, ...).
+ * @returns {object}
+ */
+const dateRecord = (factId, fields) => ({ id: `${factId}--${fields.event}-${fields.name || ""}-${fields.date || fields.month_day || fields.text || ""}`, fact_id: factId, ...fields });
+// The dates of a path come only from its date records; the facts keep their published values.
+const withRows = (rows, dateRecords = []) => context({ facts: rows, fact_groups: { deadlines: rows.map(row => row.id) }, date_records: dateRecords });
+// One dated-events fact with the given records (record fields without `fact_id`).
+const withDates = records => withRows([events([])], records.map(fields => dateRecord("dates", fields)));
+/**
+ * Named round records of one fact: an application date per round and optional aid and decision dates.
+ * @param {string} factId
+ * @param {Array<{name: string, application: object, funding?: object, decision?: object}>} rounds Date fields per event
+ *   (`date`, `month_day` with optional `annual`, or `text`).
+ * @returns {object[]}
+ */
+const roundRecords = (factId, rounds) => rounds.flatMap(({ name, ...dates }) => Object.entries(dates)
+  .map(([event, fields]) => dateRecord(factId, { event, name, group: "rounds", ...fields })));
 // Runs `run` with the reader's currency settings stored as the settings page stores them.
 const withCurrencySettings = (currency, mode, run) => {
   const original = global.localStorage;
@@ -38,18 +59,23 @@ test("the next date counts days to the nearest action date and ignores decisions
   const fact = deadlineFact(withRows([events([
     { date: "2026-11-01", deadline_type: "application", publication_status: "published" },
     { date: "2026-11-15", deadline_type: "application", publication_status: "published_dated_reference" },
-  ]), decisions]), NOW);
+  ]), decisions], [
+    dateRecord("dates", { event: "application", date: "2026-11-01", group: "events" }),
+    dateRecord("dates", { event: "application", date: "2026-11-15", past_cycle: true, group: "events" }),
+    ...roundRecords("rounds", [{ name: "Regular", application: { date: "2027-01-13" }, decision: { date: "2026-11-20" } }]),
+  ]), NOW);
   assert.equal(fact.status, "upcoming");
   assert.equal(fact.days, 65);
   assert.match(fact.text, /in 65 days/);
 });
 
 test("passed dates are flagged and a path without dated deadlines says so instead of guessing a year", () => {
-  const passed = deadlineFact(withDates([{ date: "2026-11-01", deadline_type: "application", publication_status: "published" }]), NOW);
+  const passed = deadlineFact(withDates([{ event: "application", date: "2026-11-01", group: "events" }]), NOW);
   assert.equal(passed.status, "passed");
   assert.equal(passed.tone, "danger");
   assert.match(passed.text, /have passed/);
-  const described = deadlineFact(withDates([{ date: "November 1", deadline_type: "application", publication_status: "published" }]), NOW);
+  // A listed event published without a year has no date record, so no year is guessed for it.
+  const described = deadlineFact(withRows([events([{ date: "November 1", deadline_type: "application", publication_status: "published" }])]), NOW);
   assert.equal(described.status, "described");
   assert.match(described.text, /Dates tab/);
   assert.equal(deadlineFact(context(), NOW).status, "none");
@@ -59,35 +85,47 @@ test("yearless rounds and application periods are shown as published without a c
   const rounds = { ...events([]), id: "rounds", attributes: {}, value: { windows: [
     { name: "Early Action", application_due: "November 1", decision: "mid-December" },
     { name: "Regular Action", application_due: "January 4" }] } };
-  const yearless = deadlineFact(withRows([rounds]), NOW);
+  const yearless = deadlineFact(withRows([rounds], roundRecords("rounds", [
+    { name: "Early Action", application: { month_day: "11-01" }, decision: { text: "mid-December" } },
+    { name: "Regular Action", application: { month_day: "01-04" } }])), NOW);
   assert.equal(yearless.status, "yearless");
   assert.match(yearless.text, /without a year: Early application \(Early Action\): November 1; Regular application \(Regular Action\): January 4/);
   assert.equal(yearless.days, undefined);
   const period = { ...events([]), id: "window", attributes: {}, normalized_status: { publication: "partially_published", review: "verified" },
     value: { application_period: "October 2026–August 2027", submission: "rolling basis" } };
-  assert.match(deadlineFact(withRows([period]), NOW).text, /Application period: October 2026–August 2027/);
+  const periodRecord = dateRecord("window", { event: "application", text: "October 2026–August 2027", rolling: true, group: "period" });
+  const periodFact = deadlineFact(withRows([period], [periodRecord]), NOW);
+  assert.match(periodFact.text, /Application period: October 2026–August 2027/);
+  assert.equal(periodFact.notes.length, 1);
+  // Without its period record the partly published fact publishes no period.
+  assert.notEqual(deadlineFact(withRows([period]), NOW).status, "period");
 });
 
 const recurringRounds = (label = "Recurring first-year dates; page does not specify entry year", kind = "yearless_policy") => ({
   ...events([]), id: "rounds", attributes: {}, period: { kind, label },
   value: { windows: [{ name: "Early Action", application_due: "November 1" }, { name: "Regular Action", application_due: "January 4" }] } });
+// The round records of `recurringRounds`; `annual` is set only where the record says the dates recur every year.
+const recurringRecords = (annual = true) => roundRecords("rounds", [
+  { name: "Early Action", application: { month_day: "11-01", ...(annual ? { annual } : {}) } },
+  { name: "Regular Action", application: { month_day: "01-04", ...(annual ? { annual } : {}) } }]);
+const withRecurring = (row = recurringRounds(), annual = true) => withRows([row], recurringRecords(annual));
 
 test("yearless dates the record describes as recurring get their next calendar occurrence with a countdown", () => {
   const today = new Date(2026, 10, 10, 12, 0);
-  const fact = deadlineFact(withRows([recurringRounds()]), today);
+  const fact = deadlineFact(withRecurring(), today);
   assert.equal(fact.status, "recurring");
   assert.equal(fact.days, 55);
   assert.equal(fact.text, "January 4 — Regular application (Regular Action), in about 55 days");
   assert.deepEqual(fact.terms, ["regular_action"]);
   assert.equal(fact.passedWindows.length, 1);
   // Before the first round nothing has passed; after the last one the next occurrence is the following year's first round.
-  const beforeEarly = deadlineFact(withRows([recurringRounds()]), new Date(2026, 9, 1, 12, 0));
+  const beforeEarly = deadlineFact(withRecurring(), new Date(2026, 9, 1, 12, 0));
   assert.equal(beforeEarly.text, "November 1 — Early application (Early Action), in about 31 days");
-  const afterRegular = deadlineFact(withRows([recurringRounds()]), new Date(2027, 0, 10, 12, 0));
+  const afterRegular = deadlineFact(withRecurring(), new Date(2027, 0, 10, 12, 0));
   assert.equal(afterRegular.text, "November 1 — Early application (Early Action), in about 295 days");
-  assert.equal(deadlineFact(withRows([recurringRounds()]), new Date(2027, 0, 4, 12, 0)).text, "January 4 — Regular application (Regular Action), today");
+  assert.equal(deadlineFact(withRecurring(), new Date(2027, 0, 4, 12, 0)).text, "January 4 — Regular application (Regular Action), today");
   setLanguage("rus", { emit: false });
-  assert.equal(deadlineFact(withRows([recurringRounds()]), today).text, "4 января — Обычная подача (Regular Action), примерно через 55 дн.");
+  assert.equal(deadlineFact(withRecurring(), today).text, "4 января — Обычная подача (Regular Action), примерно через 55 дн.");
   setLanguage("eng", { emit: false });
 });
 
@@ -95,13 +133,15 @@ test("yearless dates are not turned into annual dates unless the record says the
   // The same dates in a record without a recurring description keep the published wording and have no countdown.
   for (const row of [recurringRounds("Current published policy; cycle not specified"), recurringRounds("Recurring first-year dates", "named"),
     { ...recurringRounds(), period: null }]) {
-    const fact = deadlineFact(withRows([row]), NOW);
+    const fact = deadlineFact(withRecurring(row, false), NOW);
     assert.equal(fact.status, "yearless");
     assert.equal(fact.days, undefined);
   }
   // A recurring record keeps a date with a published year, an unparseable date and a prose-only record out of the annual rule.
   const withYear = { ...recurringRounds(), value: { windows: [{ name: "Regular Action", application_due: "January 4, 2027" }, { name: "Early Action", application_due: "early November" }] } };
-  assert.notEqual(deadlineFact(withRows([withYear]), NOW).status, "recurring");
+  const withYearRecords = roundRecords("rounds", [{ name: "Regular Action", application: { date: "2027-01-04" } }, { name: "Early Action", application: { text: "early November" } }]);
+  assert.notEqual(deadlineFact(withRows([withYear], withYearRecords), NOW).status, "recurring");
+  // A prose-only record has no date records, so it names no date at all.
   const prose = { ...events([]), id: "prose", attributes: {}, period: null,
     value: "REA Common Application deadline is November 1; RD deadline is January 5. The page lists recurring month/day deadlines without an explicit entry year." };
   const described = deadlineFact(withRows([prose]), NOW);
@@ -119,33 +159,39 @@ const stanfordFirstYear = stanfordWindows([
   { name: "Regular Decision", application_due: "January 5", aid_due: "February 15", decision: "early April" }], "Recurring first-year dates; page does not specify entry year");
 const stanfordTransfer = stanfordWindows([{ name: "Transfer application", application_due: "March 15", aid_due: "March 15", decision: "mid-May" }],
   "Recurring transfer deadline; page does not label a calendar year");
+// Both window facts share an id, so a path holds one of them with its own records.
+const stanfordFirstYearRecords = roundRecords("rounds-windows", [
+  { name: "Restrictive Early Action", application: { month_day: "11-01", annual: true }, funding: { month_day: "11-15" }, decision: { text: "mid-December" } },
+  { name: "Regular Decision", application: { month_day: "01-05", annual: true }, funding: { month_day: "02-15" }, decision: { text: "early April" } }]);
+const stanfordTransferRecords = roundRecords("rounds-windows", [
+  { name: "Transfer application", application: { month_day: "03-15", annual: true }, funding: { month_day: "03-15" }, decision: { text: "mid-May" } }]);
 
 test("Stanford's recurring first-year and transfer windows get the next calendar occurrence while the prose alone does not", () => {
   const today = new Date(2026, 10, 10, 12, 0);
   assert.equal(deadlineFact(withRows([stanfordProse]), today).status, "described");
-  const firstYear = deadlineFact(withRows([stanfordProse, stanfordFirstYear]), today);
+  const firstYear = deadlineFact(withRows([stanfordProse, stanfordFirstYear], stanfordFirstYearRecords), today);
   assert.equal(firstYear.status, "recurring");
   assert.equal(firstYear.days, 56);
   assert.equal(firstYear.text, "January 5 — Regular application (Regular Decision), in about 56 days");
   assert.deepEqual(firstYear.terms, ["regular_decision"]);
   // After Regular Decision the following year's Restrictive Early Action date leads.
-  assert.equal(deadlineFact(withRows([stanfordProse, stanfordFirstYear]), new Date(2027, 0, 10, 12, 0)).text, "November 1 — Early application with limits (Restrictive Early Action), in about 295 days");
-  const transfer = deadlineFact(withRows([stanfordProse, stanfordTransfer]), today);
+  assert.equal(deadlineFact(withRows([stanfordProse, stanfordFirstYear], stanfordFirstYearRecords), new Date(2027, 0, 10, 12, 0)).text, "November 1 — Early application with limits (Restrictive Early Action), in about 295 days");
+  const transfer = deadlineFact(withRows([stanfordProse, stanfordTransfer], stanfordTransferRecords), today);
   assert.equal(transfer.status, "recurring");
   assert.equal(transfer.days, 125);
   assert.equal(transfer.text, "March 15 — Transfer application, in about 125 days");
   // The window names follow the interface language.
   setLanguage("rus", { emit: false });
-  assert.equal(deadlineFact(withRows([stanfordProse, stanfordFirstYear]), today).text, "5 января — Обычная подача (Regular Decision), примерно через 56 дн.");
-  assert.equal(deadlineFact(withRows([stanfordTransfer]), today).text, "15 марта — Подача на перевод, примерно через 125 дн.");
+  assert.equal(deadlineFact(withRows([stanfordProse, stanfordFirstYear], stanfordFirstYearRecords), today).text, "5 января — Обычная подача (Regular Decision), примерно через 56 дн.");
+  assert.equal(deadlineFact(withRows([stanfordTransfer], stanfordTransferRecords), today).text, "15 марта — Подача на перевод, примерно через 125 дн.");
   setLanguage("eng", { emit: false });
 });
 
 test("the application deadline is the headline and a nearer test or booking date is shown beneath it", () => {
   const list = [
-    { date: "2026-12-21", deadline_type: "test_date", label: "TMUA", publication_status: "published" },
-    { date: "2027-01-13", deadline_type: "application", publication_status: "published" },
-    { date: "2027-02-05", deadline_type: "aid_application", publication_status: "published" }];
+    { event: "test", name: "TMUA", date: "2026-12-21", group: "events" },
+    { event: "application", date: "2027-01-13", group: "events" },
+    { event: "funding", date: "2027-02-05", group: "events" }];
   const fact = deadlineFact(withDates(list), new Date(2026, 10, 10, 12, 0));
   assert.equal(fact.days, 64);
   assert.match(fact.text, /^Application deadline: January 13, 2027, in 64 days$/);
@@ -160,8 +206,8 @@ test("the application deadline is the headline and a nearer test or booking date
 });
 
 test("a test date is not the headline when the profile holds another test of the same requirement", () => {
-  const support = { application_category: "financial_support", cycle: "2027/28", deadline_type: "test_date", publication_status: "published" };
-  const list = [{ ...support, date: "2026-11-28", exam_id: "ACT", label: "Last ACT test date" }, { ...support, date: "2026-12-05", exam_id: "SAT", label: "Last SAT test date" }];
+  const support = { event: "test", application_category: "financial_support", cycle: "2027/28", group: "events" };
+  const list = [{ ...support, date: "2026-11-28", exam_id: "ACT", name: "Last ACT test date" }, { ...support, date: "2026-12-05", exam_id: "SAT", name: "Last SAT test date" }];
   const today = new Date(2026, 10, 10, 12, 0);
   const sat = deadlineFact(withDates(list), today, { profileExamIds: ["SAT", "IELTS"] });
   assert.equal(sat.days, 25);
@@ -375,22 +421,25 @@ test("funding and deadline rows name the terms the applicant sees without relyin
   const funding = fundingFact(context({ facts: [css], fact_groups: { funding: ["process"] } }));
   assert.deepEqual(funding.terms, ["css_profile"]);
   const rounds = { ...events([]), id: "rounds", attributes: {}, value: { windows: [{ name: "Early Action", application_due: "November 1" }, { name: "Regular Action", application_due: "January 4" }] } };
-  assert.deepEqual(deadlineFact(withRows([rounds]), NOW).terms, ["early_action", "regular_action"]);
+  const roundsPath = withRows([rounds], recurringRecords(false));
+  assert.deepEqual(deadlineFact(roundsPath, NOW).terms, ["early_action", "regular_action"]);
   const early = { ...events([]), id: "dated-rounds", attributes: {}, value: { windows: [{ name: "Early Action", application_due: "2026-12-01" }] } };
-  const dated = deadlineFact(withRows([early]), NOW);
+  const dated = deadlineFact(withRows([early], roundRecords("dated-rounds", [{ name: "Early Action", application: { date: "2026-12-01" } }])), NOW);
   assert.equal(dated.status, "upcoming");
   assert.ok(dated.terms.includes("early_action"));
-  assert.match(renderAdmissionsKeyFacts(withRows([rounds]), { now: NOW }), /data-term="early_action"/);
+  assert.match(renderAdmissionsKeyFacts(roundsPath, { now: NOW }), /data-term="early_action"/);
   setLanguage("rus", { emit: false });
-  assert.match(renderAdmissionsKeyFacts(withRows([rounds]), { now: NOW }), /data-term="early_action"/);
+  assert.match(renderAdmissionsKeyFacts(roundsPath, { now: NOW }), /data-term="early_action"/);
   setLanguage("eng", { emit: false });
 });
 
 test("the Dates and Costs tabs open with the same plain answers as the key facts, without record detail", () => {
-  const resolved = { ...withRows([events([{ date: "2026-12-01", deadline_type: "application", publication_status: "published" }])]),
+  const resolved = { ...withRows([events([{ date: "2026-12-01", deadline_type: "application", publication_status: "published" }])],
+    [dateRecord("dates", { event: "application", date: "2026-12-01", group: "events" })]),
     selected_costs: { tuition: quote() }, available_routes: [{ id: "aid", title: "Funding selection", classification: "financial_support_application" }] };
   const dates = renderTabAnswers(resolved, "deadlines", { now: NOW });
   assert.match(dates, /data-tab-answers="deadlines"/);
+  assert.match(dates, /December 1, 2026/);
   assert.match(dates, /data-key-fact="deadline"/);
   assert.doesNotMatch(dates, /data-key-fact="(?:cost|funding|requirements)"/);
   const costs = renderTabAnswers(resolved, "finance", { now: NOW });
@@ -561,3 +610,43 @@ test("a calculated total names the living-cost year and the tuition multiplied f
   assert.equal(published.livingYearNote, "", "no year is invented");
 });
 
+test("an older response without date records says the dates are unavailable instead of saying none are published", () => {
+  const rounds = { ...events([]), id: "rounds", attributes: {}, value: { windows: [{ name: "Early Action", application_due: "2026-12-01" }] } };
+  const older = withRows([rounds]);
+  delete older.date_records;
+  const fact = deadlineFact(older, NOW);
+  assert.equal(fact.status, "unavailable");
+  assert.equal(fact.text, i18n.t("university.admissions.key_facts.deadline_unavailable"));
+  assert.notEqual(fact.text, i18n.t("university.admissions.key_facts.deadline_none"));
+  assert.doesNotMatch(renderAdmissionsKeyFacts(older, { now: NOW }), /No deadlines are published/);
+  assert.equal(fact.days, undefined);
+  // The same fact with its records counts down to the date, so the fallback is about the response, not the data.
+  assert.equal(deadlineFact(withRows([rounds], roundRecords("rounds", [{ name: "Early Action", application: { date: "2026-12-01" } }])), NOW).status, "upcoming");
+  // A path without deadline facts still has nothing to report.
+  const none = context();
+  assert.equal(deadlineFact(none, NOW).status, "none");
+  const html = renderApplicantSection(older, ["deadlines"]);
+  // The notice opens the Dates tab, before any table or record.
+  assert.match(html, /^<div class="admissions-reading"><section[^>]*data-dates-unavailable/);
+  assert.doesNotMatch(html, /data-dates-unavailable[\s\S]*data-dates-unavailable/);
+  assert.doesNotMatch(renderApplicantSection({ ...older, date_records: [] }, ["deadlines"]), /data-dates-unavailable/);
+});
+
+test("earlier-cycle dates stay in the calendar list but never lead the countdown or the PDF", () => {
+  const records = [{ event: "application", date: "2026-11-20", past_cycle: true, cycle: "2026 entry", group: "events" },
+    { event: "application", date: "2027-01-13", group: "events" }];
+  const resolved = withDates(records);
+  const calendar = getReviewedDeadlineEvents(resolved);
+  assert.deepEqual(calendar.map(event => [event.deadline, event.publicationStatus]), [["2026-11-20", "published_dated_reference"], ["2027-01-13", "published"]]);
+  const fact = deadlineFact(resolved, NOW);
+  assert.equal(fact.status, "upcoming");
+  assert.match(fact.text, /January 13, 2027/);
+  assert.doesNotMatch(JSON.stringify(fact), /November 20/);
+  const pdf = pdfDeadlineItems(resolved);
+  assert.doesNotMatch(JSON.stringify(pdf), /2026-11-20|November 20/);
+  assert.match(JSON.stringify(pdf), /2027-01-13|January 13, 2027/);
+  // With only the earlier-cycle date there is no countdown and no PDF date.
+  const past = withDates(records.slice(0, 1));
+  assert.notEqual(deadlineFact(past, NOW).status, "upcoming");
+  assert.deepEqual(pdfDeadlineItems(past), []);
+});

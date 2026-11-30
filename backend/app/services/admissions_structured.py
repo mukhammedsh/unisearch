@@ -1,7 +1,8 @@
-"""Load and check reviewed price records against the facts they name.
+"""Load and check reviewed price and date records against the facts they name.
 
-Only offline preparation, the index rebuild command, and the data audit call these functions. Request handling
-reads the prices already projected into `index.json` and never opens `structured/*.json`.
+Offline preparation, the index rebuild command, and the data audit parse and check the records with the strict models.
+Request handling reads a records file only together with its institution, checks it against the SHA-256 in
+`index.json`, and keeps its plain JSON rows (`read_runtime_records`); it never runs the models.
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
-from app.schemas.admissions_structured import PriceRecord, StructuredFile
+from app.schemas.admissions_structured import STRUCTURED_SCHEMA_VERSION, DateRecord, PriceRecord, StructuredFile
 from pydantic import ValidationError
 
 STRUCTURED_DIR_NAME = "structured"
@@ -39,8 +40,11 @@ _YEAR_RE = re.compile(r"(20\d{2})(?:\s*[-/–]\s*(20\d{2}|\d{2})(?!\d))?")
 _DERIVED_FACT_KEYS = ("applicability", "normalized_status")
 
 
+Record = PriceRecord | DateRecord
+
+
 class StructuredRecordsError(ValueError):
-    """Reviewed price records are missing, malformed, or disagree with the facts they name."""
+    """Reviewed price or date records are missing, malformed, or disagree with the facts they name."""
 
     def __init__(self, institution_id: str, problems: list[str]):
         self.problems = problems
@@ -63,7 +67,11 @@ def structured_path(directory: Path, institution_id: str) -> Path:
     return Path(directory) / f"{institution_id}.json"
 
 
-def parse_structured_file(raw: bytes, institution_id: str) -> list[PriceRecord]:
+def price_records(records: Iterable[Record]) -> list[PriceRecord]:
+    return [record for record in records if isinstance(record, PriceRecord)]
+
+
+def parse_structured_file(raw: bytes, institution_id: str) -> list[Record]:
     try:
         parsed = StructuredFile.model_validate(json.loads(raw.decode("utf-8")))
     except (UnicodeError, json.JSONDecodeError) as error:
@@ -76,9 +84,9 @@ def parse_structured_file(raw: bytes, institution_id: str) -> list[PriceRecord]:
     return list(parsed.records)
 
 
-def load_structured_records(directory: Path, institution_ids: Iterable[str]) -> dict[str, list[PriceRecord]]:
+def load_structured_records(directory: Path, institution_ids: Iterable[str]) -> dict[str, list[Record]]:
     """Read one records file per institution; a missing file is an error, an empty record list is not."""
-    records: dict[str, list[PriceRecord]] = {}
+    records: dict[str, list[Record]] = {}
     for institution_id in institution_ids:
         path = structured_path(directory, institution_id)
         try:
@@ -89,13 +97,44 @@ def load_structured_records(directory: Path, institution_ids: Iterable[str]) -> 
     return records
 
 
-def serialize_structured_file(institution_id: str, records: Iterable[PriceRecord]) -> str:
+def serialize_structured_file(institution_id: str, records: Iterable[Record]) -> str:
+    """The one canonical text of a records file; the index stores the SHA-256 of exactly this text."""
     from app.services.admissions_index import dump_records
 
-    payload = StructuredFile(schema_version="admissions-structured-1.0", institution_id=institution_id, records=list(records))
+    payload = StructuredFile(schema_version=STRUCTURED_SCHEMA_VERSION, institution_id=institution_id, records=list(records))
     rows = [record.model_dump(mode="json", exclude_defaults=True) for record in payload.records]
     body = {"schema_version": payload.schema_version, "institution_id": institution_id, "records": rows}
     return dump_records(body, depth=2) + "\n"
+
+
+class RuntimeRecordsError(ValueError):
+    """A records file read for a request is missing, changed since the index was built, or not a records file."""
+
+
+def read_runtime_records(path: Path, expected_sha256: str, institution_id: str) -> list[dict[str, Any]]:
+    """The plain rows of a records file, after checking its SHA-256 against the index; the strict models are not run.
+
+    Preparation, the rebuild command and the audit already checked every row with the models; a request only needs to
+    know that the file is the one the index was built from.
+    """
+    from app.services.admissions_index import content_sha256
+
+    try:
+        raw = path.read_bytes()
+    except OSError as error:
+        raise RuntimeRecordsError(f"{institution_id}: records file is unavailable") from error
+    if content_sha256(raw) != expected_sha256:
+        raise RuntimeRecordsError(f"{institution_id}: records file checksum mismatch")
+    try:
+        payload = json.loads(raw.decode("utf-8"))
+    except (UnicodeError, json.JSONDecodeError) as error:
+        raise RuntimeRecordsError(f"{institution_id}: records file is not JSON") from error
+    rows = payload.get("records") if isinstance(payload, dict) else None
+    if (not isinstance(payload, dict) or payload.get("schema_version") != STRUCTURED_SCHEMA_VERSION
+            or payload.get("institution_id") != institution_id or not isinstance(rows, list)
+            or not all(isinstance(row, dict) and row.get("kind") in ("price", "date") and isinstance(row.get("fact_id"), str) for row in rows)):
+        raise RuntimeRecordsError(f"{institution_id}: records file has an unsupported structure")
+    return rows
 
 
 def _years(text: str) -> set[int]:
@@ -140,7 +179,7 @@ def resolve_record_scope(record: PriceRecord, fact: Mapping[str, Any], options: 
     return option_ids, sorted(set(levels or option_levels))
 
 
-def _scope_options(fact: Mapping[str, Any], options: Mapping[str, Mapping[str, Any]], routes: Mapping[str, Mapping[str, Any]]) -> set[str]:
+def scope_options(fact: Mapping[str, Any], options: Mapping[str, Mapping[str, Any]], routes: Mapping[str, Mapping[str, Any]]) -> set[str]:
     """Options the fact itself covers: its options, a reviewed listed set, or its routes, limited to its levels."""
     scope = fact.get("scope") or {}
     attributes = fact.get("attributes") or {}
@@ -208,7 +247,7 @@ def _record_problems(record: PriceRecord, fact: Mapping[str, Any], facts: Mappin
         problems.append(f"campus {record.campus!r} is not named in the fact")
     if record.option_ids is not None:
         unknown = sorted(set(record.option_ids) - set(options))
-        outside = sorted(set(record.option_ids) - _scope_options(fact, options, routes) - set(unknown))
+        outside = sorted(set(record.option_ids) - scope_options(fact, options, routes) - set(unknown))
         if unknown:
             problems.append(f"unknown option IDs {unknown}")
         if outside:
@@ -247,8 +286,10 @@ def _variant_key(record: PriceRecord, fact: Mapping[str, Any], options: Mapping[
             tuple(record.study_years), record.reference_only, tuple(option_ids), tuple(levels), tuple(scope.get("route_ids") or []))
 
 
-def validate_records(institution: Mapping[str, Any], records: list[PriceRecord]) -> None:
-    """Check every record against its fact; raise one error listing every problem found."""
+def validate_records(institution: Mapping[str, Any], records: list[Record]) -> None:
+    """Check every price and date record against its fact; raise one error listing every problem found."""
+    from app.services.admissions_structured_dates import date_record_problems
+
     institution_id = str((institution.get("institution") or {}).get("id") or "")
     own_name = str((institution.get("institution") or {}).get("official_name") or "")
     facts = {row["id"]: row for row in institution.get("facts") or [] if isinstance(row, dict) and isinstance(row.get("id"), str)}
@@ -262,11 +303,14 @@ def validate_records(institution: Mapping[str, Any], records: list[PriceRecord])
         if fact is None:
             problems.append(f"{record.id}: fact {record.fact_id} does not exist")
             continue
-        problems += [f"{record.id}: {problem}" for problem in _record_problems(record, fact, facts, options, routes, own_name)]
         content = json.dumps(record.model_dump(mode="json", exclude={"id"}), sort_keys=True)
         if content in seen_content:
             problems.append(f"{record.id}: repeats {seen_content[content]}")
         seen_content.setdefault(content, record.id)
+        if isinstance(record, DateRecord):
+            problems += [f"{record.id}: {problem}" for problem in date_record_problems(record, fact, facts, options, routes)]
+            continue
+        problems += [f"{record.id}: {problem}" for problem in _record_problems(record, fact, facts, options, routes, own_name)]
         amounts_by_variant[_variant_key(record, fact, options)][(record.amount, record.amount_max)].append(record.id)
     for amounts in amounts_by_variant.values():
         if len(amounts) > 1:

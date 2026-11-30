@@ -99,16 +99,21 @@ test("without a shared route one card says the answers depend on the program and
 const recurring = () => fact("rounds", "application_windows", { windows: [
   { name: "Early Action", application_due: "November 1" }, { name: "Regular Action", application_due: "January 4" }] },
 { period: { kind: "yearless_policy", label: "Recurring first-year dates; page does not state entry year" } });
+// The reviewed date records of `recurring()`: yearless days that the record says recur every year.
+const recurringRecords = [
+  { id: "rounds--date-1", fact_id: "rounds", event: "application", name: "Early Action", month_day: "11-01", annual: true, group: "rounds" },
+  { id: "rounds--date-2", fact_id: "rounds", event: "application", name: "Regular Action", month_day: "01-04", annual: true, group: "rounds" },
+];
 
 test("the date card leads with the next date and its countdown, and says that the early round has closed", () => {
-  const resolved = resolvedWith([recurring()], [], { fact_groups: { deadlines: ["rounds"] } });
+  const resolved = resolvedWith([recurring()], [], { fact_groups: { deadlines: ["rounds"] }, date_records: recurringRecords });
   const card = deadlineCard(deadlineFact(resolved, NOW));
   // The count and its unit are joined by a no-break space so they never wrap apart.
   assert.match(card.headline, /^By January 4 \(the university does not state the year\) · in about\s+52\s+days$/);
   assert.equal(card.lines[0], "Regular application (Regular Action)");
   assert.match(card.lines[1], /^Early application \(Early Action\), November 1: this deadline has passed\. The university repeats this date every year/);
   // A date with a year and a nearer deadline within 30 days is flagged.
-  const soon = deadlineCard(deadlineFact(resolvedWith([recurring()], [], { fact_groups: { deadlines: ["rounds"] } }), new Date(2026, 11, 20, 12, 0)));
+  const soon = deadlineCard(deadlineFact(resolvedWith([recurring()], [], { fact_groups: { deadlines: ["rounds"] }, date_records: recurringRecords }), new Date(2026, 11, 20, 12, 0)));
   assert.equal(soon.tone, "warning");
   assert.equal(deadlineCard(deadlineFact(resolvedWith([], [], { fact_groups: {} }), NOW)).answerKind, "text");
 });

@@ -3,13 +3,14 @@ import { initTestI18n } from "./helpers/i18n-test-loader.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { readAdmissionsCatalog } from "./admissions-catalog-fixture.mjs";
+import { contextDateRecords, readAdmissionsCatalog } from "./admissions-catalog-fixture.mjs";
 
 global.fetch = async url => ({ ok: true, text: () => readFile(new URL(`../../frontend/${String(url).split("?")[0]}`, import.meta.url), "utf8") });
 const i18n = await import("../../frontend/javascript/i18n.js");
 const { setLanguage, t } = i18n;
 const { formatPublishedDate, publishedTuitionQuotes, renderApplicantSection, sourceDistinguishingHints } = await import("../../frontend/javascript/pages/university/admissions-presentation.js");
 const { renderAdmissionsKeyFacts, requirementsCheckDetails } = await import("../../frontend/javascript/pages/university/admissions-key-facts.js");
+const { getReviewedDeadlineEvents } = await import("../../frontend/javascript/pages/university/reviewed-dates.js");
 const { admissionsCycleLabel, admissionsRouteName, admissionDeadlineTitle, renderStudyOptionOverview, renderAdmissionsAssessment, renderAdmissionsValue } = await import("../../frontend/javascript/pages/university/admissions-render.js");
 await initTestI18n(i18n);
 
@@ -42,11 +43,19 @@ test("Stanford internal and external route labels explain their access without r
   }
 });
 
-function context(rows, groups) {
+function context(rows, groups, dateRecords = []) {
   return { selected_option: { id: "cs", title: "Computer Science" }, selected_route: { id: "first-year", shared_policy_context_ids: [] },
     facts: rows, fact_groups: groups, sources: [{ id: "official", title: "Official policy", url: "https://example.edu/admissions" }],
-    unknowns: [], assessment: {}, history: {} };
+    unknowns: [], assessment: {}, history: {}, date_records: dateRecords };
 }
+
+/**
+ * A strict date record of one fact, as the admissions-context response carries it.
+ * @param {string} factId
+ * @param {object} fields The record fields (event, name, date or month_day or text, group, option_ids, ...).
+ * @returns {object}
+ */
+const dateRecord = (factId, fields) => ({ id: `${factId}--${fields.event}-${fields.name || ""}-${fields.date || fields.month_day || fields.text || ""}`, fact_id: factId, ...fields });
 
 test("key facts carry the single requirements-match summary and the Sources disclosure keeps how each check was made", () => {
   setLanguage("eng", { emit: false });
@@ -272,7 +281,8 @@ test("published support test projections appear in dates even when the original 
   const row = fact("support-date", "The support application deadline remains TBA.", { publication_status: "published_aid_categories_deadlines_TBA", normalized_status: { publication: "published_with_limits", review: "verified" }, topic: "funding", attributes: { deadline_events: [
     { date: "2026-12-05", deadline_type: "test_date", exam_id: "SAT", application_category: "financial_support", publication_status: "published", cycle: "2027/28" },
   ] } });
-  const resolved = context([row], { funding: [row.id] });
+  const resolved = context([row], { funding: [row.id] }, [dateRecord(row.id, { event: "test", name: "2027/28", date: "2026-12-05", exam_id: "SAT",
+    application_category: "financial_support", cycle: "2027/28", group: "events" })]);
   for (const [language, text] of [["eng", "Last SAT test date for funding consideration"], ["rus", "Последняя дата сдачи SAT для отбора на финансирование"], ["kaz", "Қаржыландыруға іріктеу үшін SAT тапсырудың соңғы күні"]]) {
     setLanguage(language, { emit: false });
     const primary = renderApplicantSection(resolved, ["deadlines"]).split('<details class="admissions-reading__references motion-disclosure"')[0];
@@ -286,9 +296,10 @@ test("published support test projections appear in dates even when the original 
 test("shared institutional facts remain primary reading content without a selected major", () => {
   setLanguage("eng", { emit: false });
   const row = fact("shared-dates", { windows: [{ name: "Regular Action", application_due: "January 5" }] }, { topic: "application_windows", scope: { option_ids: [], route_ids: [], levels: ["undergraduate"] } });
-  const resolved = { ...context([row], { deadlines: [row.id] }), selected_option: null, reading_scope: "institution_route" };
+  const resolved = { ...context([row], { deadlines: [row.id] }, [dateRecord(row.id, { event: "application", name: "Regular Action", month_day: "01-05", group: "rounds" })]),
+    selected_option: null, reading_scope: "institution_route" };
   const html = renderApplicantSection(resolved, ["deadlines"]);
-  assert.match(html, /January 5/);
+  assert.match(html.split('<details class="admissions-reading__references motion-disclosure"')[0], /January 5/);
   assert.doesNotMatch(html, /data-general-references/);
   assert.ok(html.includes('href="https://example.edu/admissions"'));
 });
@@ -296,21 +307,36 @@ test("shared institutional facts remain primary reading content without a select
 test("program-keyed dates require a resolved exact program label and do not borrow another degree's date", () => {
   setLanguage("eng", { emit: false });
   const row = fact("dates", { deadlines: { "source-ms": "2026-12-08", "source-phd": "2026-12-01" } }, { topic: "application_deadlines" });
-  const resolved = { ...context([row], { deadlines: [row.id] }), selected_option: { id: "cs-ms", title: "Computer Science (MS)" },
+  // Each program date names the study option it belongs to; the response keeps only the selected option's dates.
+  const records = [dateRecord(row.id, { event: "application", date: "2026-12-08", option_ids: ["cs-ms"], group: "programs" }),
+    dateRecord(row.id, { event: "application", date: "2026-12-01", option_ids: ["cs-phd"], group: "programs" })];
+  const base = { ...context([row], { deadlines: [row.id] }), selected_option: { id: "cs-ms", title: "Computer Science (MS)" },
     reference_labels: { "source-ms": "Computer Science (MS)", "source-phd": "Computer Science (PhD)" } };
+  const resolved = { ...base, date_records: contextDateRecords(records, base) };
   const html = renderApplicantSection(resolved, ["deadlines"]);
   assert.match(html, /data-program-deadlines/);
   assert.match(html.split('<details class="admissions-reading__references motion-disclosure"')[0], /December 8, 2026/);
   assert.doesNotMatch(html.split('<details class="admissions-reading__references motion-disclosure"')[0], /December 1, 2026/);
-  assert.doesNotMatch(renderApplicantSection({ ...resolved, reference_labels: {} }, ["deadlines"]), /data-program-deadlines/);
+  // An option no program date is mapped to gets no program table and borrows no other degree's date.
+  const unmapped = { ...base, selected_option: { id: "cs-meng", title: "Computer Science (MEng)" }, reference_labels: {} };
+  const unmappedHtml = renderApplicantSection({ ...unmapped, date_records: contextDateRecords(records, unmapped) }, ["deadlines"]);
+  assert.doesNotMatch(unmappedHtml, /data-program-deadlines/);
+  assert.doesNotMatch(unmappedHtml.split('<details class="admissions-reading__references motion-disclosure"')[0], /December [18], 2026/);
 });
 
 test("yearless deadlines are localized without inventing a year and keep their source", () => {
-  const resolved = context([fact("dates", { windows: [{ name: "Early Action", application_due: "November 1", aid_due: "November 30", decision: "mid-December" }] }, { topic: "application_windows" })], { deadlines: ["dates"] });
-  for (const [language, month] of [["eng", "November"], ["rus", "ноября"], ["kaz", "қараша"]]) {
+  const records = [dateRecord("dates", { event: "application", name: "Early Action", month_day: "11-01", group: "rounds" }),
+    dateRecord("dates", { event: "funding", name: "Early Action", month_day: "11-30", group: "rounds" }),
+    dateRecord("dates", { event: "decision", name: "Early Action", text: "mid-December", group: "rounds" })];
+  const resolved = context([fact("dates", { windows: [{ name: "Early Action", application_due: "November 1", aid_due: "November 30", decision: "mid-December" }] }, { topic: "application_windows" })], { deadlines: ["dates"] }, records);
+  for (const [language, month, approximate] of [["eng", "November", "Mid-December"], ["rus", "ноября", "Середина декабря"], ["kaz", "қараша", "желтоқсан айының ортасы"]]) {
     setLanguage(language, { emit: false });
     const html = renderApplicantSection(resolved, ["deadlines"]);
-    assert.ok(html.includes(month));
+    const primary = html.split('<details class="admissions-reading__references motion-disclosure"')[0];
+    assert.ok(primary.includes(month), language);
+    assert.ok(primary.includes(formatPublishedDate("November 30")), language);
+    assert.ok(primary.toLowerCase().includes(approximate.toLowerCase()), `${language}: ${approximate}`);
+    assert.doesNotMatch(primary.match(/<table[\s\S]*?<\/table>/)[0], /20\d\d/);
     assert.match(html, /<caption>.+<\/caption>/);
     assert.ok([...html.matchAll(/\shref="([^"]*)"/g)].some(([, href]) => href === "https://example.edu/admissions"));
     assert.doesNotMatch(formatPublishedDate("November 1"), /2000|2027/);
@@ -355,9 +381,11 @@ test("a known NU dates announcement replaces the generic empty state and retains
 test("scholarship consideration dates are not labelled general application dates", () => {
   setLanguage("eng", { emit: false });
   const row = fact("scholarship", { deadline_kind: "admissions_for_scholarship_consideration", deadlines: { source: "2027-04-28" } }, { topic: "funding" });
-  const resolved = { ...context([row], { deadlines: [row.id] }), reference_labels: { source: "Computer Science" } };
+  const resolved = { ...context([row], { deadlines: [row.id] }, [dateRecord(row.id, { event: "funding_consideration", date: "2027-04-28", option_ids: ["cs"], group: "programs" })]),
+    reference_labels: { source: "Computer Science" } };
   const primary = renderApplicantSection(resolved, ["deadlines"]).split('<details class="admissions-reading__references motion-disclosure"')[0];
   assert.match(primary, /Application deadline for scholarship consideration/);
+  assert.match(primary, /April 28, 2027/);
   assert.doesNotMatch(primary, /Application dates/);
 });
 
@@ -366,7 +394,9 @@ test("yearless dates stay clean in primary dates while full records retain recur
     { topic: "application_windows", period: { label: "Recurring first-year dates; page does not specify entry year" } }));
   for (const language of ["eng", "rus", "kaz"]) {
     setLanguage(language, { emit: false });
-    const html = renderApplicantSection(context(rows, { deadlines: rows.map(row => row.id) }), ["deadlines"]);
+    const records = rows.flatMap(row => [dateRecord(row.id, { event: "application", name: row.id, month_day: "11-01", annual: true, group: "rounds" }),
+      dateRecord(row.id, { event: "reply", month_day: "05-01", group: "rounds" })]);
+    const html = renderApplicantSection(context(rows, { deadlines: rows.map(row => row.id) }, records), ["deadlines"]);
     const primary = html.split('<details class="admissions-reading__references motion-disclosure"')[0];
     assert.doesNotMatch(primary, new RegExp(t("university.admissions.reading.yearless_period")));
     assert.ok(primary.includes(formatPublishedDate("November 1")));
@@ -447,9 +477,13 @@ test("UCAS Medicine and other courses retain separate published deadlines", () =
   setLanguage("eng", { emit: false });
   const row = fact("ucas", { medicine_deadline: { date: "2026-10-15", time: "18:00", timezone: "Europe/London" },
     other_course_equal_consideration: { date: "2027-01-13", time: "18:00", timezone: "Europe/London" } });
+  const london = { time: "18:00", timezone: "Europe/London", timezone_label: "Europe/London", group: "ucas" };
+  const records = [dateRecord(row.id, { event: "application", date: "2026-10-15", option_ids: ["imperial-option-medicine"], ...london }),
+    dateRecord(row.id, { event: "application", date: "2027-01-13", exclude_option_ids: ["imperial-option-medicine"], ...london })];
   for (const [id, date, other] of [["cs", "January 13, 2027", "October 15, 2026"], ["imperial-option-medicine", "October 15, 2026", "January 13, 2027"]]) {
     const resolved = context([row], { deadlines: [row.id] });
     resolved.selected_option.id = id;
+    resolved.date_records = contextDateRecords(records, resolved);
     const html = renderApplicantSection(resolved, ["deadlines"]);
     const summary = html.split('<details class="admissions-reading__references motion-disclosure"')[0];
     assert.ok(summary.includes(date));
@@ -596,4 +630,21 @@ test("a monthly living estimate published by two facts is shown once with both s
   assert.match(bachelor, /campus-living condition/);
   assert.doesNotMatch(bachelor, /graduate-living condition/, "a graduate estimate does not apply to a bachelor's choice");
   assert.doesNotMatch(bachelor + masters, /3,600/);
+});
+
+test("a dated reference kept off the calendar is listed in the Dates table and never becomes a calendar event", () => {
+  setLanguage("eng", { emit: false });
+  // Filed with requirements, yet its dated reference belongs on the Dates tab.
+  const row = fact("reference", { application_deadline: "2026-03-01", expected_start: "September 2026" }, { topic: "admissions_overview" });
+  const records = [dateRecord(row.id, { event: "application", date: "2026-03-01", calendar: false, group: "dated_reference" }),
+    dateRecord(row.id, { event: "start", text: "September 2026", group: "dated_reference" })];
+  const resolved = { ...context([row], { requirements: [row.id] }, records), selected_route: { id: "first-year", title: "First-year", shared_policy_context_ids: [] } };
+  const primary = renderApplicantSection(resolved, ["deadlines"]).split('<details class="admissions-reading__references motion-disclosure"')[0];
+  assert.match(primary, /data-dated-source-reference/);
+  assert.match(primary, /March 1, 2026/);
+  assert.match(primary, /September 2026/);
+  assert.deepEqual(getReviewedDeadlineEvents(resolved), []);
+  // The same record on the calendar would be an event, so the exclusion comes from `calendar: false` alone.
+  const onCalendar = { ...resolved, date_records: [{ ...records[0], calendar: undefined }, records[1]] };
+  assert.deepEqual(getReviewedDeadlineEvents(onCalendar).map(event => event.deadline), ["2026-03-01"]);
 });

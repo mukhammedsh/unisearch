@@ -3,7 +3,7 @@ import { initTestI18n } from "./helpers/i18n-test-loader.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { readAdmissionsCatalog, readIndexPriceRecords } from "./admissions-catalog-fixture.mjs";
+import { contextDateRecords, readAdmissionsCatalog, readDateRecords, readPriceRecords } from "./admissions-catalog-fixture.mjs";
 
 global.fetch = async url => ({ ok: true, text: () => readFile(new URL(`../../frontend/${String(url).split("?")[0]}`, import.meta.url), "utf8") });
 const i18n = await import("../../frontend/javascript/i18n.js");
@@ -15,6 +15,7 @@ await initTestI18n(i18n);
 window.location.href = "http://127.0.0.1/compare.html";
 const catalog = await readAdmissionsCatalog();
 const nu = catalog.institutions.find(row => row.institution.id === "nazarbayev-university-kaz-astana");
+const nuDateRecords = await readDateRecords("nazarbayev-university-kaz-astana");
 
 function context(optionId, routeId, domains) {
   const option = nu.study_options.find(row => row.id === optionId);
@@ -23,9 +24,10 @@ function context(optionId, routeId, domains) {
     : row.scope.route_ids.includes(routeId) && (!row.scope.levels.length || row.scope.levels.some(level => option.levels.includes(level)));
   const facts = nu.facts.filter(row => forOption(row) && (!row.scope.route_ids.length || row.scope.route_ids.includes(routeId)))
     .map(row => ({ ...row, applicability: { status: "conditional" } }));
-  return { selected_option: { ...option, format: option.attributes.format, overviews: [{ text: option.attributes.study_detail || "", source_ids: option.source_ids }] },
+  const resolved = { selected_option: { ...option, format: option.attributes.format, overviews: [{ text: option.attributes.study_detail || "", source_ids: option.source_ids }] },
     selected_route: nu.application_routes.find(row => row.id === routeId), sources: nu.sources, facts,
     fact_groups: Object.fromEntries(Object.entries(domains).map(([key, ids]) => [key, ids])), unknowns: [], history: {}, assessment: {} };
+  return { ...resolved, date_records: contextDateRecords(nuDateRecords, resolved) };
 }
 
 test("NU Foundation and undergraduate tuition keep their own quote in primary reading", async () => {
@@ -33,7 +35,7 @@ test("NU Foundation and undergraduate tuition keep their own quote in primary re
   const row = nu.facts.find(row => row.id === "nu-a-fact-admission-fees");
   const foundation = "nu-a-study-nu-foundation-year-program";
   const cs = "nu-a-study-bachelor-of-science-in-computer-science";
-  const records = await readIndexPriceRecords("nazarbayev-university-kaz-astana");
+  const records = await readPriceRecords("nazarbayev-university-kaz-astana");
   assert.deepEqual(publishedTuitionQuotes(row, foundation, records).map(quote => quote.amounts[0]), ["$12,000 / year"]);
   assert.deepEqual(publishedTuitionQuotes(row, cs, records).map(quote => quote.amounts[0]), ["$15,000 / year"]);
   assert.deepEqual(publishedTuitionQuotes(row, cs), [], "a response without price records shows no tuition table");
@@ -234,10 +236,17 @@ test("a dated micro-credential source stays findable in Dates without becoming a
   assert.match(primary, /July 30, 2026/);
   assert.match(primary, /2026[-‑]08/);
   assert.doesNotMatch(primary, /4,806|267|USD|2027/);
+  // The past-cycle date stays off the calendar.
+  const reference = resolved.date_records.find(record => record.fact_id === "nu-a-fact-microcredential-entry-cost-cycle" && record.event === "application");
+  assert.equal(reference.calendar, false);
   const row = resolved.facts.find(row => row.id === "nu-a-fact-microcredential-entry-cost-cycle");
   row.publication_status = "published";
   row.value = { application_deadline: "2027-02-01" };
-  const future = renderApplicantSection(resolved, ["deadlines"]);
+  // A changed fact value alone is never read for a date: the reviewed record still supplies it.
+  const unchanged = renderApplicantSection(resolved, ["deadlines"]).split('<details class="admissions-reading__references motion-disclosure"')[0];
+  assert.match(unchanged, /July 30, 2026/);
+  assert.doesNotMatch(unchanged, /February 1, 2027/);
+  const future = renderApplicantSection({ ...resolved, date_records: resolved.date_records.map(record => record === reference ? { ...record, date: "2027-02-01" } : record) }, ["deadlines"]);
   assert.match(future, /February 1, 2027/);
   assert.doesNotMatch(future, /Past-cycle reference/);
 });

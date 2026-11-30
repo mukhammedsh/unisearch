@@ -2,7 +2,7 @@ import { initCustomSelect, loadProfile, loadProfileForApi, saveSelectedAdmission
 import { html, raw, setHtml } from "../../utils/html.js";
 import { renderApplicantSection } from "./admissions-presentation.js";
 import { coveredRequirementFactIds, renderAdmissionsKeyFacts, renderTabAnswers, requirementsCheckDetails } from "./admissions-key-facts.js";
-import { getReviewedDeadlineEvents } from "./deadline-calendar.js";
+import { getReviewedDeadlineEvents } from "./reviewed-dates.js";
 import { mountDeadlineCalendar } from "./deadline-calendar-view.js";
 import {
   ADMISSIONS_TARGETS,

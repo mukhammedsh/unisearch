@@ -2,7 +2,7 @@ import "./setup.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { readAdmissionsCatalog, readIndexPriceRecords } from "./admissions-catalog-fixture.mjs";
+import { contextDateRecords, readAdmissionsCatalog, readDateRecords, readPriceRecords } from "./admissions-catalog-fixture.mjs";
 import { initTestI18n } from "./helpers/i18n-test-loader.mjs";
 
 const catalog = await readAdmissionsCatalog();
@@ -13,7 +13,17 @@ const { initUniversityTranslations } = await import("../../frontend/javascript/u
 const { admissionsProgramLabel, admissionsRouteName, renderAdmissionsContext, renderAdmissionsValue, renderStudyOptionOverview, studyOptionEssentials } = await import("../../frontend/javascript/pages/university/admissions-render.js");
 const { translateAdmissionSummary, translateFactSource } = await import("../../frontend/javascript/university-translations.js");
 const { publishedTuitionQuotes, renderApplicantSection } = await import("../../frontend/javascript/pages/university/admissions-presentation.js");
-const { getReviewedDeadlineEvents, createDeadlineIcs } = await import("../../frontend/javascript/pages/university/deadline-calendar.js");
+const { createDeadlineIcs } = await import("../../frontend/javascript/pages/university/deadline-calendar.js");
+const { getReviewedDeadlineEvents } = await import("../../frontend/javascript/pages/university/reviewed-dates.js");
+const dateRecordsByInstitution = Object.fromEntries(await Promise.all(["imperial-college-london-uk", "mit-usa-cambridge"]
+  .map(async id => [id, await readDateRecords(id)])));
+/**
+ * The resolved context with the date records the admissions-context response would carry for it.
+ * @param {string} institutionId
+ * @param {object} resolved
+ * @returns {object}
+ */
+const withDateRecords = (institutionId, resolved) => ({ ...resolved, date_records: contextDateRecords(dateRecordsByInstitution[institutionId], resolved) });
 const { admissionDeadlineTitle } = await import("../../frontend/javascript/pages/university/admissions-render.js");
 await initTestI18n(i18n, {
   namespaces: ["common", "university", "compare"],
@@ -134,7 +144,7 @@ test("Kazakh joint BBA costs keep the two campuses distinct", async () => {
   const row = nu.facts.find(fact => fact.id === "nu-a-fact-joint-bba-costs");
   setLanguage("kaz", { emit: false });
   await initUniversityTranslations();
-  const records = await readIndexPriceRecords("nazarbayev-university-kaz-astana");
+  const records = await readPriceRecords("nazarbayev-university-kaz-astana");
   const campuses = publishedTuitionQuotes(row, "nu-a-study-bachelor-of-business-administration-in-eurasian-business-joint-degree-with-hkust", records).map(quote => quote.campus);
   assert.ok(campuses.includes("Назарбаев университеті"));
   assert.ok(campuses.includes("HKUST"));
@@ -443,9 +453,9 @@ test("Imperial summaries keep course requirements, costs, dates and aid tied to 
   const imperial = catalog.institutions.find(row => row.institution.id === "imperial-college-london-uk");
   const ids = ["imperial-computing-meng-admission", "imperial-computing-meng-course-profile", "imperial-ucas-process", "imperial-ucas-2027-window", "imperial-london-living-2026", "imperial-bursary-conditions", "imperial-inspires-2027-contract"];
   const facts = imperial.facts.filter(row => ids.includes(row.id));
-  const resolved = { selected_option: imperial.study_options.find(row => row.id === "imperial-option-computing-meng"),
+  const resolved = withDateRecords("imperial-college-london-uk", { selected_option: imperial.study_options.find(row => row.id === "imperial-option-computing-meng"),
     selected_route: imperial.application_routes.find(row => row.id === "procedure-computing-meng"), facts, sources: imperial.sources,
-    fact_groups: { requirements: [ids[0]], application: [ids[2]], deadlines: [ids[3]], costs: [ids[1], ids[4]], funding: ids.slice(5) } };
+    fact_groups: { requirements: [ids[0]], application: [ids[2]], deadlines: [ids[3]], costs: [ids[1], ids[4]], funding: ids.slice(5) } });
   for (const language of ["eng", "rus", "kaz"]) {
     setLanguage(language, { emit: false });
     await initUniversityTranslations();
@@ -476,9 +486,9 @@ test("Computing PhD reading does not borrow MSc rounds and keeps yearless fundin
   const imperial = catalog.institutions.find(row => row.institution.id === "imperial-college-london-uk");
   const ids = ["imperial-computing-phd-admission", "imperial-computing-funding-exceptions", "imperial-president-phd-funding"];
   const facts = imperial.facts.filter(row => ids.includes(row.id));
-  const resolved = { selected_option: imperial.study_options.find(row => row.id === "imperial-computing-phd"),
+  const resolved = withDateRecords("imperial-college-london-uk", { selected_option: imperial.study_options.find(row => row.id === "imperial-computing-phd"),
     selected_route: imperial.application_routes.find(row => row.id === "procedure-computing-phd"), facts, sources: imperial.sources,
-    fact_groups: { requirements: [ids[0]], application: [ids[0]], deadlines: [], funding: ids.slice(1) } };
+    fact_groups: { requirements: [ids[0]], application: [ids[0]], deadlines: [], funding: ids.slice(1) } });
   for (const language of ["eng", "rus", "kaz"]) {
     setLanguage(language, { emit: false });
     await initUniversityTranslations();
@@ -490,7 +500,7 @@ test("Computing PhD reading does not borrow MSc rounds and keeps yearless fundin
     assert.match(finance, /data-scholarship-rounds/);
     assert.match(finance, /2027/);
     assert.match(finance, /i?360|27,036|27 036/);
-    const undergraduate = renderApplicantSection({ ...resolved, selected_option: { id: "undergraduate", levels: ["undergraduate"] } }, ["costs", "funding"]);
+    const undergraduate = renderApplicantSection(withDateRecords("imperial-college-london-uk", { ...resolved, selected_option: { id: "undergraduate", levels: ["undergraduate"] } }), ["costs", "funding"]);
     assert.doesNotMatch(undergraduate, /data-scholarship-rounds|data-source-summary="funding"/);
   }
 });
@@ -502,8 +512,8 @@ test("MIT aid documents are readable without disclosures and keep first-year and
     setLanguage(language, { emit: false });
     await initUniversityTranslations();
     for (const route of ["mit-first-year", "mit-transfer", "mit_eecs_doctoral_admissions"]) {
-      const resolved = { selected_option: mit.study_options[0], selected_route: { id: route }, facts, sources: mit.sources, unknowns: [],
-        fact_groups: { funding: facts.map(row => row.id) } };
+      const resolved = withDateRecords("mit-usa-cambridge", { selected_option: mit.study_options[0], selected_route: { id: route }, facts, sources: mit.sources, unknowns: [],
+        fact_groups: { funding: facts.map(row => row.id) } });
       const html = renderApplicantSection(resolved, ["costs", "funding"]);
       const highlights = html.split('<details class="admissions-reading__references motion-disclosure"')[0];
       if (route === "mit_eecs_doctoral_admissions") { assert.doesNotMatch(highlights, /data-aid-summary/); continue; }
@@ -545,7 +555,7 @@ test("MIT transfer dates and graduate summaries preserve applicant and funding b
       const option = mit.study_options.find(row => row.id === optionId) || mit.study_options.find(row => row.route_ids.includes(routeId));
       const facts = mit.facts.filter(row => row.scope.route_ids.includes(routeId));
       const ids = facts.map(row => row.id);
-      const resolved = { selected_option: option, selected_route: route, facts, sources: mit.sources, fact_groups: { requirements: ids, application: ids, deadlines: ids, costs: ids, funding: ids } };
+      const resolved = withDateRecords("mit-usa-cambridge", { selected_option: option, selected_route: route, facts, sources: mit.sources, fact_groups: { requirements: ids, application: ids, deadlines: ids, costs: ids, funding: ids } });
       const html = renderApplicantSection(resolved, routeId === "mit-transfer" ? ["deadlines"] : ["requirements", "application"]);
       assert.match(html, routeId === "mit-transfer" ? /data-transfer-windows/ : /data-source-summary="requirements"/);
       if (routeId === "mit-transfer") {
@@ -603,26 +613,27 @@ test("all MIT application procedures have source-bound application guidance in t
 test("Sloan's regular rounds stay distinct from deferred MBA Early and export the actual Eastern deadline", async () => {
   const mit = catalog.institutions.find(row => row.institution.id === "mit-usa-cambridge");
   const facts = mit.facts.filter(row => ["mit_sloan_mba_admissions-deadlines", "mba-early-2027-window-and-fee"].includes(row.id));
-  const resolved = { selected_option: mit.study_options.find(row => row.id === "mit-sloan-mba-full-time"),
+  const resolved = withDateRecords("mit-usa-cambridge", { selected_option: mit.study_options.find(row => row.id === "mit-sloan-mba-full-time"),
     selected_route: mit.application_routes.find(row => row.id === "mit_sloan_mba_admissions"), facts, sources: mit.sources,
-    fact_groups: { deadlines: facts.map(row => row.id) } };
+    fact_groups: { deadlines: facts.map(row => row.id) } });
   const events = getReviewedDeadlineEvents(resolved);
   assert.deepEqual(events.map(event => [event.deadline, event.name]), [["2026-09-29", "Round 1"], ["2027-01-12", "Round 2"]]);
   assert.equal(events[1].time, "15:00");
   assert.equal(events[1].cycle, "2027 entry");
   assert.match(createDeadlineIcs(events[1]).replace(/\r\n /g, ""), /DTSTART:20270112T200000Z/);
-  const deferred = { ...resolved, selected_route: mit.application_routes.find(row => row.id === "mit_sloan_mba_early_deferred") };
+  const deferred = withDateRecords("mit-usa-cambridge", { ...resolved, selected_route: mit.application_routes.find(row => row.id === "mit_sloan_mba_early_deferred") });
   const deferredEvents = getReviewedDeadlineEvents(deferred);
   assert.deepEqual(deferredEvents.map(event => [event.deadline, event.name]), [["2027-04-13", "MBA Early"]]);
   assert.equal(deferredEvents[0].time, "15:00");
   assert.match(createDeadlineIcs(deferredEvents[0]).replace(/\r\n /g, ""), /DTSTART:20270413T190000Z/);
   assert.match(deferredEvents[0].applicantCategoryLabel, /deferred/);
+  // Entries added to the fact value without reviewed date records publish no dates.
   const exclusions = structuredClone(resolved);
   exclusions.facts[0].value.push(
     { date: "2027-02-01", publication_status: "unknown", program_ids: ["mit-sloan-mba-full-time"] },
     { date: "2027-02-02", publication_status: "published", program_ids: ["another-program"] },
   );
-  assert.deepEqual(getReviewedDeadlineEvents(exclusions).map(event => event.deadline), events.map(event => event.deadline));
+  assert.deepEqual(getReviewedDeadlineEvents(withDateRecords("mit-usa-cambridge", exclusions)).map(event => event.deadline), events.map(event => event.deadline));
   for (const language of ["eng", "rus", "kaz"]) {
     setLanguage(language, { emit: false });
     await initUniversityTranslations();

@@ -1,4 +1,8 @@
-"""Compact catalog index built from reviewed facts and strict price records, and per-institution split storage."""
+"""Compact catalog index built from reviewed facts and strict records, and per-institution split storage.
+
+The index carries catalog prices projected from the price records and, for each institution, the path and SHA-256 of
+its records file. The records themselves are loaded only with the institution's full data.
+"""
 
 from __future__ import annotations
 
@@ -10,6 +14,7 @@ from typing import Any
 
 from app.schemas.admissions_structured import PriceRecord
 from app.services import admissions_structured
+from app.services.admissions_structured import Record
 
 
 def content_sha256(raw: bytes) -> str:
@@ -118,24 +123,22 @@ def index_cost_quotes(institution: Mapping[str, Any], records: Sequence[PriceRec
     return quotes
 
 
-def index_price_records(records: Sequence[PriceRecord]) -> list[dict[str, Any]]:
-    """Compact price records for the page: typed values only, without hashes or the terms evidence reference."""
-    return [record.model_dump(mode="json", exclude={"kind", "fact_sha256", "terms_evidence"}, exclude_defaults=True)
-            for record in records]
-
-
 def build_institution_summary(
     institution: dict[str, Any],
-    records: Sequence[PriceRecord],
+    records: Sequence[Record],
     *,
     file_relpath: str,
     file_sha256: str,
 ) -> dict[str, Any]:
     """Build the lightweight index entry read for catalog browsing, pricing, and search.
 
-    Prices come only from the institution's reviewed price records, which must agree with the facts they name.
+    Prices come only from the institution's reviewed price records; every price and date record must agree with the
+    fact it names. The entry names the records file by the SHA-256 of its canonical text.
     """
     admissions_structured.validate_records(institution, list(records))
+    institution_id = str(_as_dict(institution.get("institution")).get("id") or "")
+    structured_text = admissions_structured.serialize_structured_file(institution_id, records)
+    prices = admissions_structured.price_records(records)
     inst_meta = _as_dict(institution.get("institution"))
     raw_options = [row for row in (institution.get("study_options") or []) if isinstance(row, dict)]
     raw_routes = [row for row in (institution.get("application_routes") or []) if isinstance(row, dict)]
@@ -159,8 +162,8 @@ def build_institution_summary(
             formats.append(declared)
         elif isinstance(declared, list):
             formats.extend(value for value in declared if isinstance(value, str))
-    cost_quotes = index_cost_quotes(institution, records)
-    living_estimates = index_living_estimates(institution, records)
+    cost_quotes = index_cost_quotes(institution, prices)
+    living_estimates = index_living_estimates(institution, prices)
     referenced_sources = {
         source_id for quote in cost_quotes for source_id in quote["source_ids"]
     } | {
@@ -187,14 +190,15 @@ def build_institution_summary(
         ],
         "cost_quotes": cost_quotes,
         "living_estimates": living_estimates,
-        "price_records": index_price_records(records),
+        "structured_file": f"{admissions_structured.STRUCTURED_DIR_NAME}/{institution_id}.json",
+        "structured_sha256": content_sha256(structured_text.encode("utf-8")),
         "source_urls": source_urls,
     }
 
 
 def build_index_payload(
     entries: Sequence[tuple[str, bytes, dict[str, Any]]],
-    structured_records: Mapping[str, Sequence[PriceRecord]],
+    structured_records: Mapping[str, Sequence[Record]],
     *,
     schema_version: str,
     runtime_active: bool,
@@ -203,12 +207,13 @@ def build_index_payload(
 
     `entries` holds each institution file's relative path, exact bytes, and parsed record, in index order. Every
     institution needs its records list (possibly empty); a missing one is an error, never an index without prices.
+    The records file of each institution must be stored in its canonical text, which the index hash names.
     """
     institutions = []
     for relpath, raw, institution in entries:
         institution_id = str(_as_dict(institution.get("institution")).get("id") or "")
         if institution_id not in structured_records:
-            raise admissions_structured.StructuredRecordsError(institution_id, ["missing price records file"])
+            raise admissions_structured.StructuredRecordsError(institution_id, ["missing records file"])
         institutions.append(build_institution_summary(
             institution,
             structured_records[institution_id],
@@ -226,12 +231,12 @@ def write_split_catalog(
     directory: Path,
     institutions: list[dict[str, Any]],
     *,
-    structured_records: Mapping[str, Sequence[PriceRecord]],
+    structured_records: Mapping[str, Sequence[Record]],
     schema_version: str = "admissions-storage-1.0",
     runtime_active: bool = False,
     overwrite: bool = False,
 ) -> Path:
-    """Write institutions/<id>.json, their price records under structured/, and the compact index.json manifest.
+    """Write institutions/<id>.json, their price and date records under structured/, and the compact index.json manifest.
 
     Everything is built and checked in memory first, so a failing record leaves no partial output.
     """

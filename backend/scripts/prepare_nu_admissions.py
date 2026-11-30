@@ -315,6 +315,11 @@ def _program_facets(facts, options):
 
 
 def _deadline_projections(facts):
+    """Keep the one dated-event projection whose fact hash assessments.json already names.
+
+    Calendar dates now come from strict date records (structured/<id>.json). This projection stays on the financial
+    support fact only so that its reviewed hash, which assessments.json names, does not change; no page reads it.
+    """
     index = {row["id"]: row for row in facts}
     row = index["nu-a-fact-financial-support-eligibility-2027-28"]
     tests = row["value"]["categories"]["SAT_ACT"]["last_test_dates_for_support"]
@@ -323,37 +328,6 @@ def _deadline_projections(facts):
          "time": None, "timezone": None, "cycle": "2027/28", "publication_status": "published", "exam_id": test,
          "application_category": "financial_support", "source_ids": row["source_ids"]}
         for test, day in tests.items()]
-    # Exact past references remain dated; TBA, yearless and conflicting windows cannot become calendar events.
-    for row in facts:
-        if row["review_status"] != "verified" or row["topic"] not in {"application_windows", "course_specific_application_dates_documents_and_conditions"}:
-            continue
-        value = row["value"]
-        cycle = value.get("past_cycle") or value.get("cycle")
-        if cycle != "2026-2027":
-            continue
-        events = []
-        def visit(data, path=()):
-            if isinstance(data, dict) and "date" not in data:
-                for key, child in data.items():
-                    if key not in {"documents", "future_cycle", "past_cycle", "cycle"}:
-                        visit(child, (*path, key))
-                return
-            text = data.get("date") if isinstance(data, dict) else data
-            if not isinstance(text, str):
-                return
-            import re
-            match = re.fullmatch(r"(2026-\d{2}-\d{2})(?: (\d{2}:\d{2}) Astana)?", text)
-            if not match:
-                return
-            label = " / ".join(path)
-            is_test = any(word in label.casefold() for word in ("test", "english", "mcat"))
-            events.append({"date": match[1], "deadline_type": "test_submission" if is_test else "application",
-                           "label": label, "time": data.get("time") if isinstance(data, dict) else match[2],
-                           "timezone": "Asia/Almaty" if (isinstance(data, dict) and data.get("timezone") == "Astana") or match[2] else None,
-                           "cycle": cycle, "publication_status": "published_dated_reference", "source_ids": row["source_ids"]})
-        visit(value)
-        if events:
-            row["attributes"]["deadline_events"] = events
 
 
 def _residency_contexts(options, routes, facts, unknowns):

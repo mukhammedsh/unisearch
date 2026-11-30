@@ -3,7 +3,7 @@ import { formatPrice, formatPriceRange } from "../../currency.js";
 import { getCurrentLanguage, t, tFormat } from "../../i18n.js";
 import { ASSESSMENT_RECORD_DOMAINS, admissionDeadlineTitle, admissionsCycleLabel, admissionsRouteName, admissionWindowName, renderAssessmentChecks } from "./admissions-render.js";
 import { formatPublishedDate } from "./admissions-presentation.js";
-import { getReviewedDeadlineEvents, MONTHS } from "./deadline-calendar.js";
+import { getReviewedDeadlineEvents, groupedDateRecords, hasDateRecords, nextAnnualOccurrence, publishedDateText } from "./reviewed-dates.js";
 import { isEvidenceReviewed, isPublishedReference, isReviewedPublished } from "./admissions-status.js";
 import { translateAdmissionSummary, translateAdmissionText } from "../../university-translations.js";
 import { heroIcon } from "../../icons.js";
@@ -250,21 +250,6 @@ function withoutUnusedAlternatives(entries, profileExamIds) {
   });
 }
 
-// A yearless date counts as annual only when the reviewed record describes its dates as recurring.
-const isRecurringYearless = row => row.period?.kind === "yearless_policy" && /\brecurring\b/i.test(row.period.label || "");
-
-// The next calendar occurrence of a published "Month D" date on or after today (a lapsed one moves to next year), or null for any other wording.
-function nextAnnualOccurrence(value, today) {
-  const match = /^([A-Za-z]+) (\d{1,2})$/.exec(String(value).trim());
-  const month = match ? MONTHS.indexOf(match[1].toLowerCase()) : -1;
-  if (month < 0) return null;
-  const year = new Date(today).getUTCFullYear();
-  const at = (shift) => { const time = Date.UTC(year + shift, month, Number(match[2])); return new Date(time).getUTCMonth() === month ? time : null; };
-  const thisYear = at(0);
-  if (thisYear === null) return null;
-  return thisYear >= today ? { day: thisYear, lapsed: false } : at(1) === null ? null : { day: at(1), lapsed: true, last: thisYear };
-}
-
 export function deadlineFact(resolved, now = new Date(), { profileExamIds = [] } = {}) {
   const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
   // Dated references from an earlier cycle do not describe the next date to meet.
@@ -293,44 +278,44 @@ export function deadlineFact(resolved, now = new Date(), { profileExamIds = [] }
       notes: earlier ? [tFormat("university.admissions.key_facts.deadline_earlier", { text: countdown(earlier).text })] : [] };
   }
   if (dated.length) return { status: "passed", tone: "danger", terms: termsFor(dated.at(-1).event.name), text: tFormat("university.admissions.key_facts.deadline_passed", describe(dated.at(-1))) };
-  // Yearless dates stay as published unless the record describes them as recurring (annual); periods always stay as published.
+  // Yearless dates stay as published unless their record says they recur every year; periods always stay as published.
   const ids = new Set(resolved?.fact_groups?.deadlines || []);
+  // Without date records (an older API response) the page cannot tell which dates apply, so it says they are unavailable.
+  if (!hasDateRecords(resolved)) return ids.size ? { status: "unavailable", tone: "", terms: termsFor(), text: label("deadline_unavailable") } : { status: "none", tone: "", text: label("deadline_none") };
   // A partly published window record still publishes its application period.
   const rows = (resolved?.facts || []).filter(row => ids.has(row.id) && row.applicability?.status !== "mismatched" && isEvidenceReviewed(row)
-    && (isPublishedReference(row) || typeof row.value?.application_period === "string"));
+    && (isPublishedReference(row) || groupedDateRecords(resolved, row.id, "period").length > 0));
   const windowName = admissionWindowName;
-  const yearlessWindows = list => list.flatMap(row => Array.isArray(row.value?.windows) ? row.value.windows : [])
-    .filter(window => typeof window.name === "string" && typeof window.application_due === "string" && !/20\d{2}/.test(window.application_due));
-  const annual = yearlessWindows(rows.filter(isRecurringYearless))
-    .map(window => ({ window, ...nextAnnualOccurrence(window.application_due, today) }))
+  // Round dates the source publishes without a year: a yearless day or approximate wording.
+  const yearlessRounds = rows.flatMap(row => groupedDateRecords(resolved, row.id, "rounds"))
+    .filter(record => record.event === "application" && record.name && !record.date);
+  const annual = yearlessRounds.filter(record => record.annual)
+    .map(record => ({ record, ...nextAnnualOccurrence(record, today) }))
     .filter(entry => entry.day);
   if (annual.length) {
     const next = annual.reduce((first, entry) => entry.day < first.day ? entry : first);
     const days = Math.round((next.day - today) / DAY_MS);
-    const named = entry => ({ name: windowName(entry.window.name), date: formatPublishedDate(entry.window.application_due) });
+    const named = entry => ({ name: windowName(entry.record.name), date: formatPublishedDate(publishedDateText(entry.record)) });
     // Windows that passed more recently than the next one's last occurrence are returned for summaries that list them;
     // the answer itself names only the next date, and the dates table shows the passed rounds.
     const passedEntries = annual.filter(entry => entry !== next && next.lapsed && entry.lapsed && entry.last > next.last);
     // The university names no year, so the countdown is an estimate for the date's next occurrence.
-    const dateText = formatPublishedDate(next.window.application_due);
+    const dateText = formatPublishedDate(publishedDateText(next.record));
     const upcoming = tFormat(`university.admissions.key_facts.deadline_recurring_${days ? "next" : "today"}`,
-      { name: windowName(next.window.name), date: dateText, days });
-    return { status: "recurring", days, tone: days <= 30 ? "warning" : "", terms: termsFor(next.window.name),
+      { name: windowName(next.record.name), date: dateText, days });
+    return { status: "recurring", days, tone: days <= 30 ? "warning" : "", terms: termsFor(next.record.name),
       text: upcoming,
-      next: { title: windowName(next.window.name), date: dateText },
+      next: { title: windowName(next.record.name), date: dateText },
       passedWindows: passedEntries.map(named) };
   }
-  const windows = yearlessWindows(rows);
-  const yearless = windows.map(window => `${windowName(window.name)}: ${formatPublishedDate(window.application_due)}`);
-  if (yearless.length) return { status: "yearless", tone: "", terms: termsFor(windows.map(window => window.name)),
+  const yearless = yearlessRounds.map(record => `${windowName(record.name)}: ${formatPublishedDate(publishedDateText(record))}`);
+  if (yearless.length) return { status: "yearless", tone: "", terms: termsFor(yearlessRounds.map(record => record.name)),
     text: tFormat("university.admissions.key_facts.deadline_yearless", { dates: [...new Set(yearless)].join("; ") }) };
-  const period = rows.map(row => row.value?.application_period).find(value => typeof value === "string" && value.trim());
+  const period = rows.flatMap(row => groupedDateRecords(resolved, row.id, "period")).find(record => record.text?.trim());
   if (period) {
     // A rolling intake and dates not yet published for some applicants are said beside the period, so it is not read as a deadline.
-    const record = rows.find(row => row.value?.application_period === period)?.value || {};
-    const notes = [/\brolling\b/i.test(record.submission || "") ? label("deadline_rolling") : "",
-      /announced|TBA|not (?:yet )?published/i.test(record.other_international_applicants || "") ? label("deadline_international_tba") : ""].filter(Boolean);
-    return { status: "period", tone: "", terms: termsFor(), notes, text: tFormat("university.admissions.key_facts.deadline_period", { period: translateAdmissionText(period, period) }) };
+    const notes = [period.rolling ? label("deadline_rolling") : "", period.international_dates_pending ? label("deadline_international_tba") : ""].filter(Boolean);
+    return { status: "period", tone: "", terms: termsFor(), notes, text: tFormat("university.admissions.key_facts.deadline_period", { period: translateAdmissionText(period.text, period.text) }) };
   }
   return ids.size ? { status: "described", tone: "", terms: termsFor(), text: label("deadline_described") } : { status: "none", tone: "", text: label("deadline_none") };
 }
@@ -438,7 +423,7 @@ export function fundingFact(resolved, { onCostsTab = false } = {}) {
   const terms = termsForRoute(glossaryTerms(rows.map(row => typeof row.value === "string" ? row.value : row.value?.required)), resolved?.selected_route);
   const policy = fundingPolicy(rows);
   // Award type, coverage and deadline, as the university publishes them, so the answer is not only a pointer to the records.
-  const lines = fundingKeyLines(limitedFundingRows(resolved));
+  const lines = fundingKeyLines(limitedFundingRows(resolved), resolved?.date_records);
   // A separate support application is a different route of the same institution, not a second admission chance.
   const support = (resolved?.available_routes || []).find(route => route.classification === "financial_support_application"
     && route.id !== resolved.selected_route?.id);

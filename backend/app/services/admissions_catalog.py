@@ -212,7 +212,8 @@ def _validate_index_entry(entry: object, base_dir: Path) -> tuple[str, dict[str,
     routes = entry.get("routes")
     quotes = entry.get("cost_quotes")
     living = entry.get("living_estimates")
-    price_records = entry.get("price_records")
+    structured_relpath = entry.get("structured_file")
+    structured_sha256 = entry.get("structured_sha256")
     source_urls = entry.get("source_urls")
     formats = entry.get("formats")
     if (
@@ -222,7 +223,9 @@ def _validate_index_entry(entry: object, base_dir: Path) -> tuple[str, dict[str,
         or not isinstance(routes, list)
         or not isinstance(quotes, list)
         or not isinstance(living, list)
-        or not isinstance(price_records, list)
+        or structured_relpath != f"{admissions_structured.STRUCTURED_DIR_NAME}/{institution_id}.json"
+        or not isinstance(structured_sha256, str)
+        or not _SHA256_RE.fullmatch(structured_sha256)
         or not isinstance(source_urls, dict)
         or not isinstance(formats, list)
     ):
@@ -292,17 +295,26 @@ def _load_institution(institution_id: str) -> tuple[str, dict[str, Any], dict[st
         if summary is None:
             raise InstitutionNotFoundError("Reviewed admissions institution not found")
         file_path = cached["file_paths"][institution_id]
+        structured_path = cached["base_dir"] / summary["structured_file"]
         try:
             stat = file_path.stat()
+            structured_stat = structured_path.stat()
         except OSError as error:
             raise AdmissionsCatalogError("Normalized admissions institution is unavailable") from error
-        file_sig = (str(file_path), stat.st_mtime_ns, stat.st_ctime_ns, stat.st_size)
-        loaded: OrderedDict[str, tuple[tuple[str, int, int, int], dict[str, Any], dict[str, Any]]] = cached["loaded"]
+        file_sig = (str(file_path), stat.st_mtime_ns, stat.st_ctime_ns, stat.st_size,
+                    structured_stat.st_mtime_ns, structured_stat.st_ctime_ns, structured_stat.st_size)
+        loaded: OrderedDict[str, tuple[tuple[str | int, ...], dict[str, Any], dict[str, Any]]] = cached["loaded"]
         existing = loaded.get(institution_id)
         if existing is not None and existing[0] == file_sig:
             loaded.move_to_end(institution_id)
             return cached["revision"], existing[1], existing[2]
         institution, entities = _validate_and_index_institution(institution_id, file_path, summary["sha256"])
+        try:
+            # The reviewed price and date records travel with the full institution data and share its cache entry.
+            entities["structured_records"] = admissions_structured.read_runtime_records(
+                structured_path, summary["structured_sha256"], institution_id)
+        except admissions_structured.RuntimeRecordsError as error:
+            raise AdmissionsCatalogError("Reviewed admissions records are unavailable") from error
         loaded[institution_id] = (file_sig, institution, entities)
         loaded.move_to_end(institution_id)
         cap = max(1, int(MAX_LOADED_INSTITUTIONS))
@@ -312,7 +324,7 @@ def _load_institution(institution_id: str) -> tuple[str, dict[str, Any], dict[st
 
 
 def validate_all_institutions() -> dict[str, dict[str, Any]]:
-    """Validate every split institution file and its price records, and confirm index.json matches the rebuild.
+    """Validate every split institution file and its price and date records, and confirm index.json matches the rebuild.
 
     Audit-only: this is the one place outside preparation that reads `structured/*.json`.
     """
@@ -324,12 +336,16 @@ def validate_all_institutions() -> dict[str, dict[str, Any]]:
         institution, entities = _validate_and_index_institution(institution_id, file_path, summary["sha256"])
         entries.append((summary["file"], file_path.read_bytes(), institution))
         indexes[institution_id] = entities
+        try:
+            admissions_structured.read_runtime_records(cached["base_dir"] / summary["structured_file"], summary["structured_sha256"], institution_id)
+        except admissions_structured.RuntimeRecordsError as error:
+            raise AdmissionsCatalogError(f"Admissions records file is not the one index.json names: {error}") from error
     try:
         records = admissions_structured.load_structured_records(
             cached["base_dir"] / admissions_structured.STRUCTURED_DIR_NAME, cached["summaries"])
         expected = admissions_index.build_index_payload(entries, records, schema_version="admissions-storage-1.0", runtime_active=True)
     except admissions_structured.StructuredRecordsError as error:
-        raise AdmissionsCatalogError(f"Admissions price records are invalid: {error}") from error
+        raise AdmissionsCatalogError(f"Admissions price or date records are invalid: {error}") from error
     for summary in expected["institutions"]:
         stored = cached["summaries"][summary["id"]]
         if stored != summary:
@@ -589,19 +605,41 @@ def catalog_costs(institution_id, study_level=None, study_mode="any", profile=No
     return summary
 
 
-def context_price_records(institution_id, resolved):
-    """Reviewed price records of the facts in one resolved context, for the page to show.
+# Record fields the pages never read: the review hashes and the reference to the evidence for a term count.
+_PAGE_EXCLUDED_FIELDS = {"price": frozenset({"kind", "fact_sha256", "terms_evidence"}), "date": frozenset({"kind", "fact_sha256"})}
 
-    Read from the index summary and copied, so the cached index is never changed. A record with its own option
-    list applies only when the selected option is on it.
+
+def _context_records(institution_id, resolved, kind):
+    """Reviewed records of one kind for the facts in one resolved context, copied from the institution's cache entry.
+
+    A record with its own option list applies only when the selected option is on it; a record that excludes options
+    does not apply to them. The cached rows are never changed.
     """
-    summary = get_institution_summary(institution_id)
-    if summary is None:
-        return []
+    _revision, _institution, entities = _load_institution(institution_id)
     fact_ids = {row["id"] for row in resolved.get("facts") or []}
     option_id = (resolved.get("selected_option") or {}).get("id")
-    return [copy.deepcopy(record) for record in summary["price_records"]
-            if record["fact_id"] in fact_ids and ("option_ids" not in record or option_id in record["option_ids"])]
+    excluded = _PAGE_EXCLUDED_FIELDS[kind]
+    records = []
+    for record in entities["structured_records"]:
+        if record["kind"] != kind or record["fact_id"] not in fact_ids:
+            continue
+        if ("option_ids" in record and option_id not in record["option_ids"]) or option_id in record.get("exclude_option_ids", ()):
+            continue
+        row = {key: copy.deepcopy(value) for key, value in record.items() if key not in excluded}
+        if isinstance(row.get("time_source"), dict):
+            row["time_source"] = {"fact_id": row["time_source"]["fact_id"]}
+        records.append(row)
+    return records
+
+
+def context_price_records(institution_id, resolved):
+    """Reviewed price records of the facts in one resolved context, for the page to show."""
+    return _context_records(institution_id, resolved, "price")
+
+
+def context_date_records(institution_id, resolved):
+    """Reviewed date records of the facts in one resolved context, for the page's dates, calendar and countdown."""
+    return _context_records(institution_id, resolved, "date")
 
 
 def _usd_range(quote):
@@ -687,7 +725,7 @@ def _reference_labels(indexed):
 # applicant pages never read the fields below, so the responses omit them. Project only after the assessment has
 # hashed the full facts, and never mutate the cached catalog records (the callers pass copies).
 RECORD_INTERNAL_KEYS = frozenset({"provenance", "index_attributes", "related_fact_ids", "content_reviewed_at"})
-PUBLIC_RECORD_ATTRIBUTES = ("deadline_events",)
+PUBLIC_RECORD_ATTRIBUTES: tuple[str, ...] = ()
 ASSESSMENT_DUPLICATE_KEYS = frozenset({"choices", "selectedContext", "unknowns", "sources"})
 RESPONSE_SHAPE = "public-2"
 

@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 from app.main import app
-from app.schemas.admissions_structured import PriceRecord, StructuredFile
+from app.schemas.admissions_structured import DateRecord, PriceRecord, StructuredFile
 from app.services import admissions_catalog, admissions_index, admissions_structured as structured
 
 import importlib.util
@@ -90,9 +90,11 @@ class StrictRecordModelTests(unittest.TestCase):
         row = fact("fee", {"amount": 16000, "currency": "USD", "period": "per academic year"})
         record = price(row, 16000).model_dump(mode="json")
         with self.assertRaises(ValidationError):
-            StructuredFile.model_validate({"schema_version": "admissions-structured-1.0", "institution_id": "example",
+            StructuredFile.model_validate({"schema_version": "admissions-structured-1.1", "institution_id": "example",
                                            "records": [record, record]})
-        raw = json.dumps({"schema_version": "admissions-structured-1.0", "institution_id": "other", "records": []}).encode()
+        with self.assertRaises(ValidationError, msg="the previous schema version is not read"):
+            StructuredFile.model_validate({"schema_version": "admissions-structured-1.0", "institution_id": "example", "records": []})
+        raw = json.dumps({"schema_version": "admissions-structured-1.1", "institution_id": "other", "records": []}).encode()
         with self.assertRaisesRegex(structured.StructuredRecordsError, "names 'other'"):
             structured.parse_structured_file(raw, "example")
 
@@ -180,8 +182,6 @@ class RecordValidationTests(unittest.TestCase):
         structured.validate_records(data, [living])
         self.assertEqual([], admissions_index.index_living_estimates(data, [living]))
         self.assertEqual([], admissions_index.index_cost_quotes(data, [living]))
-        self.assertEqual([("living", 400, "month")], [(row["basis"], row["amount"], row["billing_period"])
-                                                       for row in admissions_index.index_price_records([living])])
 
 
 class SharedFactHashTests(unittest.TestCase):
@@ -217,17 +217,18 @@ class ReviewedRecordTests(unittest.TestCase):
         self.assertEqual((23239, 3, "undergraduate-shared-evidence:stanford-grad-budget-2026-27-reference"),
                          (term.amount, term.terms_per_year, term.terms_evidence.fact_id))
 
-    def test_index_price_records_are_compact_and_reference_prices_stay_out_of_quotes(self):
-        nu = records(NU)
+    def test_reference_prices_stay_out_of_quotes_and_the_index_names_the_records_file(self):
+        nu = structured.price_records(records(NU))
         data = institution(NU)
-        compact = admissions_index.index_price_records(nu)
-        self.assertEqual(len(nu), len(compact))
-        self.assertTrue(all("fact_sha256" not in row and "kind" not in row and "terms_evidence" not in row for row in compact))
         reference = next(record for record in nu if record.reference_only)
         self.assertNotIn(reference.fact_id, {quote["fact_id"] for quote in admissions_index.index_cost_quotes(data, nu)})
-        joint = [row for row in compact if row["fact_id"] == reference.fact_id]
-        self.assertEqual([[1, 2], [3, 4], [1, 2, 3, 4], [1, 2]], [row["study_years"] for row in joint])
-        self.assertTrue(all(row["reference_only"] for row in joint))
+        joint = [record for record in nu if record.fact_id == reference.fact_id]
+        self.assertEqual([[1, 2], [3, 4], [1, 2, 3, 4], [1, 2]], [record.study_years for record in joint])
+        self.assertTrue(all(record.reference_only for record in joint))
+        for entry in read(DATA / "index.json")["institutions"]:
+            self.assertNotIn("price_records", entry)
+            self.assertEqual(f"structured/{entry['id']}.json", entry["structured_file"])
+            self.assertEqual(admissions_index.content_sha256((DATA / entry["structured_file"]).read_bytes()), entry["structured_sha256"])
 
 
 class PriceRecordContextTests(unittest.TestCase):
@@ -254,14 +255,30 @@ class PriceRecordContextTests(unittest.TestCase):
         self.assertEqual([15000], fees, "the foundation price names its own option and stays out of this context")
         self.assertIn(("living", 400, "month"), {(row["basis"], row["amount"], row["billing_period"]) for row in undergraduate["price_records"]})
 
-    def test_context_records_are_copies_of_the_cached_index(self):
+    def test_context_records_are_copies_of_the_cached_records(self):
         first = self.context(STANFORD, application_route_id="undergraduate-shared-evidence:stanford-first-year")
         budget = next(row for row in first["price_records"] if row["basis"] == "annual_total")
         self.assertEqual(97545, budget["amount"])
-        before = copy.deepcopy(admissions_catalog.get_institution_summary(STANFORD)["price_records"])
+        self.assertTrue(all("fact_sha256" not in row and "kind" not in row and "terms_evidence" not in row for row in first["price_records"]))
+        _revision, _institution, entities = admissions_catalog._load_institution(STANFORD)
+        before = copy.deepcopy(entities["structured_records"])
         resolved = {"facts": [{"id": budget["fact_id"]}], "selected_option": None}
         admissions_catalog.context_price_records(STANFORD, resolved)[0]["amount"] = 0
-        self.assertEqual(before, admissions_catalog.get_institution_summary(STANFORD)["price_records"])
+        self.assertEqual(before, admissions_catalog._load_institution(STANFORD)[2]["structured_records"])
+
+    def test_context_returns_the_date_records_of_its_facts_and_option(self):
+        medicine = self.context("imperial-college-london-uk", study_option_id="imperial-option-medicine")
+        other = self.context("imperial-college-london-uk", study_option_id="imperial-option-aeronautical-engineering")
+        ucas = lambda body: [(row["event"], row.get("date")) for row in body["date_records"] if row.get("group") == "ucas"] if "date_records" in body else None
+        self.assertEqual([("application", "2026-10-15"), ("opens", "2026-09-01")], ucas(medicine))
+        self.assertEqual([("application", "2027-01-13"), ("opens", "2026-09-01")], ucas(other))
+        self.assertTrue(all("fact_sha256" not in row and "kind" not in row for row in medicine["date_records"]))
+        coterm = self.context(STANFORD, study_option_id="stanford-option-cs-ms", application_route_id="engineering-doerr-evidence:engineering-coterm")
+        timed = [row for row in coterm["date_records"] if "time_source" in row]
+        self.assertTrue(timed)
+        self.assertEqual({"fact_id": "coterm-central-evidence:stanford-coterm-central-deadline"}, timed[0]["time_source"])
+        self.assertIn(timed[0]["time_source"]["fact_id"], {row["id"] for row in coterm["facts"]})
+        self.assertTrue(all("deadline_events" not in row.get("attributes", {}) for row in coterm["facts"]))
 
 
 class IndexCommandTests(unittest.TestCase):
@@ -298,7 +315,7 @@ class IndexCommandTests(unittest.TestCase):
         (self.data / "structured" / f"{STANFORD}.json").write_text(json.dumps(payload), encoding="utf-8")
         self.assertEqual(0, self.run_command("--write"))
         entry = next(row for row in read(self.data / "index.json")["institutions"] if row["id"] == STANFORD)
-        self.assertEqual(([], [], []), (entry["cost_quotes"], entry["living_estimates"], entry["price_records"]))
+        self.assertEqual(([], []), (entry["cost_quotes"], entry["living_estimates"]))
 
     def test_audit_detects_stale_living_estimates_and_missing_records(self):
         index_path = self.data / "index.json"
@@ -312,36 +329,159 @@ class IndexCommandTests(unittest.TestCase):
             self.assertEqual(0, self.run_command("--write"))
             admissions_catalog.clear_cache()
             admissions_catalog.validate_all_institutions()
-            (self.data / "structured" / f"{NU}.json").unlink()
-            with self.assertRaisesRegex(admissions_catalog.AdmissionsCatalogError, "missing records file"):
+            records_path = self.data / "structured" / f"{NU}.json"
+            records_path.write_bytes(records_path.read_bytes().replace(b'"amount":15000', b'"amount":15001', 1))
+            with self.assertRaisesRegex(admissions_catalog.AdmissionsCatalogError, "checksum mismatch"):
+                admissions_catalog.validate_all_institutions()
+            records_path.unlink()
+            with self.assertRaisesRegex(admissions_catalog.AdmissionsCatalogError, "records file is unavailable"):
                 admissions_catalog.validate_all_institutions()
 
 
 class RequestPathTests(unittest.TestCase):
-    def test_requests_never_read_price_records(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            data = Path(temporary) / "admissions"
-            shutil.copytree(DATA, data, ignore=shutil.ignore_patterns("structured", "research.json"))
-            client = TestClient(app)
+    """Records load only with an institution's full data, are checked by SHA-256 and are never parsed by the models."""
 
-            def forbidden(*_args, **_kwargs):
-                raise AssertionError("request handling read structured price records")
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.data = Path(self.temporary.name) / "admissions"
+        shutil.copytree(DATA, self.data, ignore=shutil.ignore_patterns("research.json"))
+        self.client = TestClient(app)
 
-            with patch.object(admissions_catalog, "CATALOG_PATH", data / "index.json"), \
-                 patch("app.services.admissions_assessment.ASSESSMENTS_PATH", data / "assessments.json"), \
-                 patch.object(structured, "load_structured_records", side_effect=forbidden), \
-                 patch.object(structured, "parse_structured_file", side_effect=forbidden):
+    def tearDown(self):
+        admissions_catalog.clear_cache()
+        self.temporary.cleanup()
+
+    def requests(self, read_runtime):
+        def forbidden(*_args, **_kwargs):
+            raise AssertionError("request handling ran the strict record models")
+
+        return (patch.object(admissions_catalog, "CATALOG_PATH", self.data / "index.json"),
+                patch("app.services.admissions_assessment.ASSESSMENTS_PATH", self.data / "assessments.json"),
+                patch.object(structured, "load_structured_records", side_effect=forbidden),
+                patch.object(structured, "parse_structured_file", side_effect=forbidden),
+                patch.object(StructuredFile, "model_validate", side_effect=forbidden),
+                patch.object(DateRecord, "model_validate", side_effect=forbidden),
+                patch.object(structured, "read_runtime_records", side_effect=read_runtime))
+
+    def test_catalog_and_map_never_read_records_and_the_context_reads_them_once(self):
+        opened = []
+
+        def counted(path, *args):
+            opened.append(Path(path).name)
+            return original(path, *args)
+
+        original = structured.read_runtime_records
+        patches = self.requests(counted)
+        with patches[0], patches[1], patches[2], patches[3], patches[4], patches[5], patches[6]:
+            admissions_catalog.clear_cache()
+            self.assertEqual(200, self.client.get("/universities", params={"fields": "card", "sort": "tuition_asc"}).status_code)
+            self.assertEqual(200, self.client.get(f"/universities/{NU}").status_code)
+            self.assertEqual(200, self.client.post("/universities/ai-sort", json={"profile": {"budget": 30000}}).status_code)
+            self.assertEqual([], opened, "the catalog, the detail card and the map read only index.json")
+            for _ in range(2):
+                response = self.client.post(f"/universities/{NU}/admissions-context", json={"context": {
+                    "study_option_id": "nu-a-study-bachelor-of-science-in-computer-science"}})
+                self.assertEqual(200, response.status_code)
+            body = response.json()
+            self.assertEqual(15000, body["selected_costs"]["tuition"]["min"])
+            self.assertTrue(body["price_records"] and body["date_records"])
+            self.assertEqual([f"{NU}.json"], opened, "records load with the institution and share its cache entry")
+
+    def test_missing_or_changed_records_file_is_an_error_not_empty_dates(self):
+        records_path = self.data / "structured" / f"{NU}.json"
+        context = {"context": {"study_option_id": "nu-a-study-bachelor-of-science-in-computer-science"}}
+        patches = self.requests(structured.read_runtime_records)
+        with patches[0], patches[1], patches[2], patches[3], patches[4], patches[5], patches[6]:
+            for change in (lambda: records_path.write_bytes(records_path.read_bytes().replace(b'"2026-11-28"', b'"2026-11-29"', 1)),
+                           records_path.unlink):
+                change()
                 admissions_catalog.clear_cache()
-                try:
-                    self.assertEqual(200, client.get("/universities", params={"fields": "card", "sort": "tuition_asc"}).status_code)
-                    self.assertEqual(200, client.get(f"/universities/{NU}").status_code)
-                    response = client.post(f"/universities/{NU}/admissions-context", json={"context": {
-                        "study_option_id": "nu-a-study-bachelor-of-science-in-computer-science"}})
-                    self.assertEqual(200, response.status_code)
-                    self.assertEqual(15000, response.json()["selected_costs"]["tuition"]["min"])
-                    self.assertEqual(200, client.post("/universities/ai-sort", json={"profile": {"budget": 30000}}).status_code)
-                finally:
-                    admissions_catalog.clear_cache()
+                self.assertEqual(503, self.client.post(f"/universities/{NU}/admissions-context", json=context).status_code)
+                self.assertEqual(200, self.client.get("/universities", params={"fields": "card"}).status_code)
+
+
+class DateRecordTests(unittest.TestCase):
+    def setUp(self):
+        self.row = fact("dates", {"windows": [{"name": "Round 1", "application_due": "2026-10-15", "time": "18:00", "timezone": "UK time"},
+                                              {"name": "Early Action", "application_due": "November 1"}],
+                                  "note": "Opens 1 September 2026; dates recur each year"}, scope={"option_ids": ["program"], "route_ids": [], "levels": ["masters"]})
+        self.data = synthetic(self.row)
+
+    def record(self, **fields):
+        return DateRecord.model_validate({"id": f"dates--{len(fields)}", "kind": "date", "fact_id": "dates",
+                                          "fact_sha256": structured.fact_content_sha256(self.row), "event": "application", **fields})
+
+    def problems(self, record):
+        try:
+            structured.validate_records(self.data, [record])
+        except structured.StructuredRecordsError as error:
+            return error.problems
+        return []
+
+    def test_published_dates_times_zones_and_names_pass(self):
+        for record in (self.record(name="Round 1", date="2026-10-15", time="18:00", timezone="Europe/London", timezone_label="UK time"),
+                       self.record(name="Early Action", month_day="11-01", annual=True, group="rounds"),
+                       self.record(event="opens", date="2026-09-01")):
+            self.assertEqual([], self.problems(record), record)
+
+    def test_dates_times_zones_names_and_recurrence_must_be_published(self):
+        cases = {
+            "date 2026-10-16 is not published": self.record(date="2026-10-16"),
+            "yearless date 11-02 is not published": self.record(month_day="11-02"),
+            "time 18:30 is not published": self.record(date="2026-10-15", time="18:30", timezone="Europe/London", timezone_label="UK time"),
+            "does not match its label": self.record(date="2026-10-15", time="18:00", timezone="America/New_York", timezone_label="UK time"),
+            "time zone 'ET' is not published": self.record(date="2026-10-15", time="18:00", timezone="America/New_York", timezone_label="ET"),
+            "name 'Round 2' is not published": self.record(name="Round 2", date="2026-10-15"),
+            "wording 'mid-October' is not published": self.record(text="mid-October"),
+            "does not label this cycle as an earlier one": self.record(date="2026-10-15", past_cycle=True, cycle="2026"),
+            "unknown option_ids": self.record(date="2026-10-15", option_ids=["missing"]),
+            "exclude_option_ids outside the fact scope": self.record(date="2026-10-15", exclude_option_ids=["other"]),
+        }
+        for expected, record in cases.items():
+            self.assertTrue(any(expected in problem for problem in self.problems(record)), (expected, self.problems(record)))
+        row = fact("plain", {"date": "November 1"}, scope={"option_ids": ["program"], "route_ids": [], "levels": ["masters"]})
+        annual = DateRecord.model_validate({"id": "plain--1", "kind": "date", "fact_id": "plain", "fact_sha256": structured.fact_content_sha256(row),
+                                            "event": "application", "month_day": "11-01", "annual": True})
+        with self.assertRaisesRegex(structured.StructuredRecordsError, "does not describe the yearless date as recurring"):
+            structured.validate_records(synthetic(row), [annual])
+
+    def test_a_changed_fact_or_time_source_invalidates_the_record(self):
+        record = self.record(date="2026-10-15")
+        changed = {**self.row, "value": {**self.row["value"], "note": "changed"}}
+        with self.assertRaisesRegex(structured.StructuredRecordsError, "hash mismatch"):
+            structured.validate_records(synthetic(changed), [record])
+        policy = fact("policy", {"time": "23:59", "timezone": "America/Los_Angeles"})
+        timed = self.record(date="2026-10-15", time="23:59", timezone="America/Los_Angeles", timezone_label="America/Los_Angeles",
+                            time_source={"fact_id": "policy", "fact_sha256": structured.fact_content_sha256(policy)})
+        self.assertEqual([], structured.validate_records(synthetic(self.row, policy), [timed]) or [])
+        with self.assertRaisesRegex(structured.StructuredRecordsError, "time source changed"):
+            structured.validate_records(synthetic(self.row, {**policy, "value": {"time": "23:59", "timezone": "America/Los_Angeles", "x": 1}}), [timed])
+        with self.assertRaisesRegex(structured.StructuredRecordsError, "time 23:59 is not published"):
+            structured.validate_records(self.data, [timed.model_copy(update={"time_source": None})])
+
+    def test_the_model_keeps_dates_exact_or_published_as_wording(self):
+        base = {"id": "x", "kind": "date", "fact_id": "dates", "fact_sha256": "0" * 64, "event": "application"}
+        for broken in ({}, {"date": "2026-10-15", "month_day": "10-15"}, {"text": "mid-October", "annual": True},
+                       {"month_day": "10-15", "time": "18:00"}, {"date": "2026-10-15", "time": "18:00", "timezone": "Europe/London"},
+                       {"date": "2026-10-15", "timezone": "Europe/London", "timezone_label": "UK time"}, {"date": "2026-02-30x"},
+                       {"text": "TBA", "calendar": False}, {"date": "2026-10-15", "rolling": True}, {"date": "2026-10-15", "exam_id": "TMUA"},
+                       {"date": "2026-10-15", "option_ids": ["a"], "exclude_option_ids": ["b"]}, {"date": "2026-10-15", "time": "6pm"}):
+            with self.assertRaises(ValidationError, msg=broken):
+                DateRecord.model_validate({**base, **broken})
+
+    def test_every_reviewed_date_is_a_record_and_only_the_assessed_nu_fact_keeps_its_projection(self):
+        counts = {}
+        for entry in read(DATA / "index.json")["institutions"]:
+            dates = [record for record in records(entry["id"]) if isinstance(record, DateRecord)]
+            counts[entry["id"]] = len(dates)
+            facts = read(DATA / entry["file"])["facts"]
+            kept = [row["id"] for row in facts if "deadline_events" in (row.get("attributes") or {})]
+            self.assertEqual(["nu-a-fact-financial-support-eligibility-2027-28"] if entry["id"] == NU else [], kept)
+        self.assertEqual({"mit-usa-cambridge": 38, "imperial-college-london-uk": 1343, STANFORD: 70, NU: 40}, counts)
+        nu = [record for record in records(NU) if isinstance(record, DateRecord)]
+        hidden = [record for record in nu if record.past_cycle and record.fact_id in {
+            "nu-b-msbm-dates", "nu-b-mph-dates", "nu-b-msn-process-dates", "nu-b-md-process-dates"}]
+        self.assertEqual(26, len(hidden), "earlier-cycle NU dates are kept as records; their facts are only partly published")
 
 
 if __name__ == "__main__":

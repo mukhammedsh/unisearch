@@ -45,6 +45,7 @@ class CatalogCostTests(unittest.TestCase):
             _record(facts[3], "living", 36000, billing_period="academic_year", period_label="2026"),
         ]
         institution = {
+            "institution": {"id": "test-university", "official_name": "Test University"},
             "study_options": [
                 {"id": "program-a", "title": "Program A", "levels": ["undergraduate"]},
                 {"id": "program-b", "title": "Program B", "levels": ["undergraduate"]},
@@ -66,7 +67,8 @@ class CatalogCostTests(unittest.TestCase):
                 "normalized_status": {"publication": "published", "review": "verified"},
                 "source_ids": ["official"], "scope": {"option_ids": ["finance"], "route_ids": [], "levels": ["masters"]},
                 "value": {"tuition_usd": 14000, "billing": "whole program, paid by academic year"}, "attributes": {}}
-        institution = {"study_options": [{"id": "finance", "title": "Master of Science in Finance", "levels": ["masters"]}],
+        institution = {"institution": {"id": "nu", "official_name": "Example University"},
+                       "study_options": [{"id": "finance", "title": "Master of Science in Finance", "levels": ["masters"]}],
                        "application_routes": [], "facts": [fact], "sources": [{"id": "official", "url": "https://nu.edu.kz/"}]}
         fields = {"billing_period": "whole_program", "period_label": "Whole program"}
 
@@ -189,8 +191,9 @@ class CatalogCostTests(unittest.TestCase):
         index = {row["id"]: row for row in admissions_catalog._load_index()["summaries"].values()}
         nu = index["nazarbayev-university-kaz-astana"]
         self.assertEqual([], nu["living_estimates"])
+        monthly = admissions_structured.load_structured_records(admissions_catalog._load_index()["base_dir"] / "structured", [nu["id"]])[nu["id"]]
         self.assertEqual({("nu-a-fact-living", 400), ("nu-c-monthly-living-reference", 400)},
-                         {(row["fact_id"], row["amount"]) for row in nu["price_records"] if row["billing_period"] == "month"})
+                         {(row.fact_id, row.amount) for row in admissions_structured.price_records(monthly) if row.billing_period == "month"})
         self.assertEqual([(16392, 17042)], [(row["min"], row["max"]) for row in index[IMPERIAL]["living_estimates"]])
         self.assertEqual([(49116, 49116)], [(row["min"], row["max"]) for row in index[STANFORD]["living_estimates"]])
         for level in ("undergraduate", "masters", "doctoral"):

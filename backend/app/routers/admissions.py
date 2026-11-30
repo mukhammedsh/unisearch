@@ -88,6 +88,7 @@ def resolve_admissions_context(
         resolved["assessment"] = admissions_assessment.assess_resolved_context(resolved, profile)
         resolved["selected_costs"] = admissions_catalog.selected_costs(university_id, resolved["context"])
         resolved["price_records"] = admissions_catalog.context_price_records(university_id, resolved)
+        resolved["date_records"] = admissions_catalog.context_date_records(university_id, resolved)
         # The assessment hashes the complete reviewed facts first. The response copy then drops fields no page reads
         # and loses maintainer notes; neither step touches the stored records.
         return admissions_editorial.strip_applicant_payload(admissions_catalog.public_context(resolved))

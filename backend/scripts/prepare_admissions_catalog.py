@@ -553,14 +553,14 @@ def _structured():
     return admissions_structured
 
 
-def load_price_records(prepared, directory=None):
-    """Reviewed price records for every prepared institution; a missing records file fails preparation."""
+def load_reviewed_records(prepared, directory=None):
+    """Reviewed price and date records for every prepared institution; a missing records file fails preparation."""
     ids = [row["institution"]["id"] for row in prepared["institutions"]]
     return _structured().load_structured_records(Path(STRUCTURED if directory is None else directory), ids)
 
 
 def check_index(prepared, records):
-    """Build the runtime index in memory with the shared builder, so check-only runs validate prices too."""
+    """Build the runtime index in memory with the shared builder, so check-only runs validate prices and dates too."""
     runtime, _research = split_maintainer_records(prepared)
     entries = []
     for institution in runtime["institutions"]:
@@ -578,7 +578,7 @@ def write_output(prepared, directory, repo=REPO, structured=None):
     require(destination.is_relative_to(allowed) and destination != allowed, "Output must be a new directory below repository .tmp_test")
     require(not destination.exists(), "Output directory already exists; refusing to overwrite")
     runtime, research = split_maintainer_records(prepared)
-    records = load_price_records(prepared, structured)
+    records = load_reviewed_records(prepared, structured)
     check_index(prepared, records)
     destination.mkdir(parents=True, exist_ok=False)
     path = _admissions_index().write_split_catalog(
@@ -606,7 +606,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         prepared = prepare_batch()
-        check_index(prepared, load_price_records(prepared))
+        check_index(prepared, load_reviewed_records(prepared))
         if args.output_dir:
             print(f"Prepared inactive catalog: {write_output(prepared, args.output_dir)}")
         for institution in prepared["institutions"]:

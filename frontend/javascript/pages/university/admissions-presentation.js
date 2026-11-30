@@ -2,7 +2,7 @@ import { escapeHtml, escapeHtmlAttr } from "../../utils/format.js";
 import { formatPrice, formatPriceRange } from "../../currency.js";
 import { getCurrentLanguage, t, tFormat } from "../../i18n.js";
 import { admissionsCycleLabel, admissionDeadlineTitle, admissionWindowName, renderAdmissionsContext, renderAdmissionsUnknowns, renderAdmissionsValue } from "./admissions-render.js";
-import { getReviewedDeadlineEvents } from "./deadline-calendar.js";
+import { factDateRecords, getReviewedDeadlineEvents, groupedDateRecords, hasDateRecords, publishedCategories, publishedDateText } from "./reviewed-dates.js";
 import { monthlyLivingEstimates } from "./admissions-living.js";
 import { trStudyMode } from "../_shared.js";
 import { translateAdmissionSummary, translateFactSource } from "../../university-translations.js";
@@ -209,8 +209,9 @@ function aidSummary(rows, resolved) {
   const international = rows.find(row => reviewed(row) && row.value?.international_need && row.value.css_code);
   const stages = route === "mit-transfer" ? [["Transfer", t("university.admissions.catalog.applicant.transfer")]]
     : [["EA", label("early_action")], ["RA", label("regular_action")]];
-  const dates = stages.filter(([stage]) => typeof process.value.priority_due[stage] === "string")
-    .map(([stage, name]) => [escapeHtml(name), escapeHtml(formatPublishedDate(process.value.priority_due[stage]))]);
+  const priority = groupedDateRecords(resolved, process.id, "aid_priority");
+  const dates = stages.map(([stage, name]) => [name, priority.find(record => record.name === stage)]).filter(([, record]) => record)
+    .map(([name, record]) => [escapeHtml(name), escapeHtml(formatPublishedDate(publishedDateText(record)))]);
   const text = value => escapeHtml(translateAdmissionSummary(value) || label("summary_translation_missing"));
   const documents = process.value.required.filter(item => item !== "FAFSA for federal-aid eligible domestic applicants").map(item =>
     item === "CSS Profile" ? `${escapeHtml(label("aid_css"))}${international ? ` ${escapeHtml(tFormat("university.admissions.reading.aid_css_code", { code: international.value.css_code }))}` : ""}${renderTermList(["css_profile"], resolved.readingTerms)}` : text(item));
@@ -270,14 +271,23 @@ function requirements(rows, resolved, coveredFactIds = null) {
   }).join("");
 }
 
+// The published dates of each fact in the layout its source uses, read from the fact's date records: a dated reference,
+// a list of dated events, entry windows, program deadlines, the UCAS window, or rounds with their aid and decision dates.
 function deadlines(rows, resolved) {
-  return rows.filter(row => reviewed(row) || Array.isArray(row.attributes?.deadline_events) || row.value?.application_deadline && evidenceReviewed(row)).sort((left, right) => Number(Boolean(right.value?.windows?.some(window => window.application_due))) - Number(Boolean(left.value?.windows?.some(window => window.application_due)))).map(row => {
-    if (typeof row.value?.application_deadline === "string") {
-      const entries = [[escapeHtml(t("university.deadlines.kind.application")), escapeHtml(formatPublishedDate(row.value.application_deadline))]];
-      if (row.value.expected_start) entries.push([escapeHtml(t("university.admissions.catalog.field.start_date")), escapeHtml(formatPublishedDate(row.value.expected_start))]);
+  const group = (row, name) => groupedDateRecords(resolved, row.id, name);
+  const shown = record => escapeHtml(formatPublishedDate(publishedDateText(record)));
+  // A reference with limits shows its listed events; a dated reference shows when its own review is complete.
+  return rows.filter(row => reviewed(row) || group(row, "events").length || group(row, "dated_reference").length && evidenceReviewed(row))
+    .sort((left, right) => Number(group(right, "rounds").some(record => record.event === "application")) - Number(group(left, "rounds").some(record => record.event === "application"))).map(row => {
+    const reference = group(row, "dated_reference");
+    if (reference.length) {
+      const application = reference.find(record => record.event === "application");
+      const start = reference.find(record => record.event === "start");
+      const entries = [[escapeHtml(t("university.deadlines.kind.application")), shown(application)]];
+      if (start) entries.push([escapeHtml(t("university.admissions.catalog.field.start_date")), shown(start)]);
       return `<section class="admissions-reading__section" data-dated-source-reference>${row.publication_status.includes("_past") ? `<p class="admissions-reading__note">${escapeHtml(t("university.deadlines.dated_reference"))}</p>` : ""}${table(label("application_dates"), [label("window"), label("date")], entries)}${sourceNote(row, resolved)}</section>`;
     }
-    if (Array.isArray(row.attributes?.deadline_events) || Array.isArray(row.value)) {
+    if (group(row, "events").length) {
       const events = getReviewedDeadlineEvents(resolved).filter(event => event.sourceFactId === row.id);
       const entries = events.map(event => [
         escapeHtml(admissionDeadlineTitle(event)), escapeHtml(formatPublishedDate(event.deadline)),
@@ -285,39 +295,41 @@ function deadlines(rows, resolved) {
       ]);
       return entries.length ? `<section class="admissions-reading__section" data-published-deadline-array>${table(t("university.admissions.catalog.domain.deadlines"), [label("window"), label("date"), label("local_time")], entries)}${renderTermList(glossaryTerms(events.map(event => event.name)), resolved.readingTerms)}${sourceNote(row, resolved)}</section>` : "";
     }
-    if (row.value?.windows?.some(window => window.entry && window.date)) {
-      const entries = row.value.windows.filter(window => window.entry && window.date).map(window => [
-        escapeHtml(admissionsCycleLabel(window.entry)), escapeHtml(formatPublishedDate(window.date)),
-        escapeHtml(translateAdmissionSummary(JSON.stringify(window.applicant_category), { section: "applicant_scope" }) || translateAdmissionSummary(window.applicant_category, { section: "applicant_scope" }) || label("check_source_conditions")),
+    const windows = group(row, "entries");
+    if (windows.length) {
+      const entries = windows.map(record => [
+        escapeHtml(admissionsCycleLabel(record.name)), shown(record),
+        escapeHtml(translateAdmissionSummary(JSON.stringify(publishedCategories(record)), { section: "applicant_scope" }) || translateAdmissionSummary(publishedCategories(record), { section: "applicant_scope" }) || label("check_source_conditions")),
       ]);
       return `<section class="admissions-reading__section" data-transfer-windows>${table(label("application_dates"), [label("window"), label("apply_by"), label("applicant_scope")], entries)}${sourceNote(row, resolved)}</section>`;
     }
-    if (row.value?.deadlines && typeof row.value.deadlines === "object") {
-      const entries = Object.entries(row.value.deadlines)
-        .filter(([key, value]) => resolved.reference_labels?.[key] === resolved.selected_option?.title && typeof value === "string")
-        .map(([, value]) => [escapeHtml(resolved.selected_option.title), escapeHtml(formatPublishedDate(value))]);
-      if (entries.length) {
-        const consideration = row.value.deadline_kind === "admissions_for_scholarship_consideration";
-        return `<section class="admissions-reading__section" data-program-deadlines>${table(consideration ? t("university.deadlines.kind.funding_consideration") : label("application_dates"), [label("program"), consideration ? label("date") : label("apply_by")], entries)}${sourceNote(row, resolved)}</section>`;
-      }
+    const programs = group(row, "programs");
+    if (programs.length && resolved.selected_option) {
+      const entries = programs.map(record => [escapeHtml(resolved.selected_option.title), shown(record)]);
+      const consideration = programs[0].event === "funding_consideration";
+      return `<section class="admissions-reading__section" data-program-deadlines>${table(consideration ? t("university.deadlines.kind.funding_consideration") : label("application_dates"), [label("program"), consideration ? label("date") : label("apply_by")], entries)}${sourceNote(row, resolved)}</section>`;
     }
-    if (row.value?.other_course_equal_consideration) {
-      const medicine = ["imperial-option-medicine", "imperial-option-medicine-graduate-entry"].includes(resolved.selected_option?.id);
-      const deadline = medicine ? row.value.medicine_deadline : row.value.other_course_equal_consideration;
-      if (!deadline?.date) return "";
-      const entries = [[escapeHtml(label(medicine ? "ucas_medicine" : "ucas_equal_consideration")), escapeHtml(formatPublishedDate(deadline.date)), escapeHtml([deadline.time, deadline.timezone].filter(Boolean).join(" · "))]];
-      if (row.value.submission_opens) entries.unshift([escapeHtml(label("submission_opens")), escapeHtml(formatPublishedDate(row.value.submission_opens)), ""]);
+    const ucas = group(row, "ucas");
+    if (ucas.length) {
+      // The UCAS date that names its courses is the medicine deadline; the other is the equal-consideration date.
+      const deadline = ucas.find(record => record.event === "application");
+      if (!deadline) return "";
+      const entries = [[escapeHtml(label(deadline.option_ids ? "ucas_medicine" : "ucas_equal_consideration")), shown(deadline), escapeHtml([deadline.time || deadline.time_text, deadline.timezone_label].filter(Boolean).join(" · "))]];
+      const opens = ucas.find(record => record.event === "opens");
+      if (opens) entries.unshift([escapeHtml(label("submission_opens")), shown(opens), ""]);
       return `<section class="admissions-reading__section" data-ucas-dates>${table(label("application_dates"), [label("window"), label("date"), label("local_time")], entries)}${renderTermList(["ucas"], resolved.readingTerms)}${sourceNote(row, resolved)}</section>`;
     }
-    const windows = row.value?.windows;
-    if (!Array.isArray(windows)) return "";
-    const rounds = windows.filter(window => typeof window.name === "string" && typeof window.application_due === "string");
-    const tests = windows.filter(window => typeof window.round === "string" && typeof window.latest === "string" && Array.isArray(window.tests));
-    if (!rounds.length && !tests.length) return "";
+    const rounds = group(row, "rounds");
+    const tests = group(row, "tests");
+    const roundDates = rounds.filter(record => record.event === "application");
+    const testDates = tests.filter(record => record.event === "test");
+    if (!roundDates.length && !testDates.length) return "";
     const windowName = admissionWindowName;
-    const cells = rounds.length ? rounds.map(window => [escapeHtml(windowName(window.name)), escapeHtml(formatPublishedDate(window.application_due)), escapeHtml(formatPublishedDate(window.aid_due || label("unknown"))), escapeHtml(formatPublishedDate(window.decision || label("unknown")))])
-      : tests.map(window => [escapeHtml(windowName(window.round)), escapeHtml(window.tests.map(test => test === "English proficiency" ? label("language") : test).join(", ")), escapeHtml(formatPublishedDate(window.latest))]);
-    return `<section class="admissions-reading__section">${table(label(rounds.length ? "application_dates" : "test_dates"), rounds.length ? [label("window"), label("apply_by"), label("aid_by"), label("decision")] : [label("window"), label("exam"), label("last_test")], cells)}${renderTermList(glossaryTerms(rounds.map(window => window.name), tests.map(window => window.round)), resolved.readingTerms)}${row.value.enrollment_reply ? `<p>${escapeHtml(label("reply_by"))}: <strong>${escapeHtml(formatPublishedDate(row.value.enrollment_reply))}</strong></p>` : ""}${sourceNote(row, resolved)}</section>`;
+    const cell = (name, event) => rounds.find(record => record.name === name && record.event === event);
+    const cells = roundDates.length ? roundDates.map(record => [escapeHtml(windowName(record.name)), shown(record), cell(record.name, "funding") ? shown(cell(record.name, "funding")) : escapeHtml(label("unknown")), cell(record.name, "decision") ? shown(cell(record.name, "decision")) : escapeHtml(label("unknown"))])
+      : testDates.map(record => [escapeHtml(windowName(record.name)), escapeHtml(record.tests.map(test => test === "English proficiency" ? label("language") : test).join(", ")), shown(record)]);
+    const reply = [...rounds, ...tests].find(record => record.event === "reply");
+    return `<section class="admissions-reading__section">${table(label(roundDates.length ? "application_dates" : "test_dates"), roundDates.length ? [label("window"), label("apply_by"), label("aid_by"), label("decision")] : [label("window"), label("exam"), label("last_test")], cells)}${renderTermList(glossaryTerms(roundDates.map(record => record.name), testDates.map(record => record.name)), resolved.readingTerms)}${reply ? `<p>${escapeHtml(label("reply_by"))}: <strong>${shown(reply)}</strong></p>` : ""}${sourceNote(row, resolved)}</section>`;
   }).join("");
 }
 
@@ -458,9 +470,14 @@ function monthlyLiving(resolved) {
 
 function scholarshipRounds(rows, resolved) {
   return rows.filter(reviewed).filter(row => !row.scope?.levels?.length || !resolved.selected_option?.levels?.length || row.scope.levels.some(level => resolved.selected_option.levels.includes(level)))
-    .filter(row => row.value?.coverage && row.value.rounds?.some(round => round.deadline && round.notify_by)).map(row => {
-    const dates = row.value.rounds.filter(round => round.deadline && round.notify_by).map(round => [escapeHtml(formatPublishedDate(round.deadline)), escapeHtml(formatPublishedDate(round.notify_by))]);
-    return `<section class="admissions-reading__section" data-scholarship-rounds>${table(label("scholarship_rounds"), [label("apply_by"), label("decision")], dates)}${row.value.deadline_time ? `<p>${escapeHtml(label("local_time"))}: ${escapeHtml([row.value.deadline_time, row.value.timezone].filter(Boolean).join(" · "))}</p>` : ""}<p class="admissions-reading__note">${escapeHtml(label("scholarship_dates_separate"))}</p>${sourceNote(row, resolved)}</section>`;
+    .map(row => {
+    const records = groupedDateRecords(resolved, row.id, "scholarship");
+    const deadlinesByRound = records.filter(record => record.event !== "decision");
+    const dates = deadlinesByRound.map(record => [record, records.find(other => other.event === "decision" && other.name === record.name)]).filter(([, decision]) => decision)
+      .map(([deadline, decision]) => [escapeHtml(formatPublishedDate(publishedDateText(deadline))), escapeHtml(formatPublishedDate(publishedDateText(decision)))]);
+    if (!dates.length) return "";
+    const timed = deadlinesByRound.find(record => record.time || record.time_text);
+    return `<section class="admissions-reading__section" data-scholarship-rounds>${table(label("scholarship_rounds"), [label("apply_by"), label("decision")], dates)}${timed ? `<p>${escapeHtml(label("local_time"))}: ${escapeHtml([timed.time || timed.time_text, timed.timezone_label].filter(Boolean).join(" · "))}</p>` : ""}<p class="admissions-reading__note">${escapeHtml(label("scholarship_dates_separate"))}</p>${sourceNote(row, resolved)}</section>`;
   }).join("");
 }
 
@@ -476,7 +493,8 @@ export function renderApplicantSection(source, domains, { checkDetails = "", cov
   const ids = new Set(domains.flatMap(domain => resolved.fact_groups?.[domain] || []));
   const referenceIds = new Set(domains.includes("requirements") ? resolved.fact_groups?.reference || [] : []);
   for (const id of referenceIds) ids.add(id);
-  if (domains.includes("deadlines")) for (const row of resolved.facts || []) if (row.attributes?.deadline_events?.length || row.value?.application_deadline) ids.add(row.id);
+  // Listed dated events and dated application references belong on the dates tab even when their fact is filed elsewhere.
+  if (domains.includes("deadlines")) for (const row of resolved.facts || []) if (factDateRecords(resolved, row.id).some(record => ["events", "dated_reference"].includes(record.group))) ids.add(row.id);
   const rows = (resolved.facts || []).filter(row => ids.has(row.id) && row.applicability?.status !== "mismatched");
   const relevant = row => !referenceIds.has(row.id) && linked(row, resolved) && !(domains.includes("requirements") && /^(?:study_content|study_structure|degree_)/.test(row.topic));
   const focused = rows.filter(relevant);
@@ -486,7 +504,7 @@ export function renderApplicantSection(source, domains, { checkDetails = "", cov
   const tba = mode === "dates" && resolved.selected_route && !Object.values(resolved.context_applicability || {}).includes("mismatched") && (resolved.unknowns || []).find(row => row.id === "nu-b-gap-future-central-dates" && row.applicability?.status !== "mismatched" && row.scope?.option_ids?.includes(resolved.selected_option?.id));
   const tbaSource = tba && { ...tba, source_ids: tba.source_ids?.filter(id => resolved.selected_option?.levels?.includes("masters") ? id.includes("master-regular") : id.includes("doctoral-regular")) };
   const highlights = mode === "finance" ? `${courseCosts(focused, resolved)}${finance(focused, resolved)}${livingReferences(rows, resolved)}${monthlyLiving(resolved)}${sourceSummaries(rows, resolved, "costs")}${sourceSummaries(rows, resolved, "funding")}${scholarshipRounds(rows, resolved)}`
-    : mode === "dates" ? `${tba ? `<section class="admissions-reading__section" data-dates-tba><p>${escapeHtml(label("dates_tba"))}</p><p>${escapeHtml(label("dates_tba_next"))}</p>${sourceNote(tbaSource, resolved)}</section>` : ""}${deadlines(focused, resolved)}${sourceSummaries(summaryRows.filter(relevant), resolved, "deadlines")}`
+    : mode === "dates" ? `${hasDateRecords(source) ? "" : `<section class="admissions-reading__section" data-dates-unavailable><p>${escapeHtml(label("dates_unavailable"))}</p></section>`}${tba ? `<section class="admissions-reading__section" data-dates-tba><p>${escapeHtml(label("dates_tba"))}</p><p>${escapeHtml(label("dates_tba_next"))}</p>${sourceNote(tbaSource, resolved)}</section>` : ""}${deadlines(focused, resolved)}${sourceSummaries(summaryRows.filter(relevant), resolved, "deadlines")}`
       : `${requirements(focused, resolved, coveredFactIds)}${sourceSummaries(rows, resolved, "requirements")}${sourceSummaries(focused, resolved, "application")}`;
   const references = facts => renderAdmissionsContext({ ...source, facts }, {
     domains: [...domains, ...(referenceIds.size ? ["reference"] : [])], includeAssessment: false, includeUnknowns: false, includeHistory: false,

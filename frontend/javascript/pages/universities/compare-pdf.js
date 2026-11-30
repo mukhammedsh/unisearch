@@ -5,7 +5,7 @@ import { safeUrl, trFactSource } from "../_shared.js";
 import { formatPublishedDate } from "../university/admissions-presentation.js";
 import { isEvidenceReviewed } from "../university/admissions-status.js";
 import { admissionDeadlineTitle } from "../university/admissions-render.js";
-import { getReviewedDeadlineEvents } from "../university/deadline-calendar.js";
+import { getReviewedDeadlineEvents } from "../university/reviewed-dates.js";
 
 const label = (key) => t(`universities.compare.pdf.${key}`);
 

@@ -23,16 +23,17 @@ function programColumn({ id = "imperial", name = "Imperial College London", cost
     context: { study_option_id: "computing", application_route_id: "ucas", study_level: "undergraduate", intended_entry_cycle: "", fee_status_context: "unknown", ...context },
     resolved: { selected_option: { id: "computing", title: "Computing", awards: ["MEng"], levels: ["undergraduate"] },
       selected_route: { id: "ucas", title: "UCAS" }, available_routes: [{ id: "ucas" }], context_applicability: { option: "matched", route: "matched", level: "matched" },
-      sources: [{ id: "official", url: "https://example.edu/source" }], facts, fact_groups: groups, selected_costs: costs, assessment: {}, ...resolved },
+      sources: [{ id: "official", url: "https://example.edu/source" }], facts, fact_groups: groups, selected_costs: costs, assessment: {}, date_records: [], ...resolved },
   };
 }
 
-function sharedColumn({ id = "mit", name = "Massachusetts Institute of Technology", costs = { annual_total: quote("USD", 92760, 92760, "2026-27") }, facts = [], groups = {}, extra = {} } = {}) {
+function sharedColumn({ id = "mit", name = "Massachusetts Institute of Technology", costs = { annual_total: quote("USD", 92760, 92760, "2026-27") }, facts = [], groups = {}, extra = {}, dateRecords = [] } = {}) {
   return {
     id, university: university(id, name, extra), sharedRoute: { id: `${id}-first-year` }, status: "ready",
     context: { study_option_id: "", application_route_id: "", study_level: "", intended_entry_cycle: "", fee_status_context: "unknown" },
     resolved: { selected_option: null, selected_route: { id: `${id}-first-year`, title: "First-year admission" }, reading_scope: "institution_route",
-      context_applicability: { option: "not_required", route: "matched", level: "matched" }, sources: [], facts, fact_groups: groups, selected_costs: costs, assessment: {} },
+      context_applicability: { option: "not_required", route: "matched", level: "matched" }, sources: [], facts, fact_groups: groups, selected_costs: costs, assessment: {},
+      date_records: dateRecords },
   };
 }
 
@@ -120,9 +121,13 @@ test("recurring windows without a year stay yearless", () => {
   setLanguage("eng", { emit: false });
   const windows = fact("windows", { windows: [{ name: "Restrictive Early Action", application_due: "November 1" }, { name: "Regular Decision", application_due: "January 5" }] },
     { topic: "application_windows", period: { kind: "fixed_dates", label: "First-year dates" } });
-  const html = renderReviewedComparisonPage([sharedColumn({ id: "stanford", name: "Stanford University", facts: [windows], groups: { deadlines: ["windows"] } }), chooseColumn()], {});
+  // The record does not say the days recur, so they stay as published, without a year or a countdown.
+  const dateRecords = [{ id: "windows--date-1", fact_id: "windows", event: "application", name: "Restrictive Early Action", month_day: "11-01", group: "rounds" },
+    { id: "windows--date-2", fact_id: "windows", event: "application", name: "Regular Decision", month_day: "01-05", group: "rounds" }];
+  const html = renderReviewedComparisonPage([sharedColumn({ id: "stanford", name: "Stanford University", facts: [windows], groups: { deadlines: ["windows"] }, dateRecords }), chooseColumn()], {});
   assert.match(cell(html, "deadline", 0), /November 1/);
   assert.doesNotMatch(cell(html, "deadline", 0), /November 1, 20\d{2}/);
+  assert.match(cell(html, "deadline", 0), /January 5/);
 });
 
 test("named funding programs keep a published exclusion and never read as a promised award", () => {

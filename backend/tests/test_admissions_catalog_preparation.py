@@ -98,7 +98,7 @@ class AdmissionsCatalogPreparationTests(unittest.TestCase):
             path = admissions_index.write_split_catalog(
                 Path(temporary),
                 self.batch["institutions"],
-                structured_records=preparation.load_price_records(self.batch),
+                structured_records=preparation.load_reviewed_records(self.batch),
                 schema_version=self.batch["schema_version"],
                 runtime_active=True,
                 overwrite=True,
