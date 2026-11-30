@@ -1016,8 +1016,14 @@ export function mountReviewedComparison(container, universities, photos) {
     if (fee) {
       const column = columns.find((entry) => entry.id === fee.dataset.uniId);
       if (!column || column.status === "loading" || (column.context.fee_status_context || "unknown") === fee.dataset.compareFee) return;
-      column.context = { ...column.context, fee_status_context: fee.dataset.compareFee };
+      const { uniId, compareFee } = fee.dataset;
+      const hadFocus = document.activeElement === fee;
+      column.context = { ...column.context, fee_status_context: compareFee };
       void reloadColumn(column).then(() => {
+        // Loading removes the pressed button; return focus to it unless the reader has moved on.
+        if (hadFocus && document.activeElement === document.body) {
+          container.querySelector(`[data-uni-id="${CSS.escape(uniId)}"][data-compare-fee="${CSS.escape(compareFee)}"]`)?.focus({ preventScroll: true });
+        }
         // A chosen program keeps its fee status with the saved choice; the shared default route is not saved.
         if (hasSelection(column.context) && column.status === "ready") persistChoice(column, column.context, column.resolved);
       });
