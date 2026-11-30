@@ -48,6 +48,7 @@ On a phone, Universities, Saved, and Profile are now one tap away in a tab bar a
 ### Maintenance
 - Tooltip listeners are bound once for the whole app instead of once per page.
 - Repository checks now fail when a retired component style is used again, and the design-lint and UI primitive checks run in CI.
+- Removed unused translation entries, icon definitions, and stylesheet variables, and tightened repository checks to catch unused translations, stale icons, and unused custom properties automatically.
 
 ## 10.10.4 (2026-11-29) - Faster university loading and stable source disclosures
 

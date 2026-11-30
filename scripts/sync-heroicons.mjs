@@ -12,16 +12,26 @@ const iconsFile = path.join(frontendDir, "javascript", "icons.js");
 const heroiconsDir = path.join(rootDir, "node_modules", "@heroicons", "react", "24", "outline");
 
 const SOURCE_ICON_PATTERNS = [
-  /heroIcon\("([^"]+)"/g,
-  /renderInlineIcon\("([^"]+)"/g,
-  /renderScholarshipLine\("([^"]+)"/g,
+  /heroIcon\(\s*"([^"]+)"/g,
+  /renderInlineIcon\(\s*"([^"]+)"/g,
+  /renderScholarshipLine\(\s*"([^"]+)"/g,
   /data-heroicon="([^"]+)"/g,
 ];
 
-const EXISTING_ICON_PATTERN = /^\s{2}"([^"]+)":/gm;
-
-// Icons passed by name through helpers the source patterns do not see (e.g. catalog card status badges).
-const MANUAL_ICON_NAMES = ["sun", "server-stack", "signal-slash", "exclamation-circle", "heart", "minus"];
+// Icons passed dynamically through objects, ternaries, or helper wrappers that SOURCE_ICON_PATTERNS cannot see.
+const MANUAL_ICON_NAMES = [
+  "book-open",          // compare-specs.js (theme.icon)
+  "chart-bar",          // compare-specs.js (theme.icon), render-content.js (fact.icon)
+  "exclamation-circle", // components.js (error state), admissions-key-facts.js (MARK_ICONS.partial)
+  "heart",              // card-renderer.js (addStatusIndicator)
+  "minus",              // gallery.js (galleryButton zoom-out)
+  "pencil-square",      // compare-reviewed.js (ternary heroIcon)
+  "plus",               // gallery.js (galleryButton zoom-in)
+  "server-stack",       // components.js (error state)
+  "signal-slash",       // network-status.js (offline banner), components.js (error state)
+  "trophy",             // render-content.js (fact.icon)
+  "users",              // overview-summary.js (people card), render-content.js (fact.icon)
+];
 const ICON_NAME_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 function kebabToPascalCase(value) {
@@ -124,6 +134,7 @@ async function collectIconNames() {
   const files = await walkFiles(frontendDir);
 
   for (const filePath of files) {
+    if (filePath === iconsFile) continue;
     const content = await fs.readFile(filePath, "utf8").catch(() => "");
     if (!content) continue;
     for (const pattern of SOURCE_ICON_PATTERNS) {
@@ -134,16 +145,6 @@ async function collectIconNames() {
       }
       pattern.lastIndex = 0;
     }
-  }
-
-  const existingIconsContent = await fs.readFile(iconsFile, "utf8").catch(() => "");
-  if (existingIconsContent) {
-    let match;
-    while ((match = EXISTING_ICON_PATTERN.exec(existingIconsContent)) !== null) {
-      const iconName = String(match[1] || "").trim();
-      if (iconName) names.add(iconName);
-    }
-    EXISTING_ICON_PATTERN.lastIndex = 0;
   }
 
   return [...names].sort((left, right) => left.localeCompare(right));
@@ -197,6 +198,7 @@ export function stripLeadingDecorations(text) {
 }
 
 async function main() {
+  const checkOnly = process.argv.includes("--check");
   const iconNames = await collectIconNames();
   const icons = {};
 
@@ -211,7 +213,29 @@ async function main() {
     icons[iconName] = await evaluateHeroicon(componentPath);
   }
 
-  await fs.writeFile(iconsFile, generatedFile(icons), "utf8");
+  const nextContent = generatedFile(icons);
+  if (checkOnly) {
+    const currentContent = await fs.readFile(iconsFile, "utf8").catch(() => "");
+    if (currentContent.replace(/\r\n/g, "\n") !== nextContent.replace(/\r\n/g, "\n")) {
+      const currentNames = new Set([...currentContent.matchAll(/^\s{2}"([^"]+)":/gm)].map((m) => m[1]));
+      const expectedNames = new Set(iconNames);
+      const extra = [...currentNames].filter((name) => !expectedNames.has(name));
+      const missing = [...expectedNames].filter((name) => !currentNames.has(name));
+      const details = [
+        extra.length ? `unused: ${extra.join(", ")}` : "",
+        missing.length ? `missing: ${missing.join(", ")}` : "",
+      ].filter(Boolean).join("; ");
+      process.stderr.write(
+        `${path.relative(rootDir, iconsFile)} is out of sync${details ? ` (${details})` : ""}. Run \`npm run sync:heroicons\`.\n`,
+      );
+      process.exitCode = 1;
+      return;
+    }
+    process.stdout.write(`Heroicons check passed (${iconNames.length} icons).\n`);
+    return;
+  }
+
+  await fs.writeFile(iconsFile, nextContent, "utf8");
   process.stdout.write(`Synced ${iconNames.length} Heroicons to ${path.relative(rootDir, iconsFile)}\n`);
 }
 

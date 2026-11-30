@@ -39,7 +39,6 @@
 :root {
   --font-sans: "Inter", "Segoe UI", Arial, sans-serif;
   --font-display: var(--font-sans);
-  --font-mono: ui-monospace, "Cascadia Mono", "Consolas", monospace;
   --font-weight-regular: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
@@ -103,7 +102,6 @@
   --line-faint: rgba(15, 23, 42, 0.08);
   --line-accent: color-mix(in oklab, var(--accent) 28%, transparent);
   --line-grant: var(--grant-soft-strong);
-  --line-warning: rgba(245, 158, 11, 0.32);
   --line-danger: rgba(239, 68, 68, 0.32);
   --radius-xs: 4px;
   --radius-sm: 8px;
@@ -136,7 +134,6 @@
   --bottom-nav-height: 60px;
   --bottom-nav-space: 0px;
   --component-card-padding: var(--space-5);
-  --component-card-gap: var(--space-4);
   --component-control-gap: var(--space-2);
   --grant-soft: rgba(16, 185, 129, 0.10);
   --grant-soft-strong: rgba(16, 185, 129, 0.18);
@@ -144,15 +141,11 @@
   --color-danger-muted: #b91c1c;
   --color-danger-bg: #fef2f2;
   --color-success: #166534;
-  --color-success-muted: #065f46;
   --color-success-bg: #f0fdf4;
   --color-warning: #92400e;
   --color-warning-bg: #fff7ed;
-  --color-warning-bright: #facc15;
   --color-info: #1d4ed8;
-  --color-info-muted: #1e40af;
   --color-info-bg: #eff6ff;
-  --line-info: rgba(29, 78, 216, 0.28);
   --uni-status-overflow-bg: #111827;
   --uni-status-overflow-text: var(--text-inverse);
   --uni-status-overflow-shadow: var(--shadow-micro);
@@ -168,14 +161,12 @@
   --tooltip-text: #f3f4f6;
   --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
   --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 2px 8px rgba(15, 23, 42, 0.04);
-  --shadow: var(--shadow-sm);
   --shadow-md: 0 16px 36px rgba(15, 23, 42, 0.12);
   --shadow-dropdown-trigger: 0 0 0 1px rgba(15, 23, 42, 0.09), 0 2px 8px rgba(15, 23, 42, 0.06);
   --shadow-dropdown: 0 0 0 1px rgba(15, 23, 42, 0.09), 0 16px 36px rgba(15, 23, 42, 0.12);
   --shadow-micro: 0 1px 2px rgba(15, 23, 42, 0.05), 0 2px 6px rgba(15, 23, 42, 0.04);
   --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.05), 0 4px 16px rgba(15, 23, 42, 0.05);
   --shadow-card-hover: 0 4px 12px rgba(15, 23, 42, 0.08), 0 12px 28px rgba(15, 23, 42, 0.08);
-  --shadow-sticky-top: 0 -1px 0 rgba(15, 23, 42, 0.08), 0 -10px 28px rgba(15, 23, 42, 0.08);
   --footer-icon-filter: none;
   --cover-map-tile-filter: none;
   --z-card-badge: 4;
@@ -184,10 +175,8 @@
   --z-card-elevated: 20;
   --z-nav: 1000;
   --z-dropdown: 1200;
-  --z-docked-control: 1300;
   --z-tray: 1400;
   --z-modal: 8000;
-  --z-modal-raised: 8200;
   --z-toast: 9000;
   --z-tooltip: 9200;
   --z-loading-bar: 9400;
@@ -201,7 +190,6 @@
   --fill-width: 0%;
   --fill-scale: 0;
   --sidebar-max-height: calc(100vh - 105px);
-  --u-mobile-filter-footer-clearance: 0px;
   --photo-fit-height: 100%;
   --tooltip-display: block;
   --tooltip-shift-x: 0px;
@@ -249,7 +237,6 @@
   --line-faint: rgba(255, 255, 255, 0.08);
   --line-accent: color-mix(in oklab, var(--accent) 38%, transparent);
   --line-grant: var(--grant-soft-strong);
-  --line-warning: rgba(245, 158, 11, 0.40);
   --line-danger: rgba(239, 68, 68, 0.40);
   --grant-soft: rgba(16, 185, 129, 0.14);
   --grant-soft-strong: rgba(16, 185, 129, 0.24);
@@ -257,15 +244,11 @@
   --color-danger-muted: #ef4444;
   --color-danger-bg: rgba(239, 68, 68, 0.14);
   --color-success: #a7f3d0;
-  --color-success-muted: #34d399;
   --color-success-bg: rgba(16, 185, 129, 0.14);
   --color-warning: #fde68a;
   --color-warning-bg: rgba(245, 158, 11, 0.12);
-  --color-warning-bright: #fbbf24;
   --color-info: #93c5fd;
-  --color-info-muted: #60a5fa;
   --color-info-bg: rgba(59, 130, 246, 0.14);
-  --line-info: rgba(147, 197, 253, 0.32);
   --uni-status-overflow-bg: #090a0b;
   --uni-status-overflow-shadow: 0 0 0 1px color-mix(in oklab, var(--line) 40%, transparent);
   --skeleton-base: #222427;
@@ -279,14 +262,12 @@
   --tooltip-text: #f3f4f6;
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
   --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.45);
-  --shadow: var(--shadow-sm);
   --shadow-md: 0 24px 60px rgba(0, 0, 0, 0.5);
   --shadow-dropdown-trigger: 0 0 0 1px rgba(255, 255, 255, 0.10), 0 2px 10px rgba(0, 0, 0, 0.35);
   --shadow-dropdown: 0 0 0 1px rgba(255, 255, 255, 0.10), 0 18px 44px rgba(0, 0, 0, 0.58);
   --shadow-micro: 0 1px 3px rgba(0, 0, 0, 0.32), 0 2px 10px rgba(0, 0, 0, 0.28);
   --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.32), 0 8px 22px rgba(0, 0, 0, 0.36);
   --shadow-card-hover: 0 4px 14px rgba(0, 0, 0, 0.42), 0 14px 32px rgba(0, 0, 0, 0.48);
-  --shadow-sticky-top: 0 -1px 0 rgba(255, 255, 255, 0.08), 0 -12px 32px rgba(0, 0, 0, 0.48);
   --footer-icon-filter: invert(1);
   --cover-map-tile-filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.9) saturate(0.75);
   --scrollbar-thumb: color-mix(in oklab, var(--text-muted) 45%, transparent);
@@ -300,7 +281,6 @@
     --layout-page-gutter: var(--space-4);
     --layout-section-gap: var(--space-6);
     --component-card-padding: var(--space-4);
-    --component-card-gap: var(--space-3);
   }
 }
 

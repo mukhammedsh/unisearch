@@ -26,17 +26,17 @@ Use existing CSS variables instead of new hard-coded palettes. All colors in com
 - Font weights: `--font-weight-regular` (`400`) for body copy, `--font-weight-medium` (`500`) for controls and compact labels, and `--font-weight-semibold` (`600`) for page headings and deliberately emphasized values. Product UI must not use weights above `600`.
 - Type Scale: `--text-xs` (11px), `--text-sm` (13px), `--text-base` (14px), `--text-md` (16px), `--text-lg` (18px), `--text-xl` (20px), `--text-2xl` (24px), `--text-3xl` (28px).
 - Line Heights: `--leading-tight` (1.25), `--leading-normal` (1.5), `--leading-loose` (1.7).
-- Spacing uses shared `--space-*` primitives from 1px to 96px and semantic aliases (`--layout-page-gutter`, `--layout-section-gap`, `--component-card-padding`, `--component-card-gap`, and `--component-control-gap`) for repeated roles and responsive changes.
+- Spacing uses shared `--space-*` primitives from 1px to 96px and semantic aliases (`--layout-page-gutter`, `--layout-section-gap`, `--component-card-padding`, and `--component-control-gap`) for repeated roles and responsive changes.
 - Accent: `--accent` (`#4F46E5` light / `#5850EC` dark, reserved for solid fills and indicators), `--accent-text` (`#4338CA` light / `#A5B4FC` dark, for foreground text and icons), `--accent-strong`, `--accent-press`, `--accent-soft`, `--accent-faint`, `--accent-panel`, `--accent-active-surface`, `--accent-active-hover-surface`, `--accent-active-press-surface`. Browser chrome reads `--accent` through `theme-init.js`; external SVG logos mirror `#4F46E5` (`whitelogo.svg`, `minilogo.svg`) and `#818CF8` (`darklogo.svg`) because they do not inherit CSS custom properties.
 - Interaction states: `--interaction-hover-text`, `--interaction-hover-surface`, `--interaction-press-surface`, `--interaction-active-text`, `--interaction-active-surface`, `--focus-ring`, and `--interaction-disabled-opacity`. Reusable links, tabs, buttons, and icon controls must use these tokens instead of choosing local hover, press, focus, or disabled values. Semantic danger, warning, and success controls keep their matching status tokens.
 - Backgrounds & Surfaces: `--bg`, `--bg-soft`, `--surface-solid` (alias `--card`), `--surface`, `--surface-soft`, `--surface-raised`, `--surface-raised-hover`, `--surface-raised-press`, plus context-scoped `--control-bg`, `--control-shadow`, `--interaction-hover-surface`, and `--interaction-press-surface` (defaulting to `--surface-soft` / `none` on `--surface-solid` and flipping automatically to `--surface-raised` / `--shadow-xs` / `--surface-raised-hover` / `--surface-raised-press` inside soft containers).
 - Text: `--text`, `--text-muted`.
-- Lines & state rings: `--line`, `--line-strong`, `--line-faint`, `--line-accent`, `--line-grant`, `--line-warning`, `--line-danger`, `--line-info`. These tokens are reserved for focus outlines, separators, and non-box state rings; they must not reintroduce default card or control borders.
+- Lines & state rings: `--line`, `--line-strong`, `--line-faint`, `--line-accent`, `--line-grant`, `--line-danger`. These tokens are reserved for focus outlines, separators, and non-box state rings; they must not reintroduce default card or control borders.
 - Statuses:
-  - Success: `--color-success`, `--color-success-muted`, `--color-success-bg`.
-  - Warning: `--color-warning`, `--color-warning-bright`, `--color-warning-bg`.
+  - Success: `--color-success`, `--color-success-bg`.
+  - Warning: `--color-warning`, `--color-warning-bg`.
   - Danger: `--color-danger`, `--color-danger-muted`, `--color-danger-bg`.
-  - Info: `--color-info`, `--color-info-muted`, `--color-info-bg`.
+  - Info: `--color-info`, `--color-info-bg`.
 - Skeletons: `--skeleton-base`, `--skeleton-highlight`.
 - Selection: `--selection-bg`, `--selection-text`.
 - Radius: `--radius-xs` (4px), `--radius-sm` (8px), `--radius-md` (10px), `--radius-base` (12px), `--radius-lg` (16px), `--radius-xl` (20px), `--radius-full` (999px for progress/switches), `--radius-circle` (50%).
@@ -105,7 +105,6 @@ Use this structure for catalog-like or data-heavy pages:
 Good references:
 
 - `frontend/css/universities/*` catalog toolbar, filters, and university cards.
-- `frontend/css/ranking.css` ranking list.
 - `frontend/css/guide.css` guide sidebar and content sections.
 
 Guide articles use a constrained reading column and mark the current contents link with a selected surface and a stronger font weight. Underline links to related articles in the body text so they remain identifiable without color.
@@ -142,7 +141,7 @@ UniSearch uses a shared spacing scale with compact 2px and 6px steps, a regular 
 | `--space-10` / `--space-12` | 40px / 48px | Major page-level separation |
 | `--space-16` / `--space-20` / `--space-24` | 64px / 80px / 96px | Rare top-level breathing room |
 
-Use `--layout-page-gutter`, `--layout-section-gap`, `--component-card-padding`, `--component-card-gap`, and `--component-control-gap` for repeated layout roles. Their mobile overrides live in the shared foundation stylesheet.
+Use `--layout-page-gutter`, `--layout-section-gap`, `--component-card-padding`, and `--component-control-gap` for repeated layout roles. Their mobile overrides live in the shared foundation stylesheet.
 
 ### 1. Layout Ownership Principle
 - Reusable components (cards, badges, list items, buttons) must have zero external margins (`margin: 0`).
@@ -366,10 +365,8 @@ To eliminate the "Z-Index escalation race" (`z-index: 15`, `60`, `80`, `100`, `4
 3. **Global Semantic Layers:** Cross-component layering must use the standard tokens declared in `frontend/css/shared/01-foundation.css`:
    - `--z-nav` (`1000`): Sticky page header and primary navigation bar.
    - `--z-dropdown` (`1200`): Search suggestions, autocomplete popups, and custom select menus.
-   - `--z-docked-control` (`1300`): Floating action buttons, docked bottom comparison bar.
-   - `--z-tray` (`1400`): Sticky bottom sheet notifications.
+   - `--z-tray` (`1400`): Sticky bottom sheet notifications and docked comparison bar.
    - `--z-modal` (`8000`): Modal dialogs and dark backdrops.
-   - `--z-modal-raised` (`8200`): Secondary nested dialogs or confirm prompts.
    - `--z-toast` (`9000`): Global toast alerts and notification banners.
    - `--z-tooltip` (`9200`): Info tooltips fallback layer (top-layer `popover="manual"` where supported).
    - `--z-loading-bar` (`9400`): Top progress bar during page navigation.

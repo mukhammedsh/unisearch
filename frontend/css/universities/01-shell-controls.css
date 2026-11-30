@@ -435,7 +435,6 @@ body[data-page="universities"] {
   min-width: 0;
   position: relative;
   align-self: start;
-  --u-loading-top: 86px;
   overflow-anchor: none;
 }
 

@@ -452,6 +452,47 @@ function analyzeCrossFileCascade(bundles) {
   };
 }
 
+export function analyzeUnusedCustomProperties(
+  cssFiles,
+  contentFiles = [...listFiles(frontendDir, ".js"), ...listFiles(frontendDir, ".html")]
+) {
+  const declared = new Map();
+  const used = new Set();
+
+  for (const filePath of cssFiles) {
+    const relFile = path.relative(rootDir, filePath).replace(/\\/g, "/");
+    const root = postcss.parse(fs.readFileSync(filePath, "utf8"), { from: relFile });
+    root.walkDecls((decl) => {
+      if (decl.prop.startsWith("--")) {
+        if (!declared.has(decl.prop)) declared.set(decl.prop, []);
+        declared.get(decl.prop).push({
+          file: relFile,
+          line: decl.source?.start?.line ?? 0,
+          selector: decl.parent?.selector?.replace(/\s+/g, " ") || "",
+        });
+      }
+      for (const match of decl.value.matchAll(/var\(\s*(--[a-zA-Z0-9_-]+)/g)) {
+        used.add(match[1]);
+      }
+    });
+  }
+
+  for (const filePath of contentFiles) {
+    const content = fs.readFileSync(filePath, "utf8");
+    for (const match of content.matchAll(/var\(\s*(--[a-zA-Z0-9_-]+)/g)) {
+      used.add(match[1]);
+    }
+    for (const match of content.matchAll(/getPropertyValue\(\s*["'](--[a-zA-Z0-9_-]+)["']\s*\)/g)) {
+      used.add(match[1]);
+    }
+  }
+
+  return [...declared.entries()]
+    .filter(([prop]) => !used.has(prop))
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([prop, definitions]) => ({ prop, definitions }));
+}
+
 function analyzeCustomPropertiesAndImportants(cssFiles) {
   const foundationTokens = new Set();
   const foundationCss = fs.readFileSync(foundationPath, "utf8");
@@ -536,10 +577,13 @@ function analyzeCustomPropertiesAndImportants(cssFiles) {
     });
   }
 
+  const unusedCustomProperties = analyzeUnusedCustomProperties(cssFiles);
+
   return {
     foundationTokensCount: foundationTokens.size,
     nonFoundationTokens,
     unknownTokenUsages,
+    unusedCustomProperties,
     rootBlocksOutsideFoundation,
     darkThemeSelectorsOutsideFoundation,
     importantUsages,
@@ -658,6 +702,7 @@ export async function buildAuditReport(cssFiles = listFiles(cssDir, ".css").sort
         rootBlocksOutsideFoundationCount: tokensAndImportants.rootBlocksOutsideFoundation.length,
         darkThemeSelectorsOutsideFoundationCount: tokensAndImportants.darkThemeSelectorsOutsideFoundation.length,
         unknownTokenUsagesCount: tokensAndImportants.unknownTokenUsages.length,
+        unusedCustomPropertiesCount: tokensAndImportants.unusedCustomProperties.length,
         duplicateMediaBlocksCount: duplicateMediaBlocks.length,
         idSelectorsCount: idSelectors.all.length,
         unexpectedIdSelectorsCount: idSelectors.unexpected.length,
@@ -744,6 +789,14 @@ async function run() {
     });
   }
 
+  if (tokensAndImportants.unusedCustomProperties.length > 0) {
+    console.log(`\n--- Unused CSS Custom Properties (${tokensAndImportants.unusedCustomProperties.length}) ---`);
+    tokensAndImportants.unusedCustomProperties.forEach((u) => {
+      const locs = u.definitions.map((d) => `${d.file}:${d.line}`).join(", ");
+      console.log(`  ${u.prop} (defined in ${locs})`);
+    });
+  }
+
   if (nonA11yImportants.length > 0) {
     console.log(`\n--- Non-A11y !important Hacks (${nonA11yImportants.length}) ---`);
     nonA11yImportants.slice(0, 25).forEach((imp) => {
@@ -787,6 +840,7 @@ async function run() {
     (cascade.crossFileOverrides.length > 0 ||
       cascade.crossFileSelectors.length > 0 ||
       tokensAndImportants.unknownTokenUsages.length > 0 ||
+      tokensAndImportants.unusedCustomProperties.length > 0 ||
       tokensAndImportants.rootBlocksOutsideFoundation.length > 0 ||
       tokensAndImportants.darkThemeSelectorsOutsideFoundation.length > 0 ||
       totalDeadSelectors > 0 ||

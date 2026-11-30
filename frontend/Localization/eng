@@ -1,4 +1,3 @@
-meta.display_name: English
 meta.code: eng
 ai.chance: Minimum requirements match
 university.deadlines.mba_early: MBA Early · deferred entry
@@ -14,7 +13,6 @@ filter_paid: Paid
 general_tuition: General tuition
 minimum_to_apply: Minimum to apply
 total_per_year: Total / year
-admission.track.funding_options: Funding options
 admission.track.options_count: {count} funding options
 extra_requirements: Extra requirements
 about.bio.lead: Oversees the backend, database, and internal systems, and sets the project's direction.
@@ -149,7 +147,6 @@ currency.display.preferred: In preferred currency
 currency.display.original: In original currency
 currency.display.both: Both (preferred + original)
 currency.original_price: In original currency: {amount}
-currency.approx_rate_note: Converted at approximate daily rate
 currency.region.cis: Post-Soviet
 currency.region.europe: Europe
 currency.region.americas: Americas
@@ -345,7 +342,6 @@ universities.cost_max: Max cost
 universities.cost.filter_basis: Price per academic year
 universities.cost.annual_total: Study and living budget
 universities.cost.tuition: Tuition
-universities.cost.price_details: About the price: {basis}
 universities.cost.reference_short: reference
 universities.cost.price_unavailable: Price unavailable
 universities.cost.tuition_scope_note: Living and other costs are additional.
@@ -353,9 +349,7 @@ universities.cost.entry: {year} entry
 universities.cost.max_open: {amount} and above
 universities.cost.unavailable: Check the program
 universities.cost.full_budget_unavailable: No comparable full budget
-universities.cost.reference: Published reference, before aid.
 universities.cost.legacy_server_warning: The API is still running an older version. Showing reference prices until it restarts.
-universities.cost.before_aid: Before scholarships or financial aid.
 universities.cost.fee_scope: Home/Overseas category is set by the university.
 universities.cost.all_levels: All levels
 universities.cost.fee_status.home: Home fee
@@ -375,7 +369,6 @@ universities.cost.cycle_unspecified: Cycle not specified
 universities.cost.fee_status_unknown: Fee category unconfirmed
 universities.cost.filter_partial: Partial price match
 universities.cost.tooltip_open: Explain this price
-universities.cost.tooltip_title: How this price works
 universities.cost.tooltip_range: Lowest to highest known price, before aid. Check the university page for your program.
 universities.cost.tooltip_living_range: Tuition plus living-cost estimate, before aid. Exact total depends on program and fee category.
 universities.cost.tooltip_single: Known price before aid for the current selection. Confirm the program and year on the university page.
@@ -699,31 +692,17 @@ common.close: Close
 common.notifications: Notifications
 placeholder.field.university_name: University name
 placeholder.field.location: Location
-placeholder.field.official_website: Official website
 placeholder.field.global_rank: Global rank
-placeholder.field.description: Description
 placeholder.field.program_name: Program name
 placeholder.field.programs: Programs
 placeholder.field.applicable_majors: Applicable majors
-placeholder.field.track_name: Track name
-placeholder.field.track_description: Track description
 placeholder.field.minimum_requirements: Minimum requirements
-placeholder.field.scholarships: Scholarships
-placeholder.field.merit_scholarships: Merit-based scholarships
-placeholder.field.need_based_aid: Need-based aid
 placeholder.field.cost: Cost
 placeholder.field.total_cost: Total cost
 placeholder.field.cost_breakdown: Cost breakdown
 placeholder.field.financial_aid: Financial aid
-placeholder.field.roi_score: ROI score
-placeholder.field.estimated_salary: Estimated salary
 placeholder.field.language_requirements: Language requirements
 language_requirements_short: Language requirements
-placeholder.field.admission_probability: Fit to published requirements
-placeholder.field.best_track: Best track
-placeholder.field.verification_date: Verification date
-placeholder.field.universities_count: Universities count
-placeholder.field.countries_count: Countries count
 guide.academic.act: An admissions test that assesses academic skills, including English and mathematics.
 guide.academic.aptotal: The combined score for Advanced Placement (AP) exams. It applies when the published requirements call for a combined score.
 guide.academic.default: An academic result listed in published admission requirements.
@@ -844,14 +823,10 @@ tour.step3.desc: Open any university to inspect study options, admission routes,
 tour.step4.label: Compare
 tour.step4.title: Compare two universities side by side
 tour.step4.desc: Turn on Compare mode or use the compare button on cards to place two universities side by side — deadlines, requirements, tuition, scholarships, and PDF export in one view.
-admission.track.select: Select
-admission.track.selected: Selected
-admission.track.recommended: Recommended
 admission.track.funding_program: Funding program
 admission.track.funding_program_short: Program
 admission.track.funding_source: Funding source
 admission.track.funding_source_short: Source
-admission.track.select_tooltip: Select this requirement profile to show its published requirements fit score and use it in UniFit ranking.
 admission.chance.need_exam_data_track: Add the required exam data to see a fit score for this requirement profile.
 admission.chance.requirements_not_met: Your current results do not meet a required minimum for this admission choice.
 admission.chance.missing_evidence: Add the required exam scores or language evidence to check this route.
@@ -921,15 +896,12 @@ error.retry: Retry
 placeholder.field.admission_categories: Admission categories
 placeholder.field.admission_category: Admission category
 placeholder.field.requirement_profile: Requirement profile
-placeholder.field.best_choice: Best choice
 admission.category: Admission category
 admission.profile: Requirement profile
 admission.profile.general: General
 admission.profile_count: {count} profiles
 admission.profile.tabs_label: Requirement profiles
-admission.scope.general: General
 admission.scope.program_specific: Program-specific
-admission.scope.university_wide: University-wide
 admission.mit.analysis: Requirements fit and historical statistics
 admission.program.selector_label: Program selection
 admission.program.search: Search programs
@@ -942,7 +914,6 @@ admission.funding_differences: Funding-specific differences
 admission.funding_minimum_override: Minimum changes
 admission.funding_average_override: Average admitted changes
 admission.funding_extra_override: Additional requirements
-admission.funding_no_specific_requirements: No separate funding-specific requirements are listed in the data. Use the selected profile requirements above.
 admission.funding_competitive_grant_note: Grant is awarded separately by competition; no separate grant score cutoff is published.
 admission.choice.select: Select
 admission.choice.selected: Selected
@@ -1069,25 +1040,6 @@ profile.option.study_level_master: Master's
 profile.option.study_level_doctorate: Doctorate / PhD
 profile.option.study_level_professional: Professional
 profile.option.study_level_mba: MBA
-country.name.kz: Kazakhstan
-country.name.us: United States
-country.name.gb: United Kingdom
-country.name.ru: Russia
-country.name.cn: China
-country.name.de: Germany
-country.name.fr: France
-country.name.ca: Canada
-country.name.au: Australia
-country.name.sg: Singapore
-country.name.ch: Switzerland
-country.name.jp: Japan
-country.name.kr: South Korea
-country.name.nl: Netherlands
-country.name.tr: Turkey
-country.name.uz: Uzbekistan
-country.name.kg: Kyrgyzstan
-country.name.in: India
-university.admissions.deadlines_title: Application Deadlines & Timeline
 university.admissions.cycle_label: Cycle
 university.admissions.route_label: Applicant route
 university.admissions.context.unknown: Unknown
@@ -1147,8 +1099,6 @@ universities.level.bachelor: Bachelor's
 universities.level.doctorate: PhD
 universities.level.master: Master's
 universities.level.mba: MBA
-university.deadlines.aid_desc: Submission of family financial documents and scholarship applications.
-university.deadlines.aid_title: CSS Profile & Grant Filing
 university.deadlines.all_levels: All Degrees
 university.deadlines.calendar_empty_month: No exact deadlines this month.
 university.deadlines.calendar_events: deadlines
@@ -1161,27 +1111,14 @@ university.deadlines.program_not_reviewed: Deadline details have not been review
 university.deadlines.event.application: Application
 university.deadlines.event.test: Test scores
 university.deadlines.event.aid: Financial aid
-university.deadlines.show_calendar: Show deadline calendar
-university.deadlines.application_fee: Application fee
 university.deadlines.season.fall: Fall
 university.deadlines.season.spring: Spring
 university.deadlines.entry_year: Entry in {year}
 university.deadlines.mid_march: Mid-March
 university.deadlines.mid_december: Mid-December
-university.deadlines.decision_desc: Official admissions and scholarship decisions released online.
-university.deadlines.decision_title: Admissions Notification
-university.deadlines.early_desc: Early submission round for priority consideration.
 university.deadlines.filter_by_level: Filter deadlines by degree level
 university.deadlines.intro: Published application deadlines, decision dates, and fees. Check the university's official admissions page for the current cycle.
 university.deadlines.none_for_level: No published deadlines for this study level.
-university.deadlines.milestone_aid: Financial Aid Application
-university.deadlines.milestone_decision: Decision Notification
-university.deadlines.milestone_early: Early Action / Round 1
-university.deadlines.milestone_regular: Regular Decision / Round 2
-university.deadlines.milestone_reply: Candidate Reply Date
-university.deadlines.regular_desc: Main admissions cycle application submission.
-university.deadlines.reply_desc: Candidate reply deadline to accept offer and enroll.
-university.deadlines.reply_title: Acceptance & Deposit
 university.deadlines.timeline_title: Admissions Timeline
 university.deadlines.title: Application Deadlines & Calendar
 university.finance.doctoral_funding_title: Doctoral funding
@@ -1253,7 +1190,6 @@ university.qualification_guidance.scope.oxford_attestat: This applies to Oxford'
 university.qualification_guidance.scope.oxford_ib: This acceptance is for the qualification type across undergraduate courses; course-specific grades and required subjects still apply.
 university.qualification_guidance.scope.imperial_ib: This confirms the qualification type only. Course-specific grade thresholds and additional subjects are not checked here.
 university.qualification_guidance.scope.contextual_review: Contextual admissions guidance only. No country-level qualification acceptance or rejection is inferred.
-university.qualification_guidance.scope.mit_review: MIT reviews international academic records in the context of the school and country. This guidance does not set a country-level acceptance decision for the credential.
 university.qualification_guidance.scope.stanford_review: Stanford considers international applications in the context of the school and country. This page does not publish a country-level acceptance decision for the credential.
 university.qualification_guidance.scope.harvard_review: Harvard uses the same application requirements for students inside and outside the United States. This page does not publish a country-level diploma decision.
 university.qualification_guidance.scope.oxford_review: Oxford publishes country-specific school-leaving qualification decisions for first-year undergraduate entry. Course subject and grade requirements still apply.
@@ -1909,7 +1845,6 @@ profile.evidence.test_date: Test date (optional)
 profile.evidence.description: These details are for specific universities.
 profile.evidence.institution_title: Studies at MIT
 profile.evidence.institution: University
-profile.evidence.kind: Evidence type
 profile.evidence.country: Country
 profile.evidence.qualification: Qualification level
 profile.evidence.started: Started
@@ -1919,7 +1854,6 @@ profile.evidence.unknown: Not specified
 profile.evidence.entirely.yes: Yes, entirely
 profile.evidence.entirely.no: No
 profile.evidence.program: Program or study option
-profile.evidence.units: Completed units
 profile.evidence.degree_units: Total degree units
 profile.evidence.major_units: Units in the major requirements
 profile.evidence.major_subjects: Completed subjects in the major requirements
@@ -1963,7 +1897,6 @@ profile.evidence.program.mit_course_6_9: MIT Course 6-9 undergraduate major
 profile.evidence.credential.mit_dedp: MITx DEDP MicroMasters
 profile.evidence.credential.mit_sc0x: SC0x course credential
 profile.evidence.credential_other: Program credential
-profile.evidence.units_short: units
 profile.evidence.error.language: Choose how you know English.
 profile.evidence.error.dates: Check the dates for this evidence.
 profile.evidence.error.qualification: Choose the education level for this evidence.
@@ -1972,7 +1905,6 @@ profile.evidence.error.institution: Choose a supported university and evidence t
 profile.evidence.error.units: Enter a non-negative whole number of units.
 profile.evidence.error.gpa: Enter a GPA within its stated scale.
 profile.evidence.error.credential: Choose a listed credential.
-profile.evidence.error.credential_score: Enter the published credential score percentage.
 profile.evidence.error.max_institution: You can save up to 20 institution evidence records.
 university.admissions.catalog.simple_title: How to apply
 university.admissions.catalog.browse_note: Search by subject or program. Open a result for study and admission details.
@@ -1988,7 +1920,6 @@ university.admissions.catalog.program_detail.study: Study details
 university.admissions.catalog.program_detail.fees: Published course fees
 university.admissions.catalog.program_detail.degree_policies: Degree requirements and policies
 university.admissions.catalog.program_detail.curriculum: Curriculum and pathways
-university.admissions.catalog.source_note_simple: Official source text is shown in its original language.
 university.admissions.catalog.route_class.ucas_course_choice: UCAS course choice
 university.admissions.catalog.route_class.postgraduate_course_choice: Postgraduate course application
 university.admissions.catalog.source_scope_details: Source and conditions
@@ -2008,8 +1939,6 @@ university.admissions.catalog.topic.study: Study content and structure
 university.admissions.catalog.topic.completion: Degree completion
 university.admissions.catalog.topic.offers: Offers and enrollment
 university.admissions.catalog.topic.support: Student support
-university.admissions.catalog.choose_program: Choose a study option
-university.admissions.catalog.no_program_selected: No study option selected
 university.admissions.catalog.route_label: Published application path
 university.admissions.catalog.choose_route: Choose how to apply
 university.admissions.catalog.route_required: Choose one of the published paths above to read its requirements and application details.
@@ -2056,7 +1985,6 @@ university.admissions.catalog.change_program: Change program
 university.admissions.catalog.reference_filters: Entry year and fee status
 university.admissions.catalog.reference_filters_fee: Fee status
 university.admissions.catalog.reference_filters_cycle: Entry year
-university.admissions.catalog.selected_route: Selected path
 university.admissions.catalog.official_course_page: Official course page
 university.admissions.catalog.application_class.post_admission_major: University admission comes first; the major is selected after enrollment.
 university.admissions.catalog.application_class.direct_program: Apply to the selected program.
@@ -2099,7 +2027,6 @@ university.admissions.catalog.checked: Official page checked
 university.admissions.catalog.period: Published period
 university.admissions.catalog.scope: Applies to
 university.admissions.catalog.conditions: Conditions and exceptions
-university.admissions.catalog.exceptions: Exceptions
 university.admissions.catalog.source: Official source
 university.admissions.catalog.no_facts: No source records are catalogued for this selection in this section. Check the official program and application pages.
 university.admissions.catalog.no_context: Select a study option and its application route to view scoped source records.
@@ -3081,66 +3008,22 @@ profile.overview.exam_result.many: results
 profile.overview.empty.languages: Languages, levels, and certificates
 profile.overview.empty.specific: English and education background
 profile.ux2.section.study.title: What you want to study
-profile.ux2.section.study.desc: Study level is suggested to the catalog's level filter. Subject and topics change the order.
 profile.ux2.section.budget.title: Budget
-profile.ux2.section.budget.desc: Budget changes the order of universities. Choose grant or paid places in the catalog filters.
 profile.ux2.section.scores.title: Grades and exams
-profile.ux2.section.scores.desc: Compared with the minimums each university publishes. This is not an admission chance.
 profile.ux2.section.languages.title: Languages
-profile.ux2.section.languages.desc: Compared with published language requirements; a native language or CEFR level does not replace a required test.
 profile.ux2.section.specific.title: Additional details
-profile.ux2.section.specific.desc: Optional. A few reviewed universities check these details for particular programs.
-profile.ux2.hint.study_level: Sets the catalog's level filter, which you can change there, and compares prices and requirements for this level.
-profile.ux2.hint.major: Universities without a matching program rank lower.
-profile.ux2.hint.interests: Short topics can reorder universities when the language model is available; they do not prove eligibility.
-profile.ux2.hint.study_mode: Decides whether your budget is compared with the on-campus or the online price.
-profile.ux2.hint.budget: Known yearly costs above this rank lower; unknown prices are not penalised and grants are not subtracted.
-profile.ux2.hint.gpa: Compared with the GPA minimums that universities publish.
-profile.ux2.hint.exams: Compared with published exam minimums; exams a university asks for can produce a minimum requirements match.
-profile.ux2.gpa.scale_hint: Choose what your GPA is out of: school grades in Kazakhstan and the CIS are usually out of 5.0.
 profile.ux2.gpa.over_scale: {value} is above 4.0. Check the scale above: school grades in Kazakhstan and the CIS are out of 5.0.
 profile.ux2.gpa.auto_switched: Set to out of 5.0: a grade above 4 only exists on a five-point scale. Check the choice above.
-profile.ux2.gpa.scale_chosen_5: Your GPA is read out of 5.0, as in schools in Kazakhstan and the CIS.
 profile.gpa_scale.legend: Your GPA is out of
 profile.gpa_scale.option_4: 4.0 — US and international schools
 profile.gpa_scale.option_5: 5.0 — schools in Kazakhstan and the CIS
 profile.ux2.hint.exams_language: Language tests such as IELTS and TOEFL go in the Languages section.
 profile.ux2.nav.filled: has answers
-profile.ux2.nav.empty: no answers yet
-profile.ux2.action.save_show: Save and show matches
 profile.ux2.evidence.language_kind: Where do you know English from?
 profile.ux2.evidence.institution_kind: What do you want to add?
-profile.ux2.summary.title: How your profile affects matching
-profile.ux2.summary.sentence: UniFit will use {used} of {total} groups of your answers.
-profile.ux2.summary.sentence_none: You have not answered anything yet, so UniFit has nothing to personalise.
-profile.ux2.summary.disclaimer: UniFit orders universities for you. It does not predict admission or funding.
 profile.ux2.summary.guide_link: How UniFit works
-profile.ux2.summary.state.used: Used
-profile.ux2.summary.state.partial: Partly used
-profile.ux2.summary.state.not_used: Not used
-profile.ux2.summary.level.title: Study level
-profile.ux2.summary.level.used: Set as the catalog's level filter; prices and requirements are compared for this level.
-profile.ux2.summary.level.unused: Universities at every level are listed. Without a level, UniFit may skip the budget comparison where prices differ by level.
-profile.ux2.summary.subject.title: Subject and interests
-profile.ux2.summary.subject.major: Universities without a matching program rank lower.
-profile.ux2.summary.subject.interests: Topics can reorder universities when the language model is available.
 profile.ux2.summary.subject.interests_value: Topics added
-profile.ux2.summary.subject.unused: No subject yet. Choose a subject or add topics to move matching universities up.
-profile.ux2.summary.budget.title: Yearly budget
-profile.ux2.summary.budget.value: {amount} per year
-profile.ux2.summary.budget.used: Known yearly costs above this rank lower. Grants are not subtracted.
-profile.ux2.summary.budget.zero: A budget of 0 is ignored. Leave the field empty if your budget does not limit you; enter an amount to compare prices.
-profile.ux2.summary.budget.unused: Prices are not compared with a budget. Enter an amount to compare them.
-profile.ux2.summary.format.title: Study format
-profile.ux2.summary.format.mode: The study format decides whether your budget is compared with the on-campus or the online price.
-profile.ux2.summary.format.mode_no_budget: The study format only matters once you enter a budget.
-profile.ux2.summary.format.unused: Any format: prices are compared for both.
-profile.ux2.summary.requirements.title: GPA, exams and languages
 profile.ux2.summary.requirements.gpa: GPA
-profile.ux2.summary.requirements.native: native language
-profile.ux2.summary.requirements.cefr: CEFR level
-profile.ux2.summary.requirements.used: Compared with each university's published minimums. A match needs your answers to cover every minimum it publishes.
-profile.ux2.summary.requirements.unused: No minimum requirements match is calculated. Add GPA, exams or languages to compare with published minimums.
 universities.ux2.banner.ranked: UniFit: {values}
 universities.ux2.banner.generic: Generic order — add a study level, subject, or budget
 universities.ux2.banner.scores_only: Uses your language details — add a study level, subject, or budget
@@ -3236,8 +3119,6 @@ university.ux2.deadline.legacy_none_detail: UniSearch doesn't have this universi
 university.ux2.link.official_site: Official website
 university.ux2.legacy.title: Admission terms are shown in general form for now
 university.ux2.legacy.text: They are not yet broken down by program or applicant category, and the data was collected earlier, so check anything important on the official website. We are moving universities to the detailed format one by one.
-university.ux2.legacy.badge: Admission terms in general form
-university.ux2.legacy.badge_detail: Collected earlier and may be inaccurate or out of date. Check important details on the official website; this university will be updated.
 university.ux2.people.selectivity_first_year: About {rate}% of first-year applicants are admitted
 university.ux2.people.selectivity_undergraduate: About {rate}% of undergraduate applicants are admitted
 university.ux2.people.selectivity_offers: About {rate}% of undergraduate applications receive an offer
@@ -3256,7 +3137,6 @@ university.ux2.campus.pitches_many: about {count} football pitches
 university.ux2.campus.pitches_few: about {count} football pitches
 university.ux2.campus.pitches_other: about {count} football pitches
 university.ux2.campus.source: Official source
-university.ux2.overview.numbers_title: Key facts
 university.ux2.prompt.shared_routes: Undergraduates submit one application for all programmes. Choose how you are applying:
 university.ux2.sources.one: Source
 university.ux2.sources.many: Sources

@@ -1,4 +1,3 @@
-meta.display_name: Russian
 meta.code: rus
 ai.chance: Соответствие минимальным требованиям
 university.deadlines.mba_early: MBA Early · отложенное начало учёбы
@@ -30,7 +29,6 @@ filter_paid: Платно
 general_tuition: Общая стоимость обучения
 minimum_to_apply: Минимум для подачи
 total_per_year: Итого за год
-admission.track.funding_options: Варианты финансирования
 admission.track.options_count: {count} вариантов финансирования
 admission.chance.need_exam_data_track: Добавьте результаты нужных экзаменов, чтобы увидеть соответствие этому профилю требований.
 admission.chance.requirements_not_met: Текущие результаты не соответствуют обязательному минимуму этого варианта поступления.
@@ -152,7 +150,6 @@ currency.display.preferred: В предпочитаемой валюте
 currency.display.original: В оригинальной валюте
 currency.display.both: Оба (предпочитаемая + оригинальная)
 currency.original_price: В оригинальной валюте: {amount}
-currency.approx_rate_note: Конвертировано по приблизительному дневному курсу
 currency.region.cis: Постсоветские страны
 currency.region.europe: Европа
 currency.region.americas: Северная и Южная Америка
@@ -348,7 +345,6 @@ universities.cost_max: Макс. стоимость
 universities.cost.filter_basis: Цена за учебный год
 universities.cost.annual_total: Учёба и проживание
 universities.cost.tuition: Обучение
-universities.cost.price_details: О цене: {basis}
 universities.cost.reference_short: ориентир
 universities.cost.price_unavailable: Цена неизвестна
 universities.cost.tuition_scope_note: Проживание и другие расходы оплачиваются отдельно.
@@ -356,9 +352,7 @@ universities.cost.entry: Набор {year}
 universities.cost.max_open: {amount} и выше
 universities.cost.unavailable: Уточните программу
 universities.cost.full_budget_unavailable: Нет сопоставимого полного бюджета
-universities.cost.reference: Справочная цена, до финансовой помощи.
 universities.cost.legacy_server_warning: API ещё работает на старой версии. До его перезапуска показаны справочные цены.
-universities.cost.before_aid: До стипендий и финансовой помощи.
 universities.cost.fee_scope: Категорию Home/Overseas определяет вуз.
 universities.cost.all_levels: Все уровни
 universities.cost.fee_status.home: тариф Home (местный)
@@ -378,7 +372,6 @@ universities.cost.cycle_unspecified: Цикл не указан
 universities.cost.fee_status_unknown: Категория оплаты не подтверждена
 universities.cost.filter_partial: Частичное совпадение по цене
 universities.cost.tooltip_open: Как рассчитана цена
-universities.cost.tooltip_title: О диапазоне цен
 universities.cost.tooltip_range: От минимальной до максимальной известной цены, до финпомощи. Точную сумму смотрите по программе на странице вуза.
 universities.cost.tooltip_living_range: Обучение плюс оценка проживания, до финпомощи. Точная сумма зависит от программы и тарифа.
 universities.cost.tooltip_single: Известная цена до финпомощи для текущего выбора. Уточните программу и год на странице вуза.
@@ -702,31 +695,17 @@ common.close: Закрыть
 common.notifications: Уведомления
 placeholder.field.university_name: Название университета
 placeholder.field.location: Расположение
-placeholder.field.official_website: Официальный сайт
 placeholder.field.global_rank: Глобальный рейтинг
-placeholder.field.description: Описание
 placeholder.field.program_name: Название программы
 placeholder.field.programs: Программы
 placeholder.field.applicable_majors: Подходящие специальности
-placeholder.field.track_name: Название варианта
-placeholder.field.track_description: Описание варианта
 placeholder.field.minimum_requirements: Минимальные требования
-placeholder.field.scholarships: Стипендии
-placeholder.field.merit_scholarships: Академические стипендии
-placeholder.field.need_based_aid: Финансовая помощь по нуждаемости
 placeholder.field.cost: Стоимость
 placeholder.field.total_cost: Общая стоимость
 placeholder.field.cost_breakdown: Структура стоимости
 placeholder.field.financial_aid: Финансовая помощь
-placeholder.field.roi_score: Показатель ROI
-placeholder.field.estimated_salary: Оценочная зарплата
 placeholder.field.language_requirements: Языковые требования
 language_requirements_short: Языковые требования
-placeholder.field.admission_probability: Соответствие опубликованным требованиям
-placeholder.field.best_track: Лучший вариант
-placeholder.field.verification_date: Дата проверки
-placeholder.field.universities_count: Количество университетов
-placeholder.field.countries_count: Количество стран
 guide.academic.act: Вступительный тест, который оценивает академическую подготовку, в том числе по английскому языку и математике.
 guide.academic.aptotal: Сумма баллов по экзаменам Advanced Placement (AP). Учитывается там, где такой показатель указан в требованиях.
 guide.academic.default: Академический результат, указанный в требованиях к поступлению.
@@ -848,14 +827,10 @@ tour.step4.label: Сравнение
 tour.step4.title: Сравните два вуза бок о бок
 tour.step4.desc: Включите «Режим сравнения» или нажмите кнопку сравнения на карточках, чтобы сопоставить два университета в одной таблице: дедлайны, требования, стоимость, стипендии и экспорт в PDF.
 average_admitted_unavailable: Нет подтвержденных данных о средних баллах зачисленных.
-admission.track.select: Выбрать
-admission.track.selected: Выбрано
-admission.track.recommended: Рекомендовано
 admission.track.funding_program: Программа финансирования
 admission.track.funding_program_short: Программа
 admission.track.funding_source: Источник финансирования
 admission.track.funding_source_short: Источник
-admission.track.select_tooltip: Выберите профиль требований, чтобы видеть соответствие опубликованным требованиям и учитывать его в сортировке UniFit.
 admission.requirements_fit.unavailable_method: Балл соответствия требованиям недоступен: смысл этого показателя не подтверждён.
 admission.requirements_fit.insufficient_data: Недостаточно подходящих требований или данных профиля, чтобы рассчитать это соответствие.
 admission.requirements_fit.no_published_requirements: Для этого маршрута нет опубликованных измеримых минимумов, поэтому процент соответствия рассчитать нельзя. Проверьте официальные требования к заявке.
@@ -921,15 +896,12 @@ error.retry: Повторить
 placeholder.field.admission_categories: Категории поступления
 placeholder.field.admission_category: Категория поступления
 placeholder.field.requirement_profile: Профиль требований
-placeholder.field.best_choice: Лучший вариант
 admission.category: Категория поступления
 admission.profile: Профиль требований
 admission.profile.general: Общее
 admission.profile_count: Профилей: {count}
 admission.profile.tabs_label: Профили требований
-admission.scope.general: Общее
 admission.scope.program_specific: По программе
-admission.scope.university_wide: Для всего университета
 admission.mit.analysis: Соответствие требованиям и историческая статистика
 admission.program.selector_label: Выбор программы
 admission.program.search: Поиск программы
@@ -942,7 +914,6 @@ admission.funding_differences: Отличия финансирования
 admission.funding_minimum_override: Изменения минимума
 admission.funding_average_override: Изменения среднего балла
 admission.funding_extra_override: Дополнительные требования
-admission.funding_no_specific_requirements: Отдельные требования для этого финансирования не указаны в данных. Смотрите требования выбранного профиля выше.
 admission.funding_competitive_grant_note: Грант присуждается по конкурсу; отдельный проходной балл не указан.
 admission.choice.select: Выбрать
 admission.choice.selected: Выбрано
@@ -1069,25 +1040,6 @@ profile.option.study_level_master: Магистратура
 profile.option.study_level_doctorate: Докторантура / PhD
 profile.option.study_level_professional: Профессиональная программа
 profile.option.study_level_mba: MBA
-country.name.kz: Казахстан
-country.name.us: США
-country.name.gb: Великобритания
-country.name.ru: Россия
-country.name.cn: Китай
-country.name.de: Германия
-country.name.fr: Франция
-country.name.ca: Канада
-country.name.au: Австралия
-country.name.sg: Сингапур
-country.name.ch: Швейцария
-country.name.jp: Япония
-country.name.kr: Южная Корея
-country.name.nl: Нидерланды
-country.name.tr: Турция
-country.name.uz: Узбекистан
-country.name.kg: Кыргызстан
-country.name.in: Индия
-university.admissions.deadlines_title: Дедлайны подачи и таймлайн
 university.admissions.cycle_label: Цикл
 university.admissions.route_label: Маршрут поступления
 university.admissions.context.unknown: Неизвестно
@@ -1147,8 +1099,6 @@ universities.level.bachelor: Бакалавриат
 universities.level.doctorate: PhD
 universities.level.master: Магистратура
 universities.level.mba: MBA
-university.deadlines.aid_desc: Подача финансовых документов семьи и заявлений на гранты.
-university.deadlines.aid_title: Подача CSS Profile и грантов
 university.deadlines.all_levels: Все ступени
 university.deadlines.calendar_empty_month: В этом месяце нет дедлайнов с точной датой.
 university.deadlines.calendar_events: дедлайнов
@@ -1161,27 +1111,14 @@ university.deadlines.program_not_reviewed: Сведения о сроках по
 university.deadlines.event.application: Подача заявки
 university.deadlines.event.test: Результаты экзаменов
 university.deadlines.event.aid: Финансовая помощь
-university.deadlines.show_calendar: Показать календарь сроков
-university.deadlines.application_fee: Сбор за подачу заявки
 university.deadlines.season.fall: Осень
 university.deadlines.season.spring: Весна
 university.deadlines.entry_year: Поступление в {year} году
 university.deadlines.mid_march: Середина марта
 university.deadlines.mid_december: Середина декабря
-university.deadlines.decision_desc: Публикация официальных решений приёмной комиссии и стипендий онлайн.
-university.deadlines.decision_title: Решения приёмной комиссии
-university.deadlines.early_desc: Ранний этап подачи заявки для приоритетного рассмотрения.
 university.deadlines.filter_by_level: Фильтр дедлайнов по уровню обучения
 university.deadlines.intro: Опубликованные сроки подачи, даты решений и сборы. Проверьте сайт приёмной комиссии университета для актуального цикла.
 university.deadlines.none_for_level: Для этого уровня обучения сроки подачи не опубликованы.
-university.deadlines.milestone_aid: Подача на финансовую помощь
-university.deadlines.milestone_decision: Решение приёмной комиссии
-university.deadlines.milestone_early: Ранний этап подачи (Early Action / Round 1)
-university.deadlines.milestone_regular: Основной этап принятия решений (Regular Decision / Round 2)
-university.deadlines.milestone_reply: Подтверждение зачисления и депозит
-university.deadlines.regular_desc: Подача заявки в основной цикл приёмной кампании.
-university.deadlines.reply_desc: Срок ответа абитуриента для подтверждения места и зачисления.
-university.deadlines.reply_title: Согласие на зачисление и депозит
 university.deadlines.timeline_title: График приёмной кампании
 university.deadlines.title: Сроки подачи заявок и календарь
 university.finance.doctoral_funding_title: Финансирование докторантуры
@@ -1253,7 +1190,6 @@ university.qualification_guidance.scope.oxford_attestat: Это относитс
 university.qualification_guidance.scope.oxford_ib: Квалификация принимается как тип для программ бакалавриата; при этом для каждой программы действуют отдельные требования к оценкам и обязательным предметам.
 university.qualification_guidance.scope.imperial_ib: Подтверждается только тип квалификации. Пороговые оценки и дополнительные предметы для конкретной программы здесь не проверяются.
 university.qualification_guidance.scope.contextual_review: Справка о контекстном рассмотрении заявок. Признание или отклонение квалификации на уровне страны не предполагается.
-university.qualification_guidance.scope.mit_review: MIT рассматривает документы об образовании с учётом школы и страны. В этих правилах нет решения о признании этой квалификации на уровне страны.
 university.qualification_guidance.scope.stanford_review: Стэнфорд рассматривает международные заявки с учётом школы и страны. На этой странице нет решения о признании квалификации на уровне страны.
 university.qualification_guidance.scope.harvard_review: Требования Гарварда к заявке одинаковы для учащихся в США и за его пределами. На этой странице нет решения о признании аттестата на уровне страны.
 university.qualification_guidance.scope.oxford_review: Оксфорд публикует решения по школьным квалификациям для поступления на первый курс бакалавриата с разбивкой по странам. Требования к предметам и оценкам зависят от программы.
@@ -1909,7 +1845,6 @@ profile.evidence.test_date: Дата (необязательно)
 profile.evidence.description: Эти сведения нужны для определенных университетов.
 profile.evidence.institution_title: Обучение в MIT
 profile.evidence.institution: Университет
-profile.evidence.kind: Тип сведений
 profile.evidence.country: Страна
 profile.evidence.qualification: Уровень образования
 profile.evidence.started: Начало
@@ -1919,7 +1854,6 @@ profile.evidence.unknown: Не указано
 profile.evidence.entirely.yes: Да, полностью
 profile.evidence.entirely.no: Нет
 profile.evidence.program: Программа или вариант обучения
-profile.evidence.units: Завершённые учебные единицы
 profile.evidence.degree_units: Общее число учебных единиц программы
 profile.evidence.major_units: Учебные единицы по требованиям специальности
 profile.evidence.major_subjects: Завершённые предметы по требованиям специальности
@@ -1963,7 +1897,6 @@ profile.evidence.program.mit_course_6_9: Бакалаврская програм
 profile.evidence.credential.mit_dedp: Сертификат MITx DEDP MicroMasters
 profile.evidence.credential.mit_sc0x: Сертификат курса SC0x
 profile.evidence.credential_other: Сертификат программы
-profile.evidence.units_short: учебных единиц
 profile.evidence.error.language: Выберите, как вы знаете английский язык.
 profile.evidence.error.dates: Проверьте даты в этих сведениях.
 profile.evidence.error.qualification: Выберите уровень образования.
@@ -1972,7 +1905,6 @@ profile.evidence.error.institution: Выберите поддерживаемы�
 profile.evidence.error.units: Укажите целое неотрицательное число учебных единиц.
 profile.evidence.error.gpa: Укажите средний балл в пределах выбранной шкалы.
 profile.evidence.error.credential: Выберите сертификат из списка.
-profile.evidence.error.credential_score: Укажите опубликованный процентный балл сертификата.
 profile.evidence.error.max_institution: Можно сохранить не более 20 записей по вузам.
 university.admissions.catalog.simple_title: Как поступить
 university.admissions.catalog.browse_note: Ищите по направлению или программе. Откройте результат, чтобы узнать об учёбе и поступлении.
@@ -1988,7 +1920,6 @@ university.admissions.catalog.program_detail.study: Обучение
 university.admissions.catalog.program_detail.fees: Опубликованная стоимость обучения
 university.admissions.catalog.program_detail.degree_policies: Требования и правила программы
 university.admissions.catalog.program_detail.curriculum: Учебный план и варианты обучения
-university.admissions.catalog.source_note_simple: Текст официальных источников показан на языке оригинала.
 university.admissions.catalog.route_class.ucas_course_choice: Выбор программы через UCAS
 university.admissions.catalog.route_class.postgraduate_course_choice: Подача на последипломную программу
 university.admissions.catalog.source_scope_details: Источник и условия
@@ -2008,8 +1939,6 @@ university.admissions.catalog.topic.study: Содержание и структ�
 university.admissions.catalog.topic.completion: Завершение программы
 university.admissions.catalog.topic.offers: Предложения и зачисление
 university.admissions.catalog.topic.support: Поддержка студентов
-university.admissions.catalog.choose_program: Выбрать программу
-university.admissions.catalog.no_program_selected: Программа ещё не выбрана
 university.admissions.catalog.route_label: Опубликованный путь подачи
 university.admissions.catalog.choose_route: Выбрать, как вы поступаете
 university.admissions.catalog.route_required: Выберите один из вариантов выше, чтобы увидеть требования и порядок подачи.
@@ -2056,7 +1985,6 @@ university.admissions.catalog.change_program: Сменить программу
 university.admissions.catalog.reference_filters: Год поступления и статус оплаты
 university.admissions.catalog.reference_filters_fee: Статус оплаты
 university.admissions.catalog.reference_filters_cycle: Год поступления
-university.admissions.catalog.selected_route: Ваш вариант
 university.admissions.catalog.official_course_page: Официальная страница курса
 university.admissions.catalog.application_class.post_admission_major: Сначала поступают в университет; основное направление выбирают после зачисления.
 university.admissions.catalog.application_class.direct_program: Заявление подаётся на выбранную программу.
@@ -2099,7 +2027,6 @@ university.admissions.catalog.checked: Официальная страница �
 university.admissions.catalog.period: Период публикации
 university.admissions.catalog.scope: К чему относится
 university.admissions.catalog.conditions: Условия и исключения
-university.admissions.catalog.exceptions: Исключения
 university.admissions.catalog.source: Официальный источник
 university.admissions.catalog.no_facts: В этом разделе нет сведений источников для выбранного контекста. Проверьте официальные страницы программы и поступления.
 university.admissions.catalog.no_context: Выберите программу и связанный с ней маршрут поступления, чтобы увидеть сведения с подходящей областью применения.
@@ -3081,66 +3008,22 @@ profile.overview.exam_result.many: результатов
 profile.overview.empty.languages: Языки, уровни и сертификаты
 profile.overview.empty.specific: Английский и сведения об обучении
 profile.ux2.section.study.title: Что вы хотите изучать
-profile.ux2.section.study.desc: Уровень обучения подставляется в фильтр каталога. Специальность и темы меняют порядок.
 profile.ux2.section.budget.title: Бюджет
-profile.ux2.section.budget.desc: Бюджет меняет порядок университетов. Грант или платное обучение выбираются в фильтрах каталога.
 profile.ux2.section.scores.title: Оценки и экзамены
-profile.ux2.section.scores.desc: Сравниваются с минимумами, которые публикует каждый университет. Это не шанс поступления.
 profile.ux2.section.languages.title: Языки
-profile.ux2.section.languages.desc: Сравниваются с опубликованными языковыми требованиями; родной язык или уровень CEFR не заменяют требуемый тест.
 profile.ux2.section.specific.title: Дополнительные сведения
-profile.ux2.section.specific.desc: Необязательно. Эти сведения проверяют несколько проверенных университетов для отдельных программ.
-profile.ux2.hint.study_level: Подставляется в фильтр уровня в каталоге, там его можно изменить. Цены и требования сравниваются для этого уровня.
-profile.ux2.hint.major: Университеты без подходящей программы стоят ниже.
-profile.ux2.hint.interests: Короткие темы могут изменить порядок, если доступна языковая модель; они не подтверждают право на поступление.
-profile.ux2.hint.study_mode: Определяет, с какой ценой сравнивается бюджет: очной или онлайн.
-profile.ux2.hint.budget: Известная годовая стоимость выше суммы понижает позицию; неизвестная цена не штрафуется, гранты не вычитаются.
-profile.ux2.hint.gpa: Сравнивается с минимальным GPA, который публикуют университеты.
-profile.ux2.hint.exams: Сравниваются с опубликованными минимумами; нужные университету экзамены дают соответствие минимальным требованиям.
-profile.ux2.gpa.scale_hint: Выберите, из скольки ваш балл: в школах Казахстана и СНГ обычно из 5.0.
 profile.ux2.gpa.over_scale: {value} больше 4.0. Проверьте шкалу выше: в школах Казахстана и СНГ балл из 5.0.
 profile.ux2.gpa.auto_switched: Поставили шкалу из 5.0: балл выше 4 бывает только в пятибалльной системе. Проверьте выбор выше.
-profile.ux2.gpa.scale_chosen_5: Балл считается из 5.0, как в школах Казахстана и СНГ.
 profile.gpa_scale.legend: Ваш балл из
 profile.gpa_scale.option_4: 4.0 — США и международные школы
 profile.gpa_scale.option_5: 5.0 — школы Казахстана и СНГ
 profile.ux2.hint.exams_language: Языковые тесты, например IELTS и TOEFL, добавляются в разделе «Языки».
 profile.ux2.nav.filled: есть ответы
-profile.ux2.nav.empty: ответов пока нет
-profile.ux2.action.save_show: Сохранить и показать подборку
 profile.ux2.evidence.language_kind: Откуда вы знаете английский?
 profile.ux2.evidence.institution_kind: Что вы хотите добавить?
-profile.ux2.summary.title: Как профиль влияет на подбор
-profile.ux2.summary.sentence: UniFit использует группы ваших ответов: {used} из {total}.
-profile.ux2.summary.sentence_none: Вы пока ни на что не ответили, поэтому UniFit нечего учитывать.
-profile.ux2.summary.disclaimer: UniFit упорядочивает университеты для вас. Он не предсказывает поступление или финансирование.
 profile.ux2.summary.guide_link: Как работает UniFit
-profile.ux2.summary.state.used: Учитывается
-profile.ux2.summary.state.partial: Учитывается частично
-profile.ux2.summary.state.not_used: Не учитывается
-profile.ux2.summary.level.title: Уровень обучения
-profile.ux2.summary.level.used: Подставлен в фильтр уровня в каталоге; цены и требования сравниваются для этого уровня.
-profile.ux2.summary.level.unused: Показываются университеты любого уровня. Без уровня UniFit может не сравнивать бюджет там, где цены зависят от уровня.
-profile.ux2.summary.subject.title: Специальность и интересы
-profile.ux2.summary.subject.major: Университеты без подходящей программы стоят ниже.
-profile.ux2.summary.subject.interests: Темы могут изменить порядок, если доступна языковая модель.
 profile.ux2.summary.subject.interests_value: Темы добавлены
-profile.ux2.summary.subject.unused: Специальность не выбрана. Выберите её или добавьте темы, чтобы подходящие университеты поднялись выше.
-profile.ux2.summary.budget.title: Годовой бюджет
-profile.ux2.summary.budget.value: {amount} в год
-profile.ux2.summary.budget.used: Известная годовая стоимость выше этой суммы понижает позицию. Гранты не вычитаются.
-profile.ux2.summary.budget.zero: Нулевой бюджет не учитывается. Оставьте поле пустым, если бюджет вас не ограничивает, или укажите сумму, чтобы сравнить цены.
-profile.ux2.summary.budget.unused: Цены не сравниваются с бюджетом. Укажите сумму, чтобы сравнить их.
-profile.ux2.summary.format.title: Формат обучения
-profile.ux2.summary.format.mode: Формат определяет, с какой ценой сравнивается бюджет: очной или онлайн.
-profile.ux2.summary.format.mode_no_budget: Формат учитывается, только когда указан бюджет.
-profile.ux2.summary.format.unused: Любой формат: цены сравниваются для обоих.
-profile.ux2.summary.requirements.title: GPA, экзамены и языки
 profile.ux2.summary.requirements.gpa: GPA
-profile.ux2.summary.requirements.native: родной язык
-profile.ux2.summary.requirements.cefr: уровень CEFR
-profile.ux2.summary.requirements.used: Сравниваются с опубликованными минимумами каждого университета. Соответствие считается, если ответы покрывают все его минимумы.
-profile.ux2.summary.requirements.unused: Соответствие минимальным требованиям не считается. Добавьте GPA, экзамены или языки, чтобы сравнить с опубликованными минимумами.
 universities.ux2.banner.ranked: Подбор UniFit: {values}
 universities.ux2.banner.generic: Общий порядок — укажите уровень, направление или бюджет
 universities.ux2.banner.scores_only: Учтён язык — добавьте уровень, направление или бюджет
@@ -3236,8 +3119,6 @@ university.ux2.deadline.legacy_none_detail: У UniSearch ещё нет срок�
 university.ux2.link.official_site: Официальный сайт
 university.ux2.legacy.title: Условия поступления пока указаны в общем виде
 university.ux2.legacy.text: Здесь нет разбивки по программам и категориям абитуриентов, а данные собраны раньше, поэтому важное сверяйте на официальном сайте. Мы постепенно переводим вузы на подробный формат.
-university.ux2.legacy.badge: Условия в общем виде
-university.ux2.legacy.badge_detail: Собраны раньше и могут быть неточными или устаревшими. Важное сверяйте на официальном сайте; университет скоро обновится.
 university.ux2.people.selectivity_first_year: Зачисляют около {rate}% подавших заявку на первый курс
 university.ux2.people.selectivity_undergraduate: Зачисляют около {rate}% подавших заявку на бакалавриат
 university.ux2.people.selectivity_offers: Предложение места получают около {rate}% заявок на бакалавриат
@@ -3256,7 +3137,6 @@ university.ux2.campus.pitches_few: примерно {count} футбольных
 university.ux2.campus.pitches_many: примерно {count} футбольных полей
 university.ux2.campus.pitches_other: примерно {count} футбольного поля
 university.ux2.campus.source: Официальный источник
-university.ux2.overview.numbers_title: Ключевые факты
 university.ux2.prompt.shared_routes: На бакалавриат подают одну заявку для всех программ. Выберите, как вы поступаете:
 university.ux2.sources.one: Источник
 university.ux2.sources.many: Источники

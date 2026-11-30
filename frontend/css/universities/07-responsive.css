@@ -496,10 +496,6 @@
     padding-right: var(--space-3);
   }
 
-  .u-content {
-    --u-loading-top: 150px;
-  }
-
   .u-unifit-context__info {
     width: 36px;
     height: 36px;
@@ -603,10 +599,6 @@
     height: 120px;
   }
 
-  .u-content {
-    --u-loading-top: 240px;
-  }
-
   dialog.u-filter-dialog {
     block-size: 88dvh;
   }
@@ -631,10 +623,6 @@
 }
 
 @media (max-width: 480px) {
-  .u-content {
-    --u-loading-top: 196px;
-  }
-
   .tradeoff-field .u-label--subtle.u-label--between {
     gap: var(--space-2);
     margin-top: var(--space-1-5);

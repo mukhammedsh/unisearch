@@ -13,41 +13,10 @@ const LANG_FILES = {
   kaz: path.join(LOCALIZATION_DIR, "kaz"),
 };
 const ALLOWED_EXTRA_KEY_PREFIXES = ["university.description."];
+// Narrow list of dynamic key prefixes that cannot be auto-detected from dot-containing
+// template literals in source code (e.g. `cost_item_${key}` in frontend/javascript/pages/_shared.js).
 const DYNAMIC_KEY_PREFIXES = [
-  "country.name.",
-  "languages.name.",
-  "universities.compare.reviewed.",
-  "universities.compare.tray_blocked_",
-  "universities.match.",
-  "universities.tradeoff.",
-  "universities.cost.",
-  "universities.level.",
-  "university.admissions.",
-  "university.ux2.",
-  "university.finance.award.",
-  "university.coverage.",
-  "university.program_coverage.",
-  "university.programs.field.",
-  "university.qualification_guidance.",
-  "profile.evidence.",
-  "profile.option.",
-  "profile.ux2.",
-  "facts.status.",
-  "ranking.source_status.",
   "cost_item_",
-  "placeholder.field.",
-  "meta.",
-  "currency.",
-  "exam.",
-  "major.",
-  "admission.track.",
-  "admission.profile.",
-  "admission.scope.",
-  "admission.funding",
-  "university.deadlines.event.",
-  "university.finance.award_basis.",
-  "university.finance.award_process.",
-  "university.finance.range_applicants.",
 ];
 const KAZ_UNIVERSITY_BUNDLE = path.join(LOCALIZATION_DIR, "universities-kaz.json");
 const BACKEND_UNIVERSITY_BUNDLE = path.join(ROOT, "backend", "data", "universities_translations.json");
@@ -183,10 +152,11 @@ function findUnusedI18nKeys(engKeys) {
   const referencedTokens = new Set();
   const dynamicPrefixes = new Set(DYNAMIC_KEY_PREFIXES);
 
+  const selfPath = path.join(ROOT, "scripts", "i18n-check.mjs");
   for (const [dirPath, extPattern] of scanRoots) {
     const files = walkFiles(
       dirPath,
-      (absPath) => !absPath.startsWith(LOCALIZATION_DIR + path.sep) && extPattern.test(absPath)
+      (absPath) => !absPath.startsWith(LOCALIZATION_DIR + path.sep) && absPath !== selfPath && extPattern.test(absPath)
     );
     for (const filePath of files) {
       const content = fs.readFileSync(filePath, "utf8");
