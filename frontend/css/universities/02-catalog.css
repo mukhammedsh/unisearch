@@ -756,6 +756,7 @@
   font-family: inherit;
   font-weight: var(--font-weight-medium);
   font-size: var(--text-base);
+  font-variant-numeric: tabular-nums;
   line-height: 1;
   text-align: center;
   color: var(--text);

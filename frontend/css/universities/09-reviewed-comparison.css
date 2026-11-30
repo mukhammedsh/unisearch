@@ -43,9 +43,14 @@
 .compare-reviewed__title {
   margin: 0;
   color: var(--text);
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-size-adjust: from-font;
   font-size: var(--text-2xl);
   font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.015em;
   line-height: var(--leading-tight);
+  text-wrap: balance;
 }
 
 .compare-reviewed__intro,
@@ -384,6 +389,7 @@
   margin: 0;
   color: var(--text-muted);
   font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
   line-height: var(--leading-normal);
   overflow-wrap: break-word;
 }

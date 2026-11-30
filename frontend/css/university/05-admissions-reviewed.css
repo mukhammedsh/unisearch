@@ -686,7 +686,6 @@ details[open] > summary > .admissions-disclosure-icon {
 .admissions-context__heading h2,
 .admissions-catalog__heading {
   color: var(--text);
-  font-family: var(--font-display);
   font-weight: var(--font-weight-semibold);
   line-height: var(--leading-tight);
   overflow-wrap: break-word;
@@ -851,6 +850,7 @@ details[open] > summary > .admissions-disclosure-icon {
 .admissions-programs__count {
   color: var(--text-muted);
   font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
   line-height: var(--leading-normal);
 }
 

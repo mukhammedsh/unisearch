@@ -74,12 +74,28 @@ This project uses or references the following third-party icon, font, and brand 
 - License text: `frontend/fonts/inter/OFL.txt`
 - How this project uses it:
   - Self-hosted variable font files stored under `frontend/fonts/inter/` (latin, latin-ext, cyrillic, cyrillic-ext subsets)
-  - Declared with `@font-face` in `frontend/css/shared/01-foundation.css` and used through `--font-sans` and `--font-display`
+  - Declared with `@font-face` in `frontend/css/shared/01-foundation.css` and used through `--font-sans` for interface copy, controls, cards, tables, and numeric data
 - Integration note:
   - The font files are served unmodified, so the OFL license text and copyright notice must stay next to them
   - The OFL permits use and redistribution, including commercial use, but the font may not be sold on its own
 
-## 6. Leaflet and Leaflet.markercluster
+## 6. Source Serif 4
+
+- Name: Source Serif 4
+- Author / Publisher: Adobe Systems Incorporated (Frank Grießhammer)
+- Project: https://github.com/adobe-fonts/source-serif
+- Source repository: https://github.com/adobe-fonts/source-serif
+- Distributed through: the `@fontsource-variable/source-serif-4` npm package, version 5.3.1
+- License: SIL Open Font License 1.1 (OFL-1.1)
+- License text: `frontend/fonts/source-serif-4/OFL.txt`
+- How this project uses it:
+  - Self-hosted variable font files stored under `frontend/fonts/source-serif-4/` (latin, latin-ext, cyrillic, cyrillic-ext subsets, including full Kazakh Cyrillic glyph coverage)
+  - Declared with `@font-face` in `frontend/css/shared/01-foundation.css` and used selectively through `--font-display` for primary page and major section headings
+- Integration note:
+  - The font files are served unmodified, so the OFL license text and copyright notice must stay next to them
+  - The OFL permits use and redistribution, including commercial use, but the font may not be sold on its own
+
+## 7. Leaflet and Leaflet.markercluster
 
 - Leaflet 1.9.4: https://github.com/Leaflet/Leaflet, BSD 2-Clause License, copyright Volodymyr Agafonkin and CloudMade
 - Leaflet.markercluster 1.4.1: https://github.com/Leaflet/Leaflet.markercluster, MIT License
@@ -87,7 +103,7 @@ This project uses or references the following third-party icon, font, and brand 
   - The catalog map loads both libraries from unpkg with Subresource Integrity hashes in `frontend/javascript/pages/universities.js`
   - The distributed files keep their upstream license headers; the projects are not copied into this repository
 
-## 7. OpenStreetMap map data and tiles
+## 8. OpenStreetMap map data and tiles
 
 - Data: © OpenStreetMap contributors, Open Database License (ODbL): https://www.openstreetmap.org/copyright
 - Tiles: the standard tile layer from `tile.openstreetmap.org`, used under the OpenStreetMap Foundation Tile Usage Policy: https://operations.osmfoundation.org/policies/tiles/
@@ -95,7 +111,7 @@ This project uses or references the following third-party icon, font, and brand 
   - The catalog map shows the tiles with a visible "© OpenStreetMap contributors" attribution that links to the copyright page
   - Heavy or bulk tile use, prefetching, and offline tile download are not permitted by the tile policy; move to another tile provider if traffic grows
 
-## 8. QS World University Rankings
+## 9. QS World University Rankings
 
 - Publisher: QS Quacquarelli Symonds Ltd.
 - Terms: https://www.topuniversities.com/terms-conditions
@@ -111,6 +127,7 @@ This project uses or references the following third-party icon, font, and brand 
 
 - Main UI icon pack: Heroicons (MIT)
 - UI typeface: Inter (SIL OFL 1.1)
+- Display heading typeface: Source Serif 4 (SIL OFL 1.1)
 - Country flags: flag-icons (MIT)
 - Map libraries: Leaflet (BSD 2-Clause) and Leaflet.markercluster (MIT)
 - Map data and tiles: OpenStreetMap (ODbL, attribution required; Tile Usage Policy)

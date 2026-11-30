@@ -25,6 +25,7 @@
   inline-size: 5rem;
   flex: none;
   padding-inline: var(--space-2);
+  font-variant-numeric: tabular-nums;
   appearance: textfield;
 }
 

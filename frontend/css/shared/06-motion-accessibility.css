@@ -568,27 +568,10 @@ body[data-page="guide"] {
 }
 
 button,
-
 input,
-
 select,
-
 textarea {
   font-family: inherit;
-}
-
-:where(h1, h2, h3, h4, h5, h6),
-
-.profile-trigger-btn,
-
-.settings-trigger-btn,
-
-.error-btn,
-
-.guide-hero h1,
-
-.d-title {
-  font-family: var(--font-display);
 }
 
 /* Initial Page Loader */

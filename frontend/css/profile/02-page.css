@@ -54,9 +54,14 @@ body[data-page="profile"] {
 .profile-page-title {
   margin: 0;
   color: var(--text);
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-size-adjust: from-font;
   font-size: var(--text-2xl);
   font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.015em;
   line-height: var(--leading-tight);
+  text-wrap: balance;
 }
 
 .profile-page-intro {
@@ -187,9 +192,13 @@ body[data-page="profile"] {
 .profile-section-title {
   margin: 0;
   color: var(--text);
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-size-adjust: from-font;
   font-size: var(--text-xl);
   font-weight: var(--font-weight-semibold);
   line-height: var(--leading-tight);
+  text-wrap: balance;
 }
 
 .profile-section-title:focus-visible {

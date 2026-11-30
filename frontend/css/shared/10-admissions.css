@@ -399,6 +399,7 @@
 .track-stats-values {
   color: var(--text);
   font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
   line-height: 1.45;
 }
 
@@ -464,6 +465,7 @@
   padding: var(--space-2) var(--space-3);
   font-size: var(--text-sm);
   font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
   color: var(--text);
 }
 

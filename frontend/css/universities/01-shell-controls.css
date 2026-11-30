@@ -39,14 +39,6 @@
 }
 
 
-.page-btn,
-
-.u-filter-title,
-
-.u-found {
-  font-family: var(--font-display);
-}
-
 body[data-page="universities"] {
   --slider-track-inactive: color-mix(in oklab, var(--text) 46%, var(--surface-soft));
   --slider-track-active: var(--accent);

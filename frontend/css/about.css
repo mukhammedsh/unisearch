@@ -25,9 +25,13 @@ body[data-page="about"] {
   margin: 0;
   color: var(--text);
   font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-size-adjust: from-font;
   font-size: var(--text-3xl);
   font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.015em;
   line-height: var(--leading-tight);
+  text-wrap: balance;
 }
 
 .about-header p {
@@ -49,9 +53,13 @@ body[data-page="about"] {
 .about-contact h2 {
   margin: 0;
   color: var(--text);
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-size-adjust: from-font;
   font-size: var(--text-xl);
   font-weight: var(--font-weight-semibold);
   line-height: var(--leading-tight);
+  text-wrap: balance;
 }
 
 .about-team-list,
