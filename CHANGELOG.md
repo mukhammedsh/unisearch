@@ -48,14 +48,12 @@ On a phone, Universities, Saved, and Profile are now one tap away in a tab bar a
 ### Maintenance
 - Tooltip listeners are bound once for the whole app instead of once per page.
 - Repository checks now fail when a retired component style is used again, and the design-lint and UI primitive checks run in CI.
-- Removed unused translation entries, icon definitions, and stylesheet variables, and tightened repository checks to catch unused translations, stale icons, and unused custom properties automatically.
-- Navigating away from the Guide, legal, comparison, or catalog tour pages now releases all page-scoped event listeners, timers, and animation frames, removed an unused mobile filter footer layout calculation, and consolidated repeated event/storage guards while logging unexpected runtime fallbacks.
-- Added an auto-escaping HTML template utility and split the reviewed university admissions catalog controller into smaller context, rendering, section-mounting, and programs-panel modules with dedicated unit tests and cleaner listener disposal.
-- Split the university catalog page and filter controls into focused budget slider, filter state, list/skeleton rendering, view-state, and data-flow modules using auto-escaping HTML templates, consistent listener disposal, and expanded unit test coverage.
-- Split the catalog map controller and profile languages panel into focused camera, rendering, data-loading, and validation modules using auto-escaping HTML templates, full listener/timer disposal, and expanded unit test coverage.
-- Removed the redundant frontend Kazakh university translation mirror so all languages load through the shared static snapshot and API translation flow.
-- Added automated frontend quality gates in CI: zero-clone duplicate detection, structural file/function complexity limits for new and refactored modules, and opt-in JSDoc static typechecking across core utility and routing modules.
-- Added a production frontend build pipeline for Firebase Hosting with code-split JavaScript bundles, minified shared and per-page stylesheets, content-hashed immutable asset caching, and CI bundle-size budgets while keeping local development and browser tests running directly from source.
+- Remove unused translation entries, icon definitions, and stylesheet variables, and tighten repository checks to catch stale entries automatically.
+- Dispose page-scoped listeners, timers, and animation frames when leaving Guide, legal, comparison, and catalog tour views; remove an unused mobile filter scroll layout calculation; consolidate repeated event/storage guards while logging unexpected fallbacks.
+- Add an auto-escaping HTML template utility and split the reviewed university admissions controller, catalog page, filter controls, map controller, and profile languages panel into focused, unit-tested modules with consistent listener disposal.
+- Remove the redundant frontend Kazakh university translation mirror so all languages load through the shared static snapshot and API flow.
+- Add CI quality gates for zero-clone duplicate detection, file and function complexity limits, and opt-in JSDoc static typechecking on core utility and routing modules.
+- Add a production Firebase Hosting build pipeline with code-split JavaScript bundles, minified shared and per-page stylesheets, immutable asset caching, and CI bundle-size budgets while keeping local development and browser tests running directly from source.
 
 ## 10.10.4 (2026-11-29) - Faster university loading and stable source disclosures
 

@@ -18,7 +18,18 @@ test("SPA navigation keeps the dirty profile until discard and disposes its glob
     const add = window.addEventListener.bind(window);
     const remove = window.removeEventListener.bind(window);
     window.addEventListener = (type, listener, options) => {
-      tracked.get(type)?.add(listener);
+      const bucket = tracked.get(type);
+      if (bucket) {
+        bucket.add(listener);
+        const signal = options && typeof options === "object" ? options.signal : null;
+        if (signal) {
+          if (signal.aborted) {
+            bucket.delete(listener);
+          } else {
+            signal.addEventListener("abort", () => bucket.delete(listener), { once: true });
+          }
+        }
+      }
       return add(type, listener, options);
     };
     window.removeEventListener = (type, listener, options) => {
@@ -39,7 +50,7 @@ test("SPA navigation keeps the dirty profile until discard and disposes its glob
       names.languageChanged.includes("handleLanguageChanged"),
       names.currencyChanged.includes("handleCurrencyChanged"),
       names.profileModalOpened.includes("onProfileModalOpened"),
-      names.profileUpdated.includes("onProfileUpdated"),
+      names.profileUpdated.includes("onPreserveRefresh"),
     ];
   });
 
