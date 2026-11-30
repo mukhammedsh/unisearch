@@ -130,7 +130,7 @@
     color var(--motion-fast) var(--motion-ease-standard);
 }
 
-.navbar-right .lang-control .custom-select-wrapper.open .custom-select-trigger {
+:where(.navbar-right) .lang-control .custom-select-wrapper.open .custom-select-trigger {
   background: var(--interaction-hover-surface);
   box-shadow: var(--shadow-dropdown-trigger);
   color: var(--text);
@@ -151,18 +151,18 @@
   transition: transform var(--motion-fast) var(--motion-ease-emphasized), opacity var(--motion-fast) var(--motion-ease-standard);
 }
 
-.navbar-right .lang-control .custom-select-wrapper.is-language-loading .custom-select-trigger {
+:where(.navbar-right) .lang-control .custom-select-wrapper.is-language-loading .custom-select-trigger {
   cursor: wait;
   opacity: 0.78;
 }
 
-.navbar-right .lang-control .custom-select-wrapper.open .custom-select-trigger::after {
+:where(.navbar-right) .lang-control .custom-select-wrapper.open .custom-select-trigger::after {
   opacity: 1;
   background-color: currentColor;
   transform: rotate(180deg);
 }
 
-.navbar-right .lang-control .custom-select-wrapper.is-language-loading .custom-select-trigger::after {
+:where(.navbar-right) .lang-control .custom-select-wrapper.is-language-loading .custom-select-trigger::after {
   width: 12px;
   height: 12px;
   border-radius: var(--radius-circle);
@@ -177,7 +177,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .navbar-right .lang-control .custom-select-wrapper.is-language-loading .custom-select-trigger::after {
+  :where(.navbar-right) .lang-control .custom-select-wrapper.is-language-loading .custom-select-trigger::after {
     animation: none;
   }
 }
@@ -1428,13 +1428,13 @@ p.ui-dialog__body {
   .settings-trigger-btn:hover:not(:active),
   .navbar-search-toggle:hover:not(:active),
   .lang-switch:hover:not(:active),
-  .navbar-right .lang-control .custom-select-trigger:hover:not(:active) {
+  :where(.navbar-right) .lang-control .custom-select-trigger:hover:where(:not(:active)) {
     background: var(--interaction-hover-surface);
     box-shadow: var(--shadow-sm);
     color: var(--interaction-hover-text);
   }
 
-  .navbar-right .lang-control .custom-select-wrapper.open .custom-select-trigger:hover:not(:active) {
+  :where(.navbar-right .lang-control) .custom-select-wrapper.open .custom-select-trigger:hover:where(:not(:active)) {
     background: var(--interaction-hover-surface);
     color: var(--text);
   }
@@ -1498,7 +1498,7 @@ p.ui-dialog__body {
   background: var(--interaction-press-surface);
 }
 
-.navbar-right .lang-control .custom-select-wrapper.open .custom-select-trigger:active {
+:where(.navbar-right .lang-control) .custom-select-wrapper.open .custom-select-trigger:active {
   background: var(--interaction-press-surface);
   color: var(--text);
 }

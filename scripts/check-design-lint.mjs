@@ -401,7 +401,7 @@ export function scanCssFile(filePath) {
           type: "animation-raw-timing",
           message: `Raw motion timing ${raw.join(", ")} in ${property}`,
           code: rawLine.trim(),
-          suggestion: "Use --motion-* duration and --motion-ease-* easing tokens from shared/06-motion-accessibility.css",
+          suggestion: "Use --motion-* duration and --motion-ease-* easing tokens from shared/01-foundation.css",
         });
       }
     }

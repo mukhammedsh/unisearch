@@ -28,6 +28,7 @@ On a phone, Universities, Saved, and Profile are now one tap away in a tab bar a
 - Status, funding, and level labels and number counters (the Saved tab, filters, map clusters, sources, the comparison tray) now share one badge and one counter style across the catalog, university pages, comparison, and profile. In comparison, majors and funding details appear as labels.
 - Refresh the site palette and logos to deep teal accents on warm paper surfaces in light mode and balanced slate surfaces in dark mode, keeping status colors and text contrast distinct.
 - Align prices, rankings, counters, comparison table values, admission dates, and calendar numbers with tabular figures across the site.
+- Tighten dark-mode primary button hover contrast to meet WCAG AA, right-align university reference cost amounts, refine Guide reading rhythm, and align numbers across scholarship and comparison checklists.
 
 ### Fixed
 - Keep the list/map switch usable on an empty Saved list in map view.
@@ -46,6 +47,7 @@ On a phone, Universities, Saved, and Profile are now one tap away in a tab bar a
 - Opening catalog filters on a phone or tablet moves keyboard focus into them; before, it stayed on the page behind.
 - In comparison, choosing a fee status from the keyboard keeps focus on your choice after the prices reload.
 - Info tooltips in catalog filters and scrollable panels are no longer clipped by the filter sidebar or drawer and stay above surrounding layers.
+- Keep the details arrow still on university cards while compare mode is active.
 
 ### Maintenance
 - Tooltip listeners are bound once for the whole app instead of once per page.
@@ -56,6 +58,7 @@ On a phone, Universities, Saved, and Profile are now one tap away in a tab bar a
 - Remove the redundant frontend Kazakh university translation mirror so all languages load through the shared static snapshot and API flow.
 - Add CI quality gates for zero-clone duplicate detection, file and function complexity limits, and opt-in JSDoc static typechecking on core utility and routing modules.
 - Add a production Firebase Hosting build pipeline with code-split JavaScript bundles, minified shared and per-page stylesheets, immutable asset caching, and CI bundle-size budgets while keeping local development and browser tests running directly from source.
+- Replace the design system reference archetypes with the Academic Atlas and Admissions Handbook principles, move global layout and motion tokens into the shared foundation stylesheet, and flatten high-specificity selectors.
 
 ## 10.10.4 (2026-11-29) - Faster university loading and stable source disclosures
 

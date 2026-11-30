@@ -648,13 +648,13 @@ a.d-cover-credit:hover {
 }
 
 .d-card.is-language-refreshing .d-head-main,
-.d-card.is-language-refreshing .d-tab-pane.active > .d-box {
+.d-card.is-language-refreshing :where(.d-tab-pane.active) > .d-box {
   position: relative;
 }
 
 .d-card.is-language-refreshing .d-title,
 .d-card.is-language-refreshing .d-location,
-.d-card.is-language-refreshing .d-tab-pane.active > .d-box > :not(.d-language-text-skeleton) {
+.d-card.is-language-refreshing :where(.d-tab-pane.active > .d-box) > :not(.d-language-text-skeleton) {
   opacity: 0;
 }
 

@@ -10,7 +10,7 @@
 }
 
 /* When only a single key fact exists alongside the description, pair it to the right on desktop so neither the card nor the row leaves dead space. */
-.d-overview-about:has(> .d-box-text:not([hidden]) + .d-box-text > .d-facts-strip[data-count="1"]) {
+.d-overview-about:where(:has(> .d-box-text:not([hidden]) + .d-box-text > .d-facts-strip[data-count="1"])) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   column-gap: var(--space-6);
@@ -18,12 +18,12 @@
   align-items: start;
 }
 
-.d-overview-about:has(> .d-box-text:not([hidden]) + .d-box-text > .d-facts-strip[data-count="1"]) > .d-box-title {
+.d-overview-about:where(:has(> .d-box-text:not([hidden]) + .d-box-text > .d-facts-strip[data-count="1"])) > .d-box-title {
   grid-column: 1 / -1;
   margin-bottom: 0;
 }
 
-.d-overview-about:has(> .d-box-text:not([hidden]) + .d-box-text > .d-facts-strip[data-count="1"]) > .d-box-text + .d-box-text {
+.d-overview-about:where(:has(> .d-box-text:not([hidden]) + .d-box-text > .d-facts-strip[data-count="1"])) > .d-box-text + .d-box-text {
   margin-top: 0;
   padding-top: 0;
 }
@@ -1314,7 +1314,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .d-overview-about:has(> .d-box-text:not([hidden]) + .d-box-text > .d-facts-strip[data-count="1"]) {
+  .d-overview-about:where(:has(> .d-box-text:not([hidden]) + .d-box-text > .d-facts-strip[data-count="1"])) {
     grid-template-columns: minmax(0, 1fr);
   }
 }

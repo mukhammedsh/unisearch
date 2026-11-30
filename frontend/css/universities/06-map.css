@@ -576,16 +576,16 @@
     color: var(--interaction-hover-text);
   }
 
-  :root .u-map-results-list .uni-card:hover,
-  :root .custom-map-popup .map-card-wrapper .uni-card:hover {
+  .u-map-results-list .uni-card:hover,
+  .custom-map-popup :where(.map-card-wrapper) .uni-card:hover {
     transform: none;
   }
 
-  :root .custom-map-popup:has(.map-card-wrapper .uni-card:not(.uni-card--compare-selected):hover) :is(.leaflet-popup-content-wrapper, .leaflet-popup-tip) {
+  .custom-map-popup:where(:has(.map-card-wrapper .uni-card:not(.uni-card--compare-selected):hover)) :is(.leaflet-popup-content-wrapper, .leaflet-popup-tip) {
     background: var(--surface-solid);
   }
 
-  .custom-map-popup:has(.map-card-wrapper .uni-card.uni-card--compare-selected:hover) :is(.leaflet-popup-content-wrapper, .leaflet-popup-tip) {
+  .custom-map-popup:where(:has(.map-card-wrapper .uni-card.uni-card--compare-selected:hover)) :is(.leaflet-popup-content-wrapper, .leaflet-popup-tip) {
     background: var(--accent-soft);
   }
 

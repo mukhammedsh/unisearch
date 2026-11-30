@@ -7,11 +7,12 @@ Use this document as the source of truth for new UI work. Global tokens and shar
 ## Design Direction
 
 - Build working screens first. Catalog, ranking, guide, profile, and university detail pages should solve the task immediately, not behave like decorative landing pages.
-- Favor restrained academic/product UI over generic SaaS styling. Avoid plastic gradients, loud AI-style visuals, and one-off decorative effects.
-- Reference archetypes: Align UI work with three core aesthetic archetypes (available as reference specifications in `awesome-design-md`):
-  - **Linear (`linear.app`)** for data-dense productivity: catalog grids, search & filter toolbars, comparison matrices, metric indicators, and compact sorting controls. Emphasizes tight layout discipline, micro-elevation, and zero box borders.
-  - **Notion (`notion`)** for structured academic content: university detail pages, study options, admission routes, policy condition lists, deadline schedules, and explanatory callouts. Emphasizes clean typographic hierarchy, comfortable reading rhythm, and distraction-free content blocks.
-  - **Cal.com (`cal`)** for focused applicant workflows: applicant profile inputs (GPA, test scores, financial budgets), modal dialogs, and interactive selection sheets. Emphasizes clean borderless form fields, distinct focus outlines, and frictionless task completion.
+- Favor a quiet, practical academic tool over generic SaaS task trackers or editorial newspaper styling. Keep the unified `Inter` type system and the Deep Atlas Teal + warm paper palette; avoid plastic gradients, loud AI-style visuals, and one-off decorative effects.
+- Design philosophy — **Academic Atlas & Admissions Handbook**: UniSearch draws its structural habits from four domain-fit product references rather than generic SaaS templates:
+  - **GOV.UK / UCAS** — structural clarity for admission rules, eligibility conditions, exceptions, deadlines, and step-by-step selection controls, reducing cognitive load for applicants comparing unfamiliar education systems.
+  - **Stripe Docs** — clean technical hierarchy for long reading sections, constrained prose columns (`~65–72ch`), clear subheadings, and quiet inline footnotes and links to official university sources.
+  - **Airbnb / Booking** — catalog cards and split map discovery where the 16:9 campus photograph is the primary visual anchor, surrounding chrome stays quiet, and 3–4 core facts scan in a couple of seconds without competing badges or box clutter.
+  - **Wise** — transparent presentation of tuition, currencies, one-time fees, and side-by-side comparisons with aligned tabular figures (`font-variant-numeric: tabular-nums`) and honest scope notes.
 - Borderless surface hierarchy: UniSearch intentionally avoids visible box borders. Cards, panels, inputs, chips, badges, and buttons are borderless in resting, hover, active, and selected states. Use semantic surface contrast (`var(--surface-soft)`, `var(--surface-solid)`), restrained micro-elevation (`var(--shadow-xs)`, `var(--shadow-micro)`), and disciplined whitespace instead. The main catalog search and filter bar is the visual reference for this modern, minimal clarity.
 - Keep visual hierarchy clear and never let two adjacent visible components share an indistinguishable surface: page background -> solid working surfaces -> soft nested controls -> selectively raised controls or overlays.
 - Use real university media where it helps identify a university. Do not use atmospheric imagery when the user needs to inspect a concrete university.
@@ -70,7 +71,7 @@ Use existing CSS variables instead of new hard-coded palettes. All colors in com
 | `--line-faint` | `rgba(15, 23, 42, 0.08)` | `rgba(255, 255, 255, 0.08)` | Subtle separator where whitespace alone cannot express structure |
 | `--accent` | `#0F5C6E` | `#1F7A8C` | Primary action button fill, active indicator (Deep Atlas Teal) |
 | `--accent-text` | `#0B4A59` | `#67C5D6` | Accent foreground text and icons on light or dark surfaces |
-| `--accent-strong` | `#0A4352` | `#2A8FA3` | Primary CTA `:hover` fill |
+| `--accent-strong` | `#0A4352` | `#227F91` | Primary CTA `:hover` fill (WCAG AA >= 4.5:1 with `--text-inverse` in both themes) |
 | `--accent-press` | `#083945` | `#165D6B` | Primary CTA `:active` press fill |
 | `--accent-soft` | `color-mix(in oklab, var(--accent) 12%, transparent)` | `color-mix(in oklab, var(--accent) 22%, transparent)` | Active row highlight, soft badge background |
 | `--accent-active-surface` | `color-mix(in oklab, var(--accent) 16%, var(--surface-solid))` | `color-mix(in oklab, var(--accent) 26%, var(--surface-solid))` | Persistent selected control fill (toggles, active radio segments) |
@@ -166,6 +167,12 @@ Use shared `var(--space-*)` or semantic aliases in margin, padding, gap, and scr
 - `unisearch/no-overridden-declarations` (`scripts/stylelint/no-overridden-declarations.mjs`): a declaration that a later rule for the same selector always overrides, in the same context, a wider `max-width` query or the top level. Delete it, or move the later value into the first rule.
 - `declaration-block-no-duplicate-properties` and `declaration-block-no-shorthand-property-overrides`: a property repeated in one block, or a shorthand that resets a longhand above it. An intentional fallback (for example `100vh` before `100dvh`) carries a `stylelint-disable-next-line ... -- reason` comment.
 - `scale-unlimited/declaration-strict-value`: colors, `font-size`, `font-weight` and radii must use a token, a function or a keyword; raw values live only in `shared/01-foundation.css`.
+
+Custom property ownership and selector discipline:
+
+- **Global tokens live in `frontend/css/shared/01-foundation.css`:** Palette, typography, spacing, radius, elevation, z-index, layout (`--nav-height`, `--mobile-safe-gutter`, `--layout-*`, `--bottom-nav-*`), and motion (`--motion-*`) tokens belong exclusively in `shared/01-foundation.css` `:root` / `:root[data-theme="dark"]`. Do not add `:root` token blocks in other stylesheets.
+- **Component-scoped and runtime custom properties stay local:** Component hooks (such as `--ui-dialog-width`, `--ui-counter-bg`, `--control-bg`, `--motion-layer-translate`) and JS-measured layout/position variables (such as `--guide-navbar-height`, `--tour-spot-*`, `--recenter-*`, `--tradeoff-fill-*`, `--guide-preview-*`) belong on their owning component selector rather than `:root`, and must reference shared tokens for their fallbacks instead of duplicating raw global dimensions.
+- **Keep selector specificity flat:** Wrap incidental structural filters (long `:has(...)` predicates, `:not(...)` guards, or remote ancestor contexts) in `:where(...)` so selectors compete only on meaningful component and state classes instead of escalating to `0,6,0+`. Avoid `:root` specificity prefixes unless a documented `@starting-style` or top-level override requires them.
 
 ### 3. Responsive Spacing
 - On desktop, page container padding uses `var(--layout-page-gutter)`; it resolves to 24px.
@@ -385,7 +392,7 @@ Raw numeric z-indices outside `[-1, 0, 1, 2]` are strictly forbidden and guarded
 
 ## Motion
 
-- Use the shared tokens in `frontend/css/shared/06-motion-accessibility.css`: `--motion-instant`, `--motion-snappy`, `--motion-fast`, `--motion-medium`, `--motion-slow`, and the shared easing variables.
+- Use the shared motion tokens in `frontend/css/shared/01-foundation.css`: `--motion-instant`, `--motion-snappy`, `--motion-fast`, `--motion-medium`, `--motion-slow`, and the shared easing variables.
 - Use global motion classes before adding component-specific keyframes: `.motion-panel-enter`, `.motion-list-item-enter`, `.motion-row-exit`, `.motion-chip-remove`, `.motion-card-remove`, `.motion-icon-*`, and `.motion-state-pulse`.
 - Page and panel motion should be short fade/lift transitions. Lists may use limited stagger for the first visible items only. Save, compare, remove, and switch feedback should target the icon, thumb, or removed node.
 - Use the shared 240 ms crossfade for page navigation and theme changes. Initialize each route as soon as its markup is replaced. Keep the navbar steady during navigation and include it in the palette change when switching themes.

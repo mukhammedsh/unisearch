@@ -184,6 +184,7 @@
 
 .admissions-reading__costs dd {
   font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
 .admissions-key-facts {
@@ -208,6 +209,7 @@
 
 /* The separate grant application names itself and the way back to the admission path. */
 .admissions-key-facts__notice {
+  max-width: 72ch;
   color: var(--text-muted);
   font-size: var(--text-sm);
   line-height: var(--leading-normal);
@@ -416,7 +418,7 @@ a.admissions-key-facts__link {
   min-width: 0;
 }
 
-.university--reviewed .d-box-text:has(> .admissions-context) > :first-child .admissions-catalog__assessment {
+.university--reviewed :where(.d-box-text:has(> .admissions-context) > :first-child) .admissions-catalog__assessment {
   padding-top: 0;
   border-top: 0;
 }
@@ -428,7 +430,7 @@ a.admissions-key-facts__link {
   min-width: 0;
 }
 
-.university--reviewed .d-box:has(> .d-box-text > .admissions-context) > .d-box-title[hidden],
+.university--reviewed :where(.d-box:has(> .d-box-text > .admissions-context)) > .d-box-title[hidden],
 .admissions-study[hidden] {
   display: none;
 }
@@ -1262,10 +1264,10 @@ details[open] > summary > .admissions-disclosure-icon {
 }
 
 .admissions-selection[hidden],
-.d-card:has(
+.d-card:where(:has(
   .d-tab-btn[data-tab="tab-general"][aria-selected="true"],
   .d-tab-btn[data-tab="tab-programs"][aria-selected="true"]
-) .admissions-selection {
+)) .admissions-selection {
   display: none;
 }
 

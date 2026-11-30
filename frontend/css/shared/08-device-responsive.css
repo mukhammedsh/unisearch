@@ -1,8 +1,5 @@
 /* ===== 2026 Device UX Hardening ===== */
-:root {
-  --nav-height: 64px;
-  --mobile-safe-gutter: clamp(var(--space-3), 4vw, var(--space-5));
-}
+/* Global layout tokens (--nav-height, --mobile-safe-gutter) live in shared/01-foundation.css. */
 
 main,
 section,
@@ -254,7 +251,7 @@ nav {
     color: var(--interaction-hover-text);
   }
 
-  .bottom-nav__link:not(.is-active):hover:not(:active) .bottom-nav__icon {
+  .bottom-nav__link:where(:not(.is-active)):hover:where(:not(:active)) .bottom-nav__icon {
     background: var(--interaction-hover-surface);
   }
 }
@@ -421,7 +418,7 @@ nav {
     display: none;
   }
 
-  .navbar.has-university-search.is-search-open .navbar-search:not([hidden]) {
+  :where(.navbar.has-university-search).is-search-open .navbar-search:not([hidden]) {
     display: flex;
     align-items: center;
     gap: var(--space-2);
@@ -429,7 +426,7 @@ nav {
     width: 100%;
   }
 
-  .navbar.has-university-search.is-search-open .navbar-search-back:not([hidden]) {
+  :where(.navbar.has-university-search).is-search-open .navbar-search-back:not([hidden]) {
     display: inline-flex;
   }
 
@@ -437,7 +434,7 @@ nav {
     padding-inline-start: var(--space-4);
   }
 
-  .navbar.has-university-search.is-search-open .navbar-search-field .ui-search__icon {
+  :where(.navbar.has-university-search).is-search-open .navbar-search-field .ui-search__icon {
     display: none;
   }
 
@@ -597,10 +594,6 @@ nav {
 }
 
 @media (max-width: 340px) {
-  :root {
-    --nav-height: 104px;
-  }
-
   .navbar {
     flex-wrap: wrap;
     justify-content: center;
