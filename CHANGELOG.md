@@ -39,6 +39,7 @@ On a phone, Universities, Saved, and Profile are now one tap away in a tab bar a
 - After you change the study level on the Dates tab a second time, the Admission and Cost tabs still follow your choice.
 - In high-contrast mode, the selected list/map view button is visible again.
 - Admission status labels on university pages show their color again; before, they had no background.
+- The connection status banner stays visible above open dialogs.
 - In comparison, choosing a fee status from the keyboard keeps focus on your choice after the prices reload.
 
 ### Maintenance

@@ -773,8 +773,10 @@ body.route-loading main {
 /* Floating Network Status Banner (Calm Academic Workspace) */
 .network-status-banner {
   position: fixed;
-  top: calc(var(--nav-height) + var(--space-3));
-  left: 50%;
+  inset: calc(var(--nav-height) + var(--space-3)) auto auto 50%;
+  margin: 0;
+  overflow: visible;
+  border: none;
   transform: translateX(-50%) translateY(-16px);
   z-index: var(--z-toast);
   display: flex;
