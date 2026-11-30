@@ -187,6 +187,25 @@ Breakpoints must describe available content space, not a device name. Keep a non
 
 ## Components
 
+### Component registry
+
+Check this table before building a UI element. Extend the shared component with a modifier instead of adding a page-level copy. When a copy is merged into a shared component, add the retired class to `RETIRED_COMPONENT_CLASSES` in `scripts/check-ui-primitives.mjs`; `npm run check:ui-primitives` (run in CI) then rejects it in frontend HTML, JS, and CSS.
+
+| Need | Shared component | Behavior |
+| --- | --- | --- |
+| Action button, icon button | `.ui-btn` (+ size and tone modifiers) | — |
+| Text, number, date, textarea field | `.ui-input`, `.ui-input-composite` | — |
+| Search field | `.ui-search` | `utils/search-field.js` |
+| Select, dropdown | `.ui-select`, `.custom-select-trigger` | `utils/selects.js` |
+| On/off setting | `.ui-switch` | — |
+| Icon toggle group (list/map, photo/map) | `.ui-segmented` | — |
+| Section tabs, text filter choice | `.ui-tabs`, `.ui-tabs__tab`, `.ui-tabs--sm` | `components/tabs.js`, `setupSlidingIndicator` |
+| Info hint `(i)`, status explanation | `.ui-tooltip-wrap`, `.ui-tooltip-trigger`, `.ui-tooltip-bubble` | `tooltip.js` (bound once in `main.js`) |
+| Modal, confirmation, phone bottom sheet | `<dialog class="ui-dialog">`, `.ui-dialog--sheet`, `.ui-dialog__close` | `components/dialog.js` |
+| Status, funding, or level label | `.ui-badge` (+ tone modifiers) | `components/badge.js` (`badgeClass`) |
+| Number count | `.ui-counter`, `.ui-counter--accent` | — |
+| Month calendar | `shared/11-calendar.css` | — |
+
 ### Buttons
 
 - Shared primitives & control scale (defined globally in `frontend/css/shared/01-foundation.css`):
