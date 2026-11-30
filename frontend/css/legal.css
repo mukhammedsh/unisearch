@@ -31,8 +31,6 @@ body[data-page="terms"] {
 .legal-title {
   margin: 0;
   font-family: var(--font-display);
-  font-optical-sizing: auto;
-  font-size-adjust: from-font;
   font-size: clamp(28px, 3.5vw, 40px);
   line-height: var(--leading-tight);
   font-weight: var(--font-weight-medium);

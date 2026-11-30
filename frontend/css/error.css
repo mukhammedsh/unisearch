@@ -42,12 +42,10 @@ body[data-page="error-404"] {
   justify-content: center;
   gap: var(--space-3);
   font-family: var(--font-display);
-  font-optical-sizing: auto;
-  font-size-adjust: from-font;
   font-size: clamp(36px, 5.5vw, 56px);
   line-height: var(--leading-tight);
   color: var(--text);
-  letter-spacing: -0.025em;
+  letter-spacing: -0.03em;
   text-wrap: balance;
 }
 
