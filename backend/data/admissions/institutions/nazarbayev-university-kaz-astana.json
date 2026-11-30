@@ -3,7 +3,7 @@
   "id":"nazarbayev-university-kaz-astana",
   "official_name":"Nazarbayev University",
   "attributes":{
-   "data_acceptance":{"status":"accepted","reviewed_at":"2026-11-20","review_owner":"B (base acceptance); Codex (scoped ZYGP source review 2026-11-19; applicant-copy review 2026-11-20)","catalog_sha256":"ec2fdcc5dfc9f29c48fce4f1cf238c5e180a3a662535864e97fce3a332e5e0da","coverage":{"assigned_options":93,"additional_offerings":3,"source_records":162,"source_backed_unknowns":29},"review":"B independently reviewed the base catalog on 2026-10-26. Codex rechecked the scoped ZYGP name and source description against current NU Registrar and CPS pages on 2026-11-19; on 2026-11-20 the applicant-facing reason and next step were rephrased without changing source facts, scope or publication status. No current intake, entry threshold, tuition or funding claim was added. Unchanged records remain covered by the original review.","runtime_scope_resolutions":["Financial-support NUET/qualification checks apply only to the support application, not ordinary undergraduate admission.","Source level labels resolve to actual option levels while original labels/scopes remain in provenance.","Residency unconditional and UMC-conditional contexts share one official application family.","Scheduled December policy review is a future refresh, not an activation prerequisite.","All A/B publication gaps are bounded to their reviewed program/route/level IDs; original text remains in provenance.","Mid-year entry is an institution-wide undergraduate context with no invented program eligibility; its older cycle remains available as dated history.","Transfer, progression, joint BBA and NDS interpretations are reachable from their original source facts."],"publication_limitations":["ZYGP (formerly NUZYP) and NDS current recruitment remains unconfirmed.","Yearless or past fees and TBA/conflicting dates remain reference evidence.","Prior-degree equivalence, waivers, licensing and funding decisions remain manual."],"scope_corrections_reviewed_at":"2026-10-26"}
+   "data_acceptance":{"status":"accepted","reviewed_at":"2026-12-01","review_owner":"B (base acceptance); Codex (scoped ZYGP source review 2026-11-19; applicant-copy review 2026-11-20); Claude (scoped date recheck 2026-12-01)","catalog_sha256":"210f5827c04f8ffd9343d71e1f1c97dc7f1e35026f2e102efa5530a6a602d8e8","coverage":{"assigned_options":93,"additional_offerings":3,"source_records":164,"source_backed_unknowns":29},"review":"B independently reviewed the base catalog on 2026-10-26. Codex rechecked the scoped ZYGP name and source description against current NU Registrar and CPS pages on 2026-11-19; on 2026-11-20 the applicant-facing reason and next step were rephrased without changing source facts, scope or publication status. No current intake, entry threshold, tuition or funding claim was added. Unchanged records remain covered by the original review. On 2026-12-01 Claude rechecked date facts against current NU pages: the 2027-2028 undergraduate IELTS/TOEFL deadline (June 1, 2027, 2 pm Astana time) replaced its TBA value; two central 2026-2027 master's announcements were added as sources for the MSBM, MPH and MD past-cycle dates they confirm; the joint SOAS programme start now follows the NU page (September 2027); mid-year, micro-credential, DBA and SOAS date wording was confirmed unchanged. Publication and review statuses were not changed.","runtime_scope_resolutions":["Financial-support NUET/qualification checks apply only to the support application, not ordinary undergraduate admission.","Source level labels resolve to actual option levels while original labels/scopes remain in provenance.","Residency unconditional and UMC-conditional contexts share one official application family.","Scheduled December policy review is a future refresh, not an activation prerequisite.","All A/B publication gaps are bounded to their reviewed program/route/level IDs; original text remains in provenance.","Mid-year entry is an institution-wide undergraduate context with no invented program eligibility; its older cycle remains available as dated history.","Transfer, progression, joint BBA and NDS interpretations are reachable from their original source facts."],"publication_limitations":["ZYGP (formerly NUZYP) and NDS current recruitment remains unconfirmed.","Yearless or past fees and TBA/conflicting dates remain reference evidence.","Prior-degree equivalence, waivers, licensing and funding decisions remain manual."],"scope_corrections_reviewed_at":"2026-10-26"}
   }
  },
  "snapshot":{
@@ -17,7 +17,7 @@
   },
   {
    "path":"backend/data/drafts/nazarbayev-university-kaz-astana/packet-a/research.json",
-   "sha256":"88ccf684ab927f42850c3d77564c9669317c6873e913c3957959de430bc8a67d"
+   "sha256":"4b31251a72128574a22ad7bfdf923a27ba06f72f5f8e6c46bb98244edbea35b9"
   },
   {
    "path":"backend/data/drafts/nazarbayev-university-kaz-astana/packet-a/handoff.md",
@@ -25,7 +25,7 @@
   },
   {
    "path":"backend/data/drafts/nazarbayev-university-kaz-astana/packet-b/research.json",
-   "sha256":"c97eb72894235d2203647bee9ebe292c23a0a8768b4dabc073578418b89a02de"
+   "sha256":"9c87d867a7542800c7110c7a2f6260569313f9c602f52dc2551425a19d071a1e"
   },
   {
    "path":"backend/data/drafts/nazarbayev-university-kaz-astana/packet-b/handoff.md",
@@ -41,11 +41,11 @@
   },
   {
    "path":"backend/data/drafts/nazarbayev-university-kaz-astana/research-catalog.json",
-   "sha256":"ec2fdcc5dfc9f29c48fce4f1cf238c5e180a3a662535864e97fce3a332e5e0da"
+   "sha256":"210f5827c04f8ffd9343d71e1f1c97dc7f1e35026f2e102efa5530a6a602d8e8"
   },
   {
    "path":"backend/data/drafts/nazarbayev-university-kaz-astana/packet-b/data-acceptance.json",
-   "sha256":"a5cfb9769f9376eb8c8672fe9cb620e4eca027a18e7c36a44f6ca94443443e82"
+   "sha256":"7ccb0037e5c7543915c55cc1ebaa65828c4d44277ef8b17a09586cc4d4eab94b"
   }
  ],
  "sources":[
@@ -60,8 +60,8 @@
    "id":"nu-a-src-ug-regular",
    "url":"https://nu.edu.kz/admissions/how-to-apply/foundation-undergraduate/regular-admissions/",
    "title":"Regular Admissions — Foundation & Undergraduate",
-   "checked_at":"2026-10-24",
-   "attributes":{"owner_packet":"a","content_reviewed_at":"2026-10-24","access_status":"accessible","review_status":"reviewed","review_status_field":"content_review_status","publication_status":"current_cycle_page_2027_28_and_midyear_2026_27","attributes":{"scope":"NUFYP, ordinary undergraduate, mid-year, transfer and NDS sections on the official regular admissions page; explicit policy exclusions include Nursing and Eurasian Business joint degree."},"provenance":{"packet_id":"a","evidence_file":"packet-a/research.json","original_id":"nu-a-src-ug-regular","original_scope":"NUFYP, ordinary undergraduate, mid-year, transfer and NDS sections on the official regular admissions page; explicit policy exclusions include Nursing and Eurasian Business joint degree.","original_source_ids":null}}
+   "checked_at":"2026-12-01",
+   "attributes":{"owner_packet":"a","content_reviewed_at":"2026-12-01","access_status":"accessible","review_status":"reviewed","review_status_field":"content_review_status","publication_status":"current_cycle_page_2027_28_and_midyear_2026_27","attributes":{"scope":"NUFYP, ordinary undergraduate, mid-year, transfer and NDS sections on the official regular admissions page; explicit policy exclusions include Nursing and Eurasian Business joint degree."},"provenance":{"packet_id":"a","evidence_file":"packet-a/research.json","original_id":"nu-a-src-ug-regular","original_scope":"NUFYP, ordinary undergraduate, mid-year, transfer and NDS sections on the official regular admissions page; explicit policy exclusions include Nursing and Eurasian Business joint degree.","original_source_ids":null}}
   },
   {
    "id":"nu-a-src-ug-aid",
@@ -417,8 +417,8 @@
    "id":"nu-a-src-microcredential-mining",
    "url":"https://soe.nu.edu.kz/mc_me",
    "title":"Micro-Credential in Fundamentals of Mining Engineering for Industry Professionals",
-   "checked_at":"2026-10-24",
-   "attributes":{"owner_packet":"a","content_reviewed_at":"2026-10-24","access_status":"accessible","review_status":"reviewed","review_status_field":"content_review_status","publication_status":"2026_intake_dates_past_future_intake_not_published","attributes":{"scope":"Non-degree one-semester professional micro-credential; exact fee and eligibility are page-specific; possible credit transfer to MSc Mining is conditional."},"provenance":{"packet_id":"a","evidence_file":"packet-a/research.json","original_id":"nu-a-src-microcredential-mining","original_scope":"Non-degree one-semester professional micro-credential; exact fee and eligibility are page-specific; possible credit transfer to MSc Mining is conditional.","original_source_ids":null}}
+   "checked_at":"2026-12-01",
+   "attributes":{"owner_packet":"a","content_reviewed_at":"2026-12-01","access_status":"accessible","review_status":"reviewed","review_status_field":"content_review_status","publication_status":"2026_intake_dates_past_future_intake_not_published","attributes":{"scope":"Non-degree one-semester professional micro-credential; exact fee and eligibility are page-specific; possible credit transfer to MSc Mining is conditional."},"provenance":{"packet_id":"a","evidence_file":"packet-a/research.json","original_id":"nu-a-src-microcredential-mining","original_scope":"Non-degree one-semester professional micro-credential; exact fee and eligibility are page-specific; possible credit transfer to MSc Mining is conditional.","original_source_ids":null}}
   },
   {
    "id":"nu-a-src-transfer-announcement",
@@ -460,7 +460,7 @@
    "url":"https://ssh.nu.edu.kz/nusoas",
    "title":"Master of Arts in Global Affairs and Eurasian Studies (Joint Degree with SOAS)",
    "checked_at":"2026-10-23",
-   "attributes":{"owner_packet":"b","content_reviewed_at":"2026-10-24","access_status":"retrieved","review_status":"reviewed","review_status_field":"content_review_status","publication_status":"mixed-cycle content; each fact needs its own scope","attributes":{"source_type":"program","institution_hosted":true,"original_content_reviewed_at":"2026-10-23","rechecked_at":"2026-10-24","review_note":"Joint degree, campus sequence, internship/module alternative, own entry score/formats and direct SOAS application CTA reviewed","latest_access_check":{"checked_at":"2026-10-25","method":"HEAD","http_status":200,"final_url":"https://ssh.nu.edu.kz/nusoas"}},"provenance":{"packet_id":"b","evidence_file":"packet-b/research.json","original_id":"nu-b-src-master-of-arts-in-global-affairs-and-eurasian-studies-joint-degree-with-soas","original_scope":null,"original_source_ids":null}}
+   "attributes":{"owner_packet":"b","content_reviewed_at":"2026-12-01","access_status":"retrieved","review_status":"reviewed","review_status_field":"content_review_status","publication_status":"mixed-cycle content; each fact needs its own scope","attributes":{"source_type":"program","institution_hosted":true,"original_content_reviewed_at":"2026-10-23","rechecked_at":"2026-12-01","review_note":"Joint degree, campus sequence, internship/module alternative, own entry score/formats and direct SOAS application CTA reviewed","latest_access_check":{"checked_at":"2026-10-25","method":"HEAD","http_status":200,"final_url":"https://ssh.nu.edu.kz/nusoas"}},"provenance":{"packet_id":"b","evidence_file":"packet-b/research.json","original_id":"nu-b-src-master-of-arts-in-global-affairs-and-eurasian-studies-joint-degree-with-soas","original_scope":null,"original_source_ids":null}}
   },
   {
    "id":"nu-b-src-doctor-of-philosophy-in-education",
@@ -663,7 +663,7 @@
    "url":"https://nu.edu.kz/admissions/how-to-apply/masters/regular-admissions-masters/",
    "title":"Regular Admissions - Master’s Programs",
    "checked_at":"2026-10-23",
-   "attributes":{"owner_packet":"b","content_reviewed_at":"2026-10-24","access_status":"retrieved","review_status":"reviewed","review_status_field":"content_review_status","publication_status":"mixed-cycle content; each fact needs its own scope","attributes":{"source_type":"policy","institution_hosted":true,"original_content_reviewed_at":"2026-10-23","rechecked_at":"2026-10-24","review_note":"NU SOM public profiles and2027-28 TBA checked; MD/MSN own policies remain distinct","latest_access_check":{"checked_at":"2026-10-25","method":"HEAD","http_status":200,"final_url":"https://nu.edu.kz/admissions/how-to-apply/masters/regular-admissions-masters/"}},"provenance":{"packet_id":"b","evidence_file":"packet-b/research.json","original_id":"nu-b-src-master-regular","original_scope":null,"original_source_ids":null}}
+   "attributes":{"owner_packet":"b","content_reviewed_at":"2026-12-01","access_status":"retrieved","review_status":"reviewed","review_status_field":"content_review_status","publication_status":"mixed-cycle content; each fact needs its own scope","attributes":{"source_type":"policy","institution_hosted":true,"original_content_reviewed_at":"2026-10-23","rechecked_at":"2026-12-01","review_note":"NU SOM public profiles and2027-28 TBA checked; MD/MSN own policies remain distinct","latest_access_check":{"checked_at":"2026-10-25","method":"HEAD","http_status":200,"final_url":"https://nu.edu.kz/admissions/how-to-apply/masters/regular-admissions-masters/"}},"provenance":{"packet_id":"b","evidence_file":"packet-b/research.json","original_id":"nu-b-src-master-regular","original_scope":null,"original_source_ids":null}}
   },
   {
    "id":"nu-b-src-master-aid",
@@ -768,14 +768,14 @@
    "url":"https://gsb.nu.edu.kz/dba-admissions",
    "title":"DBA / Admissions",
    "checked_at":"2026-10-23",
-   "attributes":{"owner_packet":"b","content_reviewed_at":"2026-10-24","access_status":"retrieved","review_status":"reviewed","review_status_field":"content_review_status","publication_status":"published for 2027-28; rolling deadline","attributes":{"source_type":"program_admissions","institution_hosted":true,"original_content_reviewed_at":"2026-10-23","rechecked_at":"2026-10-24","review_note":"Relevant program, entry, process, date and fee sections reviewed","latest_access_check":{"checked_at":"2026-10-25","method":"HEAD","http_status":200,"final_url":"https://gsb.nu.edu.kz/dba-admissions"}},"provenance":{"packet_id":"b","evidence_file":"packet-b/research.json","original_id":"nu-b-src-dba-admissions","original_scope":null,"original_source_ids":null}}
+   "attributes":{"owner_packet":"b","content_reviewed_at":"2026-12-01","access_status":"retrieved","review_status":"reviewed","review_status_field":"content_review_status","publication_status":"published for 2027-28; rolling deadline","attributes":{"source_type":"program_admissions","institution_hosted":true,"original_content_reviewed_at":"2026-10-23","rechecked_at":"2026-12-01","review_note":"Relevant program, entry, process, date and fee sections reviewed","latest_access_check":{"checked_at":"2026-10-25","method":"HEAD","http_status":200,"final_url":"https://gsb.nu.edu.kz/dba-admissions"}},"provenance":{"packet_id":"b","evidence_file":"packet-b/research.json","original_id":"nu-b-src-dba-admissions","original_scope":null,"original_source_ids":null}}
   },
   {
    "id":"nu-b-src-soas-joint",
    "url":"https://www.soas.ac.uk/study/find-course/ma-global-affairs-and-eurasian-studies-joint-degree-nazarbayev-university",
    "title":"MA Global Affairs and Eurasian Studies (Joint Degree with Nazarbayev University)",
    "checked_at":"2026-10-23",
-   "attributes":{"owner_packet":"b","content_reviewed_at":"2026-10-24","access_status":"retrieved","review_status":"reviewed","review_status_field":"content_review_status","publication_status":"2026-27/September 2026 page; next cycle needs confirmation","attributes":{"source_type":"partner_program_admissions","institution_hosted":true,"original_content_reviewed_at":"2026-10-23","rechecked_at":"2026-10-24","review_note":"PGTF0354, one-year course, GBP15000, yearlessJuly31, English and mandatory mobility reviewed","latest_access_check":{"checked_at":"2026-10-25","method":"HEAD","http_status":200,"final_url":"https://www.soas.ac.uk/study/find-course/ma-global-affairs-and-eurasian-studies-joint-degree-nazarbayev-university"}},"provenance":{"packet_id":"b","evidence_file":"packet-b/research.json","original_id":"nu-b-src-soas-joint","original_scope":null,"original_source_ids":null}}
+   "attributes":{"owner_packet":"b","content_reviewed_at":"2026-12-01","access_status":"retrieved","review_status":"reviewed","review_status_field":"content_review_status","publication_status":"2026-27/September 2026 page; next cycle needs confirmation","attributes":{"source_type":"partner_program_admissions","institution_hosted":true,"original_content_reviewed_at":"2026-10-23","rechecked_at":"2026-12-01","review_note":"PGTF0354, one-year course, GBP15000, yearlessJuly31, English and mandatory mobility reviewed","latest_access_check":{"checked_at":"2026-10-25","method":"HEAD","http_status":200,"final_url":"https://www.soas.ac.uk/study/find-course/ma-global-affairs-and-eurasian-studies-joint-degree-nazarbayev-university"}},"provenance":{"packet_id":"b","evidence_file":"packet-b/research.json","original_id":"nu-b-src-soas-joint","original_scope":null,"original_source_ids":null}}
   },
   {
    "id":"nu-b-src-mba-cost",
@@ -881,6 +881,20 @@
    "title":"How to apply for postgraduate study at SOAS",
    "checked_at":"2026-10-24",
    "attributes":{"owner_packet":"b","content_reviewed_at":"2026-10-24","access_status":"retrieved","review_status":"reviewed","review_status_field":"content_review_status","publication_status":null,"attributes":{"source_type":"official_university_page","institution_hosted":true,"original_content_reviewed_at":null,"rechecked_at":"2026-10-24","review_note":"Current2027 taught-master application window, one-programme application rule and public documents/reference-optional checklist reviewed","latest_access_check":{"checked_at":"2026-10-25","method":"HEAD","http_status":200,"final_url":"https://www.soas.ac.uk/how-apply-postgraduate-study"}},"provenance":{"packet_id":"b","evidence_file":"packet-b/research.json","original_id":"nu-b-src-soas-apply","original_scope":null,"original_source_ids":null}}
+  },
+  {
+   "id":"nu-b-src-announcement-masters-md-2026-27",
+   "url":"https://nu.edu.kz/announcement/online-application-for-the-nu-masters-programs-and-doctor-of-medicine-program-for-the-2026-2027-academic-year-is-open/",
+   "title":"Online application for the NU Master's Programs and Doctor of Medicine program for the 2026-2027 academic year is open!",
+   "checked_at":"2026-12-01",
+   "attributes":{"owner_packet":"b","content_reviewed_at":"2026-12-01","access_status":"retrieved","review_status":"reviewed","review_status_field":"content_review_status","publication_status":"2026-2027 cycle announcement dated 2025-11-07; past cycle","attributes":{"source_type":"announcement","institution_hosted":true,"review_note":"Central 2026-2027 deadlines: all grant types February 13, 2026, 2 pm (Astana time) for international applicants and citizens of Kazakhstan; fee-paying international applicants with visa required prior to arrival June 1, 2026, 2 pm; all other fee-paying applicants July 24, 2026, 2 pm."},"provenance":{"packet_id":"b","evidence_file":"packet-b/research.json","original_id":"nu-b-src-announcement-masters-md-2026-27","original_scope":null,"original_source_ids":null}}
+  },
+  {
+   "id":"nu-b-src-announcement-masters-second-round-2026",
+   "url":"https://nu.edu.kz/announcement/44946/",
+   "title":"The second round for submitting online applications to the Master's Programs for international applicants is now open!",
+   "checked_at":"2026-12-01",
+   "attributes":{"owner_packet":"b","content_reviewed_at":"2026-12-01","access_status":"retrieved","review_status":"reviewed","review_status_field":"content_review_status","publication_status":"2026-2027 cycle announcement dated 2026-03-03; past cycle","attributes":{"source_type":"announcement","institution_hosted":true,"review_note":"Second round for all grant types for international applicants: March 17, 2026, 2 pm (Astana time); IELTS/TOEFL/GRE/GMAT results by March 17, 2026, 11.59 pm (Astana time)."},"provenance":{"packet_id":"b","evidence_file":"packet-b/research.json","original_id":"nu-b-src-announcement-masters-second-round-2026","original_scope":null,"original_source_ids":null}}
   },
   {
    "id":"nu-c-src-az",
@@ -3329,14 +3343,14 @@
    "topic":"application_window",
    "topics":[],
    "scope":{"option_ids":[],"route_ids":["nu-a-route-regular-foundation-undergraduate","nu-a-route-financial-support"],"levels":["preparation","undergraduate"],"applicant_categories":[],"cycle":"Fall 2027","fee_status":[],"additional_dimensions":{"route":"NUFYP/undergraduate regular except excluded programs"}},
-   "value":{"cycle":"2027/28","application_period":"October 2026–August 2027","eligible_scope":"Kazakhstan citizens and international applicants eligible for visa issuance on arrival","submission":"rolling basis","other_international_applicants":"to be announced later","English_test_deadline":"to be announced later"},
+   "value":{"cycle":"2027/28","application_period":"October 2026–August 2027","eligible_scope":"Kazakhstan citizens and international applicants eligible for visa issuance on arrival","submission":"rolling basis","other_international_applicants":"to be announced later","English_test_deadline":"IELTS/TOEFL results: June 1, 2027 (until 2 p.m Astana time)"},
    "conditions":["The regular page publishes October 2026–August 2027 for citizens and applicants eligible for a visa on arrival, while the October 12, 2026 cycle announcement says exact application dates will be announced later. Preserve both page scopes; current test-result and financial-support deadlines remain TBA."],
    "conditions_and_exceptions":null,
    "exceptions":null,
    "source_ids":["nu-a-src-ug-regular","nu-a-src-cycle-announcement"],
    "publication_status":"published_window_with_TBA_deadlines",
    "review_status":"verified",
-   "checked_at":"2026-10-24",
+   "checked_at":"2026-12-01",
    "content_reviewed_at":null,
    "period":null,
    "related_fact_ids":[],
@@ -3357,7 +3371,7 @@
    "source_ids":["nu-a-src-ug-regular","nu-a-src-midyear-indexed-page"],
    "publication_status":"published_date",
    "review_status":"verified",
-   "checked_at":"2026-10-23",
+   "checked_at":"2026-12-01",
    "content_reviewed_at":null,
    "period":null,
    "related_fact_ids":[],
@@ -4785,7 +4799,7 @@
    "source_ids":["nu-a-src-microcredential-mining"],
    "publication_status":"published_2026_intake_deadline_past_fee_currency_code_unspecified",
    "review_status":"verified",
-   "checked_at":"2026-10-24",
+   "checked_at":"2026-12-01",
    "content_reviewed_at":null,
    "period":null,
    "related_fact_ids":[],
@@ -6843,7 +6857,7 @@
    "source_ids":["nu-b-src-dba-admissions"],
    "publication_status":"published",
    "review_status":"verified",
-   "checked_at":"2026-10-24",
+   "checked_at":"2026-12-01",
    "content_reviewed_at":null,
    "period":null,
    "related_fact_ids":[],
@@ -8223,13 +8237,13 @@
    "topics":[],
    "scope":{"option_ids":["nu-b-study-master-of-science-in-biomedicine"],"route_ids":["nu-b-route-master-of-science-in-biomedicine"],"levels":["masters"],"applicant_categories":[],"cycle":null,"fee_status":[],"additional_dimensions":{}},
    "value":{"past_cycle":"2026-2027","paid_prior_visa_application":"2026-06-01 14:00 Astana","paid_prior_visa_test":"2026-06-01","paid_other_application":"2026-07-24 14:00 Astana","paid_other_test":"2026-07-24","grant_kazakhstan_application":"2026-03-03 14:00 Astana","grant_kazakhstan_test":"2026-03-05","grant_international_application":"2026-03-17 14:00 Astana","grant_international_test":"2026-03-17 23:59 Astana","future_cycle":"2027-28 central application/test datesTBA"},
-   "conditions":[],
+   "conditions":["Rechecked 2026-12-01: the school page no longer lists 2026-2027 dates. NU's central 2026-2027 announcements confirm the grant deadline (February 13, 2026), the second-round international grant deadline and test results (March 17, 2026, 14:00 and 23:59) and the fee-paying deadlines (June 1 and July 24, 2026, 14:00); the other school-specific dates are no longer confirmed."],
    "conditions_and_exceptions":null,
    "exceptions":null,
-   "source_ids":["nu-b-src-master-of-science-in-biomedicine","nu-b-src-master-regular"],
+   "source_ids":["nu-b-src-master-of-science-in-biomedicine","nu-b-src-master-regular","nu-b-src-announcement-masters-md-2026-27","nu-b-src-announcement-masters-second-round-2026"],
    "publication_status":"partially_published",
    "review_status":"verified",
-   "checked_at":"2026-10-24",
+   "checked_at":"2026-12-01",
    "content_reviewed_at":null,
    "period":null,
    "related_fact_ids":[],
@@ -8349,13 +8363,13 @@
    "topics":[],
    "scope":{"option_ids":["nu-b-study-master-of-public-health"],"route_ids":["nu-b-route-master-of-public-health"],"levels":["masters"],"applicant_categories":[],"cycle":null,"fee_status":[],"additional_dimensions":{}},
    "value":{"past_cycle":"2026-2027","paid_prior_visa_application":"2026-06-01 14:00 Astana","paid_prior_visa_test":"2026-06-01","paid_other_application":"2026-07-24 14:00 Astana","paid_other_test":"2026-07-24","grant_kazakhstan_application":"2026-02-13 14:00 Astana","grant_kazakhstan_test":"2026-02-24","grant_international_application":"2026-03-17 14:00 Astana","grant_international_test":"2026-03-17 23:59 Astana","future_cycle":"2027-28 central application/test datesTBA"},
-   "conditions":[],
+   "conditions":["Rechecked 2026-12-01: the school page no longer lists 2026-2027 dates. NU's central 2026-2027 announcements confirm the grant deadline (February 13, 2026), the second-round international grant deadline and test results (March 17, 2026, 14:00 and 23:59) and the fee-paying deadlines (June 1 and July 24, 2026, 14:00); the other school-specific dates are no longer confirmed."],
    "conditions_and_exceptions":null,
    "exceptions":null,
-   "source_ids":["nu-b-src-master-of-public-health","nu-b-src-master-regular"],
+   "source_ids":["nu-b-src-master-of-public-health","nu-b-src-master-regular","nu-b-src-announcement-masters-md-2026-27","nu-b-src-announcement-masters-second-round-2026"],
    "publication_status":"partially_published",
    "review_status":"verified",
-   "checked_at":"2026-10-24",
+   "checked_at":"2026-12-01",
    "content_reviewed_at":null,
    "period":null,
    "related_fact_ids":[],
@@ -8517,13 +8531,13 @@
    "topics":[],
    "scope":{"option_ids":["nu-b-study-doctor-of-medicine"],"route_ids":["nu-b-route-doctor-of-medicine"],"levels":["professional"],"applicant_categories":[],"cycle":null,"fee_status":[],"additional_dimensions":{}},
    "value":{"destination":"https://admissions.nu.edu.kz/","portal_form_label":"Master's degree/Residency","documents":["Application/consent and photo","Identity/passport; name-change proof if applicable","Degree diploma/transcript or final-year transcript","Official English test report or documented waiver if applicable","Medical075/u for Kazakhstan or equivalent health certificate internationally","Criminal-record presence/absence certificate","English or notarized English translation unless program explicitly permits KZ/RU","MCAT official valid report","2-4 confidential references including2 science faculty","Purpose and community essay, each<=500 words"],"past_cycle":"2026-2027","paid_prior_visa":{"application":"2026-06-01 14:00 Astana","English":"2026-06-01","MCAT":"2026-07-30"},"paid_other":{"application":"2026-07-24 14:00 Astana","English":"2026-07-24","MCAT":"2026-07-30"},"grant_all":{"application":"2026-02-13 14:00 Astana","English":"2026-02-24","MCAT":"2026-07-30"},"future_cycle":"No MD-specific2027-28 exact dates published on reviewed own page"},
-   "conditions":[],
+   "conditions":["Rechecked 2026-12-01: the school page no longer lists 2026-2027 dates. NU's central 2026-2027 announcements confirm the grant deadline (February 13, 2026), the second-round international grant deadline and test results (March 17, 2026, 14:00 and 23:59) and the fee-paying deadlines (June 1 and July 24, 2026, 14:00); the other school-specific dates are no longer confirmed."],
    "conditions_and_exceptions":null,
    "exceptions":null,
-   "source_ids":["nu-b-src-doctor-of-medicine"],
+   "source_ids":["nu-b-src-doctor-of-medicine","nu-b-src-announcement-masters-md-2026-27"],
    "publication_status":"partially_published",
    "review_status":"verified",
-   "checked_at":"2026-10-24",
+   "checked_at":"2026-12-01",
    "content_reviewed_at":null,
    "period":null,
    "related_fact_ids":[],
@@ -8936,14 +8950,14 @@
    "topic":"course_specific_admission_dates_fees_funding_awards",
    "topics":[],
    "scope":{"option_ids":["nu-b-study-master-of-arts-in-global-affairs-and-eurasian-studies-joint-degree-with-soas"],"route_ids":["nu-b-route-master-of-arts-in-global-affairs-and-eurasian-studies-joint-degree-with-soas"],"levels":["masters"],"applicant_categories":[],"cycle":null,"fee_status":[],"additional_dimensions":{}},
-   "value":{"programme_start":"September; NU page specifically namesSeptember2026 launch","deadline":"31July, year not stated on course page","general_taught_master_window":"SOAS general guidance saysSeptember2027 applications open shortly; joint programme-specific cycle confirmation not explicit","tuition":{"amount":15000,"currency":"GBP","period":"whole one-year joint programme","source_year":null,"billing":"Single tuition fee; do not create one full fee for each campus"},"housing":{"London":"Short stay; NU page says no mainSOAS halls; partner accommodation available","Astana":"NU dormitories for international students and students whose parents do not live inAstana, per joint page"},"funding_and_living":"No joint-specific award package/renewal or complete London/Astana living/travel budget on reviewed course/public application pages; do not inherit standardNU grants or otherSOAS course fees","official_next_step":"Official course application form, SOAS/NU programme office and current funding pages"},
+   "value":{"programme_start":"September; the NU page now names a September 2027 start","deadline":"31July, year not stated on the SOAS course page; the NU page gives no deadline","general_taught_master_window":"SOAS general guidance saysSeptember2027 applications open shortly; joint programme-specific cycle confirmation not explicit","tuition":{"amount":15000,"currency":"GBP","period":"whole one-year joint programme","source_year":null,"billing":"Single tuition fee; do not create one full fee for each campus"},"housing":{"London":"Short stay; NU page says no mainSOAS halls; partner accommodation available","Astana":"NU dormitories for international students and students whose parents do not live inAstana, per joint page"},"funding_and_living":"No joint-specific award package/renewal or complete London/Astana living/travel budget on reviewed course/public application pages; do not inherit standardNU grants or otherSOAS course fees","official_next_step":"Official course application form, SOAS/NU programme office and current funding pages"},
    "conditions":["Do not convert yearlessJuly31 into a specific year from page review date or first-launch year."],
    "conditions_and_exceptions":null,
    "exceptions":null,
    "source_ids":["nu-b-src-master-of-arts-in-global-affairs-and-eurasian-studies-joint-degree-with-soas","nu-b-src-soas-joint","nu-b-src-soas-apply"],
    "publication_status":"partially_published",
    "review_status":"verified",
-   "checked_at":"2026-10-24",
+   "checked_at":"2026-12-01",
    "content_reviewed_at":null,
    "period":null,
    "related_fact_ids":[],

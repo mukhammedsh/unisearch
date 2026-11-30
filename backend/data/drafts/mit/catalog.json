@@ -1157,7 +1157,7 @@
       "id": "source-b0e918ac2c8a0de6",
       "url": "https://linguistics.mit.edu/mitili/",
       "title": "MIT Indigenous Languages Initiative Master's Program | MIT Linguistics",
-      "checked_at": "2026-09-30",
+      "checked_at": "2026-12-01",
       "access": {
         "http_status": 200,
         "final_url": "https://linguistics.mit.edu/mitili/",
@@ -1226,7 +1226,7 @@
       "id": "source-89f62d9f603825b2",
       "url": "https://mitadmissions.org/apply/transfer/deadlines/",
       "title": "Transfer deadlines & requirements | MIT Admissions",
-      "checked_at": "2026-09-30",
+      "checked_at": "2026-12-01",
       "access": {
         "http_status": 200,
         "final_url": "https://mitadmissions.org/apply/transfer/deadlines/"
@@ -1479,7 +1479,7 @@
       "id": "source-ff4df84af5a7df91",
       "url": "https://mitsloan.mit.edu/programs/mit-sloan-evening-mba/admissions",
       "title": "Admissions | MIT Sloan Evening MBA | MIT Sloan",
-      "checked_at": "2026-09-30",
+      "checked_at": "2026-12-01",
       "access": {
         "http_status": 200,
         "final_url": "https://mitsloan.mit.edu/programs/mit-sloan-evening-mba/admissions"
@@ -2036,7 +2036,7 @@
       "id": "source-c8376ae5464df1f3",
       "url": "https://oge.mit.edu/programs/technology-and-policy-program/",
       "title": "Technology and Policy Program | Office of Graduate Education",
-      "checked_at": "2026-09-30",
+      "checked_at": "2026-12-01",
       "access": {
         "http_status": 200,
         "final_url": "https://oge.mit.edu/programs/technology-and-policy-program/",
@@ -2424,7 +2424,7 @@
       "id": "source-3623b0cac826b137",
       "url": "https://polisci.mit.edu/graduate/admissions",
       "title": "Graduate Admissions | MIT Political Science",
-      "checked_at": "2026-09-30",
+      "checked_at": "2026-12-01",
       "access": {
         "http_status": 200,
         "final_url": "https://polisci.mit.edu/graduate/admissions"
@@ -2677,7 +2677,7 @@
       "id": "source-198fa27efd356fb6",
       "url": "https://hst.mit.edu/academic-programs/memp/bioastronautics-training-program",
       "title": "Bioastronautics Training Program | Harvard-MIT Health Sciences and Technology",
-      "checked_at": "2026-09-30",
+      "checked_at": "2026-12-01",
       "access": {
         "http_status": 200,
         "final_url": "https://hst.mit.edu/academic-programs/memp/bioastronautics-training-program"
@@ -3016,7 +3016,7 @@
       "id": "source-e47fc7e00c4de1c9",
       "url": "https://linguistics.mit.edu/graduate/admissions/application/",
       "title": "Application & Deadline – MIT Linguistics",
-      "checked_at": "2026-10-01",
+      "checked_at": "2026-12-01",
       "access": {
         "http_status": 200,
         "final_url": "https://linguistics.mit.edu/graduate/admissions/application/",
@@ -3030,7 +3030,7 @@
       "id": "source-553d8fb58102a219",
       "url": "https://www.eecs.mit.edu/academics/graduate-programs/admission-process/graduate-admissions-faqs/",
       "title": "Graduate Admissions FAQs - MIT EECS",
-      "checked_at": "2026-10-01",
+      "checked_at": "2026-12-01",
       "access": {
         "http_status": 200,
         "final_url": "https://www.eecs.mit.edu/academics/graduate-programs/admission-process/graduate-admissions-faqs/"
@@ -3077,7 +3077,7 @@
       "id": "source-1fb7b6e990ffc5e1",
       "url": "https://idss.mit.edu/academics/ses/app-faq/",
       "title": "SES Admissions – IDSS",
-      "checked_at": "2026-10-01",
+      "checked_at": "2026-12-01",
       "access": {
         "http_status": 200,
         "final_url": "https://idss.mit.edu/academics/ses/app-faq/"
@@ -3144,7 +3144,7 @@
       "id": "source-56e039d59442c567",
       "url": "https://economics.mit.edu/academic-programs/masters-programs/masters-data-economics-and-development-policy-dedp/dedp",
       "title": "DEDP Admissions | MIT Economics",
-      "checked_at": "2026-10-01",
+      "checked_at": "2026-12-01",
       "access": {
         "http_status": 200,
         "final_url": "https://economics.mit.edu/academic-programs/masters-programs/masters-data-economics-and-development-policy-dedp/dedp"
@@ -3213,7 +3213,7 @@
       "id": "source-27756b27257066f0",
       "url": "https://bcs.mit.edu/academic-program/brain-and-cognitive-sciences-phd-program/how-apply",
       "title": "How to Apply | Brain and Cognitive Sciences",
-      "checked_at": "2026-10-01",
+      "checked_at": "2026-12-01",
       "access": {
         "http_status": 200,
         "final_url": "https://bcs.mit.edu/academic-program/brain-and-cognitive-sciences-phd-program/how-apply",
@@ -54864,7 +54864,7 @@
       },
       "publication_status": "published",
       "review_status": "verified",
-      "checked_at": "2026-09-30",
+      "checked_at": "2026-12-01",
       "source_ids": [
         "source-89f62d9f603825b2"
       ],
@@ -63965,7 +63965,7 @@
       "summary": "Bioastronautics is a MEMP specialization with additional space-life-science preparation.",
       "value": {
         "application": "MEMP application, Extreme Environment and Space Medicine as first research interest.",
-        "deadline": "December 1 each year for following September.",
+        "deadline": "December 1 each year for following September (\"due by December 1 of each year for the following September\").",
         "memp_prerequisite": "Bachelor in engineering/physical science and sustained engineering/physical-science application to biology/medicine through coursework/research/work.",
         "additional": "Bachelor or substantial minor in a related engineering/mathematics/physics field plus coursework/research showing sustained space-life-science interest.",
         "content": "Science/engineering courses, clinical experiences and space research; optional NASA/industry internship; elective clerkship space-dependent."
@@ -63989,7 +63989,7 @@
       },
       "publication_status": "published",
       "review_status": "verified",
-      "checked_at": "2026-09-30",
+      "checked_at": "2026-12-01",
       "source_ids": [
         "source-198fa27efd356fb6"
       ],
@@ -64454,7 +64454,7 @@
       },
       "publication_status": "published",
       "review_status": "verified",
-      "checked_at": "2026-09-30",
+      "checked_at": "2026-12-01",
       "source_ids": [
         "source-3623b0cac826b137"
       ],
@@ -65040,23 +65040,24 @@
         "rounds": [
           {
             "due": "2026-11-03",
-            "decision": "Mid-December 2026"
+            "decision": "2026-12-15"
           },
           {
             "due": "2027-02-02",
-            "decision": "Mid-March 2027"
+            "decision": "2027-03-16"
           },
           {
             "due": "2027-04-02",
-            "decision": "Mid-May 2027"
+            "decision": "2027-05-13"
           },
           {
             "due": "2027-06-01",
-            "decision": "Early July 2027"
+            "decision": "2027-06-30"
           }
         ],
         "time": "15:00",
-        "timezone_as_published": "EST; interviews use Cambridge EST/EDT local time"
+        "timezone_as_published": "EST; interviews use Cambridge EST/EDT local time",
+        "time_as_published": "All applications must be submitted by 3:00 p.m. EST on the deadline date."
       },
       "scope": {
         "institution_id": "mit-usa-cambridge",
@@ -65076,7 +65077,7 @@
       },
       "publication_status": "published",
       "review_status": "verified",
-      "checked_at": "2026-10-01",
+      "checked_at": "2026-12-01",
       "source_ids": [
         "source-ff4df84af5a7df91"
       ],
@@ -65385,7 +65386,7 @@
       },
       "publication_status": "published",
       "review_status": "verified",
-      "checked_at": "2026-10-01",
+      "checked_at": "2026-12-01",
       "source_ids": [
         "source-1fb7b6e990ffc5e1",
         "source-5d85ad14bb020276"
@@ -65455,7 +65456,7 @@
       "group": "offer_enrollment",
       "summary": "EECS supporting-document timing and post-offer conditions differ from a blanket application-deadline rule.",
       "value": {
-        "application_due": "December 1, year not stated; application closes then.",
+        "application_due": "December 1 (\"the deadline for submitting your application is December 1\"), year not stated; application closes then.",
         "supporting_documents": "Letter system remains open several weeks; letters/transcripts should be uploaded by early January; reviewed credentials are those posted when read. IELTS/TOEFL results continue accepted and form final decision check.",
         "required": "Three recommendations, Record of Subjects with grades/in-progress courses and two essays: Research Activities/Goals and Academic/Intellectual Journey; CV upload.",
         "recommendation_nonacademic": "Employed applicants generally at least one academic referee and two employers allowed; research ability matters, character references do not carry weight.",
@@ -65483,7 +65484,7 @@
       },
       "publication_status": "published",
       "review_status": "verified",
-      "checked_at": "2026-10-01",
+      "checked_at": "2026-12-01",
       "source_ids": [
         "source-553d8fb58102a219"
       ],
@@ -66176,7 +66177,7 @@
       "value": {
         "cohort": "Spring 2028",
         "application_open": "November 2026; exact day not published.",
-        "deadline": "Approximately mid-January annually; OGE January 15 23:59 Eastern, yearless.",
+        "deadline": "January 15, 2027, at 11:59 PM ET for the Spring 2028 cohort (department page); OGE gives January 15 at 11:59 PM Eastern Time without a year.",
         "decision": "Mid-March; enrollment the following January with two-week orientation.",
         "deferral": "Up to one year.",
         "documents": {
@@ -66213,7 +66214,7 @@
       },
       "publication_status": "published",
       "review_status": "verified",
-      "checked_at": "2026-10-01",
+      "checked_at": "2026-12-01",
       "source_ids": [
         "source-56e039d59442c567",
         "source-4fe02b39ec113926"
@@ -67087,7 +67088,7 @@
       },
       "publication_status": "published",
       "review_status": "verified",
-      "checked_at": "2026-10-01",
+      "checked_at": "2026-12-01",
       "source_ids": [
         "source-c8376ae5464df1f3"
       ],
@@ -67723,7 +67724,7 @@
       },
       "publication_status": "published",
       "review_status": "verified",
-      "checked_at": "2026-10-01",
+      "checked_at": "2026-12-01",
       "source_ids": [
         "source-27756b27257066f0"
       ],
@@ -68814,7 +68815,7 @@
     {
       "id": "linguistics-shared-application-window-and-fee",
       "group": "application_windows",
-      "summary": "The shared Linguistics/MITILI procedure has a recurring December 15 deadline for following September entry.",
+      "summary": "The shared Linguistics/MITILI procedure publishes a December 15 deadline, without a year, for following September entry.",
       "value": {
         "deadline": {
           "month": 12,
@@ -68823,6 +68824,7 @@
           "time": null,
           "timezone": null
         },
+        "deadline_as_published": "The application deadline is December 15th for the following September.",
         "entry": "Following September; fall only",
         "decision": "Early March",
         "fee": {
@@ -68851,7 +68853,7 @@
       },
       "publication_status": "published",
       "review_status": "verified",
-      "checked_at": "2026-10-01",
+      "checked_at": "2026-12-01",
       "source_ids": [
         "source-b0e918ac2c8a0de6",
         "source-e47fc7e00c4de1c9"

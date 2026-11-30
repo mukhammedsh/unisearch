@@ -211,7 +211,8 @@ class NuAdmissionsTests(unittest.TestCase):
         # Dates live only in date records; no prepared NU fact carries a derived event list any more.
         self.assertFalse(any("deadline_events" in row["attributes"] for row in self.index["facts"].values()))
         periods = {record.fact_id: record for record in records if record.kind == "date" and record.group == "period"}
-        self.assertEqual({"nu-a-fact-regular-window", "nu-a-fact-midyear-window"}, set(periods))
+        self.assertEqual({"nu-a-fact-regular-window", "nu-a-fact-midyear-window", "nu-b-dba-window-reviewed"}, set(periods))
+        self.assertTrue(periods["nu-b-dba-window-reviewed"].rolling)
         self.assertTrue(all(record.date is None and record.month_day is None for record in periods.values()), "a period stays published wording")
 
     def test_joint_campus_prices_keep_study_years_and_do_not_assume_a_stage(self):

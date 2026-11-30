@@ -12,7 +12,7 @@
  "inputs":[
   {
    "path":"backend/data/drafts/stanford-university-usa-ca/catalog.json",
-   "sha256":"97a85b47c1c64482210587c85fa11e838bdacccdaaead2c4098c9f9b55d8b8cd"
+   "sha256":"0c3d220c62170b243c2269ca235e1fb2879067adfa450f30852e5998bf645f8b"
   },
   {
    "path":"backend/data/drafts/stanford-university-usa-ca/coterm-central-evidence.json",
@@ -32,7 +32,7 @@
   },
   {
    "path":"backend/data/drafts/stanford-university-usa-ca/engineering-doerr-evidence.json",
-   "sha256":"fa3803d37ff37cf3b631d8272762035025180101f6eb3227e8f2202fb96b439d"
+   "sha256":"a2451ada3759204e6507c60cb86fc1c33be84bb00bd0c556f6519a92258211b5"
   },
   {
    "path":"backend/data/drafts/stanford-university-usa-ca/hs-social-science-evidence.json",
@@ -64,7 +64,7 @@
   },
   {
    "path":"backend/data/drafts/stanford-university-usa-ca/sources.json",
-   "sha256":"d3f89eeaea3373c18d58a8a19d3cd9e9444862885825393637e92831a0db4944"
+   "sha256":"ae14b2a6766c446ce95aaa7f7988489b6ad440173e6207286590b0927d16b1cb"
   },
   {
    "path":"backend/data/drafts/stanford-university-usa-ca/supplementary-degree-evidence.json",
@@ -1603,7 +1603,7 @@
    "id":"engineering-doerr-evidence:cee-timeline",
    "url":"https://cee.stanford.edu/academics-admissions/graduate-admissions/application-timeline-deadlines",
    "title":"CEE: Application Timeline and Deadlines",
-   "checked_at":"2026-10-02",
+   "checked_at":"2026-12-01",
    "attributes":{"content_review_status":"Reviewed official department page for route-specific policy.","original_id":"cee-timeline","evidence_file":"engineering-doerr-evidence.json"}
   },
   {
@@ -1771,7 +1771,7 @@
    "id":"engineering-doerr-evidence:bioe-timeline",
    "url":"https://bioengineering.stanford.edu/academics-admission/graduate-admission/timelines-and-decisions",
    "title":"Bioengineering: Timelines and Decisions",
-   "checked_at":"2026-10-03",
+   "checked_at":"2026-12-01",
    "attributes":{"content_review_status":"Reviewed official department page for route-specific policy.","original_id":"bioe-timeline","evidence_file":"engineering-doerr-evidence.json"}
   },
   {
@@ -34027,14 +34027,14 @@
    "topic":"application_window_decision_and_offer",
    "topics":[],
    "scope":{"option_ids":["stanford-option-cee-ms","stanford-option-cee-phd","stanford-option-cee-eng"],"route_ids":["engineering-doerr-evidence:external-graduate"],"levels":["doctoral","masters"],"applicant_categories":["external_applicant"],"cycle":"2027-28 entry","fee_status":[],"additional_dimensions":{}},
-   "value":"For Autumn 2027 entry, CEE MS, Engineer and PhD applications and supporting materials are due December 1, 2026 at 11:59 pm Pacific Standard Time; the same date applies to coterm MS. Fee waiver requests should be made by November 17, 2026, ten business days before the deadline. Decisions are released February-April 2027; admitted applicants must reply by April 15, 2027. Admitted MS students can request a one-time deferral to the next autumn by June 30, 2027; PhD and Engineer admits cannot use this deferral.",
+   "value":"For Autumn 2027 entry, applications and all supporting materials for all CEE PhDs, all Master's and coterms are due 11:59pm, December 1, 2026, PST; the graduate admissions directory lists the same December 1, 2026 deadline for the Engineer (ENG) degree. Fee waiver requests should be made by November 17, 2026, ten business days before the deadline. Decisions are released February-April 2027; admitted applicants must reply by April 15, 2027. Admitted MS students can request a one-time deferral to the next autumn by June 30, 2027; PhD and Engineer admits cannot use this deferral.",
    "conditions":["Late applications are not accepted.","Department page labels the 2027 deadline PST; preserve its published timezone."],
    "conditions_and_exceptions":null,
    "exceptions":[],
-   "source_ids":["engineering-doerr-evidence:cee-timeline"],
+   "source_ids":["engineering-doerr-evidence:cee-timeline","engineering-doerr-evidence:graduate-dir-api"],
    "publication_status":"published",
    "review_status":"verified_department_level",
-   "checked_at":"2026-10-02",
+   "checked_at":"2026-12-01",
    "content_reviewed_at":null,
    "period":null,
    "related_fact_ids":[],
@@ -34300,14 +34300,14 @@
    "topic":"application_window_decision_and_deferral",
    "topics":[],
    "scope":{"option_ids":["stanford-option-bioe-ms","stanford-option-bioe-phd"],"route_ids":["engineering-doerr-evidence:external-graduate"],"levels":["doctoral","masters"],"applicant_categories":["external_applicant"],"cycle":"2027-28 entry","fee_status":[],"additional_dimensions":{}},
-   "value":"The live Graduate Admissions directory lists both Bioengineering MS and PhD for Autumn 2027-28 with December 1, 2026 deadline and GRE General/Subject not considered. Department review is holistic; virtual interviews are by invitation. BioE timeline says PhD decisions usually arrive by early March, MS decisions by early April, and admitted applicants start in September. Deferral requests are considered individually for no more than one year, generally for military, medical, visa or education reasons; this statement was posted with the older Fall 2026 cycle and must be rechecked for a 2027 offer.",
-   "conditions":["Apply 2027 directory deadline, not the older 2025 date still shown on department site."],
+   "value":"The live Graduate Admissions directory lists both Bioengineering MS and PhD for Autumn 2027-28 with December 1, 2026 deadline and GRE General/Subject not considered; the department timeline page also says the deadline to apply for Fall 2027 entry is December 1, 2026. Department review is holistic; virtual interviews are by invitation. BioE timeline says PhD decisions usually arrive by early March, MS decisions by early April, and admitted applicants start in September. Deferral requests are considered individually for no more than one year, generally for military, medical, visa or education reasons; this statement was posted with the older Fall 2026 cycle and must be rechecked for a 2027 offer.",
+   "conditions":["The department page and the directory both give December 1, 2026 for Fall 2027 entry."],
    "conditions_and_exceptions":null,
    "exceptions":[],
    "source_ids":["engineering-doerr-evidence:graduate-dir-api","engineering-doerr-evidence:bioe-timeline"],
    "publication_status":"published",
    "review_status":"verified_department_level",
-   "checked_at":"2026-10-03",
+   "checked_at":"2026-12-01",
    "content_reviewed_at":null,
    "period":null,
    "related_fact_ids":[],

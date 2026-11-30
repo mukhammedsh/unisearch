@@ -2527,18 +2527,22 @@
         "test": "GMAT/GRE required: GMAT 55th percentile or 10th Edition 600 (current average 666), or GRE Verbal 156 and Quantitative 158; score valid 5 years",
         "rounds": [
           {
+            "label": "Admissions round 1 for September 2027 entry",
             "apply": "2026-09-22",
             "decision": "2026-11-13"
           },
           {
+            "label": "Admissions round 2 for September 2027 entry",
             "apply": "2027-01-12",
             "decision": "2027-03-12"
           },
           {
+            "label": "Admissions round 3 for September 2027 entry",
             "apply": "2027-03-16",
             "decision": "2027-04-30"
           },
           {
+            "label": "Admissions round 4 for September 2027 entry",
             "apply": "2027-05-11",
             "decision": "2027-06-25"
           }
@@ -2549,7 +2553,8 @@
           "period": "per application",
           "cycle": "2027-28",
           "course-page status": "unconfirmed; central fee page lists £150"
-        }
+        },
+        "deadline_time": "Apply by 23.59 (UK time) on the closing date of an application round"
       },
       "scope": {
         "study_option_id": "imperial_full_time_mba",
@@ -2565,7 +2570,7 @@
       ],
       "publication_status": "published",
       "review_status": "verified",
-      "checked_at": "2026-10-01",
+      "checked_at": "2026-12-01",
       "conditions": []
     },
     {
@@ -2575,15 +2580,46 @@
         "application": "Online; Business School course must be first choice",
         "minimum": "2:2 or approved professional qualification and 10 years relevant full-time experience; EMBA admissions page normally requires 10 years postgraduate work with management/leadership responsibilities, with exceptional consideration above 8 years significant management experience",
         "rounds": [
-          "2026-02-24",
-          "2026-04-28",
-          "2026-06-09",
-          "2026-07-14",
-          "2026-09-08",
-          "2026-10-13"
+          {
+            "label": "Admissions round 1 for January 2027 entry",
+            "apply": "2026-02-24",
+            "decision": "2026-03-27"
+          },
+          {
+            "label": "Admissions round 2 for January 2027 entry",
+            "apply": "2026-04-28",
+            "decision": "2026-05-22"
+          },
+          {
+            "label": "Admissions round 3 for January 2027 entry",
+            "apply": "2026-06-09",
+            "decision": "2026-07-03"
+          },
+          {
+            "label": "Admissions round 4 for January 2027 entry",
+            "apply": "2026-07-14",
+            "decision": "2026-08-14"
+          },
+          {
+            "label": "Admissions round 5 for January 2027 entry",
+            "apply": "2026-09-08",
+            "decision": "2026-10-02"
+          },
+          {
+            "label": "Admissions round 6 for January 2027 entry",
+            "apply": "2026-10-13",
+            "decision": "2026-11-06"
+          },
+          {
+            "label": "Admissions round 7 for January 2027 entry",
+            "apply": "2026-10-27",
+            "decision": "2026-11-20"
+          }
         ],
         "deadline_time": "23:59 UK time",
-        "scholarships": "School says scholarship funding is allocated to strong candidates in each round; specific award conditions remain separate."
+        "scholarships": "School says scholarship funding is allocated to strong candidates in each round; specific award conditions remain separate.",
+        "entry": "January 2027 start",
+        "after_final_round": "Final admissions round has passed; applications for the January programme are reviewed on a rolling basis, without scholarship consideration or offer deferral."
       },
       "scope": {
         "study_option_id": "imperial_executive_mba",
@@ -2600,7 +2636,7 @@
       ],
       "publication_status": "published",
       "review_status": "verified",
-      "checked_at": "2026-10-01",
+      "checked_at": "2026-12-01",
       "conditions": []
     },
     {
@@ -25619,7 +25655,7 @@
       "id": "imperial_ug_deadlines",
       "url": "https://www.imperial.ac.uk/study/apply/undergraduate/process/deadlines/",
       "title": "Deadlines | Study | Imperial College London",
-      "checked_at": "2026-10-01",
+      "checked_at": "2026-12-01",
       "access_status": "official_content_reviewed",
       "review_note": "Visible official-page content checked; evidence is limited to the facts referencing this source."
     },
@@ -25659,7 +25695,7 @@
       "id": "imperial_pgt_deadlines",
       "url": "https://www.imperial.ac.uk/study/apply/postgraduate-taught/application-process/deadlines/",
       "title": "Dates and deadlines | Study | Imperial College London",
-      "checked_at": "2026-10-01",
+      "checked_at": "2026-12-01",
       "access_status": "official_content_reviewed",
       "review_note": "Visible official-page content checked; evidence is limited to the facts referencing this source."
     },

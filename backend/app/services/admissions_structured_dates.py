@@ -19,7 +19,7 @@ DATE_REVIEW_STATES = frozenset({"verified", "verified_with_limits", "carried_for
 DATE_PUBLICATION_STATES = frozenset({"published", "published_with_limits", "partially_published"})
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
 # Published zone labels and the zone that fixes their instant; a label that is itself a zone ID maps to itself.
-ZONE_LABELS = {"ET": "America/New_York", "EST": "Etc/GMT+5", "GMT": "Etc/GMT", "BST": "Etc/GMT-1", "UK time": "Europe/London"}
+ZONE_LABELS = {"ET": "America/New_York", "EST": "Etc/GMT+5", "PST": "Etc/GMT+8", "GMT": "Etc/GMT", "BST": "Etc/GMT-1", "UK time": "Europe/London"}
 # How a source writes a zone that a record shows by its ID.
 ZONE_WORDING = {
     "Asia/Almaty": ("Astana",),
@@ -48,18 +48,27 @@ def _date_forms(iso: str) -> list[str]:
     return [iso, f"{day} {name} {year}", f"{name} {day}, {year}", f"{day}{name}{year}", f"{name} {day} {year}"]
 
 
+def _ordinal(day: int) -> str:
+    """"15th", "1st", "22nd": the ordinal form some sources give a day in ("December 15th")."""
+    return f"{day}{'th' if 10 <= day % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(day % 10, 'th')}"
+
+
 def _month_day_forms(month_day: str) -> list[str]:
     month, day = (int(part) for part in month_day.split("-"))
     name = MONTHS[month - 1]
-    return [f"{name} {day}", f"{day} {name}", f"{day}{name}", f"{name}{day}"]
+    return [f"{name} {day}", f"{day} {name}", f"{day}{name}", f"{name}{day}", f"{name} {_ordinal(day)}"]
 
 
 def _time_forms(clock: str) -> list[str]:
     hour, minute = (int(part) for part in clock.split(":"))
     twelve = hour % 12 or 12
     suffix = "p.m." if hour >= 12 else "a.m."
-    return [clock, f"{hour}:{minute:02d}", f"{hour:02d}.{minute:02d}", f"{hour}.{minute:02d}", f"{twelve}:{minute:02d} {suffix}",
-            f"{twelve}:{minute:02d} {suffix.replace('.', '')}", f"{twelve}:{minute:02d}{suffix.replace('.', '')}"]
+    forms = [clock, f"{hour}:{minute:02d}", f"{hour:02d}.{minute:02d}", f"{hour}.{minute:02d}", f"{twelve}:{minute:02d} {suffix}",
+             f"{twelve}:{minute:02d} {suffix.replace('.', '')}", f"{twelve}:{minute:02d}{suffix.replace('.', '')}"]
+    # A whole hour is often written without minutes: "2 pm", "2 p.m." or, as NU writes it, "2 p.m".
+    if minute == 0:
+        forms += [f"{twelve} {suffix}", f"{twelve} {suffix[:-1]}", f"{twelve} {suffix.replace('.', '')}", f"{twelve}{suffix.replace('.', '')}"]
+    return forms
 
 
 def _found(forms: Iterable[str], texts: list[str], *, case_sensitive: bool = False) -> bool:

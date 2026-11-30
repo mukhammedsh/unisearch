@@ -3932,31 +3932,29 @@
         "destinations": "Apply at one or several partner institutions; Imperial Mathematics or Civil/Environmental Engineering Research H2ZX, research-area text MFC CDT. Hold only one offer.",
         "rounds": [
           {
-            "label": "first",
-            "deadline": "8 November",
-            "year_from_cycle": 2026,
-            "screening_week": "16November2026",
-            "project_interviews_start": "30November2026"
+            "label": "First Application Deadline",
+            "deadline": "Sunday, 8 November",
+            "first_interviews": "week commencing 16 November",
+            "project_interviews_start": "30 November"
           },
           {
-            "label": "second",
-            "deadline": "10 January",
-            "year_from_cycle": 2027,
-            "screening_week": "18January2027",
-            "project_interviews_start": "1February2027"
+            "label": "Second Application Deadline",
+            "deadline": "Sunday, 10 January",
+            "first_interviews": "week commencing 18 January",
+            "project_interviews_start": "1 February"
           },
           {
-            "label": "final, only if places remain",
-            "deadline": "7 March",
-            "year_from_cycle": 2027,
-            "screening_week": "15March2027",
-            "project_interviews_start": "29March2027"
+            "label": "Final Application Deadline (if places remain)",
+            "deadline": "Sunday, 7 March",
+            "first_interviews": "week commencing 15 March",
+            "project_interviews_start": "29 March"
           }
         ],
         "deadline_time": "not stated",
         "documents": "Statement of purpose, recent transcript, CV and references shortly after application; no research proposal",
         "funding": "Four-year full tuition, stipend and research travel; limited international awards. Hoskins: Imperial Mathematics only, UK national+Home fee status+specified government maintenance-loan/bursary eligibility at household income GBP25000; indicate scholarship in application. Possible GBP2000 annual top-up, not guaranteed.",
-        "conflicts": "Older instructions refer to a Southampton portal, 2026/27, and earlier 2026 intake material. They are not the Imperial route for 2027/28. Follow the current Imperial application process and retain the older material only as a source conflict."
+        "conflicts": "Older instructions refer to a Southampton portal, 2026/27, and earlier 2026 intake material. They are not the Imperial route for 2027/28. Follow the current Imperial application process and retain the older material only as a source conflict.",
+        "deadline_year": "Not stated on the page; the page names the 2027 cohort and the 2027/28 academic year."
       },
       "scope": {
         "study_levels": [
@@ -3977,7 +3975,7 @@
       ],
       "publication_status": "published",
       "review_status": "verified",
-      "checked_at": "2026-10-03",
+      "checked_at": "2026-12-01",
       "conditions": [
         "Do not inherit department academic or funding rules solely through scheme membership. Current-cycle unresolved details remain in the separately linked researched unknown."
       ],
@@ -5654,7 +5652,7 @@
       "id": "source-ef36b4a0c7c51884",
       "url": "https://www.mfccdt.ac.uk/how-to-apply/",
       "title": "How To Apply - MFC CDT | EPSRC Mathematics for our Future Climate CDT",
-      "checked_at": "2026-10-03",
+      "checked_at": "2026-12-01",
       "access": {
         "http_status": 200,
         "final_url": "https://www.mfccdt.ac.uk/how-to-apply/"

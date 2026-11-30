@@ -1,15 +1,15 @@
 {
   "status": "accepted",
-  "reviewed_at": "2026-11-20",
-  "review_owner": "B (base acceptance); Codex (scoped ZYGP source review 2026-11-19; applicant-copy review 2026-11-20)",
-  "catalog_sha256": "ec2fdcc5dfc9f29c48fce4f1cf238c5e180a3a662535864e97fce3a332e5e0da",
+  "reviewed_at": "2026-12-01",
+  "review_owner": "B (base acceptance); Codex (scoped ZYGP source review 2026-11-19; applicant-copy review 2026-11-20); Claude (scoped date recheck 2026-12-01)",
+  "catalog_sha256": "210f5827c04f8ffd9343d71e1f1c97dc7f1e35026f2e102efa5530a6a602d8e8",
   "coverage": {
     "assigned_options": 93,
     "additional_offerings": 3,
-    "source_records": 162,
+    "source_records": 164,
     "source_backed_unknowns": 29
   },
-  "review": "B independently reviewed the base catalog on 2026-10-26. Codex rechecked the scoped ZYGP name and source description against current NU Registrar and CPS pages on 2026-11-19; on 2026-11-20 the applicant-facing reason and next step were rephrased without changing source facts, scope or publication status. No current intake, entry threshold, tuition or funding claim was added. Unchanged records remain covered by the original review.",
+  "review": "B independently reviewed the base catalog on 2026-10-26. Codex rechecked the scoped ZYGP name and source description against current NU Registrar and CPS pages on 2026-11-19; on 2026-11-20 the applicant-facing reason and next step were rephrased without changing source facts, scope or publication status. No current intake, entry threshold, tuition or funding claim was added. Unchanged records remain covered by the original review. On 2026-12-01 Claude rechecked date facts against current NU pages: the 2027-2028 undergraduate IELTS/TOEFL deadline (June 1, 2027, 2 pm Astana time) replaced its TBA value; two central 2026-2027 master's announcements were added as sources for the MSBM, MPH and MD past-cycle dates they confirm; the joint SOAS programme start now follows the NU page (September 2027); mid-year, micro-credential, DBA and SOAS date wording was confirmed unchanged. Publication and review statuses were not changed.",
   "runtime_scope_resolutions": [
     "Financial-support NUET/qualification checks apply only to the support application, not ordinary undergraduate admission.",
     "Source level labels resolve to actual option levels while original labels/scopes remain in provenance.",

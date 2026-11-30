@@ -20,10 +20,10 @@
   ],
   "historical_provenance_file": "runtime-provenance.json",
   "evidence_fingerprints": {
-    "shared-evidence.json": "113b1b782faa408efab136915d6b692a254141abea20e6c9a09c192e3156be68",
+    "shared-evidence.json": "277cf41f91e6042a09e72c936c00572b0c6d45aa98e3f612c40763e9981ef3de",
     "engineering-sciences-evidence.json": "018acb91cbc1a137ce5a21a9d1d1c5ac30c6d3b6aafce7c1646eca076cbbeba7",
-    "medicine-business-evidence.json": "1f50f5572a9749a76e43cd68b8e373c7752ab423b025d8fe32b4daa5079386b5",
-    "doctoral-evidence.json": "3291e53ea678546b500282d6cc6b15eb834dbfd68f450b90d940b586925ea0bc",
+    "medicine-business-evidence.json": "d06f90e3d447e607ea94311fff81b2a5eb7a378cf56cacef5a1466c7a934a9f8",
+    "doctoral-evidence.json": "0a993d08831ccb3538ca7f3554f874c866d8b3b9badce765d6e9dc26be0c3633",
     "course-qualification-panels.json": "5a768a9e14341f765ed2a7578411e4358efa1d168e7439b24205f4d87d712a9c",
     "programme-overviews-evidence.json": "55b8dce133adc8df6c76aedb0fb3daf540092e505d793e6a504c880810109903",
     "2027-recheck-evidence.json": "0796511987587b5ec1eb5c4214079067b517b4dc6cb17ba4a12c9c099d2e99aa"
@@ -55949,7 +55949,7 @@
         "imperial_business_application_fee",
         "imperial_pgt_deadlines"
       ],
-      "content_reviewed_at": "2026-10-01",
+      "content_reviewed_at": "2026-12-01",
       "publication_status": "published",
       "review_status": "verified"
     },
@@ -55985,7 +55985,7 @@
         "imperial_pgt_deadlines",
         "imperial_exec_mba_admissions"
       ],
-      "content_reviewed_at": "2026-10-01",
+      "content_reviewed_at": "2026-12-01",
       "publication_status": "published",
       "review_status": "verified"
     },
@@ -67463,7 +67463,7 @@
       "source_ids": [
         "source-ef36b4a0c7c51884"
       ],
-      "content_reviewed_at": "2026-10-03",
+      "content_reviewed_at": "2026-12-01",
       "publication_status": "published",
       "review_status": "verified"
     },

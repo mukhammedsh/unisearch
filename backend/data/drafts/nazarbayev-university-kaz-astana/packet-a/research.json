@@ -2130,13 +2130,13 @@
         "eligible_scope": "Kazakhstan citizens and international applicants eligible for visa issuance on arrival",
         "submission": "rolling basis",
         "other_international_applicants": "to be announced later",
-        "English_test_deadline": "to be announced later"
+        "English_test_deadline": "IELTS/TOEFL results: June 1, 2027 (until 2 p.m Astana time)"
       },
       "source_ids": [
         "nu-a-src-ug-regular",
         "nu-a-src-cycle-announcement"
       ],
-      "checked_date": "2026-10-24",
+      "checked_date": "2026-12-01",
       "publication_status": "published_window_with_TBA_deadlines",
       "scope": {
         "route": "NUFYP/undergraduate regular except excluded programs",
@@ -2203,7 +2203,7 @@
         "nu-a-src-ug-regular",
         "nu-a-src-midyear-indexed-page"
       ],
-      "checked_date": "2026-10-23",
+      "checked_date": "2026-12-01",
       "publication_status": "published_date",
       "review_status": "verified",
       "scope": {
@@ -4982,7 +4982,7 @@
       "source_ids": [
         "nu-a-src-microcredential-mining"
       ],
-      "checked_date": "2026-10-24",
+      "checked_date": "2026-12-01",
       "publication_status": "published_2026_intake_deadline_past_fee_currency_code_unspecified",
       "scope": {
         "offering": "Mining Engineering microcredential",
@@ -5379,8 +5379,8 @@
       "id": "nu-a-src-ug-regular",
       "title": "Regular Admissions — Foundation & Undergraduate",
       "url": "https://nu.edu.kz/admissions/how-to-apply/foundation-undergraduate/regular-admissions/",
-      "access_checked": "2026-10-24",
-      "content_reviewed": "2026-10-24",
+      "access_checked": "2026-12-01",
+      "content_reviewed": "2026-12-01",
       "access_status": "accessible",
       "publication_status": "current_cycle_page_2027_28_and_midyear_2026_27",
       "scope": "NUFYP, ordinary undergraduate, mid-year, transfer and NDS sections on the official regular admissions page; explicit policy exclusions include Nursing and Eurasian Business joint degree.",
@@ -5939,8 +5939,8 @@
       "id": "nu-a-src-microcredential-mining",
       "title": "Micro-Credential in Fundamentals of Mining Engineering for Industry Professionals",
       "url": "https://soe.nu.edu.kz/mc_me",
-      "access_checked": "2026-10-24",
-      "content_reviewed": "2026-10-24",
+      "access_checked": "2026-12-01",
+      "content_reviewed": "2026-12-01",
       "access_status": "accessible",
       "publication_status": "2026_intake_dates_past_future_intake_not_published",
       "scope": "Non-degree one-semester professional micro-credential; exact fee and eligibility are page-specific; possible credit transfer to MSc Mining is conditional.",

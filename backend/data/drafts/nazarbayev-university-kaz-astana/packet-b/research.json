@@ -5341,7 +5341,7 @@
       ],
       "publication_status": "published",
       "review_status": "verified",
-      "checked_at": "2026-10-24",
+      "checked_at": "2026-12-01",
       "conditions": []
     },
     {
@@ -7629,12 +7629,16 @@
       },
       "source_ids": [
         "nu-b-src-master-of-science-in-biomedicine",
-        "nu-b-src-master-regular"
+        "nu-b-src-master-regular",
+        "nu-b-src-announcement-masters-md-2026-27",
+        "nu-b-src-announcement-masters-second-round-2026"
       ],
       "publication_status": "partially_published",
       "review_status": "verified",
-      "checked_at": "2026-10-24",
-      "conditions": []
+      "checked_at": "2026-12-01",
+      "conditions": [
+        "Rechecked 2026-12-01: the school page no longer lists 2026-2027 dates. NU's central 2026-2027 announcements confirm the grant deadline (February 13, 2026), the second-round international grant deadline and test results (March 17, 2026, 14:00 and 23:59) and the fee-paying deadlines (June 1 and July 24, 2026, 14:00); the other school-specific dates are no longer confirmed."
+      ]
     },
     {
       "id": "nu-b-msbm-cost-aid",
@@ -7831,12 +7835,16 @@
       },
       "source_ids": [
         "nu-b-src-master-of-public-health",
-        "nu-b-src-master-regular"
+        "nu-b-src-master-regular",
+        "nu-b-src-announcement-masters-md-2026-27",
+        "nu-b-src-announcement-masters-second-round-2026"
       ],
       "publication_status": "partially_published",
       "review_status": "verified",
-      "checked_at": "2026-10-24",
-      "conditions": []
+      "checked_at": "2026-12-01",
+      "conditions": [
+        "Rechecked 2026-12-01: the school page no longer lists 2026-2027 dates. NU's central 2026-2027 announcements confirm the grant deadline (February 13, 2026), the second-round international grant deadline and test results (March 17, 2026, 14:00 and 23:59) and the fee-paying deadlines (June 1 and July 24, 2026, 14:00); the other school-specific dates are no longer confirmed."
+      ]
     },
     {
       "id": "nu-b-mph-cost-aid",
@@ -8158,12 +8166,15 @@
         ]
       },
       "source_ids": [
-        "nu-b-src-doctor-of-medicine"
+        "nu-b-src-doctor-of-medicine",
+        "nu-b-src-announcement-masters-md-2026-27"
       ],
       "publication_status": "partially_published",
       "review_status": "verified",
-      "checked_at": "2026-10-24",
-      "conditions": []
+      "checked_at": "2026-12-01",
+      "conditions": [
+        "Rechecked 2026-12-01: the school page no longer lists 2026-2027 dates. NU's central 2026-2027 announcements confirm the grant deadline (February 13, 2026), the second-round international grant deadline and test results (March 17, 2026, 14:00 and 23:59) and the fee-paying deadlines (June 1 and July 24, 2026, 14:00); the other school-specific dates are no longer confirmed."
+      ]
     },
     {
       "id": "nu-b-md-fees-funding-reviewed",
@@ -8878,8 +8889,8 @@
       "id": "nu-b-joint-soas-dates-cost-support",
       "kind": "course_specific_admission_dates_fees_funding_awards",
       "value": {
-        "programme_start": "September; NU page specifically namesSeptember2026 launch",
-        "deadline": "31July, year not stated on course page",
+        "programme_start": "September; the NU page now names a September 2027 start",
+        "deadline": "31July, year not stated on the SOAS course page; the NU page gives no deadline",
         "general_taught_master_window": "SOAS general guidance saysSeptember2027 applications open shortly; joint programme-specific cycle confirmation not explicit",
         "tuition": {
           "amount": 15000,
@@ -8910,7 +8921,7 @@
       ],
       "publication_status": "partially_published",
       "review_status": "verified",
-      "checked_at": "2026-10-24",
+      "checked_at": "2026-12-01",
       "conditions": [
         "Do not convert yearlessJuly31 into a specific year from page review date or first-launch year."
       ]
@@ -8983,9 +8994,9 @@
       "access_checked_at": "2026-10-23",
       "content_review_status": "reviewed",
       "publication_status": "mixed-cycle content; each fact needs its own scope",
-      "content_reviewed_at": "2026-10-24",
+      "content_reviewed_at": "2026-12-01",
       "original_content_reviewed_at": "2026-10-23",
-      "rechecked_at": "2026-10-24",
+      "rechecked_at": "2026-12-01",
       "access_status": "retrieved",
       "review_note": "Joint degree, campus sequence, internship/module alternative, own entry score/formats and direct SOAS application CTA reviewed",
       "latest_access_check": {
@@ -9798,9 +9809,9 @@
       "access_checked_at": "2026-10-23",
       "content_review_status": "reviewed",
       "publication_status": "mixed-cycle content; each fact needs its own scope",
-      "content_reviewed_at": "2026-10-24",
+      "content_reviewed_at": "2026-12-01",
       "original_content_reviewed_at": "2026-10-23",
-      "rechecked_at": "2026-10-24",
+      "rechecked_at": "2026-12-01",
       "access_status": "retrieved",
       "review_note": "NU SOM public profiles and2027-28 TBA checked; MD/MSN own policies remain distinct",
       "latest_access_check": {
@@ -10103,9 +10114,9 @@
       "access_checked_at": "2026-10-23",
       "content_review_status": "reviewed",
       "publication_status": "published for 2027-28; rolling deadline",
-      "content_reviewed_at": "2026-10-24",
+      "content_reviewed_at": "2026-12-01",
       "original_content_reviewed_at": "2026-10-23",
-      "rechecked_at": "2026-10-24",
+      "rechecked_at": "2026-12-01",
       "access_status": "retrieved",
       "review_note": "Relevant program, entry, process, date and fee sections reviewed",
       "latest_access_check": {
@@ -10124,9 +10135,9 @@
       "access_checked_at": "2026-10-23",
       "content_review_status": "reviewed",
       "publication_status": "2026-27/September 2026 page; next cycle needs confirmation",
-      "content_reviewed_at": "2026-10-24",
+      "content_reviewed_at": "2026-12-01",
       "original_content_reviewed_at": "2026-10-23",
-      "rechecked_at": "2026-10-24",
+      "rechecked_at": "2026-12-01",
       "access_status": "retrieved",
       "review_note": "PGTF0354, one-year course, GBP15000, yearlessJuly31, English and mandatory mobility reviewed",
       "latest_access_check": {
@@ -10475,6 +10486,32 @@
         "http_status": 200,
         "final_url": "https://www.soas.ac.uk/how-apply-postgraduate-study"
       }
+    },
+    {
+      "id": "nu-b-src-announcement-masters-md-2026-27",
+      "url": "https://nu.edu.kz/announcement/online-application-for-the-nu-masters-programs-and-doctor-of-medicine-program-for-the-2026-2027-academic-year-is-open/",
+      "title": "Online application for the NU Master's Programs and Doctor of Medicine program for the 2026-2027 academic year is open!",
+      "source_type": "announcement",
+      "institution_hosted": true,
+      "access_checked_at": "2026-12-01",
+      "content_review_status": "reviewed",
+      "publication_status": "2026-2027 cycle announcement dated 2025-11-07; past cycle",
+      "content_reviewed_at": "2026-12-01",
+      "access_status": "retrieved",
+      "review_note": "Central 2026-2027 deadlines: all grant types February 13, 2026, 2 pm (Astana time) for international applicants and citizens of Kazakhstan; fee-paying international applicants with visa required prior to arrival June 1, 2026, 2 pm; all other fee-paying applicants July 24, 2026, 2 pm."
+    },
+    {
+      "id": "nu-b-src-announcement-masters-second-round-2026",
+      "url": "https://nu.edu.kz/announcement/44946/",
+      "title": "The second round for submitting online applications to the Master's Programs for international applicants is now open!",
+      "source_type": "announcement",
+      "institution_hosted": true,
+      "access_checked_at": "2026-12-01",
+      "content_review_status": "reviewed",
+      "publication_status": "2026-2027 cycle announcement dated 2026-03-03; past cycle",
+      "content_reviewed_at": "2026-12-01",
+      "access_status": "retrieved",
+      "review_note": "Second round for all grant types for international applicants: March 17, 2026, 2 pm (Astana time); IELTS/TOEFL/GRE/GMAT results by March 17, 2026, 11.59 pm (Astana time)."
     }
   ],
   "gaps": [

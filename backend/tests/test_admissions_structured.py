@@ -476,11 +476,56 @@ class DateRecordTests(unittest.TestCase):
             counts[entry["id"]] = len(dates)
             facts = read(DATA / entry["file"])["facts"]
             self.assertEqual([], [row["id"] for row in facts if "deadline_events" in (row.get("attributes") or {})])
-        self.assertEqual({"mit-usa-cambridge": 38, "imperial-college-london-uk": 1343, STANFORD: 70, NU: 40}, counts)
+        self.assertEqual({"mit-usa-cambridge": 48, "imperial-college-london-uk": 1360, STANFORD: 73, NU: 46}, counts)
         nu = [record for record in records(NU) if isinstance(record, DateRecord)]
-        hidden = [record for record in nu if record.past_cycle and record.fact_id in {
+        past = [record for record in nu if record.past_cycle and record.fact_id in {
             "nu-b-msbm-dates", "nu-b-mph-dates", "nu-b-msn-process-dates", "nu-b-md-process-dates"}]
-        self.assertEqual(26, len(hidden), "earlier-cycle NU dates are kept as records; their facts are only partly published")
+        self.assertEqual(26, len(past), "earlier-cycle NU dates are kept as records; their facts are only partly published")
+        # The central 2026-2027 announcements confirm 12 of them; the other 14 stay off the calendar.
+        self.assertEqual((12, 14), (sum(record.calendar for record in past), sum(not record.calendar for record in past)))
+        msn = next(record for record in past if record.fact_id == "nu-b-msn-process-dates")
+        self.assertEqual(("2026-06-19", "23:59", None), (msn.date, msn.time, msn.text), "the MSN date is shown formatted, not as raw wording")
+
+    def test_ordinal_days_whole_hours_and_pst_are_published_forms(self):
+        row = fact("forms", {"deadline": "The application deadline is December 15th for the following September.",
+                             "results": "June 1, 2027 (until 2 p.m Astana time)", "cee": "11:59pm, December 1, 2026, PST"},
+                   scope={"option_ids": ["program"], "route_ids": [], "levels": ["masters"]})
+
+        def record(**fields):
+            return DateRecord.model_validate({"id": f"forms--{len(fields)}", "kind": "date", "fact_id": "forms",
+                                              "fact_sha256": structured.fact_content_sha256(row), "event": "application", **fields})
+        for passing in (record(month_day="12-15"), record(date="2027-06-01", time="14:00", timezone="Asia/Almaty", timezone_label="Asia/Almaty"),
+                        record(date="2026-12-01", time="23:59", timezone="Etc/GMT+8", timezone_label="PST")):
+            self.assertEqual([], structured.validate_records(synthetic(row), [passing]) or [], passing)
+        for failing in (record(month_day="12-02"), record(date="2027-06-01", time="02:00", timezone="Asia/Almaty", timezone_label="Asia/Almaty"),
+                        record(date="2026-12-01", time="23:59", timezone="America/Los_Angeles", timezone_label="PST")):
+            with self.assertRaises(structured.StructuredRecordsError, msg=failing):
+                structured.validate_records(synthetic(row), [failing])
+
+    def test_stage_3b_dates_follow_their_official_pages(self):
+        by_fact = {}
+        for institution in ("mit-usa-cambridge", "imperial-college-london-uk", STANFORD, NU):
+            for record in records(institution):
+                if isinstance(record, DateRecord):
+                    by_fact.setdefault(record.fact_id, []).append(record)
+        emba = by_fact["fact_executive_mba_application_2027"]
+        self.assertEqual(7, sum(record.event == "application" for record in emba))
+        self.assertTrue(all(record.time == "23:59" and record.timezone == "Europe/London" for record in emba if record.event == "application"))
+        self.assertEqual(["Round 1", "Round 2", "Round 3", "Round 4"],
+                         [record.name for record in by_fact["fact_full_time_mba_application_2027"] if record.event == "application"])
+        mfc = by_fact["imperial-mfc-current-application-process"]
+        self.assertTrue(all(record.month_day and not record.annual and record.date is None for record in mfc), "MFC publishes no year")
+        hst, linguistics = by_fact["hst-bioastronautics-preparation"][0], by_fact["linguistics-shared-application-window-and-fee"][0]
+        self.assertEqual(("12-01", True), (hst.month_day, hst.annual))
+        self.assertEqual(("12-15", False), (linguistics.month_day, linguistics.annual), "no recurrence wording on the Linguistics page")
+        self.assertTrue(all(record.time == "15:00" and record.time_source and record.time_source.fact_id == "evening-mba-documents-fee-and-windows"
+                            for record in by_fact["mit_sloan_evening_mba_admissions-deadlines"]))
+        self.assertEqual({"stanford-option-cee-ms", "stanford-option-cee-phd"},
+                         set(next(record for record in by_fact["engineering-doerr-evidence:cee-2027-deadline-offer"] if record.time).option_ids))
+        self.assertEqual("2027-06-01", next(record.date for record in by_fact["nu-a-fact-regular-window"] if record.group == "events"))
+        # The UCAS dates of Medicine, Graduate Entry Medicine and EFDS stay in the shared UCAS record, never a second copy.
+        for fact_id in ("fact_medicine_ucas_ucat_2027", "fact_pcms_gamsat_ucat_2027", "fact_efds_tmua_ucas_2027"):
+            self.assertNotIn(fact_id, by_fact)
 
 
 if __name__ == "__main__":
