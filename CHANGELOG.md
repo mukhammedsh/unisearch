@@ -24,6 +24,7 @@ On a phone, Universities, Saved, and Profile are now one tap away in a tab bar a
 - All info tooltips (catalog filters, university cards, university metrics, the profile grade scale) now share one look, size, and behavior.
 - Settings, profile confirmations, the date picker, the comparison picker, the Guide contents, and the catalog tour now share one dialog style, close button, and opening and closing motion. Each closes with Escape, its close button, or a click outside. On phones, settings and confirmations open as centered cards, while the comparison picker and Guide contents rise from the bottom.
 - University section tabs, study level filters (Programs, Admission, Dates), admission requirement profiles, the All / Saved switch, and the comparison level and fee status choices now share one tab style with a rounded underline. On phones, level filters stay on one line and scroll instead of wrapping.
+- Catalog filters on phones and tablets use the same dialog as the rest of the site. On tablets they now fill the full height of the screen, over the header.
 - Status, funding, and level labels and number counters (the Saved tab, filters, map clusters, sources, the comparison tray) now share one badge and one counter style across the catalog, university pages, comparison, and profile. In comparison, majors and funding details appear as labels.
 
 ### Fixed
@@ -40,6 +41,7 @@ On a phone, Universities, Saved, and Profile are now one tap away in a tab bar a
 - In high-contrast mode, the selected list/map view button is visible again.
 - Admission status labels on university pages show their color again; before, they had no background.
 - The connection status banner stays visible above open dialogs.
+- Opening catalog filters on a phone or tablet moves keyboard focus into them; before, it stayed on the page behind.
 - In comparison, choosing a fee status from the keyboard keeps focus on your choice after the prices reload.
 
 ### Maintenance

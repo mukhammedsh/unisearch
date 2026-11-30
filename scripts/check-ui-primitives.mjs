@@ -57,6 +57,7 @@ export const RETIRED_COMPONENT_CLASSES = new Map([
   ["uni-status-tooltip__title", ".ui-tooltip-title"],
   ["uni-status-tooltip__text", ".ui-tooltip-text"],
   // Dialogs
+  ["sidebar-filters-open", "#filterDialog (.ui-dialog)"],
   ["settings-modal", ".ui-dialog"],
   ["settings-card", ".ui-dialog"],
   ["settings-header", ".ui-dialog__header"],

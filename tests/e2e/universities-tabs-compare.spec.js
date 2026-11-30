@@ -251,10 +251,10 @@ test("catalog level selector stays clear across themes and desktop/phone layouts
 
       if (viewport.name === "phone") {
         await page.locator("#mobileFilterToggle").click();
-        await expect(page.locator("#uSidebar")).toHaveClass(/is-open/);
+        await expect(page.locator("#filterDialog")).toHaveAttribute("open", "");
       }
 
-      await expect(page.locator("#uSidebar #catalogLevelFilter .custom-select-trigger")).toBeVisible();
+      await expect(page.locator(".u-filter-card #catalogLevelFilter .custom-select-trigger")).toBeVisible();
       const colors = await page.evaluate(() => {
         const valueForToken = (token) => {
           const probe = document.createElement("div");

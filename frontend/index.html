@@ -81,7 +81,7 @@
           <div id="mobileRecentSlot" class="u-mobile-recent-slot">
             <div id="recentlyViewedBar" class="u-recent" hidden></div>
           </div>
-          <button id="mobileFilterToggle" class="ui-btn ui-btn--on-bg u-mobile-filter-btn" type="button" aria-controls="uSidebar" aria-expanded="false">
+          <button id="mobileFilterToggle" class="ui-btn ui-btn--on-bg u-mobile-filter-btn" type="button" aria-controls="filterDialog" aria-expanded="false">
             <span data-heroicon="funnel" data-icon-size="18"></span>
             <span data-i18n="universities.filter_mobile">Filter</span>
             <span id="mobileFilterCount" class="ui-counter ui-counter--accent u-mobile-filter-count" hidden>0</span>
@@ -114,7 +114,7 @@
             <button id="resetFiltersBtn" class="ui-btn ui-btn--sm u-reset" type="button">
               <span data-i18n="universities.reset">Reset</span>
             </button>
-            <button id="closeMobileFilters" class="ui-btn ui-btn--icon ui-btn--ghost ui-dialog__close u-filter-close" type="button" title="Close filters" data-i18n-title="universities.filter.close" aria-label="Close filters" data-i18n-aria-label="universities.filter.close">
+            <button id="closeMobileFilters" data-dialog-close class="ui-btn ui-btn--icon ui-btn--ghost ui-dialog__close u-filter-close" type="button" title="Close filters" data-i18n-title="universities.filter.close" aria-label="Close filters" data-i18n-aria-label="universities.filter.close">
               <span data-heroicon="x-mark" data-icon-size="18"></span>
             </button>
           </div>
@@ -338,6 +338,7 @@
 
         </div>
       </aside>
+      <dialog id="filterDialog" class="ui-dialog ui-dialog--sheet motion-top-layer u-filter-dialog" closedby="any" aria-label="Catalog filters" data-i18n-aria-label="universities.filter.drawer_aria"></dialog>
 
       <div id="universitiesCatalogPane" class="u-content" data-universities-pane="catalog">
         <div id="listState" class="u-state"></div>

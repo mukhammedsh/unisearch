@@ -531,14 +531,14 @@ nav {
 
   /* Full-screen editors and sheets own the bottom of the screen: the profile section editor,
      the comparison setup, the filter sheet, and the open search. */
-  html.sidebar-filters-open body,
+  body:has(.u-filter-dialog[open]),
   body:has([data-profile-view="editor"]),
   body:has(.compare-config-panel),
   body:has(.navbar.is-search-open) {
     --bottom-nav-space: 0px;
   }
 
-  html.sidebar-filters-open body > .bottom-nav,
+  body:has(.u-filter-dialog[open]) > .bottom-nav,
   body:has([data-profile-view="editor"]) > .bottom-nav,
   body:has(.compare-config-panel) > .bottom-nav,
   body:has(.navbar.is-search-open) > .bottom-nav {

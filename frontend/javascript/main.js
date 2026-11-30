@@ -383,20 +383,7 @@ async function initializeCurrentRoute(options = {}) {
     mobileFilterToggle.remove();
   }
 
-  if (!ctx.isUniversitiesPage) {
-    clearSidebarFiltersState();
-  }
-
   await initRoutePage(ctx, options);
-}
-
-function clearSidebarFiltersState() {
-  document.documentElement.classList.remove("sidebar-filters-open");
-  document.body.classList.remove("sidebar-filters-open");
-  document.querySelectorAll("[data-sidebar-inert=\"1\"]").forEach((node) => {
-    node.inert = false;
-    delete node.dataset.sidebarInert;
-  });
 }
 
 function syncDocumentBase(pathname = window.location.pathname) {
@@ -697,8 +684,6 @@ async function loadAppRoute(rawHref, options = {}) {
       controller.signal.throwIfAborted();
       disposeCallbacks.forEach((dispose) => dispose());
       replaceRouteDom(nextDoc);
-
-      clearSidebarFiltersState();
 
       if (options.history !== false) {
         const method = options.replace ? "replaceState" : "pushState";

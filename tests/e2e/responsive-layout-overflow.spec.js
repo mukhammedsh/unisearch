@@ -493,17 +493,17 @@ test.describe("Responsive Layout and Overflow Verification", () => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       const filterToggle = page.locator("#mobileFilterToggle");
       await filterToggle.click();
-      await expect(page.locator("#uSidebar")).toHaveClass(/is-open/);
+      await expect(page.locator("#filterDialog")).toHaveAttribute("open", "");
       await expect(filterToggle).toBeVisible();
       await expect(filterToggle).toHaveClass(/is-active/);
       await expect(filterToggle).toHaveAttribute("aria-expanded", "true");
 
       const overlay = await page.evaluate(() => {
-        const sidebar = document.getElementById("uSidebar");
+        const sidebar = document.getElementById("filterDialog");
         const card = sidebar.querySelector(".u-filter-card");
         const sr = sidebar.getBoundingClientRect();
         const cr = card.getBoundingClientRect();
-        const ccs = getComputedStyle(card);
+        const ccs = getComputedStyle(sidebar);
         return {
           innerHeight: window.innerHeight,
           sidebarBottom: sr.bottom,
@@ -526,7 +526,7 @@ test.describe("Responsive Layout and Overflow Verification", () => {
       }
 
       await page.locator("#closeMobileFilters").click();
-      await expect(page.locator("#uSidebar")).not.toHaveClass(/is-open/);
+      await expect(page.locator("#filterDialog")).not.toHaveAttribute("open", "");
     }
   });
 });

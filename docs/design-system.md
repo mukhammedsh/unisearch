@@ -201,7 +201,7 @@ Check this table before building a UI element. Extend the shared component with 
 | Icon toggle group (list/map, photo/map) | `.ui-segmented` | — |
 | Section tabs, text filter choice | `.ui-tabs`, `.ui-tabs__tab`, `.ui-tabs--sm` | `components/tabs.js`, `setupSlidingIndicator` |
 | Info hint `(i)`, status explanation | `.ui-tooltip-wrap`, `.ui-tooltip-trigger`, `.ui-tooltip-bubble` | `tooltip.js` (bound once in `main.js`) |
-| Modal, confirmation, phone bottom sheet | `<dialog class="ui-dialog">`, `.ui-dialog--sheet`, `.ui-dialog__close` | `components/dialog.js` |
+| Modal, confirmation, phone bottom sheet, filter drawer | `<dialog class="ui-dialog">`, `.ui-dialog--sheet`, `.ui-dialog__close` | `components/dialog.js` |
 | Status, funding, or level label | `.ui-badge` (+ tone modifiers) | `components/badge.js` (`badgeClass`) |
 | Number count | `.ui-counter`, `.ui-counter--accent` | — |
 | Month calendar | `shared/11-calendar.css` | — |
@@ -285,6 +285,8 @@ Use the shared calendar stylesheet for month grids, weekday labels, day states, 
 
 - Every modal is a native `<dialog>` opened with `openDialog()` and closed with `closeDialog()` from `frontend/javascript/components/dialog.js`. `bindDialogDismiss()` routes Escape, `closedby="any"` light dismiss, buttons marked `data-dialog-close`, and (where `closedby` is missing, or for a full-viewport dialog that passes `isOutside`) a press that starts and ends outside the dialog to one handler; pass `onDismiss` to guard unsaved changes. A drag that ends outside never dismisses.
 - One surface: `.ui-dialog` (`--radius-xl`, `--surface-solid`, `--shadow-md`, `--backdrop` with a `2px` blur), `.ui-dialog--sm` for confirmations, and `--ui-dialog-width` for a content-specific width. Structure content with `.ui-dialog__header`, `.ui-dialog__heading`, `.ui-dialog__title`, `.ui-dialog__description`, `.ui-dialog__body` (the scroll area), and `.ui-dialog__footer`. Add `.ui-dialog--sheet` when the dialog should become a bottom sheet on phones (`<= 640px`); other dialogs stay centered cards at every width.
+- Catalog filters use one card in two places: the desktop column (`#uSidebar`) and, at 1024px and below, `#filterDialog`, which takes the card while it is open. It is a full-height drawer on tablets and a sheet on phones.
+- A message that must stay visible over an open modal joins the top layer as a manual popover. The connection banner also moves back on top when a dialog opens after it.
 - Close buttons are `ui-btn ui-btn--icon ui-btn--ghost ui-dialog__close` with the `x-mark` icon at `ui-icon--18` and a localized `aria-label`. The dark full-viewport photo viewer keeps its `d-gallery-button` controls because they sit on imagery.
 - Floating UI must remain keyboard accessible and respect `prefers-reduced-motion`.
 
@@ -364,7 +366,6 @@ To eliminate the "Z-Index escalation race" (`z-index: 15`, `60`, `80`, `100`, `4
    - `--z-nav` (`1000`): Sticky page header and primary navigation bar.
    - `--z-dropdown` (`1200`): Search suggestions, autocomplete popups, custom select menus, and tooltips (`calc(var(--z-dropdown) + 1)` for active tooltip wrappers).
    - `--z-docked-control` (`1300`): Floating action buttons, docked bottom comparison bar.
-   - `--z-drawer` (`2000`): Slide-over filter drawers on tablet/mobile.
    - `--z-tray` (`1400`): Sticky bottom sheet notifications.
    - `--z-modal` (`8000`): Modal dialogs and dark backdrops.
    - `--z-modal-raised` (`8200`): Secondary nested dialogs or confirm prompts.

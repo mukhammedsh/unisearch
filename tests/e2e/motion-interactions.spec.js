@@ -142,15 +142,8 @@ test("floating motion layers close cleanly and stay above docked controls", asyn
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.click("#mobileFilterToggle");
-  await expect(page.locator("#uSidebar")).toHaveClass(/is-open/);
-  const layers = await page.evaluate(() => {
-    const asNumber = (value) => Number.parseInt(String(value || "0"), 10) || 0;
-    return {
-      drawer: asNumber(getComputedStyle(document.getElementById("uSidebar")).zIndex),
-      dockedControl: asNumber(getComputedStyle(document.getElementById("mobileFilterToggle")).zIndex),
-    };
-  });
-  expect(layers.drawer).toBeGreaterThan(layers.dockedControl);
+  await expect(page.locator("#filterDialog")).toHaveAttribute("open", "");
+  expect(await page.locator("#filterDialog").evaluate((dialog) => dialog.matches(":modal"))).toBe(true);
 });
 
 test("mobile settings layer stays a centered card and fades with the shared top-layer motion", async ({ page }) => {

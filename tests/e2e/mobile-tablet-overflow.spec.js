@@ -139,10 +139,10 @@ for (const viewport of viewports) {
       const filterBtn = page.locator("#mobileFilterToggle");
       await expect(filterBtn).toBeVisible();
       await filterBtn.click();
-      await expect(page.locator("#uSidebar")).toHaveClass(/is-open/);
+      await expect(page.locator("#filterDialog")).toHaveAttribute("open", "");
       await expectNoHorizontalOverflow(page, `universities filters ${viewport.name}`);
       await page.locator("#closeMobileFilters").click();
-      await expect(page.locator("#uSidebar")).not.toHaveClass(/is-open/);
+      await expect(page.locator("#filterDialog")).not.toHaveAttribute("open", "");
     }
 
     await page.goto("/compare.html?ids=mit-usa-cambridge,imperial-college-london-uk");

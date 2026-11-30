@@ -186,9 +186,22 @@
   }
 }
 
+/* Between the phone sheet and the desktop column, filters open as a full-height drawer. */
+@media (min-width: 641px) and (max-width: 1024px) {
+  dialog.u-filter-dialog {
+    --motion-layer-translate: -100% 0;
+    --motion-layer-scale: none;
+
+    inline-size: min(420px, 92vw);
+    block-size: 100dvh;
+    max-block-size: none;
+    margin: 0 auto 0 0;
+    border-radius: 0;
+  }
+}
+
 @media (max-width: 1024px) {
-  html.sidebar-filters-open,
-  body.sidebar-filters-open {
+  html:has(.u-filter-dialog[open]) {
     overflow: hidden;
   }
 
@@ -211,50 +224,25 @@
     padding-right: var(--mobile-safe-gutter, var(--space-4));
   }
 
+  /* The filter card moves into the dialog on these widths. */
   .u-sidebar {
-    position: fixed;
-    inset: var(--nav-height, 72px) 0 0 0;
-    z-index: var(--z-drawer);
-    background: var(--backdrop);
-    backdrop-filter: blur(6px);
-    display: flex;
-    flex-direction: row;
-    align-items: stretch;
-    align-self: stretch;
-    justify-content: flex-start;
+    display: none;
+  }
+
+  dialog.u-filter-dialog {
     overflow: hidden;
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transition:
-      opacity var(--motion-medium) var(--motion-ease-standard),
-      visibility var(--motion-medium) var(--motion-ease-standard);
   }
 
-  .u-sidebar.is-open {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
-  }
-
-  .u-filter-card {
-    top: 0;
-    width: min(420px, 92vw);
-    height: 100%;
-    max-height: 100%;
-    position: relative;
+  .u-filter-dialog > .u-filter-card {
     display: flex;
+    flex: 1;
     flex-direction: column;
+    min-block-size: 0;
     padding: 0;
     border-radius: 0;
-    overflow-y: auto;
-    overflow-x: hidden;
-    -webkit-overflow-scrolling: touch;
+    box-shadow: none;
+    overflow: hidden auto;
     overscroll-behavior-y: contain;
-    background: var(--card);
-    transform: translateX(-100%);
-    transition: transform var(--motion-medium) var(--motion-ease-enter);
-    box-shadow: var(--shadow-md);
   }
 
   .u-filter-card > *:not(.u-filter-title):not(.u-filter-footer) {
@@ -276,10 +264,6 @@
     margin: 0 0 var(--space-3);
     padding: var(--space-4) var(--space-4) var(--space-3);
     background: var(--card);
-  }
-
-  .u-sidebar.is-open .u-filter-card {
-    transform: translateX(0);
   }
 
   .u-content {
@@ -623,28 +607,8 @@
     --u-loading-top: 240px;
   }
 
-  .u-sidebar {
-    inset: 0;
-    padding-top: var(--nav-height, var(--space-16));
-    align-items: flex-end;
-    justify-content: center;
-  }
-
-  .u-filter-card {
-    width: 100%;
-    height: min(88dvh, 100%);
-    max-height: min(88dvh, 100%);
-    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-    transform: translateY(100%);
-  }
-
-  .u-sidebar.is-open .u-filter-card {
-    transform: translateY(0);
-  }
-
-  .u-filter-title {
-    border-top-left-radius: var(--radius-xl);
-    border-top-right-radius: var(--radius-xl);
+  dialog.u-filter-dialog {
+    block-size: 88dvh;
   }
 
   .u-recent {

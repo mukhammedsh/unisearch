@@ -9,6 +9,7 @@ import {
     saveFilters,
 } from "../../utils.js";
 import { t, tFormat } from "../../i18n.js";
+import { bindDialogDismiss, closeDialog, openDialog, settleDialogMotion } from "../../components/dialog.js";
 import {
     convert,
     formatMoney,
@@ -77,13 +78,6 @@ const TRADEOFF_CONFIGS = [
     },
 ];
 
-function clearSidebarInertAttributes() {
-    document.querySelectorAll("[data-sidebar-inert='1']").forEach((node) => {
-        node.inert = false;
-        delete node.dataset.sidebarInert;
-    });
-}
-
 /**
  * Manage tuition range sliders, currency conversions, UniFit tradeoff sliders,
  * cascading location dropdowns, filter resets, and the mobile filter drawer.
@@ -120,7 +114,6 @@ export function createFilterControls({
 }) {
     let mobileFiltersApi = null;
     let citiesLoadedHandler = null;
-    let mobileFilterKeydownHandler = null;
     let initialPrefsSyncDone = false;
     // Restoring filters on load, after cities arrive or on a language change must not animate;
     // only changes the user makes after that do.
@@ -563,96 +556,64 @@ export function createFilterControls({
     const setupMobileFilters = () => {
         const toggleBtn = $("mobileFilterToggle");
         const sidebar = $("uSidebar");
-        if (!toggleBtn || !sidebar) return null;
+        const dialog = $("filterDialog");
+        const card = sidebar?.querySelector(".u-filter-card");
+        if (!toggleBtn || !card || !dialog) return null;
 
         let draftSnapshot = null;
         let isEditing = false;
         const isMobileViewport = () => window.innerWidth <= 1024;
 
-        const setBackgroundInert = (active) => {
-            if (!active) {
-                clearSidebarInertAttributes();
-                return;
-            }
-            let current = sidebar;
-            while (current && current.parentElement && current !== document.body) {
-                for (const sibling of current.parentElement.children) {
-                    if (sibling !== current && sibling.tagName !== "SCRIPT" && sibling.id !== "toast-container") {
-                        sibling.inert = true;
-                        sibling.dataset.sidebarInert = "1";
-                    }
-                }
-                current = current.parentElement;
-            }
+        // One filter card serves both layouts: the desktop column and, on narrower screens, the dialog.
+        const open = () => {
+            if (isEditing || !isMobileViewport()) return;
+            draftSnapshot = { ...state };
+            isEditing = true;
+            dialog.append(card);
+            openDialog(dialog);
+            toggleBtn.classList.add("is-active");
+            toggleBtn.setAttribute("aria-expanded", "true");
+            el.mobileFilterClose?.focus({ preventScroll: true });
         };
 
-        const setOpen = (isOpen, { apply = false } = {}) => {
-            if (isOpen && !isMobileViewport()) return;
-            const wasOpen = sidebar.classList.contains("is-open");
-            if (isOpen) {
-                draftSnapshot = { ...state };
-                isEditing = true;
-            } else if (isEditing && !apply && draftSnapshot) {
+        const close = async ({ apply = false, animate = true } = {}) => {
+            if (!isEditing) return;
+            if (!apply) {
                 Object.assign(state, draftSnapshot);
                 applyToForm();
             }
-            sidebar.classList.toggle("is-open", isOpen);
-            if (isOpen) {
-                sidebar.setAttribute("role", "dialog");
-                sidebar.setAttribute("aria-modal", "true");
+            isEditing = false;
+            draftSnapshot = null;
+            toggleBtn.classList.remove("is-active");
+            toggleBtn.setAttribute("aria-expanded", "false");
+            updateMobileFilterUi();
+            if (animate) {
+                await closeDialog(dialog);
+                if (!isEditing) toggleBtn.focus({ preventScroll: true });
+                await settleDialogMotion(dialog);
             } else {
-                sidebar.removeAttribute("role");
-                sidebar.removeAttribute("aria-modal");
+                dialog.close();
             }
-            toggleBtn.classList.toggle("is-active", isOpen);
-            toggleBtn.setAttribute("aria-expanded", isOpen ? "true" : "false");
-            setBackgroundInert(isOpen);
-            document.documentElement.classList.toggle("sidebar-filters-open", isOpen);
-            if (isOpen) {
-                const firstFocusTarget = el.mobileFilterClose || sidebar.querySelector("button, input, select, [tabindex='0']");
-                firstFocusTarget?.focus({ preventScroll: true });
-            } else {
-                isEditing = false;
-                draftSnapshot = null;
-                updateMobileFilterUi();
-                if (wasOpen) {
-                    toggleBtn.focus({ preventScroll: true });
-                }
-            }
+            // Reopened while the exit was running: the dialog still needs the card.
+            if (!isEditing) sidebar.append(card);
         };
 
-        toggleBtn.addEventListener("click", () => {
-            setOpen(!sidebar.classList.contains("is-open"));
-        });
-        el.mobileFilterClose?.addEventListener("click", () => setOpen(false));
+        toggleBtn.addEventListener("click", open);
+        bindDialogDismiss(dialog, { onDismiss: () => void close() });
         el.mobileResetFilters?.addEventListener("click", () => resetFilterState({ keepSaved: false, persistAndFetch: false }));
         el.mobileApplyFilters?.addEventListener("click", () => {
             if (!isEditing) return;
             state.page = 1;
             clearSavedScrollPosition();
-            setOpen(false, { apply: true });
+            void close({ apply: true });
             saveFilters(state);
             void fetchAndRender();
         });
 
-        // Close sidebar when clicking outside on mobile backdrop
-        sidebar.addEventListener("click", (e) => {
-            if (window.innerWidth <= 1024 && e.target === sidebar) {
-                setOpen(false);
-            }
-        });
-
-        mobileFilterKeydownHandler = (event) => {
-            if (event.key === "Escape" && sidebar.classList.contains("is-open")) setOpen(false);
-        };
-        document.addEventListener("keydown", mobileFilterKeydownHandler);
-
         return {
             isEditing: () => isEditing,
             closeIfDesktop: () => {
-                if (!isMobileViewport() && sidebar.classList.contains("is-open")) {
-                    setOpen(false);
-                }
+                if (!isMobileViewport()) void close({ animate: false });
             },
         };
     };
@@ -771,14 +732,7 @@ export function createFilterControls({
             window.removeEventListener("citiesLoaded", citiesLoadedHandler);
             citiesLoadedHandler = null;
         }
-        if (mobileFilterKeydownHandler) {
-            document.removeEventListener("keydown", mobileFilterKeydownHandler);
-            mobileFilterKeydownHandler = null;
-        }
         mobileFiltersApi = null;
-        document.documentElement.classList.remove("sidebar-filters-open");
-        document.body.classList.remove("sidebar-filters-open");
-        clearSidebarInertAttributes();
     };
 
     return {

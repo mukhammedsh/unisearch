@@ -77,7 +77,6 @@ function suggestRadiusToken(pxVal) {
 
 function suggestZIndexToken(num) {
   if (num >= 8000) return "var(--z-modal) (8000)";
-  if (num >= 2000) return "var(--z-drawer) (2000)";
   if (num >= 1200) return "var(--z-dropdown) (1200)";
   if (num >= 1000) return "var(--z-nav) (1000)";
   if (num >= 40) return "var(--z-dropdown) (1200) or isolate parent stacking context";

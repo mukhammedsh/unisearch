@@ -144,10 +144,10 @@ test.describe("Responsive Audit Matrix", () => {
       const filterToggle = page.locator("#mobileFilterToggle");
       if (await filterToggle.isVisible()) {
         await filterToggle.click();
-        await expect(page.locator("#uSidebar")).toHaveClass(/is-open/);
+        await expect(page.locator("#filterDialog")).toHaveAttribute("open", "");
         expect(await collectResponsiveIssues(page, `${prefix}:filter-overlay`)).toEqual([]);
         const overlayMetrics = await page.evaluate(() => {
-          const sidebar = document.getElementById("uSidebar");
+          const sidebar = document.getElementById("filterDialog");
           const card = sidebar?.querySelector(".u-filter-card");
           return {
             innerHeight: window.innerHeight,
@@ -158,7 +158,7 @@ test.describe("Responsive Audit Matrix", () => {
         expect(overlayMetrics.sidebarBottom, `${prefix} filter backdrop reaches bottom`).toBeGreaterThanOrEqual(overlayMetrics.innerHeight - 1);
         expect(overlayMetrics.cardBottom, `${prefix} filter card reaches bottom`).toBeGreaterThanOrEqual(overlayMetrics.innerHeight - 1);
         await page.locator("#closeMobileFilters").click();
-        await expect(page.locator("#uSidebar")).not.toHaveClass(/is-open/);
+        await expect(page.locator("#filterDialog")).not.toHaveAttribute("open", "");
       }
 
       await page.locator("#settingsBtn").click();
