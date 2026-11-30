@@ -245,3 +245,21 @@ test("static snapshot JSON and campus assets use the static and image caches", a
   assert.equal(await (await worker.dispatchFetch(catalogReq)).response.text(), '{"items":[]}');
   assert.equal(await (await worker.dispatchFetch(assetReq)).response.text(), "snapshot-webp");
 });
+
+test("hashed build assets, fonts, runtime config, and HTML documents pass through without SW interception", async () => {
+  const worker = loadWorker();
+  const passthroughPaths = [
+    ["/assets/js/main-4C7M2S3W.js", { destination: "script" }],
+    ["/assets/js/chunks/universities-32FZKIV3.js", { destination: "script" }],
+    ["/assets/css/shared-00b3f294.css", { destination: "style" }],
+    ["/fonts/inter/inter-latin-wght-normal.woff2", { destination: "font" }],
+    ["/env.js", { destination: "script" }],
+    ["/sw.js", { destination: "script" }],
+    ["/index.html", { mode: "navigate", destination: "document" }],
+  ];
+
+  for (const [pathname, opts] of passthroughPaths) {
+    const result = await worker.dispatchFetch(request(pathname, opts));
+    assert.equal(result.response, undefined, `${pathname} should pass through to HTTP cache/network`);
+  }
+});

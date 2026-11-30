@@ -55,6 +55,7 @@ On a phone, Universities, Saved, and Profile are now one tap away in a tab bar a
 - Split the catalog map controller and profile languages panel into focused camera, rendering, data-loading, and validation modules using auto-escaping HTML templates, full listener/timer disposal, and expanded unit test coverage.
 - Removed the redundant frontend Kazakh university translation mirror so all languages load through the shared static snapshot and API translation flow.
 - Added automated frontend quality gates in CI: zero-clone duplicate detection, structural file/function complexity limits for new and refactored modules, and opt-in JSDoc static typechecking across core utility and routing modules.
+- Added a production frontend build pipeline for Firebase Hosting with code-split JavaScript bundles, minified shared and per-page stylesheets, content-hashed immutable asset caching, and CI bundle-size budgets while keeping local development and browser tests running directly from source.
 
 ## 10.10.4 (2026-11-29) - Faster university loading and stable source disclosures
 

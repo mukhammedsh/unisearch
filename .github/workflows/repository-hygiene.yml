@@ -67,5 +67,11 @@ jobs:
       - name: Check localization parity
         run: npm run check:i18n
 
+      - name: Build production frontend bundle
+        run: npm run build:frontend
+
+      - name: Check frontend bundle budgets
+        run: npm run check:bundle-budget
+
       - name: Audit university data
         run: npm run audit:data
