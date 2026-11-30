@@ -3,7 +3,7 @@ import { initTestI18n } from "./helpers/i18n-test-loader.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { readAdmissionsCatalog } from "./admissions-catalog-fixture.mjs";
+import { readAdmissionsCatalog, readIndexPriceRecords } from "./admissions-catalog-fixture.mjs";
 
 global.fetch = async url => ({ ok: true, text: () => readFile(new URL(`../../frontend/${String(url).split("?")[0]}`, import.meta.url), "utf8") });
 const i18n = await import("../../frontend/javascript/i18n.js");
@@ -28,14 +28,16 @@ function context(optionId, routeId, domains) {
     fact_groups: Object.fromEntries(Object.entries(domains).map(([key, ids]) => [key, ids])), unknowns: [], history: {}, assessment: {} };
 }
 
-test("NU Foundation and undergraduate tuition keep their own quote in primary reading", () => {
+test("NU Foundation and undergraduate tuition keep their own quote in primary reading", async () => {
   setLanguage("eng", { emit: false });
   const row = nu.facts.find(row => row.id === "nu-a-fact-admission-fees");
   const foundation = "nu-a-study-nu-foundation-year-program";
   const cs = "nu-a-study-bachelor-of-science-in-computer-science";
-  assert.deepEqual(publishedTuitionQuotes(row, foundation).map(quote => quote.amounts[0]), ["$12,000 / year"]);
-  assert.deepEqual(publishedTuitionQuotes(row, cs).map(quote => quote.amounts[0]), ["$15,000 / year"]);
-  const resolved = context(foundation, "nu-a-route-regular-foundation-undergraduate", { costs: [row.id] });
+  const records = await readIndexPriceRecords("nazarbayev-university-kaz-astana");
+  assert.deepEqual(publishedTuitionQuotes(row, foundation, records).map(quote => quote.amounts[0]), ["$12,000 / year"]);
+  assert.deepEqual(publishedTuitionQuotes(row, cs, records).map(quote => quote.amounts[0]), ["$15,000 / year"]);
+  assert.deepEqual(publishedTuitionQuotes(row, cs), [], "a response without price records shows no tuition table");
+  const resolved = { ...context(foundation, "nu-a-route-regular-foundation-undergraduate", { costs: [row.id] }), price_records: records };
   const primary = renderApplicantSection(resolved, ["costs"]).split('<details class="admissions-reading__references motion-disclosure"')[0];
   assert.match(primary, /12,000/);
   assert.doesNotMatch(primary, /15,000/);

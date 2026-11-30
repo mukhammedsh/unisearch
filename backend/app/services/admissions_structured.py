@@ -35,9 +35,8 @@ _BILLING_WORDS = {
 _CURRENCY_MARKS = {"GBP": ("GBP", "£"), "USD": ("USD", "$"), "KZT": ("KZT", "₸", "tenge"), "EUR": ("EUR", "€")}
 _NUMBER_RE = re.compile(r"\d[\d,]*(?:\.\d+)?")
 _YEAR_RE = re.compile(r"(20\d{2})(?:\s*[-/–]\s*(20\d{2}|\d{2})(?!\d))?")
-# Fields derived after review: excluded so a remapped status or a regenerated projection keeps reviewed hashes.
+# Fields derived after review: excluded so a remapped status or resolved applicability keeps reviewed hashes.
 _DERIVED_FACT_KEYS = ("applicability", "normalized_status")
-_DERIVED_ATTRIBUTE_KEYS = ("catalog_costs",)
 
 
 class StructuredRecordsError(ValueError):
@@ -50,12 +49,8 @@ class StructuredRecordsError(ValueError):
 
 
 def reviewed_fact_content(fact: Mapping[str, Any]) -> dict[str, Any]:
-    """The reviewed source content of a fact, without derived status, applicability, or projections."""
-    content = {key: value for key, value in fact.items() if key not in _DERIVED_FACT_KEYS}
-    attributes = content.get("attributes")
-    if isinstance(attributes, dict) and any(key in attributes for key in _DERIVED_ATTRIBUTE_KEYS):
-        content["attributes"] = {key: value for key, value in attributes.items() if key not in _DERIVED_ATTRIBUTE_KEYS}
-    return content
+    """The reviewed source content of a fact, without its derived status and applicability."""
+    return {key: value for key, value in fact.items() if key not in _DERIVED_FACT_KEYS}
 
 
 def fact_content_sha256(fact: Mapping[str, Any]) -> str:
@@ -186,7 +181,8 @@ def _record_problems(record: PriceRecord, fact: Mapping[str, Any], facts: Mappin
     problems += _status_problems(fact, "fact")
     content = reviewed_fact_content(fact)
     text = json.dumps(content, ensure_ascii=False)
-    numbers = _numbers(content)
+    # Only the published value counts: an ID, source, provenance, hash or scope number is not a price.
+    numbers = _numbers(fact.get("value"))
     for name in ("amount", "amount_max"):
         value = getattr(record, name)
         if value is not None and float(value) not in numbers:
@@ -275,52 +271,5 @@ def validate_records(institution: Mapping[str, Any], records: list[PriceRecord])
     for amounts in amounts_by_variant.values():
         if len(amounts) > 1:
             problems.append(f"contradicting prices for one variant: {sorted(ids for ids in amounts.values())}")
-    if problems:
-        raise StructuredRecordsError(institution_id, problems)
-
-
-def _legacy_quote(quote: Mapping[str, Any]) -> dict[str, Any]:
-    return {"basis": quote.get("basis"), "amount": quote.get("amount"), "currency": quote.get("currency"),
-            "billing_period": quote.get("billing_period"), "period_label": quote.get("period_label"),
-            "source_year": quote.get("source_year"), "fee_status": quote.get("fee_status") or "",
-            "exclusions": list(quote.get("exclusions") or []), "study_modes": list(quote.get("study_modes") or []),
-            "campus": quote.get("campus"), "study_years": list(quote.get("study_years") or []),
-            "reference_only": bool(quote.get("reference_only")), "option_ids": quote.get("option_ids")}
-
-
-def _record_as_legacy_quote(record: PriceRecord) -> dict[str, Any]:
-    return {"basis": record.basis, "amount": record.amount, "currency": record.currency, "billing_period": record.billing_period,
-            "period_label": record.period_label, "source_year": record.source_year,
-            "fee_status": record.fee_category.label if record.fee_category else "", "exclusions": list(record.exclusions),
-            "study_modes": list(record.study_modes), "campus": record.campus, "study_years": list(record.study_years),
-            "reference_only": record.reference_only, "option_ids": None if record.option_ids is None else list(record.option_ids)}
-
-
-def check_catalog_costs_projection(institution: Mapping[str, Any], records: list[PriceRecord]) -> None:
-    """Temporary (until the page reads records): `attributes.catalog_costs` must say what the records say."""
-    institution_id = str((institution.get("institution") or {}).get("id") or "")
-    by_fact: dict[str, list[PriceRecord]] = defaultdict(list)
-    for record in records:
-        if record.basis != "living":
-            by_fact[record.fact_id].append(record)
-    problems = []
-    for fact in institution.get("facts") or []:
-        projection = ((fact.get("attributes") or {}) if isinstance(fact, dict) else {}).get("catalog_costs")
-        if not isinstance(projection, dict):
-            continue
-        fact_records = by_fact.get(fact["id"], [])
-        if "quotes" in projection:
-            expected = [_legacy_quote(quote) for quote in projection["quotes"]]
-        else:
-            # Stanford's undergraduate budget projection: one tuition and one total for its academic year.
-            common: dict[str, Any] = {"currency": projection.get("currency"), "billing_period": "academic_year",
-                      "period_label": projection.get("academic_year"), "source_year": None, "fee_status": "",
-                      "study_modes": [], "campus": None, "study_years": [], "reference_only": False, "option_ids": None}
-            expected = [{"basis": "tuition", "amount": projection.get("tuition"), "exclusions": [], **common},
-                        {"basis": "annual_total", "amount": projection.get("total_before_aid"),
-                         "exclusions": list(projection.get("exclusions") or []), **common}]
-        actual = [_record_as_legacy_quote(record) for record in fact_records]
-        if actual != expected:
-            problems.append(f"{fact['id']}: attributes.catalog_costs differs from its price records")
     if problems:
         raise StructuredRecordsError(institution_id, problems)

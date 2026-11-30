@@ -320,9 +320,32 @@ function deadlines(rows, resolved) {
   }).join("");
 }
 
+/**
+ * Reviewed price records of one fact, as the admissions-context response lists them.
+ * @param {{id: string}} row A fact.
+ * @param {Array<{fact_id: string, basis: string}>|undefined} priceRecords `price_records` of the response.
+ * @returns {Array<object>}
+ */
+function factPriceRecords(row, priceRecords) {
+  return (Array.isArray(priceRecords) ? priceRecords : []).filter(record => record.fact_id === row.id);
+}
+
+/**
+ * A prose fact's published budget (tuition plus a published total) read from its price records; a structured
+ * fact keeps its own value so every published component stays visible.
+ */
+function recordBudget(row, priceRecords) {
+  if (row.value && typeof row.value === "object") return row;
+  const records = factPriceRecords(row, priceRecords).filter(record => !record.reference_only);
+  const total = records.find(record => record.basis === "annual_total");
+  const tuition = records.find(record => record.basis === "tuition" && record.currency === total?.currency);
+  if (!total) return row;
+  return { ...row, value: { currency: total.currency, ...(tuition ? { tuition: tuition.amount } : {}), total_before_aid: total.amount,
+    exclusions: total.exclusions || [] }, period: { label: total.period_label } };
+}
+
 function finance(rows, resolved) {
-  const budgets = rows.map(row => row.attributes?.catalog_costs
-    ? { ...row, value: row.attributes.catalog_costs, period: { label: row.attributes.catalog_costs.academic_year } } : row)
+  const budgets = rows.map(row => recordBudget(row, resolved.price_records))
     .filter(row => reviewed(row) && typeof row.value?.currency === "string" && Number.isFinite(row.value?.total_before_aid));
   const budgetHtml = budgets.map(row => {
     const value = row.value;
@@ -357,13 +380,24 @@ export function billingPeriodLabel(value) {
   return key ? t(key) : "";
 }
 
-export function publishedTuitionQuotes(row, optionId) {
-  const value = row.attributes?.catalog_costs || row.value;
-  const publishedReference = isPublishedReference(row) && Array.isArray(value?.quotes);
+/** Billing periods the tuition table can name; other prices (such as per-term tuition) stay in the cost answer. */
+const TABLE_BILLING_PERIODS = new Set(["academic_year", "whole_program", "per_credit"]);
+
+/**
+ * Tuition rows of one fact. Imperial's course panels keep their official text; another fact shows its reviewed
+ * tuition records unless it publishes a full budget, which the budget section shows instead.
+ * @param {object} row A fact.
+ * @param {string|undefined} optionId The selected study option.
+ * @param {Array<object>} [priceRecords] `price_records` of the admissions-context response.
+ */
+export function publishedTuitionQuotes(row, optionId, priceRecords = []) {
+  const records = row.value?.course_page_tuition_fees ? [] : factPriceRecords(row, priceRecords);
+  const tuition = records.some(record => record.basis === "annual_total") ? [] : records.filter(record => record.basis === "tuition");
+  const publishedReference = isPublishedReference(row) && tuition.length > 0;
   if (!reviewed(row) && !(publishedReference && evidenceReviewed(row))) return [];
-  if (Array.isArray(value?.quotes)) return value.quotes.filter(quote => quote.basis === "tuition" && Number.isFinite(quote.amount) && quote.amount >= 0 && quote.currency
+  if (tuition.length) return tuition.filter(quote => TABLE_BILLING_PERIODS.has(quote.billing_period) && Number.isFinite(quote.amount) && quote.amount >= 0 && quote.currency
     && (!quote.option_ids?.length || quote.option_ids.includes(optionId))).map(quote => ({
-    feeStatus: translateAdmissionSummary(quote.fee_status) || quote.fee_status || "",
+    feeStatus: translateAdmissionSummary(quote.fee_category?.label) || quote.fee_category?.label || "",
     campus: translateAdmissionSummary(quote.campus) || quote.campus || "", currency: "",
     studyYears: quote.study_years?.length ? tFormat("universities.cost.study_years", { years: quote.study_years.join(", ") }) : "",
     reference: quote.reference_only ? t("universities.cost.reference_short") : "",
@@ -385,7 +419,7 @@ export function publishedTuitionQuotes(row, optionId) {
 
 function courseCosts(rows, resolved) {
   return rows.map(row => {
-    const quotes = publishedTuitionQuotes(row, resolved.selected_option?.id);
+    const quotes = publishedTuitionQuotes(row, resolved.selected_option?.id, resolved.price_records);
     const hasCampus = quotes.some(quote => quote.campus);
     const hasFeeStatus = quotes.some(quote => quote.feeStatus);
     const headings = [...(hasCampus ? [t("university.admissions.catalog.field.location")] : []), ...(hasFeeStatus ? [label("fee_status")] : []), label("tuition"), label("source_period")];

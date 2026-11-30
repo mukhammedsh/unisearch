@@ -116,7 +116,6 @@ def convert_research_catalog(catalog):
         if isinstance(row["destination"], str) and row["destination"].startswith("https://"):
             row["attributes"]["application_url"] = row["destination"]
     _program_facets(facts, options)
-    _cost_projections(facts, options)
     _deadline_projections(facts)
     result = {"institution": {"id": NU_ID, "official_name": catalog["official_name"], "attributes": {}},
               "snapshot": copy.deepcopy(catalog["snapshot"]), "inputs": [], "sources": sources, "study_options": options,
@@ -313,60 +312,6 @@ def _program_facets(facts, options):
             for option in options:
                 if original["id"] in option["fact_ids"]:
                     option["fact_ids"].append(facet["id"])
-
-
-def _cost_projections(facts, options):
-    """Project exact reviewed fee fields; source prose and unresolved categories remain intact."""
-    index = {row["id"]: row for row in facts}
-
-    def quote(ident, amount, currency="USD", *, period="academic_year", year=None, option_ids=None, fee_status="", modes=(), campus=None, study_years=(), reference_only=False):
-        row = index[ident]
-        entry = {"basis": "tuition", "amount": amount, "currency": currency, "billing_period": period,
-                 "period_label": year or {"academic_year": "Academic year", "whole_program": "Whole program", "per_credit": "Per credit"}[period],
-                 "source_year": year, "fee_status": fee_status, "exclusions": ["living", "travel", "application_and_guarantee_fees"],
-                 "study_modes": list(modes), "campus": campus, "study_years": list(study_years), "reference_only": reference_only}
-        if option_ids is not None:
-            entry["option_ids"] = option_ids
-        row["attributes"].setdefault("catalog_costs", {"quotes": []})["quotes"].append(entry)
-
-    english = index["nu-a-fact-ug-english"]
-    # The shared-path record keeps its reviewed program list in attributes once its scope is the whole path.
-    common_ug = english["attributes"].get("listed_option_ids") or english["scope"]["option_ids"]
-    foundation = ["nu-a-study-nu-foundation-year-program"]
-    quote("nu-a-fact-admission-fees", 12000, year="2026-2027", option_ids=foundation)
-    quote("nu-a-fact-admission-fees", 15000, year="2026-2027", option_ids=common_ug)
-    for ident in ("nu-b-finance-tuition", "nu-b-mba-tuition"):
-        for amount in index[ident]["value"]["amounts"]:
-            quote(ident, amount["amount"], amount["currency"], period="whole_program", fee_status=amount["fee_category"])
-    quote("nu-b-joint-soas-dates-cost-support", 15000, "GBP", period="whole_program")
-    joint = index["nu-a-fact-joint-bba-costs"]["value"]
-    quote("nu-a-fact-joint-bba-costs", joint["reference_amounts"]["NU_years_1_2"]["tuition"]["amount"],
-          campus="Nazarbayev University", study_years=[1, 2], reference_only=True)
-    quote("nu-a-fact-joint-bba-costs", joint["reference_amounts"]["HKUST_years_3_4"]["tuition"]["amount"],
-          campus="HKUST", study_years=[3, 4], reference_only=True)
-    quote("nu-a-fact-joint-bba-costs", joint["reference_amounts"]["HKUST_years_3_4"]["total_tuition"]["amount"],
-          period="whole_program", campus="Nazarbayev University and HKUST", study_years=[1, 2, 3, 4], reference_only=True)
-    quote("nu-a-fact-joint-bba-costs", joint["special_2026_intake"]["NU_tuition"]["amount"], year="2026 intake",
-          campus="Nazarbayev University", study_years=[1, 2], reference_only=True)
-    quote("nu-b-msn-fee-scope-reviewed", 6000)
-    for amount in index["nu-b-md-fees-funding-reviewed"]["value"]["tuition"]:
-        quote("nu-b-md-fees-funding-reviewed", amount["amount"], fee_status=amount["fee_category"])
-    for ident in ("nu-b-mpa-costs", "nu-b-mpp-costs", "nu-b-dpm-cost", "nu-b-phd-cost", "nu-b-dba-cost-reviewed"):
-        quote(ident, index[ident]["value"]["amount"], modes=("on-campus", "online") if ident == "nu-b-mpa-costs" else ())
-    for row in facts:
-        if row["id"] in {"nu-b-joint-soas-dates-cost-support", "nu-b-md-fees-funding-reviewed"}:
-            continue
-        if row["id"].startswith("nu-b-") and row["review_status"] == "verified" and row["topic"] in {"cost_and_funding", "course_specific_admission_dates_fees_funding_awards"}:
-            value = row["value"]
-            tuition = value.get("tuition_reference") or value.get("tuition")
-            if isinstance(tuition, dict) and tuition.get("amount") and tuition.get("currency") == "USD" and tuition.get("period") in {"academic year", "per year"}:
-                quote(row["id"], tuition["amount"], modes=("on-campus", "online") if row["id"] == "nu-b-msc-ai-dates-cost-funding" else ())
-    for ident in ("nu-c-phd-fee-2025-26", "nu-c-residency-fee-2025-26"):
-        quote(ident, index[ident]["value"]["amount"], year="2025-2026")
-    # The SoE reference excludes the unconfirmed cross-school MEng Management price.
-    school_options = [row["id"] for row in options if row["id"].startswith("nu-a-study-") and row["levels"] == ["masters"]
-                      and row["id"] not in {"nu-a-study-master-of-science-in-robotics", "nu-a-study-master-of-engineering-management"}]
-    quote("nu-a-fact-soe-masters-tuition", 16000, option_ids=school_options)
 
 
 def _deadline_projections(facts):
@@ -597,7 +542,8 @@ def prepare_nu_institution(folder):
         acceptance = json.loads(acceptance_path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
         raise ValueError("NU requires B's independent data acceptance before preparation") from error
-    digest = hashlib.sha256(raw).hexdigest()
+    # Recorded fingerprints use the LF form; the acceptance checks below still compare the exact reviewed text.
+    digest = hashlib.sha256(raw.replace(b"\r\n", b"\n")).hexdigest()
     if acceptance.get("status") != "accepted" or not _reviewed_text_matches(raw, acceptance.get("catalog_sha256")):
         raise ValueError("NU independent data acceptance is missing or stale")
     inputs = []
@@ -613,6 +559,6 @@ def prepare_nu_institution(folder):
             inputs.append({"path": item["handoff_path"], "sha256": item["handoff_sha256"]})
     result = convert_research_catalog(catalog)
     result["inputs"] = [*inputs, {"path": catalog_path.relative_to(repo).as_posix(), "sha256": digest},
-                         {"path": acceptance_path.relative_to(repo).as_posix(), "sha256": hashlib.sha256(acceptance_path.read_bytes()).hexdigest()}]
+                         {"path": acceptance_path.relative_to(repo).as_posix(), "sha256": hashlib.sha256(acceptance_path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()}]
     result["institution"]["attributes"]["data_acceptance"] = acceptance
     return result

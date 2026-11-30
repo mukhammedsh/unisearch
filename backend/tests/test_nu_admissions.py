@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from scripts.prepare_nu_admissions import NU_ID, convert_research_catalog, prepare_nu_institution, build_nu_assessments
 from scripts.prepare_admissions_catalog import load_vocabulary, normalize_institution
-from app.services import admissions_catalog, admissions_assessment, universities
+from app.services import admissions_catalog, admissions_assessment, admissions_structured, universities
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -210,13 +210,16 @@ class NuAdmissionsTests(unittest.TestCase):
             self.assertNotIn("deadline_events", self.index["facts"][ident]["attributes"])
 
     def test_joint_campus_prices_keep_study_years_and_do_not_assume_a_stage(self):
-        quotes = self.index["facts"]["nu-a-fact-joint-bba-costs"]["attributes"]["catalog_costs"]["quotes"]
-        self.assertEqual([15000, 31900, 93800, 11250], [row["amount"] for row in quotes])
-        self.assertEqual([1, 2], quotes[0]["study_years"])
-        self.assertEqual([3, 4], quotes[1]["study_years"])
-        self.assertEqual("whole_program", quotes[2]["billing_period"])
-        self.assertEqual("2026 intake", quotes[3]["source_year"])
-        self.assertTrue(all(row["reference_only"] for row in quotes))
+        records = admissions_structured.load_structured_records(
+            Path(admissions_catalog.CATALOG_PATH).parent / "structured", [NU_ID])[NU_ID]
+        quotes = [record for record in records if record.fact_id == "nu-a-fact-joint-bba-costs"]
+        self.assertEqual([15000, 31900, 93800, 11250], [row.amount for row in quotes])
+        self.assertEqual([1, 2], quotes[0].study_years)
+        self.assertEqual([3, 4], quotes[1].study_years)
+        self.assertEqual("whole_program", quotes[2].billing_period)
+        self.assertEqual("2026 intake", quotes[3].source_year)
+        self.assertTrue(all(row.reference_only for row in quotes))
+        self.assertNotIn("catalog_costs", self.index["facts"]["nu-a-fact-joint-bba-costs"]["attributes"])
         option = next(row for row in self.nu["study_options"] if "nu-a-route-joint-bba" in row["route_ids"])
         with patch.object(admissions_catalog, "get_institution", return_value=self.nu):
             costs = admissions_catalog.catalog_costs(NU_ID, study_option_id=option["id"])

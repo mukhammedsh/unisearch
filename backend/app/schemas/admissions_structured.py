@@ -60,6 +60,8 @@ class PriceRecord(_Strict):
     basis: PriceBasis
     amount: Amount
     amount_max: Amount | None = None
+    # A published price of zero must say so; an unknown price never becomes zero.
+    published_zero: StrictBool = False
     currency: Annotated[str, Field(pattern=r"^[A-Z]{3}$")]
     billing_period: BillingPeriod
     terms_per_year: Annotated[StrictInt, Field(ge=2, le=6)] | None = None
@@ -78,6 +80,8 @@ class PriceRecord(_Strict):
     @model_validator(mode="after")
     def _consistent_shape(self) -> PriceRecord:
         errors = []
+        if (self.amount == 0) != self.published_zero:
+            errors.append("an amount of zero needs published_zero: true, and only a zero amount may carry it")
         if self.amount_max is not None and (self.basis != "living" or self.amount_max < self.amount):
             errors.append("amount_max is only a living-cost upper bound and cannot be below amount")
         if (self.billing_period == "term") != (self.terms_per_year is not None) or (self.terms_per_year is None) != (self.terms_evidence is None):

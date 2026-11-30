@@ -117,6 +117,12 @@ def index_cost_quotes(institution: Mapping[str, Any], records: Sequence[PriceRec
     return quotes
 
 
+def index_price_records(records: Sequence[PriceRecord]) -> list[dict[str, Any]]:
+    """Compact price records for the page: typed values only, without hashes or the terms evidence reference."""
+    return [record.model_dump(mode="json", exclude={"kind", "fact_sha256", "terms_evidence"}, exclude_defaults=True)
+            for record in records]
+
+
 def build_institution_summary(
     institution: dict[str, Any],
     records: Sequence[PriceRecord],
@@ -129,7 +135,6 @@ def build_institution_summary(
     Prices come only from the institution's reviewed price records, which must agree with the facts they name.
     """
     admissions_structured.validate_records(institution, list(records))
-    admissions_structured.check_catalog_costs_projection(institution, list(records))
     inst_meta = _as_dict(institution.get("institution"))
     raw_options = [row for row in (institution.get("study_options") or []) if isinstance(row, dict)]
     raw_routes = [row for row in (institution.get("application_routes") or []) if isinstance(row, dict)]
@@ -181,6 +186,7 @@ def build_institution_summary(
         ],
         "cost_quotes": cost_quotes,
         "living_estimates": living_estimates,
+        "price_records": index_price_records(records),
         "source_urls": source_urls,
     }
 

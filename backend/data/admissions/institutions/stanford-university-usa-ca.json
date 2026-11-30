@@ -12,71 +12,71 @@
  "inputs":[
   {
    "path":"backend/data/drafts/stanford-university-usa-ca/catalog.json",
-   "sha256":"5d9f0b38ef62ad073fa5a754baa5598e9b84ab5c858183966c0c43f07d58889c"
+   "sha256":"97a85b47c1c64482210587c85fa11e838bdacccdaaead2c4098c9f9b55d8b8cd"
   },
   {
    "path":"backend/data/drafts/stanford-university-usa-ca/coterm-central-evidence.json",
-   "sha256":"872ec7cecb5cbde15976d7b0b70a74cab18b3ff189a2dbb92089c2dd82772322"
+   "sha256":"b993f90b97710730fd851cde57435b10c49fa1e62439f679a44f4cad374c178e"
   },
   {
    "path":"backend/data/drafts/stanford-university-usa-ca/coverage-index.json",
-   "sha256":"2cb6fb4e7f53be9d9fef798cfa626ff15400ce163614f49d0e1fe1b3d9acb06c"
+   "sha256":"c888325ffa37ca60033fbbc2df18659c85da810b81cf7342ef2c88c69de6c995"
   },
   {
    "path":"backend/data/drafts/stanford-university-usa-ca/directory-evidence.json",
-   "sha256":"b27f5a4f162e7c31ef8777195c36446bfcf80104309345b0df763ef1ec24a4e2"
+   "sha256":"91ac6e6e801d2c18e56d10dcb2c9c620529f2ef3d70ee832da76f8fab53901a4"
   },
   {
    "path":"backend/data/drafts/stanford-university-usa-ca/doerr-completion-evidence.json",
-   "sha256":"026999ef513a5d3b5082a9ac281c21f31e62018827978b9676bb5a831ec54566"
+   "sha256":"500ab4df870fe2d2fa1753bc5de89f9ca367e958202612baac2ff895c2e41d9f"
   },
   {
    "path":"backend/data/drafts/stanford-university-usa-ca/engineering-doerr-evidence.json",
-   "sha256":"2312893c53cf64d32aca924a3e883706b1b19a44bbb1f33d1795f4ba8ed4ef05"
+   "sha256":"fa3803d37ff37cf3b631d8272762035025180101f6eb3227e8f2202fb96b439d"
   },
   {
    "path":"backend/data/drafts/stanford-university-usa-ca/hs-social-science-evidence.json",
-   "sha256":"a3a09fb050103cdccab1cec014dc827c030f3b978503d1681eb8b7ce32c3c16d"
+   "sha256":"42f3852ce99dc138afc6621a2cf9d8d442bccc7eabcc2ba740d841af0e4a7bab"
   },
   {
    "path":"backend/data/drafts/stanford-university-usa-ca/humanities-education-medicine-evidence.json",
-   "sha256":"fbd1e5fd09cc328df5a8a3e4ddbe6d53d48bc1f5480a52aacd7f54d863503165"
+   "sha256":"a8fb3dcacadee65774afb6641c3542ec16bacfdb8431c04cf1187908cc927619"
   },
   {
    "path":"backend/data/drafts/stanford-university-usa-ca/inventory-snapshot.json",
-   "sha256":"a18edd71fdbb58be7184d5fc2d806a415c911906eefcc8324c048551b74b65b5"
+   "sha256":"fd69fb3cfd7ad446f46792a65446f4baa5907ba9dd967aadca39456e0a6e84d5"
   },
   {
    "path":"backend/data/drafts/stanford-university-usa-ca/medicine-graduate-evidence.json",
-   "sha256":"ab6c492e9ed1dba48da1e9efcd08fd0d8ffcf5499f212b22331da3b27c418f08"
+   "sha256":"a44a9e8a361aa21ee03f6f56fdcc13c212722e01b2240e1683e47af03738ecc8"
   },
   {
    "path":"backend/data/drafts/stanford-university-usa-ca/professional-evidence.json",
-   "sha256":"f906bcdfd47fa86ee1d23345b5adaba7deec4d274e808fc8f895b36314246673"
+   "sha256":"75fb42b3b088d30b0a4afdcc882f4d4b5862d86a3754911c1a7f413bde2cfdf4"
   },
   {
    "path":"backend/data/drafts/stanford-university-usa-ca/recheck-owner.json",
-   "sha256":"d2959fec9774a145dd4efd17530a8bc1de163e1dfce4c2264d93f421bcac524a"
+   "sha256":"185d802d866efc4bfccb9b95765181f4d6079374b446c2833170d765d37fa0ae"
   },
   {
    "path":"backend/data/drafts/stanford-university-usa-ca/runtime-provenance.json",
-   "sha256":"8e17a00094b50bdd4cc45d8ac6a324e84651074570692f9ab0a9f71a9cadc191"
+   "sha256":"4c8e26fea984c70755697a590af72ad8459f446554776a0d9a48a860cf0ce782"
   },
   {
    "path":"backend/data/drafts/stanford-university-usa-ca/sources.json",
-   "sha256":"8a3f4928b5796b4cf3021c9118548ca1c5c883619dfb267ceef9c5a16525bfb7"
+   "sha256":"d3f89eeaea3373c18d58a8a19d3cd9e9444862885825393637e92831a0db4944"
   },
   {
    "path":"backend/data/drafts/stanford-university-usa-ca/supplementary-degree-evidence.json",
-   "sha256":"5500782a6bb53e14d9d51bcc7733e724adf897978861b31527afe9035da5ca8f"
+   "sha256":"fb371de5eb8052ef8a96d5ca4518878b07563e7b2642998219dbdddd21b2e296"
   },
   {
    "path":"backend/data/drafts/stanford-university-usa-ca/undergraduate-shared-evidence.json",
-   "sha256":"20c5dc4e00f29a250ad1c83012dd88ce38bfc1cf459dbcb88d4762dc4edfa717"
+   "sha256":"01c642caca79efde045d14eb672cf50621e6c87567b8374c1e5f1c2a7561836c"
   },
   {
    "path":"backend/data/drafts/stanford-university-usa-ca/undergraduate-study-evidence.json",
-   "sha256":"ef3e261781ae467e56c79bb2068daf01d11b3e8d674aabab73d7f9e69afe35f8"
+   "sha256":"e907bf2eb312a58727491919ced270530a8a7775cdbc95aff2e97b60071826dd"
   }
  ],
  "sources":[
@@ -28957,7 +28957,7 @@
    "period":null,
    "related_fact_ids":[],
    "provenance":{"evidence_file":"undergraduate-shared-evidence.json","original_id":"stanford-ug-tuition-and-budget-2026-27"},
-   "attributes":{"catalog_costs":{"period":"Academic year","academic_year":"2026-2027","currency":"USD","tuition":67731,"total_before_aid":97545,"exclusions":["insurance","travel","one_time_fees"]}},
+   "attributes":{},
    "index_attributes":{},
    "normalized_status":{"publication":"published","review":"verified"}
   },

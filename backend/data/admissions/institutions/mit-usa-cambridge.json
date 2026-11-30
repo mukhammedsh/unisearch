@@ -13,35 +13,35 @@
  "inputs":[
   {
    "path":"backend/data/drafts/mit/catalog.json",
-   "sha256":"05cba1e89ca70ecf92255ee07238c558ed286182ddf7d4fa9297c1e974d1d7ac"
+   "sha256":"68f9a1fa351a5b1c924f9995555831c1e328ac50a344958237395084c71b35ec"
   },
   {
    "path":"backend/data/drafts/mit/doctoral-candidates-2026-09-29.json",
-   "sha256":"099bbe46a024a9d52e6491267510d9dcaff7d9470d087f91143cb3ca8cfd4989"
+   "sha256":"2d58c2a4572aadcaf7720d0717a6dc301d3cc7a06e62cab7fb3b10595a5e2793"
   },
   {
    "path":"backend/data/drafts/mit/doctoral-evidence-2026-09-30.json",
-   "sha256":"a438856395c1366844587044bdcd4b4486fda255cca4f243d87bd8adff69f52f"
+   "sha256":"2c52f0030404d788db77860dd389261dfd0120378cdcc4e00fc49d8ccfb20ead"
   },
   {
    "path":"backend/data/drafts/mit/masters-candidates-2026-09-29.json",
-   "sha256":"c10cb74f246db25bda7f8a5b2580c4d595b34dea2a974f8bf760b2a958991f80"
+   "sha256":"8e4d7f620bf5d83123ac817b56267845d2b0877d5fea83dca1b6535bcbb82b4e"
   },
   {
    "path":"backend/data/drafts/mit/masters-evidence-2026-09-30.json",
-   "sha256":"505d15246b8b209bfa87a667601438866df00094609f4dda3b893c59fcf6fdc8"
+   "sha256":"b84cc3ad94963ba68207412d00133821634d5820dcb247bb7ebff1d036e47053"
   },
   {
    "path":"backend/data/drafts/mit/professional-evidence-2026-09-30.json",
-   "sha256":"848c0d4d999605b04482392394e7a2ec03239da615928f6ef3492eb0689e3150"
+   "sha256":"0ec2cf459c9ea763155f002fffdbe34b80a7948963aacff9a986b62c493c5745"
   },
   {
    "path":"backend/data/drafts/mit/route-coverage.json",
-   "sha256":"3e65c65a9be2091e9ed5769ba4e794e42f14145f986550b5f3fb93863c26596f"
+   "sha256":"16ffd9b3dc5ce4e531c321eb01b5e5ef942f33f32efe9fa0e2aa512e47e5486b"
   },
   {
    "path":"backend/data/drafts/mit/route-evidence-2026-09-29.md",
-   "sha256":"f72da07fd193ec7d2a6d8061ee65d5a30cb89dc3a147a4633491579ba1914a53"
+   "sha256":"3998a48016a49b34bac571be687946da96720fe1ad110ecf605f9ba048c0ae47"
   }
  ],
  "sources":[

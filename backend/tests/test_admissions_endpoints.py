@@ -276,7 +276,7 @@ class AdmissionsEndpointsTests(unittest.TestCase):
         for source in result["sources"]:
             self.assertNotIn("attributes", source)
         for row in [*result["facts"], *result["unknowns"], *result["history"]["facts"], *result["history"]["unknowns"]]:
-            self.assertLessEqual(set(row.get("attributes", {})), {"catalog_costs", "deadline_events"})
+            self.assertLessEqual(set(row.get("attributes", {})), {"deadline_events"})
         for key in ("choices", "selectedContext", "unknowns", "sources"):
             self.assertNotIn(key, result["assessment"])
         # Evidence the pages read stays: rule content, the active choice's checks, and the historical reference IDs.

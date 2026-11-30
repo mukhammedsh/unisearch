@@ -8,7 +8,7 @@ import { readAdmissionsCatalog } from "./admissions-catalog-fixture.mjs";
 global.fetch = async url => ({ ok: true, text: () => readFile(new URL(`../../frontend/${String(url).split("?")[0]}`, import.meta.url), "utf8") });
 const i18n = await import("../../frontend/javascript/i18n.js");
 const { setLanguage, t } = i18n;
-const { formatPublishedDate, renderApplicantSection, sourceDistinguishingHints } = await import("../../frontend/javascript/pages/university/admissions-presentation.js");
+const { formatPublishedDate, publishedTuitionQuotes, renderApplicantSection, sourceDistinguishingHints } = await import("../../frontend/javascript/pages/university/admissions-presentation.js");
 const { renderAdmissionsKeyFacts, requirementsCheckDetails } = await import("../../frontend/javascript/pages/university/admissions-key-facts.js");
 const { admissionsCycleLabel, admissionsRouteName, admissionDeadlineTitle, renderStudyOptionOverview, renderAdmissionsAssessment, renderAdmissionsValue } = await import("../../frontend/javascript/pages/university/admissions-render.js");
 await initTestI18n(i18n);
@@ -208,11 +208,11 @@ function fact(id, value, extra = {}) {
 }
 
 test("normalized tuition keeps campus-specific whole-program and credit prices in localized primary reading", () => {
-  const row = fact("joint-cost", "The published price applies to its named campus and billing period.", { topic: "costs", publication_status: "published_reference_amounts_year_unspecified", normalized_status: { publication: "published_with_limits", review: "verified" }, attributes: { catalog_costs: { quotes: [
-    { basis: "tuition", amount: 24000, currency: "USD", period_label: "2025-26", billing_period: "whole_program", campus: "Astana", study_years: [1, 2], reference_only: true },
-    { basis: "tuition", amount: 500, currency: "HKD", period_label: "2025-26", billing_period: "per_credit", campus: "Hong Kong" },
-  ] } } });
-  const resolved = context([row], { costs: [row.id] });
+  const row = fact("joint-cost", "The published price applies to its named campus and billing period.", { topic: "costs", publication_status: "published_reference_amounts_year_unspecified", normalized_status: { publication: "published_with_limits", review: "verified" } });
+  const resolved = { ...context([row], { costs: [row.id] }), price_records: [
+    { fact_id: row.id, basis: "tuition", amount: 24000, currency: "USD", period_label: "2025-26", billing_period: "whole_program", campus: "Astana", study_years: [1, 2], reference_only: true },
+    { fact_id: row.id, basis: "tuition", amount: 500, currency: "HKD", period_label: "2025-26", billing_period: "per_credit", campus: "Hong Kong" },
+  ] };
   for (const [language, totalLabel] of [["eng", "for the whole program"], ["rus", "за всю программу"], ["kaz", "толық бағдарлама үшін"]]) {
     setLanguage(language, { emit: false });
     const primary = renderApplicantSection(resolved, ["costs"]).split('<details class="admissions-reading__references motion-disclosure"')[0];
@@ -224,12 +224,30 @@ test("normalized tuition keeps campus-specific whole-program and credit prices i
   setLanguage("eng", { emit: false });
 });
 
+test("the tuition table reads price records but leaves published budgets and per-term prices to the cost answer", () => {
+  setLanguage("eng", { emit: false });
+  const budget = fact("budget", { currency: "USD", tuition: 66720, total_before_aid: 92760 }, { topic: "costs" });
+  const term = fact("term", { quarterly: 23239 }, { topic: "costs" });
+  const records = [
+    { fact_id: "budget", basis: "tuition", amount: 66720, currency: "USD", billing_period: "academic_year", period_label: "2026-2027" },
+    { fact_id: "budget", basis: "annual_total", amount: 92760, currency: "USD", billing_period: "academic_year", period_label: "2026-2027" },
+    { fact_id: "term", basis: "tuition", amount: 23239, currency: "USD", billing_period: "term", terms_per_year: 3, period_label: "2026-27" },
+  ];
+  assert.deepEqual(publishedTuitionQuotes(budget, undefined, records), []);
+  assert.deepEqual(publishedTuitionQuotes(term, undefined, records), []);
+  const primary = renderApplicantSection({ ...context([budget, term], { costs: ["budget", "term"] }), price_records: records }, ["costs"])
+    .split('<details class="admissions-reading__references')[0];
+  assert.doesNotMatch(primary, /data-course-tuition|23,239/);
+  assert.match(primary, /data-budget-total/);
+});
+
 test("an undated whole-program quote never gains an invented entry or source year", () => {
   setLanguage("eng", { emit: false });
-  const row = fact("finance-price", "The source gives no price year.", { topic: "costs", attributes: { catalog_costs: { quotes: [
-    { basis: "tuition", amount: 14000, currency: "USD", period_label: "Whole program", source_year: null, billing_period: "whole_program" },
-  ] } } });
-  const primary = renderApplicantSection(context([row], { costs: [row.id] }), ["costs"]).split('<details class="admissions-reading__references motion-disclosure"')[0];
+  const row = fact("finance-price", "The source gives no price year.", { topic: "costs" });
+  const resolved = { ...context([row], { costs: [row.id] }), price_records: [
+    { fact_id: row.id, basis: "tuition", amount: 14000, currency: "USD", period_label: "Whole program", billing_period: "whole_program" },
+  ] };
+  const primary = renderApplicantSection(resolved, ["costs"]).split('<details class="admissions-reading__references motion-disclosure"')[0];
   assert.match(primary, /\$14,000 for the whole program/);
   assert.match(primary, /data-label="Source period and wording">Not stated here/);
   assert.doesNotMatch(primary, /Whole program|2026|2027|per year/);
@@ -503,11 +521,14 @@ test("reference budgets keep zero, period and currency and funding is summarized
   assert.doesNotMatch(noBudget, /No comparable budget is confirmed/);
 });
 
-test("structured catalog cost references retain original prose and expose their dated budget", () => {
+test("a prose budget's price records expose its dated budget while the original prose stays", () => {
   setLanguage("eng", { emit: false });
-  const row = fact("budget", "Official source prose and conditional fees remain available.", { topic: "cost_of_attendance",
-    attributes: { catalog_costs: { currency: "USD", academic_year: "2026-2027", tuition: 67731, total_before_aid: 97545, exclusions: ["insurance", "one_time_fees"] } } });
-  const resolved = context([row], { costs: [row.id] });
+  const row = fact("budget", "Official source prose and conditional fees remain available.", { topic: "cost_of_attendance" });
+  const common = { fact_id: row.id, currency: "USD", billing_period: "academic_year", period_label: "2026-2027" };
+  const resolved = { ...context([row], { costs: [row.id] }), price_records: [
+    { ...common, basis: "tuition", amount: 67731 },
+    { ...common, basis: "annual_total", amount: 97545, exclusions: ["insurance", "one_time_fees"] },
+  ] };
   const html = renderApplicantSection(resolved, ["costs"]);
   assert.match(html, /\$97,545/);
   assert.match(html, /2026[-‑–]2027/);

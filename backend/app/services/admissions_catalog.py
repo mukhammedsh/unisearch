@@ -212,6 +212,7 @@ def _validate_index_entry(entry: object, base_dir: Path) -> tuple[str, dict[str,
     routes = entry.get("routes")
     quotes = entry.get("cost_quotes")
     living = entry.get("living_estimates")
+    price_records = entry.get("price_records")
     source_urls = entry.get("source_urls")
     formats = entry.get("formats")
     if (
@@ -221,6 +222,7 @@ def _validate_index_entry(entry: object, base_dir: Path) -> tuple[str, dict[str,
         or not isinstance(routes, list)
         or not isinstance(quotes, list)
         or not isinstance(living, list)
+        or not isinstance(price_records, list)
         or not isinstance(source_urls, dict)
         or not isinstance(formats, list)
     ):
@@ -574,6 +576,21 @@ def catalog_costs(institution_id, study_level=None, study_mode="any", profile=No
     return summary
 
 
+def context_price_records(institution_id, resolved):
+    """Reviewed price records of the facts in one resolved context, for the page to show.
+
+    Read from the index summary and copied, so the cached index is never changed. A record with its own option
+    list applies only when the selected option is on it.
+    """
+    summary = get_institution_summary(institution_id)
+    if summary is None:
+        return []
+    fact_ids = {row["id"] for row in resolved.get("facts") or []}
+    option_id = (resolved.get("selected_option") or {}).get("id")
+    return [copy.deepcopy(record) for record in summary["price_records"]
+            if record["fact_id"] in fact_ids and ("option_ids" not in record or option_id in record["option_ids"])]
+
+
 def _usd_range(quote):
     """Convert an annual quote for budget comparison; other billing periods stay unconverted."""
     if not quote.get("annual_comparable"):
@@ -657,7 +674,7 @@ def _reference_labels(indexed):
 # applicant pages never read the fields below, so the responses omit them. Project only after the assessment has
 # hashed the full facts, and never mutate the cached catalog records (the callers pass copies).
 RECORD_INTERNAL_KEYS = frozenset({"provenance", "index_attributes", "related_fact_ids", "content_reviewed_at"})
-PUBLIC_RECORD_ATTRIBUTES = ("catalog_costs", "deadline_events")
+PUBLIC_RECORD_ATTRIBUTES = ("deadline_events",)
 ASSESSMENT_DUPLICATE_KEYS = frozenset({"choices", "selectedContext", "unknowns", "sources"})
 RESPONSE_SHAPE = "public-2"
 

@@ -78,6 +78,14 @@ class StrictRecordModelTests(unittest.TestCase):
             with self.assertRaises(ValidationError, msg=broken):
                 PriceRecord.model_validate(broken)
 
+    def test_zero_needs_an_explicit_published_zero(self):
+        row = fact("fee", {"amount": 0, "currency": "USD", "period": "per academic year"})
+        valid = price(row, 0, published_zero=True).model_dump(mode="json")
+        self.assertTrue(PriceRecord.model_validate(valid).published_zero)
+        for broken in ({**valid, "published_zero": False}, {**valid, "amount": 16000}):
+            with self.assertRaises(ValidationError, msg=broken):
+                PriceRecord.model_validate(broken)
+
     def test_records_file_needs_unique_ids_and_its_own_institution(self):
         row = fact("fee", {"amount": 16000, "currency": "USD", "period": "per academic year"})
         record = price(row, 16000).model_dump(mode="json")
@@ -113,6 +121,11 @@ class RecordValidationTests(unittest.TestCase):
         self.assert_rejected("names no year", data, [price(row, 16000, source_year="Academic year")])
         self.assert_rejected("billing period whole_program", data,
                              [price(row, 16000, billing_period="whole_program", period_label="Whole program")])
+        # A number that appears only in an ID, a source, provenance or scope is not a published price.
+        elsewhere = fact("fee-17000", {"amount": 16000, "currency": "USD", "period": "per academic year"},
+                         scope={"option_ids": ["program"], "route_ids": [], "levels": ["masters"], "cycle": "17000"})
+        elsewhere.update(source_ids=["source-17000"], provenance={"original_id": "17000"})
+        self.assert_rejected("amount 17000 is not published", synthetic(elsewhere), [price(elsewhere, 17000)])
         changed = copy.deepcopy(row)
         changed["value"]["note"] = "revised"
         self.assert_rejected("hash mismatch", synthetic(changed), [price(row, 16000)])
@@ -171,22 +184,23 @@ class RecordValidationTests(unittest.TestCase):
 
 
 class SharedFactHashTests(unittest.TestCase):
-    def test_assessment_hashes_are_unchanged_and_projections_do_not_count(self):
+    def test_assessment_hashes_are_unchanged_and_only_derived_fields_are_ignored(self):
         facts = {}
         for entry in read(DATA / "index.json")["institutions"]:
             for row in read(DATA / entry["file"])["facts"]:
                 facts[(entry["id"], row["id"])] = row
         for record in read(DATA / "assessments.json")["records"]:
             self.assertEqual(record["fact_sha256"], structured.fact_content_sha256(facts[(record["institution_id"], record["fact_id"])]))
-        row = copy.deepcopy(next(row for row in institution(NU)["facts"] if row["attributes"].get("catalog_costs")))
+        self.assertFalse(any("catalog_costs" in row.get("attributes", {}) for row in facts.values()))
+        row = copy.deepcopy(facts[(NU, "nu-b-mba-tuition")])
         digest = structured.fact_content_sha256(row)
-        row["attributes"]["catalog_costs"]["quotes"][0]["amount"] += 1
         row["normalized_status"] = {"publication": "historical", "review": "superseded"}
         row["applicability"] = {"status": "matched"}
         self.assertEqual(digest, structured.fact_content_sha256(row))
         for key, change in (("value", "changed"), ("scope", {"option_ids": []}), ("source_ids", ["other"])):
             self.assertNotEqual(digest, structured.fact_content_sha256({**row, key: change}))
-        self.assertNotEqual(digest, structured.fact_content_sha256({**row, "attributes": {**row["attributes"], "deadline_events": []}}))
+        for attribute in ("catalog_costs", "deadline_events"):
+            self.assertNotEqual(digest, structured.fact_content_sha256({**row, "attributes": {**row["attributes"], attribute: []}}))
 
 
 class ReviewedRecordTests(unittest.TestCase):
@@ -197,25 +211,56 @@ class ReviewedRecordTests(unittest.TestCase):
         rebuilt, current = build_command.rebuild_index(DATA)
         self.assertEqual(current, rebuilt)
 
-    def test_stanford_term_price_and_catalog_projection_are_checked(self):
-        stanford = records(STANFORD)
-        term = next(record for record in stanford if record.billing_period == "term")
+    def test_stanford_term_price_keeps_its_evidence(self):
+        term = next(record for record in records(STANFORD) if record.billing_period == "term")
         self.assertEqual((23239, 3, "undergraduate-shared-evidence:stanford-grad-budget-2026-27-reference"),
                          (term.amount, term.terms_per_year, term.terms_evidence.fact_id))
-        data = institution(STANFORD)
-        projection = next(row for row in data["facts"] if "catalog_costs" in row["attributes"])
-        projection["attributes"]["catalog_costs"]["tuition"] += 1
-        with self.assertRaisesRegex(structured.StructuredRecordsError, "catalog_costs differs"):
-            structured.check_catalog_costs_projection(data, stanford)
 
-    def test_nu_catalog_projection_must_match_records_including_reference_prices(self):
+    def test_index_price_records_are_compact_and_reference_prices_stay_out_of_quotes(self):
         nu = records(NU)
         data = institution(NU)
-        structured.check_catalog_costs_projection(data, nu)
+        compact = admissions_index.index_price_records(nu)
+        self.assertEqual(len(nu), len(compact))
+        self.assertTrue(all("fact_sha256" not in row and "kind" not in row and "terms_evidence" not in row for row in compact))
         reference = next(record for record in nu if record.reference_only)
         self.assertNotIn(reference.fact_id, {quote["fact_id"] for quote in admissions_index.index_cost_quotes(data, nu)})
-        with self.assertRaisesRegex(structured.StructuredRecordsError, "catalog_costs differs"):
-            structured.check_catalog_costs_projection(data, [record for record in nu if record.id != reference.id])
+        joint = [row for row in compact if row["fact_id"] == reference.fact_id]
+        self.assertEqual([[1, 2], [3, 4], [1, 2, 3, 4], [1, 2]], [row["study_years"] for row in joint])
+        self.assertTrue(all(row["reference_only"] for row in joint))
+
+
+class PriceRecordContextTests(unittest.TestCase):
+    def setUp(self):
+        admissions_catalog.clear_cache()
+        self.client = TestClient(app)
+
+    def context(self, institution_id, **context):
+        response = self.client.post(f"/universities/{institution_id}/admissions-context", json={"context": context})
+        self.assertEqual(200, response.status_code)
+        return response.json()
+
+    def test_context_returns_records_of_its_own_facts_and_selected_option(self):
+        body = self.context(NU, study_option_id="nu-b-study-master-of-science-in-finance")
+        fact_ids = {row["id"] for row in body["facts"]}
+        self.assertTrue(body["price_records"])
+        self.assertTrue(all(row["fact_id"] in fact_ids for row in body["price_records"]))
+        finance = [row for row in body["price_records"] if row["fact_id"] == "nu-b-finance-tuition"]
+        self.assertEqual({("full tuition", 35000), ("self-paying candidate", 14000)},
+                         {(row["fee_category"]["label"], row["amount"]) for row in finance})
+        self.assertTrue(all(row["fee_category"]["code"] is None for row in finance))
+        undergraduate = self.context(NU, study_option_id="nu-a-study-bachelor-of-science-in-computer-science")
+        fees = [row["amount"] for row in undergraduate["price_records"] if row["fact_id"] == "nu-a-fact-admission-fees"]
+        self.assertEqual([15000], fees, "the foundation price names its own option and stays out of this context")
+        self.assertIn(("living", 400, "month"), {(row["basis"], row["amount"], row["billing_period"]) for row in undergraduate["price_records"]})
+
+    def test_context_records_are_copies_of_the_cached_index(self):
+        first = self.context(STANFORD, application_route_id="undergraduate-shared-evidence:stanford-first-year")
+        budget = next(row for row in first["price_records"] if row["basis"] == "annual_total")
+        self.assertEqual(97545, budget["amount"])
+        before = copy.deepcopy(admissions_catalog.get_institution_summary(STANFORD)["price_records"])
+        resolved = {"facts": [{"id": budget["fact_id"]}], "selected_option": None}
+        admissions_catalog.context_price_records(STANFORD, resolved)[0]["amount"] = 0
+        self.assertEqual(before, admissions_catalog.get_institution_summary(STANFORD)["price_records"])
 
 
 class IndexCommandTests(unittest.TestCase):
@@ -250,8 +295,9 @@ class IndexCommandTests(unittest.TestCase):
         payload = read(self.data / "structured" / f"{STANFORD}.json")
         payload["records"] = []
         (self.data / "structured" / f"{STANFORD}.json").write_text(json.dumps(payload), encoding="utf-8")
-        # The Stanford catalog projection still names prices, so an empty list must not pass silently either.
-        self.assertEqual(1, self.run_command("--write"))
+        self.assertEqual(0, self.run_command("--write"))
+        entry = next(row for row in read(self.data / "index.json")["institutions"] if row["id"] == STANFORD)
+        self.assertEqual(([], [], []), (entry["cost_quotes"], entry["living_estimates"], entry["price_records"]))
 
     def test_audit_detects_stale_living_estimates_and_missing_records(self):
         index_path = self.data / "index.json"

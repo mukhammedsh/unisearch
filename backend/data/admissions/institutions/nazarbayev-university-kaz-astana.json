@@ -17,7 +17,7 @@
   },
   {
    "path":"backend/data/drafts/nazarbayev-university-kaz-astana/packet-a/research.json",
-   "sha256":"9a5982000a1bb138a27cf478b29c893b843512ed6ab12c9d4bd41a5de4cd959e"
+   "sha256":"88ccf684ab927f42850c3d77564c9669317c6873e913c3957959de430bc8a67d"
   },
   {
    "path":"backend/data/drafts/nazarbayev-university-kaz-astana/packet-a/handoff.md",
@@ -41,11 +41,11 @@
   },
   {
    "path":"backend/data/drafts/nazarbayev-university-kaz-astana/research-catalog.json",
-   "sha256":"c0c936b66acd251ae833af233cc36ccde4a3e9293abf2a26b0d58657ef7f52ef"
+   "sha256":"ec2fdcc5dfc9f29c48fce4f1cf238c5e180a3a662535864e97fce3a332e5e0da"
   },
   {
    "path":"backend/data/drafts/nazarbayev-university-kaz-astana/packet-b/data-acceptance.json",
-   "sha256":"ceab5136462e4dea63a804753f67cafdcfb49908ebbc43e47a632be968c0e1af"
+   "sha256":"a5cfb9769f9376eb8c8672fe9cb620e4eca027a18e7c36a44f6ca94443443e82"
   }
  ],
  "sources":[
@@ -3446,7 +3446,7 @@
    "period":null,
    "related_fact_ids":[],
    "provenance":{"packet_id":"a","evidence_file":"packet-a/research.json","original_id":"nu-a-fact-admission-fees"},
-   "attributes":{"listed_option_ids":["nu-a-study-bachelor-of-science-in-geology","nu-a-study-bachelor-of-science-in-mathematics","nu-a-study-bachelor-of-science-in-physics","nu-a-study-bachelor-of-science-in-chemistry","nu-a-study-bachelor-of-arts-in-sociology","nu-a-study-bachelor-of-arts-in-political-science-and-international-relations","nu-a-study-bachelor-of-science-in-computer-science","nu-a-study-6-year-undergraduate-medical-program","nu-a-study-bachelor-of-science-in-biological-sciences","nu-a-study-bachelor-of-business-administration","nu-a-study-bachelor-of-arts-in-economics","nu-a-study-bachelor-of-science-in-robotics-engineering","nu-a-study-bachelor-of-science-in-mining-and-minerals-engineering","nu-a-study-bachelor-of-science-in-petroleum-engineering","nu-a-study-nu-foundation-year-program","nu-a-study-bachelor-of-engineering-in-chemical-and-materials-engineering","nu-a-study-bachelor-of-engineering-in-electrical-and-computer-engineering","nu-a-study-bachelor-of-engineering-in-civil-and-environmental-engineering","nu-a-study-bachelor-of-engineering-in-mechanical-and-aerospace-engineering"],"catalog_costs":{"quotes":[{"basis":"tuition","amount":12000,"currency":"USD","billing_period":"academic_year","period_label":"2026-2027","source_year":"2026-2027","fee_status":"","exclusions":["living","travel","application_and_guarantee_fees"],"study_modes":[],"campus":null,"study_years":[],"reference_only":false,"option_ids":["nu-a-study-nu-foundation-year-program"]},{"basis":"tuition","amount":15000,"currency":"USD","billing_period":"academic_year","period_label":"2026-2027","source_year":"2026-2027","fee_status":"","exclusions":["living","travel","application_and_guarantee_fees"],"study_modes":[],"campus":null,"study_years":[],"reference_only":false,"option_ids":["nu-a-study-bachelor-of-science-in-geology","nu-a-study-bachelor-of-science-in-mathematics","nu-a-study-bachelor-of-science-in-physics","nu-a-study-bachelor-of-science-in-chemistry","nu-a-study-bachelor-of-arts-in-sociology","nu-a-study-bachelor-of-arts-in-political-science-and-international-relations","nu-a-study-bachelor-of-science-in-computer-science","nu-a-study-6-year-undergraduate-medical-program","nu-a-study-bachelor-of-science-in-biological-sciences","nu-a-study-bachelor-of-business-administration","nu-a-study-bachelor-of-arts-in-economics","nu-a-study-bachelor-of-science-in-robotics-engineering","nu-a-study-bachelor-of-science-in-mining-and-minerals-engineering","nu-a-study-bachelor-of-science-in-petroleum-engineering","nu-a-study-bachelor-of-engineering-in-chemical-and-materials-engineering","nu-a-study-bachelor-of-engineering-in-electrical-and-computer-engineering","nu-a-study-bachelor-of-engineering-in-civil-and-environmental-engineering","nu-a-study-bachelor-of-engineering-in-mechanical-and-aerospace-engineering"]}]}},
+   "attributes":{"listed_option_ids":["nu-a-study-bachelor-of-science-in-geology","nu-a-study-bachelor-of-science-in-mathematics","nu-a-study-bachelor-of-science-in-physics","nu-a-study-bachelor-of-science-in-chemistry","nu-a-study-bachelor-of-arts-in-sociology","nu-a-study-bachelor-of-arts-in-political-science-and-international-relations","nu-a-study-bachelor-of-science-in-computer-science","nu-a-study-6-year-undergraduate-medical-program","nu-a-study-bachelor-of-science-in-biological-sciences","nu-a-study-bachelor-of-business-administration","nu-a-study-bachelor-of-arts-in-economics","nu-a-study-bachelor-of-science-in-robotics-engineering","nu-a-study-bachelor-of-science-in-mining-and-minerals-engineering","nu-a-study-bachelor-of-science-in-petroleum-engineering","nu-a-study-nu-foundation-year-program","nu-a-study-bachelor-of-engineering-in-chemical-and-materials-engineering","nu-a-study-bachelor-of-engineering-in-electrical-and-computer-engineering","nu-a-study-bachelor-of-engineering-in-civil-and-environmental-engineering","nu-a-study-bachelor-of-engineering-in-mechanical-and-aerospace-engineering"]},
    "index_attributes":{"owner_packet":"a"},
    "normalized_status":{"publication":"published","review":"verified"}
   },
@@ -4496,7 +4496,7 @@
    "period":null,
    "related_fact_ids":[],
    "provenance":{"packet_id":"a","evidence_file":"packet-a/research.json","original_id":"nu-a-fact-joint-bba-costs"},
-   "attributes":{"catalog_costs":{"quotes":[{"basis":"tuition","amount":15000,"currency":"USD","billing_period":"academic_year","period_label":"Academic year","source_year":null,"fee_status":"","exclusions":["living","travel","application_and_guarantee_fees"],"study_modes":[],"campus":"Nazarbayev University","study_years":[1,2],"reference_only":true},{"basis":"tuition","amount":31900,"currency":"USD","billing_period":"academic_year","period_label":"Academic year","source_year":null,"fee_status":"","exclusions":["living","travel","application_and_guarantee_fees"],"study_modes":[],"campus":"HKUST","study_years":[3,4],"reference_only":true},{"basis":"tuition","amount":93800,"currency":"USD","billing_period":"whole_program","period_label":"Whole program","source_year":null,"fee_status":"","exclusions":["living","travel","application_and_guarantee_fees"],"study_modes":[],"campus":"Nazarbayev University and HKUST","study_years":[1,2,3,4],"reference_only":true},{"basis":"tuition","amount":11250,"currency":"USD","billing_period":"academic_year","period_label":"2026 intake","source_year":"2026 intake","fee_status":"","exclusions":["living","travel","application_and_guarantee_fees"],"study_modes":[],"campus":"Nazarbayev University","study_years":[1,2],"reference_only":true}]}},
+   "attributes":{},
    "index_attributes":{"owner_packet":"a"},
    "normalized_status":{"publication":"published_with_limits","review":"verified"}
   },
@@ -4748,7 +4748,7 @@
    "period":null,
    "related_fact_ids":[],
    "provenance":{"packet_id":"a","evidence_file":"packet-a/research.json","original_id":"nu-a-fact-soe-masters-tuition"},
-   "attributes":{"researcher_notes":{"conditions":["The page is yearless and does not state whether the cross-school MEng Management partnership follows the listed rate. SCAI MSc Robotics is outside this School source. Treat as a school-level reference pending current program tuition agreement; packet B owns central Master tuition policy."]},"catalog_costs":{"quotes":[{"basis":"tuition","amount":16000,"currency":"USD","billing_period":"academic_year","period_label":"Academic year","source_year":null,"fee_status":"","exclusions":["living","travel","application_and_guarantee_fees"],"study_modes":[],"campus":null,"study_years":[],"reference_only":false,"option_ids":["nu-a-study-master-of-science-in-geosciences","nu-a-study-master-of-science-in-petroleum-engineering","nu-a-study-master-of-science-in-mining-engineering","nu-a-study-master-of-science-in-biomedical-engineering","nu-a-study-master-of-science-in-civil-and-environmental-engineering","nu-a-study-master-of-science-in-chemical-and-materials-engineering","nu-a-study-master-of-science-in-electrical-and-computer-engineering","nu-a-study-msc-in-mechanical-and-aerospace-engineering"]}]}},
+   "attributes":{"researcher_notes":{"conditions":["The page is yearless and does not state whether the cross-school MEng Management partnership follows the listed rate. SCAI MSc Robotics is outside this School source. Treat as a school-level reference pending current program tuition agreement; packet B owns central Master tuition policy."]}},
    "index_attributes":{"owner_packet":"a"},
    "normalized_status":{"publication":"published_with_limits","review":"verified"}
   },
@@ -5840,7 +5840,7 @@
    "period":null,
    "related_fact_ids":[],
    "provenance":{"packet_id":"b","evidence_file":"packet-b/research.json","original_id":"nu-b-mba-tuition"},
-   "attributes":{"catalog_costs":{"quotes":[{"basis":"tuition","amount":13000,"currency":"USD","billing_period":"whole_program","period_label":"Whole program","source_year":null,"fee_status":"individual payer","exclusions":["living","travel","application_and_guarantee_fees"],"study_modes":[],"campus":null,"study_years":[],"reference_only":false},{"basis":"tuition","amount":16000,"currency":"USD","billing_period":"whole_program","period_label":"Whole program","source_year":null,"fee_status":"company payer","exclusions":["living","travel","application_and_guarantee_fees"],"study_modes":[],"campus":null,"study_years":[],"reference_only":false}]}},
+   "attributes":{},
    "index_attributes":{"owner_packet":"b"},
    "normalized_status":{"publication":"published","review":"verified"}
   },
@@ -5966,7 +5966,7 @@
    "period":null,
    "related_fact_ids":[],
    "provenance":{"packet_id":"b","evidence_file":"packet-b/research.json","original_id":"nu-b-finance-tuition"},
-   "attributes":{"catalog_costs":{"quotes":[{"basis":"tuition","amount":35000,"currency":"USD","billing_period":"whole_program","period_label":"Whole program","source_year":null,"fee_status":"full tuition","exclusions":["living","travel","application_and_guarantee_fees"],"study_modes":[],"campus":null,"study_years":[],"reference_only":false},{"basis":"tuition","amount":14000,"currency":"USD","billing_period":"whole_program","period_label":"Whole program","source_year":null,"fee_status":"self-paying candidate","exclusions":["living","travel","application_and_guarantee_fees"],"study_modes":[],"campus":null,"study_years":[],"reference_only":false}]}},
+   "attributes":{},
    "index_attributes":{"owner_packet":"b"},
    "normalized_status":{"publication":"published","review":"verified"}
   },
@@ -6323,7 +6323,7 @@
    "period":null,
    "related_fact_ids":[],
    "provenance":{"packet_id":"b","evidence_file":"packet-b/research.json","original_id":"nu-b-mpa-costs"},
-   "attributes":{"catalog_costs":{"quotes":[{"basis":"tuition","amount":16000,"currency":"USD","billing_period":"academic_year","period_label":"Academic year","source_year":null,"fee_status":"","exclusions":["living","travel","application_and_guarantee_fees"],"study_modes":["on-campus","online"],"campus":null,"study_years":[],"reference_only":false}]}},
+   "attributes":{},
    "index_attributes":{"owner_packet":"b"},
    "normalized_status":{"publication":"published","review":"verified"}
   },
@@ -6491,7 +6491,7 @@
    "period":null,
    "related_fact_ids":[],
    "provenance":{"packet_id":"b","evidence_file":"packet-b/research.json","original_id":"nu-b-mpp-costs"},
-   "attributes":{"catalog_costs":{"quotes":[{"basis":"tuition","amount":16000,"currency":"USD","billing_period":"academic_year","period_label":"Academic year","source_year":null,"fee_status":"","exclusions":["living","travel","application_and_guarantee_fees"],"study_modes":[],"campus":null,"study_years":[],"reference_only":false}]}},
+   "attributes":{},
    "index_attributes":{"owner_packet":"b"},
    "normalized_status":{"publication":"published","review":"verified"}
   },
@@ -6617,7 +6617,7 @@
    "period":null,
    "related_fact_ids":[],
    "provenance":{"packet_id":"b","evidence_file":"packet-b/research.json","original_id":"nu-b-dpm-cost"},
-   "attributes":{"catalog_costs":{"quotes":[{"basis":"tuition","amount":18000,"currency":"USD","billing_period":"academic_year","period_label":"Academic year","source_year":null,"fee_status":"","exclusions":["living","travel","application_and_guarantee_fees"],"study_modes":[],"campus":null,"study_years":[],"reference_only":false}]}},
+   "attributes":{},
    "index_attributes":{"owner_packet":"b"},
    "normalized_status":{"publication":"published","review":"verified"}
   },
@@ -6743,7 +6743,7 @@
    "period":null,
    "related_fact_ids":[],
    "provenance":{"packet_id":"b","evidence_file":"packet-b/research.json","original_id":"nu-b-phd-cost"},
-   "attributes":{"catalog_costs":{"quotes":[{"basis":"tuition","amount":23500,"currency":"USD","billing_period":"academic_year","period_label":"Academic year","source_year":null,"fee_status":"","exclusions":["living","travel","application_and_guarantee_fees"],"study_modes":[],"campus":null,"study_years":[],"reference_only":false}]}},
+   "attributes":{},
    "index_attributes":{"owner_packet":"b"},
    "normalized_status":{"publication":"published","review":"verified"}
   },
@@ -6869,7 +6869,7 @@
    "period":null,
    "related_fact_ids":[],
    "provenance":{"packet_id":"b","evidence_file":"packet-b/research.json","original_id":"nu-b-dba-cost-reviewed"},
-   "attributes":{"catalog_costs":{"quotes":[{"basis":"tuition","amount":23500,"currency":"USD","billing_period":"academic_year","period_label":"Academic year","source_year":null,"fee_status":"","exclusions":["living","travel","application_and_guarantee_fees"],"study_modes":[],"campus":null,"study_years":[],"reference_only":false}]}},
+   "attributes":{},
    "index_attributes":{"owner_packet":"b"},
    "normalized_status":{"publication":"published","review":"verified"}
   },
@@ -6995,7 +6995,7 @@
    "period":null,
    "related_fact_ids":[],
    "provenance":{"packet_id":"b","evidence_file":"packet-b/research.json","original_id":"nu-b-business-phd-cost-funding"},
-   "attributes":{"catalog_costs":{"quotes":[{"basis":"tuition","amount":23500,"currency":"USD","billing_period":"academic_year","period_label":"Academic year","source_year":null,"fee_status":"","exclusions":["living","travel","application_and_guarantee_fees"],"study_modes":[],"campus":null,"study_years":[],"reference_only":false}]}},
+   "attributes":{},
    "index_attributes":{"owner_packet":"b"},
    "normalized_status":{"publication":"published","review":"verified"}
   },
@@ -7100,7 +7100,7 @@
    "period":null,
    "related_fact_ids":[],
    "provenance":{"packet_id":"b","evidence_file":"packet-b/research.json","original_id":"nu-b-maprogram-cost-funding"},
-   "attributes":{"catalog_costs":{"quotes":[{"basis":"tuition","amount":16000,"currency":"USD","billing_period":"academic_year","period_label":"Academic year","source_year":null,"fee_status":"","exclusions":["living","travel","application_and_guarantee_fees"],"study_modes":[],"campus":null,"study_years":[],"reference_only":false}]}},
+   "attributes":{},
    "index_attributes":{"owner_packet":"b"},
    "normalized_status":{"publication":"published","review":"verified"}
   },
@@ -7205,7 +7205,7 @@
    "period":null,
    "related_fact_ids":[],
    "provenance":{"packet_id":"b","evidence_file":"packet-b/research.json","original_id":"nu-b-mscprograms-cost-funding"},
-   "attributes":{"catalog_costs":{"quotes":[{"basis":"tuition","amount":16000,"currency":"USD","billing_period":"academic_year","period_label":"Academic year","source_year":null,"fee_status":"","exclusions":["living","travel","application_and_guarantee_fees"],"study_modes":[],"campus":null,"study_years":[],"reference_only":false}]}},
+   "attributes":{},
    "index_attributes":{"owner_packet":"b"},
    "normalized_status":{"publication":"published","review":"verified"}
   },
@@ -7310,7 +7310,7 @@
    "period":null,
    "related_fact_ids":[],
    "provenance":{"packet_id":"b","evidence_file":"packet-b/research.json","original_id":"nu-b-phdprogram-cost-funding"},
-   "attributes":{"catalog_costs":{"quotes":[{"basis":"tuition","amount":23500,"currency":"USD","billing_period":"academic_year","period_label":"Academic year","source_year":null,"fee_status":"","exclusions":["living","travel","application_and_guarantee_fees"],"study_modes":[],"campus":null,"study_years":[],"reference_only":false}]}},
+   "attributes":{},
    "index_attributes":{"owner_packet":"b"},
    "normalized_status":{"publication":"published","review":"verified"}
   },
@@ -7478,7 +7478,7 @@
    "period":null,
    "related_fact_ids":[],
    "provenance":{"packet_id":"b","evidence_file":"packet-b/research.json","original_id":"nu-b-msc-ai-dates-cost-funding"},
-   "attributes":{"catalog_costs":{"quotes":[{"basis":"tuition","amount":16000,"currency":"USD","billing_period":"academic_year","period_label":"Academic year","source_year":null,"fee_status":"","exclusions":["living","travel","application_and_guarantee_fees"],"study_modes":["on-campus","online"],"campus":null,"study_years":[],"reference_only":false}]}},
+   "attributes":{},
    "index_attributes":{"owner_packet":"b"},
    "normalized_status":{"publication":"partially_published","review":"verified"}
   },
@@ -7562,7 +7562,7 @@
    "period":null,
    "related_fact_ids":[],
    "provenance":{"packet_id":"b","evidence_file":"packet-b/research.json","original_id":"nu-b-msc-ds-dates-cost-funding"},
-   "attributes":{"catalog_costs":{"quotes":[{"basis":"tuition","amount":16000,"currency":"USD","billing_period":"academic_year","period_label":"Academic year","source_year":null,"fee_status":"","exclusions":["living","travel","application_and_guarantee_fees"],"study_modes":[],"campus":null,"study_years":[],"reference_only":false}]}},
+   "attributes":{},
    "index_attributes":{"owner_packet":"b"},
    "normalized_status":{"publication":"partially_published","review":"verified"}
   },
@@ -7646,7 +7646,7 @@
    "period":null,
    "related_fact_ids":[],
    "provenance":{"packet_id":"b","evidence_file":"packet-b/research.json","original_id":"nu-b-msc-cs-dates-cost-funding"},
-   "attributes":{"catalog_costs":{"quotes":[{"basis":"tuition","amount":16000,"currency":"USD","billing_period":"academic_year","period_label":"Academic year","source_year":null,"fee_status":"","exclusions":["living","travel","application_and_guarantee_fees"],"study_modes":[],"campus":null,"study_years":[],"reference_only":false}]}},
+   "attributes":{},
    "index_attributes":{"owner_packet":"b"},
    "normalized_status":{"publication":"partially_published","review":"verified"}
   },
@@ -7730,7 +7730,7 @@
    "period":null,
    "related_fact_ids":[],
    "provenance":{"packet_id":"b","evidence_file":"packet-b/research.json","original_id":"nu-b-msc-math-dates-cost-funding"},
-   "attributes":{"catalog_costs":{"quotes":[{"basis":"tuition","amount":16000,"currency":"USD","billing_period":"academic_year","period_label":"Academic year","source_year":null,"fee_status":"","exclusions":["living","travel","application_and_guarantee_fees"],"study_modes":[],"campus":null,"study_years":[],"reference_only":false}]}},
+   "attributes":{},
    "index_attributes":{"owner_packet":"b"},
    "normalized_status":{"publication":"partially_published","review":"verified"}
   },
@@ -7814,7 +7814,7 @@
    "period":null,
    "related_fact_ids":[],
    "provenance":{"packet_id":"b","evidence_file":"packet-b/research.json","original_id":"nu-b-mscchem-dates-finance"},
-   "attributes":{"catalog_costs":{"quotes":[{"basis":"tuition","amount":16000,"currency":"USD","billing_period":"academic_year","period_label":"Academic year","source_year":null,"fee_status":"","exclusions":["living","travel","application_and_guarantee_fees"],"study_modes":[],"campus":null,"study_years":[],"reference_only":false}]}},
+   "attributes":{},
    "index_attributes":{"owner_packet":"b"},
    "normalized_status":{"publication":"partially_published","review":"verified"}
   },
@@ -7898,7 +7898,7 @@
    "period":null,
    "related_fact_ids":[],
    "provenance":{"packet_id":"b","evidence_file":"packet-b/research.json","original_id":"nu-b-mscphysics-dates-finance"},
-   "attributes":{"catalog_costs":{"quotes":[{"basis":"tuition","amount":16000,"currency":"USD","billing_period":"academic_year","period_label":"Academic year","source_year":null,"fee_status":"","exclusions":["living","travel","application_and_guarantee_fees"],"study_modes":[],"campus":null,"study_years":[],"reference_only":false}]}},
+   "attributes":{},
    "index_attributes":{"owner_packet":"b"},
    "normalized_status":{"publication":"partially_published","review":"verified"}
   },
@@ -7982,7 +7982,7 @@
    "period":null,
    "related_fact_ids":[],
    "provenance":{"packet_id":"b","evidence_file":"packet-b/research.json","original_id":"nu-b-mapsirgr-dates-finance"},
-   "attributes":{"catalog_costs":{"quotes":[{"basis":"tuition","amount":16000,"currency":"USD","billing_period":"academic_year","period_label":"Academic year","source_year":null,"fee_status":"","exclusions":["living","travel","application_and_guarantee_fees"],"study_modes":[],"campus":null,"study_years":[],"reference_only":false}]}},
+   "attributes":{},
    "index_attributes":{"owner_packet":"b"},
    "normalized_status":{"publication":"partially_published","review":"verified"}
   },
@@ -8066,7 +8066,7 @@
    "period":null,
    "related_fact_ids":[],
    "provenance":{"packet_id":"b","evidence_file":"packet-b/research.json","original_id":"nu-b-maeurasian-dates-finance"},
-   "attributes":{"catalog_costs":{"quotes":[{"basis":"tuition","amount":16000,"currency":"USD","billing_period":"academic_year","period_label":"Academic year","source_year":null,"fee_status":"","exclusions":["living","travel","application_and_guarantee_fees"],"study_modes":[],"campus":null,"study_years":[],"reference_only":false}]}},
+   "attributes":{},
    "index_attributes":{"owner_packet":"b"},
    "normalized_status":{"publication":"partially_published","review":"verified"}
   },
@@ -8150,7 +8150,7 @@
    "period":null,
    "related_fact_ids":[],
    "provenance":{"packet_id":"b","evidence_file":"packet-b/research.json","original_id":"nu-b-eurasian-phd-dates-fees-aid"},
-   "attributes":{"catalog_costs":{"quotes":[{"basis":"tuition","amount":23500,"currency":"USD","billing_period":"academic_year","period_label":"Academic year","source_year":null,"fee_status":"","exclusions":["living","travel","application_and_guarantee_fees"],"study_modes":[],"campus":null,"study_years":[],"reference_only":false}]}},
+   "attributes":{},
    "index_attributes":{"owner_packet":"b"},
    "normalized_status":{"publication":"partially_published","review":"verified"}
   },
@@ -8255,7 +8255,7 @@
    "period":null,
    "related_fact_ids":[],
    "provenance":{"packet_id":"b","evidence_file":"packet-b/research.json","original_id":"nu-b-msbm-cost-aid"},
-   "attributes":{"catalog_costs":{"quotes":[{"basis":"tuition","amount":16000,"currency":"USD","billing_period":"academic_year","period_label":"Academic year","source_year":null,"fee_status":"","exclusions":["living","travel","application_and_guarantee_fees"],"study_modes":[],"campus":null,"study_years":[],"reference_only":false}]}},
+   "attributes":{},
    "index_attributes":{"owner_packet":"b"},
    "normalized_status":{"publication":"published","review":"verified"}
   },
@@ -8381,7 +8381,7 @@
    "period":null,
    "related_fact_ids":[],
    "provenance":{"packet_id":"b","evidence_file":"packet-b/research.json","original_id":"nu-b-mph-cost-aid"},
-   "attributes":{"catalog_costs":{"quotes":[{"basis":"tuition","amount":16000,"currency":"USD","billing_period":"academic_year","period_label":"Academic year","source_year":null,"fee_status":"","exclusions":["living","travel","application_and_guarantee_fees"],"study_modes":[],"campus":null,"study_years":[],"reference_only":false}]}},
+   "attributes":{},
    "index_attributes":{"owner_packet":"b"},
    "normalized_status":{"publication":"published","review":"verified"}
   },
@@ -8465,7 +8465,7 @@
    "period":null,
    "related_fact_ids":[],
    "provenance":{"packet_id":"b","evidence_file":"packet-b/research.json","original_id":"nu-b-msn-fee-scope-reviewed"},
-   "attributes":{"catalog_costs":{"quotes":[{"basis":"tuition","amount":6000,"currency":"USD","billing_period":"academic_year","period_label":"Academic year","source_year":null,"fee_status":"","exclusions":["living","travel","application_and_guarantee_fees"],"study_modes":[],"campus":null,"study_years":[],"reference_only":false}]}},
+   "attributes":{},
    "index_attributes":{"owner_packet":"b"},
    "normalized_status":{"publication":"published","review":"verified"}
   },
@@ -8549,7 +8549,7 @@
    "period":null,
    "related_fact_ids":[],
    "provenance":{"packet_id":"b","evidence_file":"packet-b/research.json","original_id":"nu-b-md-fees-funding-reviewed"},
-   "attributes":{"catalog_costs":{"quotes":[{"basis":"tuition","amount":25000,"currency":"USD","billing_period":"academic_year","period_label":"Academic year","source_year":null,"fee_status":"resident","exclusions":["living","travel","application_and_guarantee_fees"],"study_modes":[],"campus":null,"study_years":[],"reference_only":false},{"basis":"tuition","amount":30000,"currency":"USD","billing_period":"academic_year","period_label":"Academic year","source_year":null,"fee_status":"non-resident","exclusions":["living","travel","application_and_guarantee_fees"],"study_modes":[],"campus":null,"study_years":[],"reference_only":false}]}},
+   "attributes":{},
    "index_attributes":{"owner_packet":"b"},
    "normalized_status":{"publication":"published","review":"verified"}
   },
@@ -8612,7 +8612,7 @@
    "period":null,
    "related_fact_ids":[],
    "provenance":{"packet_id":"b","evidence_file":"packet-b/research.json","original_id":"nu-b-mls-application-finance"},
-   "attributes":{"catalog_costs":{"quotes":[{"basis":"tuition","amount":16000,"currency":"USD","billing_period":"academic_year","period_label":"Academic year","source_year":null,"fee_status":"","exclusions":["living","travel","application_and_guarantee_fees"],"study_modes":[],"campus":null,"study_years":[],"reference_only":false}]}},
+   "attributes":{},
    "index_attributes":{"owner_packet":"b"},
    "normalized_status":{"publication":"partially_published","review":"verified"}
   },
@@ -8696,7 +8696,7 @@
    "period":null,
    "related_fact_ids":[],
    "provenance":{"packet_id":"b","evidence_file":"packet-b/research.json","original_id":"nu-b-phd-in-global-health-dates-cost-funding"},
-   "attributes":{"catalog_costs":{"quotes":[{"basis":"tuition","amount":23500,"currency":"USD","billing_period":"academic_year","period_label":"Academic year","source_year":null,"fee_status":"","exclusions":["living","travel","application_and_guarantee_fees"],"study_modes":[],"campus":null,"study_years":[],"reference_only":false}]}},
+   "attributes":{},
    "index_attributes":{"owner_packet":"b"},
    "normalized_status":{"publication":"partially_published","review":"verified"}
   },
@@ -8780,7 +8780,7 @@
    "period":null,
    "related_fact_ids":[],
    "provenance":{"packet_id":"b","evidence_file":"packet-b/research.json","original_id":"nu-b-phd-in-biomedical-sciences-dates-cost-funding"},
-   "attributes":{"catalog_costs":{"quotes":[{"basis":"tuition","amount":23500,"currency":"USD","billing_period":"academic_year","period_label":"Academic year","source_year":null,"fee_status":"","exclusions":["living","travel","application_and_guarantee_fees"],"study_modes":[],"campus":null,"study_years":[],"reference_only":false}]}},
+   "attributes":{},
    "index_attributes":{"owner_packet":"b"},
    "normalized_status":{"publication":"partially_published","review":"verified"}
   },
@@ -8864,7 +8864,7 @@
    "period":null,
    "related_fact_ids":[],
    "provenance":{"packet_id":"b","evidence_file":"packet-b/research.json","original_id":"nu-b-phd-in-life-sciences-dates-cost-funding"},
-   "attributes":{"catalog_costs":{"quotes":[{"basis":"tuition","amount":23500,"currency":"USD","billing_period":"academic_year","period_label":"Academic year","source_year":null,"fee_status":"","exclusions":["living","travel","application_and_guarantee_fees"],"study_modes":[],"campus":null,"study_years":[],"reference_only":false}]}},
+   "attributes":{},
    "index_attributes":{"owner_packet":"b"},
    "normalized_status":{"publication":"partially_published","review":"verified"}
   },
@@ -8948,7 +8948,7 @@
    "period":null,
    "related_fact_ids":[],
    "provenance":{"packet_id":"b","evidence_file":"packet-b/research.json","original_id":"nu-b-joint-soas-dates-cost-support"},
-   "attributes":{"catalog_costs":{"quotes":[{"basis":"tuition","amount":15000,"currency":"GBP","billing_period":"whole_program","period_label":"Whole program","source_year":null,"fee_status":"","exclusions":["living","travel","application_and_guarantee_fees"],"study_modes":[],"campus":null,"study_years":[],"reference_only":false}]}},
+   "attributes":{},
    "index_attributes":{"owner_packet":"b"},
    "normalized_status":{"publication":"partially_published","review":"verified"}
   },
@@ -9032,7 +9032,7 @@
    "period":null,
    "related_fact_ids":[],
    "provenance":{"packet_id":"c","evidence_file":"packet-c/research.json","original_id":"nu-c-phd-fee-2025-26"},
-   "attributes":{"catalog_costs":{"quotes":[{"basis":"tuition","amount":23500,"currency":"USD","billing_period":"academic_year","period_label":"2025-2026","source_year":"2025-2026","fee_status":"","exclusions":["living","travel","application_and_guarantee_fees"],"study_modes":[],"campus":null,"study_years":[],"reference_only":false}]}},
+   "attributes":{},
    "index_attributes":{"owner_packet":"c"},
    "normalized_status":{"publication":"published","review":"verified"}
   },
@@ -9179,7 +9179,7 @@
    "period":null,
    "related_fact_ids":[],
    "provenance":{"packet_id":"c","evidence_file":"packet-c/research.json","original_id":"nu-c-residency-fee-2025-26"},
-   "attributes":{"catalog_costs":{"quotes":[{"basis":"tuition","amount":11200,"currency":"USD","billing_period":"academic_year","period_label":"2025-2026","source_year":"2025-2026","fee_status":"","exclusions":["living","travel","application_and_guarantee_fees"],"study_modes":[],"campus":null,"study_years":[],"reference_only":false}]}},
+   "attributes":{},
    "index_attributes":{"owner_packet":"c"},
    "normalized_status":{"publication":"published","review":"verified"}
   },

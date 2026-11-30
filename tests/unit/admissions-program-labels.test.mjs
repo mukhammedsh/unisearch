@@ -2,7 +2,7 @@ import "./setup.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { readAdmissionsCatalog } from "./admissions-catalog-fixture.mjs";
+import { readAdmissionsCatalog, readIndexPriceRecords } from "./admissions-catalog-fixture.mjs";
 import { initTestI18n } from "./helpers/i18n-test-loader.mjs";
 
 const catalog = await readAdmissionsCatalog();
@@ -134,12 +134,13 @@ test("Kazakh joint BBA costs keep the two campuses distinct", async () => {
   const row = nu.facts.find(fact => fact.id === "nu-a-fact-joint-bba-costs");
   setLanguage("kaz", { emit: false });
   await initUniversityTranslations();
-  const campuses = publishedTuitionQuotes(row, "nu-a-study-bachelor-of-business-administration-in-eurasian-business-joint-degree-with-hkust").map(quote => quote.campus);
+  const records = await readIndexPriceRecords("nazarbayev-university-kaz-astana");
+  const campuses = publishedTuitionQuotes(row, "nu-a-study-bachelor-of-business-administration-in-eurasian-business-joint-degree-with-hkust", records).map(quote => quote.campus);
   assert.ok(campuses.includes("Назарбаев университеті"));
   assert.ok(campuses.includes("HKUST"));
   assert.ok(campuses.includes("Назарбаев университеті және HKUST"));
   const mba = nu.facts.find(fact => fact.id === "nu-b-mba-tuition");
-  const quotes = publishedTuitionQuotes(mba, "nu-b-study-master-of-business-administration");
+  const quotes = publishedTuitionQuotes(mba, "nu-b-study-master-of-business-administration", records);
   assert.deepEqual(quotes.map(quote => quote.feeStatus), ["Жеке төлеуші", "Компания төлеуші"]);
   assert.deepEqual(quotes.map(quote => quote.amounts[0]), ["$13,000 толық бағдарлама үшін", "$16,000 толық бағдарлама үшін"]);
 });

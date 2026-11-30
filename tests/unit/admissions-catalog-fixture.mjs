@@ -28,3 +28,13 @@ export async function readAdmissionsCatalog() {
   );
   return { ...index, institutions };
 }
+
+/**
+ * The reviewed price records of one institution as `index.json` projects them for the page.
+ * @param {string} institutionId
+ * @returns {Promise<Array<object>>}
+ */
+export async function readIndexPriceRecords(institutionId) {
+  const index = JSON.parse(await readFile(new URL("index.json", ADMISSIONS_DIR), "utf8"));
+  return index.institutions.find((entry) => entry.id === institutionId)?.price_records || [];
+}
