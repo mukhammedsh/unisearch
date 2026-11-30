@@ -54,18 +54,6 @@ function translateStandaloneLabel(text, rules) {
   return `${capitalized}${tail}`;
 }
 
-async function loadLocalKazakhTranslations() {
-  const url = new URL("../Localization/universities-kaz.json", import.meta.url);
-  const response = await fetch(url, { cache: "no-cache" });
-  if (!response.ok) throw new Error(`Kazakh translation bundle http ${response.status}`);
-  const data = await response.json();
-  if (!data || typeof data !== "object" || !Object.keys(data.university_names || {}).length) {
-    throw new Error("Kazakh translation bundle is empty");
-  }
-  CACHE.byLang.set("kaz", data);
-  return data;
-}
-
 export function humanizeMachineLabel(value, fallback = "") {
   const raw = String(value || fallback || "").trim();
   if (!raw) return String(fallback || "");
@@ -105,14 +93,9 @@ export async function loadUniversityTranslationsForLanguage(language, force = fa
       CACHE.byLang.set(payloadLang, data);
       return data;
     })
-    .catch(async () => {
-      if (lang !== "kaz") return null;
-      try {
-        return await loadLocalKazakhTranslations();
-      } catch (error) {
-        console.warn("Kazakh translation data is unavailable", error);
-        return null;
-      }
+    .catch((error) => {
+      console.warn(`University translation data for ${lang} is unavailable`, error);
+      return null;
     })
     .finally(() => {
       CACHE.inFlightByLang.delete(lang);

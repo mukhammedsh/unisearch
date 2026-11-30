@@ -3,13 +3,30 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
+const backendPacks = JSON.parse(await readFile(new URL("../../backend/data/universities_translations.json", import.meta.url), "utf8"));
+
 const calls = [];
+let kazApiUnavailable = false;
 global.fetch = async (url) => {
   const target = String(url || "");
   const resourcePath = target.split("?")[0];
-  if (resourcePath.endsWith("Localization/eng") || resourcePath.endsWith("Localization/ru")) {
-    const language = resourcePath.endsWith("/ru") ? "ru" : "eng";
+  if (resourcePath.endsWith("Localization/eng") || resourcePath.endsWith("Localization/ru") || resourcePath.endsWith("Localization/kaz")) {
+    const language = resourcePath.endsWith("/ru") ? "ru" : resourcePath.endsWith("/kaz") ? "kaz" : "eng";
     return { ok: true, text: () => readFile(new URL(`../../frontend/Localization/${language}`, import.meta.url), "utf8") };
+  }
+  if (resourcePath.endsWith("snapshot/manifest.json")) {
+    return {
+      ok: true,
+      headers: { get: () => "application/json" },
+      json: async () => ({ schema_version: "static-snapshot-1.0", reviewed_ids: [] }),
+    };
+  }
+  if (resourcePath.endsWith("snapshot/translations/kaz.json")) {
+    return {
+      ok: true,
+      headers: { get: () => "application/json" },
+      json: async () => ({ lang: "kaz", data: backendPacks.languages.kaz }),
+    };
   }
   if (target.includes("/universities/translations?lang=rus")) {
     calls.push(target);
@@ -31,16 +48,18 @@ global.fetch = async (url) => {
       }),
     };
   }
-  if (target.endsWith("Localization/universities-kaz.json")) {
+  if (target.includes("/universities/translations?lang=kaz")) {
+    if (kazApiUnavailable) return { ok: false, status: 503, json: async () => ({}) };
     return {
       ok: true,
-      json: async () => JSON.parse(await readFile(new URL("../../frontend/Localization/universities-kaz.json", import.meta.url), "utf8")),
+      json: async () => ({ lang: "kaz", data: backendPacks.languages.kaz }),
     };
   }
   return { ok: false, status: 503, json: async () => ({}) };
 };
 
 const { initI18n, setLanguage } = await import("../../frontend/javascript/i18n.js");
+const { resetStaticSnapshotCache } = await import("../../frontend/javascript/utils/static-snapshot.js");
 const translations = await import("../../frontend/javascript/university-translations.js");
 await initI18n();
 
@@ -109,4 +128,24 @@ test("replacement rules translate only complete standalone labels and never prod
   assert.equal(translations.translateTrackLabel("Final transcript"), "Final transcript");
   setLanguage("eng", { persist: false, emit: false });
   assert.equal(translations.translateAdmissionText("transcript"), "transcript");
+});
+
+test("Kazakh translations load from static snapshot when enabled and return null when both snapshot and API fail", async () => {
+  const previousFlag = global.window.APP_STATIC_SNAPSHOT;
+  try {
+    resetStaticSnapshotCache();
+    global.window.APP_STATIC_SNAPSHOT = true;
+    kazApiUnavailable = true;
+    const snapshotPack = await translations.loadUniversityTranslationsForLanguage("kaz", true);
+    assert.ok(snapshotPack && Object.keys(snapshotPack.university_names || {}).length > 0);
+
+    resetStaticSnapshotCache();
+    global.window.APP_STATIC_SNAPSHOT = false;
+    const failedPack = await translations.loadUniversityTranslationsForLanguage("kaz", true);
+    assert.equal(failedPack, null);
+  } finally {
+    kazApiUnavailable = false;
+    global.window.APP_STATIC_SNAPSHOT = previousFlag;
+    resetStaticSnapshotCache();
+  }
 });

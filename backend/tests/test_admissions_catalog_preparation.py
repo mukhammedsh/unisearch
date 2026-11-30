@@ -87,10 +87,9 @@ class AdmissionsCatalogPreparationTests(unittest.TestCase):
                 public["route_text"] = {key: (row.get("attributes") or {}).get(key) for key in ("scope", "exceptions", "program_admission_page_status")}
                 self.assertNotRegex(json.dumps(public, ensure_ascii=False), r"(?i)\bpacket[ -][abc]\b", row["id"])
         translations = read(REPO / "backend/data/universities_translations.json")["languages"]
-        mirror = read(REPO / "frontend/Localization/universities-kaz.json")
         for language in ("rus", "kaz"):
             self.assertIn(fact["conditions"][0], translations[language]["admission_exact"])
-        self.assertEqual(mirror["admission_exact"][fact["conditions"][0]], translations["kaz"]["admission_exact"][fact["conditions"][0]])
+            self.assertTrue(translations[language]["admission_exact"][fact["conditions"][0]].strip())
 
     def test_mit_mba_early_is_a_separate_deferred_application(self):
         from app.services import admissions_catalog, admissions_index

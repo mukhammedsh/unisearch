@@ -18,21 +18,6 @@ const ALLOWED_EXTRA_KEY_PREFIXES = ["university.description."];
 const DYNAMIC_KEY_PREFIXES = [
   "cost_item_",
 ];
-const KAZ_UNIVERSITY_BUNDLE = path.join(LOCALIZATION_DIR, "universities-kaz.json");
-const BACKEND_UNIVERSITY_BUNDLE = path.join(ROOT, "backend", "data", "universities_translations.json");
-
-function checkKazakhUniversityBundle() {
-  if (!fs.existsSync(KAZ_UNIVERSITY_BUNDLE)) return "Missing frontend Kazakh university translation bundle";
-  try {
-    const frontendPack = JSON.parse(fs.readFileSync(KAZ_UNIVERSITY_BUNDLE, "utf8"));
-    const backendPack = JSON.parse(fs.readFileSync(BACKEND_UNIVERSITY_BUNDLE, "utf8")).languages?.kaz;
-    return isDeepStrictEqual(frontendPack, backendPack)
-      ? ""
-      : "Frontend Kazakh university translations differ from backend data";
-  } catch (error) {
-    return `Cannot read Kazakh university translation bundles: ${error.message}`;
-  }
-}
 
 function walkFiles(dir, predicate, out = []) {
   if (!fs.existsSync(dir)) return out;
@@ -224,7 +209,6 @@ function main() {
   const missingUsedInEng = sortedDiff(usedKeys, engKeys);
   const toastIssues = findHardcodedToastIssues();
   const unusedKeys = findUnusedI18nKeys(engKeys);
-  const universityBundleIssue = checkKazakhUniversityBundle();
 
   const hasIssues =
     allDuplicates.length > 0 ||
@@ -235,8 +219,7 @@ function main() {
     missingUsedInEng.length > 0 ||
     placeholderIssues.length > 0 ||
     toastIssues.length > 0 ||
-    unusedKeys.length > 0 ||
-    Boolean(universityBundleIssue);
+    unusedKeys.length > 0;
 
   if (hasIssues) {
     printList("Duplicate localization keys:", allDuplicates);
@@ -248,7 +231,6 @@ function main() {
     printList("Translation placeholder mismatches:", placeholderIssues);
     printList("Hardcoded/non-localized toast usages:", toastIssues);
     printList("Unused localization keys (not referenced in code or dynamic prefixes):", unusedKeys);
-    if (universityBundleIssue) console.error(universityBundleIssue);
     process.exit(1);
   }
 
