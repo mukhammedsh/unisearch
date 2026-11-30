@@ -116,7 +116,6 @@ def convert_research_catalog(catalog):
         if isinstance(row["destination"], str) and row["destination"].startswith("https://"):
             row["attributes"]["application_url"] = row["destination"]
     _program_facets(facts, options)
-    _deadline_projections(facts)
     result = {"institution": {"id": NU_ID, "official_name": catalog["official_name"], "attributes": {}},
               "snapshot": copy.deepcopy(catalog["snapshot"]), "inputs": [], "sources": sources, "study_options": options,
               "application_routes": routes, "facts": facts, "unknowns": unknowns, "collection_tasks": [],
@@ -312,22 +311,6 @@ def _program_facets(facts, options):
             for option in options:
                 if original["id"] in option["fact_ids"]:
                     option["fact_ids"].append(facet["id"])
-
-
-def _deadline_projections(facts):
-    """Keep the one dated-event projection whose fact hash assessments.json already names.
-
-    Calendar dates now come from strict date records (structured/<id>.json). This projection stays on the financial
-    support fact only so that its reviewed hash, which assessments.json names, does not change; no page reads it.
-    """
-    index = {row["id"]: row for row in facts}
-    row = index["nu-a-fact-financial-support-eligibility-2027-28"]
-    tests = row["value"]["categories"]["SAT_ACT"]["last_test_dates_for_support"]
-    row["attributes"]["deadline_events"] = [
-        {"date": day, "deadline_type": "test_date", "label": f"Last {test} test date for financial support",
-         "time": None, "timezone": None, "cycle": "2027/28", "publication_status": "published", "exam_id": test,
-         "application_category": "financial_support", "source_ids": row["source_ids"]}
-        for test, day in tests.items()]
 
 
 def _residency_contexts(options, routes, facts, unknowns):

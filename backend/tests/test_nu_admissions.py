@@ -203,11 +203,16 @@ class NuAdmissionsTests(unittest.TestCase):
         self.assertIsNone(finance["annual_total"])
 
     def test_deadlines_keep_test_support_category_and_no_invented_day(self):
-        events = self.index["facts"]["nu-a-fact-financial-support-eligibility-2027-28"]["attributes"]["deadline_events"]
-        self.assertEqual({"2026-12-05", "2026-11-28"}, {row["date"] for row in events})
-        self.assertTrue(all(row["deadline_type"] == "test_date" and row["application_category"] == "financial_support" for row in events))
-        for ident in ("nu-a-fact-regular-window", "nu-a-fact-midyear-window", "nu-b-mba-windows", "nu-b-joint-soas-dates-cost-support"):
-            self.assertNotIn("deadline_events", self.index["facts"][ident]["attributes"])
+        records = admissions_structured.load_structured_records(
+            Path(admissions_catalog.CATALOG_PATH).parent / "structured", [NU_ID])[NU_ID]
+        support = [record for record in records if record.kind == "date" and record.fact_id == "nu-a-fact-financial-support-eligibility-2027-28"]
+        self.assertEqual({("2026-12-05", "SAT"), ("2026-11-28", "ACT")}, {(record.date, record.exam_id) for record in support})
+        self.assertTrue(all(record.event == "test" and record.application_category == "financial_support" and record.time is None for record in support))
+        # Dates live only in date records; no prepared NU fact carries a derived event list any more.
+        self.assertFalse(any("deadline_events" in row["attributes"] for row in self.index["facts"].values()))
+        periods = {record.fact_id: record for record in records if record.kind == "date" and record.group == "period"}
+        self.assertEqual({"nu-a-fact-regular-window", "nu-a-fact-midyear-window"}, set(periods))
+        self.assertTrue(all(record.date is None and record.month_day is None for record in periods.values()), "a period stays published wording")
 
     def test_joint_campus_prices_keep_study_years_and_do_not_assume_a_stage(self):
         records = admissions_structured.load_structured_records(

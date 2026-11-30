@@ -469,14 +469,13 @@ class DateRecordTests(unittest.TestCase):
             with self.assertRaises(ValidationError, msg=broken):
                 DateRecord.model_validate({**base, **broken})
 
-    def test_every_reviewed_date_is_a_record_and_only_the_assessed_nu_fact_keeps_its_projection(self):
+    def test_every_reviewed_date_is_a_record_and_no_fact_keeps_a_derived_event_list(self):
         counts = {}
         for entry in read(DATA / "index.json")["institutions"]:
             dates = [record for record in records(entry["id"]) if isinstance(record, DateRecord)]
             counts[entry["id"]] = len(dates)
             facts = read(DATA / entry["file"])["facts"]
-            kept = [row["id"] for row in facts if "deadline_events" in (row.get("attributes") or {})]
-            self.assertEqual(["nu-a-fact-financial-support-eligibility-2027-28"] if entry["id"] == NU else [], kept)
+            self.assertEqual([], [row["id"] for row in facts if "deadline_events" in (row.get("attributes") or {})])
         self.assertEqual({"mit-usa-cambridge": 38, "imperial-college-london-uk": 1343, STANFORD: 70, NU: 40}, counts)
         nu = [record for record in records(NU) if isinstance(record, DateRecord)]
         hidden = [record for record in nu if record.past_cycle and record.fact_id in {

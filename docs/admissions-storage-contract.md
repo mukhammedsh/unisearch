@@ -71,7 +71,7 @@ Allowed review states for both kinds are `verified`, `verified_with_limits` and 
 
 ### Integrity, loading and rebuild
 
-The content hash covers the fact without its derived `applicability` and `normalized_status`, and is shared with [reviewed assessments](#nu-acceptance-and-source-projections); changing a fact's value, scope, sources or attributes invalidates its records. NU's financial-support fact still carries one derived `attributes.deadline_events` list that no page reads: removing it would change the fact hash that `assessments.json` names.
+The content hash covers the fact without its derived `applicability` and `normalized_status`, and is shared with [reviewed assessments](#nu-acceptance-and-source-projections); changing a fact's value, scope, sources or attributes invalidates its records. No fact carries derived date lists: the former `attributes.deadline_events` projection of NU was removed, and the one assessment that named its fact was re-hashed with its result unchanged.
 
 Each `index.json` entry names its records file as `structured_file` and `structured_sha256`, the SHA-256 of the file's canonical text; the index carries no copy of the records. Catalog lists, the map and university cards read only `index.json`. A request for one university's admissions context reads the records file together with the university's full data, checks it against `structured_sha256`, and keeps its plain rows in the same cache entry; it never runs the strict models. A missing or changed records file makes the admissions context unavailable (HTTP 503) rather than empty. The response returns `price_records` and `date_records` for the facts in the context, without hashes, and filtered by `option_ids` and `exclude_option_ids` for the selected option.
 
@@ -149,7 +149,7 @@ The offline NU evidence gate accepts Git-equivalent LF/CRLF representations of t
 
 Original source values/statuses/dates and scope prose remain intact. Runtime scope resolution limits ALEKS to its Finance/MBA/DBA programs, financial-support minima to their own route, and graduate references to their actual levels. Unsupported source level labels remain in additional dimensions. The source's future policy-review date is a refresh step, not a prerequisite to using its currently effective policy.
 
-The preparation output includes `nu-assessments.json`, generated from the same prepared facts and their content hashes. Update only NU's records in the active assessment file after reviewing changes; keep other institutions' mappings. Dates come only from [date records](#date-records) and prices only from [price records](#price-records). The one remaining `attributes.deadline_events` list (NU financial support) is kept only for its assessment hash; no page reads it. Recorded input fingerprints hash the LF form of each file, so Windows and Unix checkouts agree; the NU acceptance check still compares the exact reviewed text.
+The preparation output includes `nu-assessments.json`, generated from the same prepared facts and their content hashes. Update only NU's records in the active assessment file after reviewing changes; keep other institutions' mappings. Dates come only from [date records](#date-records) and prices only from [price records](#price-records); preparation no longer projects dates into fact attributes. Recorded input fingerprints hash the LF form of each file, so Windows and Unix checkouts agree; the NU acceptance check still compares the exact reviewed text.
 
 ## Institutional contrasts
 

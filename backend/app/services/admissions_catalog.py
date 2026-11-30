@@ -326,7 +326,9 @@ def _load_institution(institution_id: str) -> tuple[str, dict[str, Any], dict[st
 def validate_all_institutions() -> dict[str, dict[str, Any]]:
     """Validate every split institution file and its price and date records, and confirm index.json matches the rebuild.
 
-    Audit-only: this is the one place outside preparation that reads `structured/*.json`.
+    Audit-only: this is the one place outside preparation and the index rebuild that runs the strict record models on
+    `structured/*.json`. Request handling reads those files too, but only with an institution's full data, checked by
+    the SHA-256 in index.json and without the models (`read_runtime_records`).
     """
     cached = _load_index()
     indexes: dict[str, dict[str, Any]] = {}

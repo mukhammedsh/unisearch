@@ -167,7 +167,8 @@ test("Russian NU scope descriptions render without English fallback", () => {
 });
 
 test("NU deadline event names use Russian labels while English keeps source labels", () => {
-  const names = new Set(nu.facts.flatMap(fact => (fact.attributes?.deadline_events || []).map(event => event.label).filter(Boolean)));
+  const names = new Set(nuDateRecords.filter(record => record.group === "events" && record.name).map(record => record.name));
+  assert.ok(names.size > 20, "NU's listed dated events keep their names in date records");
   setLanguage("rus", { emit: false });
   for (const name of names) assert.match(admissionsCycleLabel(name), /[а-яё]/iu, name);
   assert.match(admissionDeadlineTitle({ kind: "application", name: "paid_prior_visa / MCAT" }), /Платное обучение.*MCAT/);
