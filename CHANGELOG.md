@@ -50,6 +50,7 @@ On a phone, Universities, Saved, and Profile are now one tap away in a tab bar a
 - Repository checks now fail when a retired component style is used again, and the design-lint and UI primitive checks run in CI.
 - Removed unused translation entries, icon definitions, and stylesheet variables, and tightened repository checks to catch unused translations, stale icons, and unused custom properties automatically.
 - Navigating away from the Guide, legal, comparison, or catalog tour pages now releases all page-scoped event listeners, timers, and animation frames, removed an unused mobile filter footer layout calculation, and consolidated repeated event/storage guards while logging unexpected runtime fallbacks.
+- Added an auto-escaping HTML template utility and split the reviewed university admissions catalog controller into smaller context, rendering, section-mounting, and programs-panel modules with dedicated unit tests and cleaner listener disposal.
 
 ## 10.10.4 (2026-11-29) - Faster university loading and stable source disclosures
 
