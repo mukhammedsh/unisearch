@@ -773,7 +773,7 @@ a.d-cover-credit:hover {
   font-weight: var(--font-weight-regular);
 }
 
-:is(.d-kv-label, .d-kv):has(.ui-tooltip-wrap:is(:hover, :focus-within, .is-open, .is-closed, .is-closing)) {
+:is(.d-kv-label, .d-kv):has(.ui-tooltip-wrap:is(:hover, :focus-within, .is-open, .is-closed)) {
   position: relative;
   z-index: var(--z-dropdown);
 }

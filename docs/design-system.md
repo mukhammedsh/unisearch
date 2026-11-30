@@ -250,6 +250,12 @@ Use the shared calendar stylesheet for month grids, weekday labels, day states, 
 - Tooltips use dark neutral surfaces with compact text and `cursor: help` triggers.
 - On mouse pointers (`pointerType === "mouse"`), tooltips open transiently via `:hover` (and `:focus-within` for keyboard navigation) without pinning `.is-open` or pressing on click, and clicking a tooltip trigger on a catalog or map-list university card passes through to open or focus that university; touch and stylus taps (`pointerType === "touch" | "pen"`) toggle `.is-open` without navigating and dismiss on outside tap or `Escape`.
 - Modals and drawers are floating layers: they may use stronger shadows and backdrop blur.
+
+### Dialogs
+
+- Every modal is a native `<dialog>` opened with `openDialog()` and closed with `closeDialog()` from `frontend/javascript/components/dialog.js`. `bindDialogDismiss()` routes Escape, `closedby="any"` light dismiss, buttons marked `data-dialog-close`, and (where `closedby` is missing, or for a full-viewport dialog that passes `isOutside`) a press that starts and ends outside the dialog to one handler; pass `onDismiss` to guard unsaved changes. A drag that ends outside never dismisses.
+- One surface: `.ui-dialog` (`--radius-xl`, `--surface-solid`, `--shadow-md`, `--backdrop` with a `2px` blur), `.ui-dialog--sm` for confirmations, and `--ui-dialog-width` for a content-specific width. Structure content with `.ui-dialog__header`, `.ui-dialog__heading`, `.ui-dialog__title`, `.ui-dialog__description`, `.ui-dialog__body` (the scroll area), and `.ui-dialog__footer`. Add `.ui-dialog--sheet` when the dialog should become a bottom sheet on phones (`<= 640px`); other dialogs stay centered cards at every width.
+- Close buttons are `ui-btn ui-btn--icon ui-btn--ghost ui-dialog__close` with the `x-mark` icon at `ui-icon--18` and a localized `aria-label`. The dark full-viewport photo viewer keeps its `d-gallery-button` controls because they sit on imagery.
 - Floating UI must remain keyboard accessible and respect `prefers-reduced-motion`.
 
 ## Type Scale
@@ -359,7 +365,7 @@ Raw numeric z-indices outside `[-1, 0, 1, 2]` are strictly forbidden and guarded
 - Always include or preserve `prefers-reduced-motion` fallbacks; reduced motion must leave final UI state visible and usable.
 - Move only what the user acted on and its immediate neighbours. Never animate many cards at once, slide whole views in, or shift layout; see `docs/superpowers/specs/2026-11-25-motion-system-design.md`.
 - Floating layers keep enter timing on the open rule and exit timing on the closed rule: enter with `--motion-snappy`/`--motion-fast` and `--motion-ease-enter`, exit one step shorter with `--motion-ease-exit`, offset `--motion-offset-sm` (4px). Show/hide through `display` uses `@starting-style` and `transition-behavior: allow-discrete`; the closed state sets `pointer-events: none`.
-- Native `<dialog>` and `[popover]` layers opt into `.motion-top-layer` (add `.motion-top-layer--fade` for full-screen layers); it also transitions `overlay` so the layer stays painted while it fades out.
+- Native `<dialog>` and `[popover]` layers opt into `.motion-top-layer` (add `.motion-top-layer--fade` for full-screen layers); it also transitions `overlay` so the layer stays painted while it fades out. Browsers without `overlay` play the same exit through `[data-closing]`, which `closeDialog()` sets before closing. Bottom sheets set `--motion-layer-translate` to rise from their edge; do not add dialog-specific keyframes or close timers.
 - Custom select panels unfold from the edge they are attached to (`scale: 1 0.96` with `transform-origin` on that edge); `open-up` stays on a closed panel until the next open recalculates it.
 - Tooltips opened by hover wait `--motion-tooltip-delay` (200ms); keyboard focus, touch taps and a pointer arriving from a neighbouring tooltip (`html.tooltips-warm`) open at once; explicit dismissal (`.is-closed`) hides instantly.
 - Elements that JS shows or hides inside a column (dependent filters, notices) use `setRevealed()` from `frontend/javascript/utils/motion-reveal.js`: height and opacity grow or shrink, collapsing content is `inert`, and restores on page load pass `{ instant: true }`. `<details>` disclosures opt into `.motion-disclosure` (`::details-content` with `interpolate-size`; other browsers open instantly).

@@ -119,33 +119,6 @@ export function animateElementOut(node, callback, options = {}) {
   window.setTimeout(finish, timeoutMs);
 }
 
-export function closeMotionLayer(node, finish, options = {}) {
-  if (!node) {
-    if (typeof finish === "function") finish();
-    return;
-  }
-
-  const className = String(options.className || "is-closing");
-  const timeoutMs = Number(options.timeoutMs || 180);
-  const shouldAnimate = !prefersReducedMotion() && node.classList.contains("is-open");
-
-  if (!shouldAnimate) {
-    if (typeof finish === "function") finish();
-    return;
-  }
-
-  let done = false;
-  const complete = () => {
-    if (done) return;
-    done = true;
-    node.classList.remove(className);
-    if (typeof finish === "function") finish();
-  };
-
-  node.classList.add(className);
-  window.setTimeout(complete, timeoutMs);
-}
-
 export function debounce(fn, ms = 250) {
   let timer = null;
   return (...args) => {
@@ -158,46 +131,6 @@ export function setUrlParams(params) {
   const url = new URL(window.location.href);
   url.search = params.toString();
   window.history.replaceState({}, "", url.toString());
-}
-
-export function trapFocus(container) {
-  if (!container || typeof container.querySelectorAll !== "function") return () => {};
-
-  const focusableSelector = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
-  const getFocusable = () => {
-    return Array.from(container.querySelectorAll(focusableSelector)).filter((el) => {
-      return el.offsetWidth > 0 || el.offsetHeight > 0 || el.getClientRects().length > 0;
-    });
-  };
-
-  const handleKeydown = (e) => {
-    if (e.key !== "Tab") return;
-    const focusable = getFocusable();
-    if (!focusable.length) {
-      e.preventDefault();
-      return;
-    }
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-
-    if (e.shiftKey) {
-      if (document.activeElement === first || !container.contains(document.activeElement)) {
-        e.preventDefault();
-        last.focus();
-      }
-    } else {
-      if (document.activeElement === last || !container.contains(document.activeElement)) {
-        e.preventDefault();
-        first.focus();
-      }
-    }
-  };
-
-  container.addEventListener("keydown", handleKeydown);
-  return () => {
-    container.removeEventListener("keydown", handleKeydown);
-  };
 }
 
 function getRequestUrl(input) {
@@ -314,24 +247,6 @@ export function initGlobalApiLoadingIndicator() {
 
 export function clamp(value, min, max) {
   return Math.max(min, Math.min(value, max));
-}
-
-export function bindDialogLightDismiss(modal, card, onDismiss) {
-  if (!modal) return;
-  modal.addEventListener("cancel", (event) => {
-    event.preventDefault();
-    onDismiss();
-  });
-  let pressedBackdrop = false;
-  modal.addEventListener("pointerdown", (event) => {
-    pressedBackdrop = Boolean((modal.open || modal.classList.contains("is-open")) && card && event.target === modal);
-  });
-  modal.addEventListener("pointerup", (event) => {
-    if (pressedBackdrop && (modal.open || modal.classList.contains("is-open")) && card && event.target === modal) {
-      onDismiss();
-    }
-    pressedBackdrop = false;
-  });
 }
 
 export function setManualScrollRestoration() {

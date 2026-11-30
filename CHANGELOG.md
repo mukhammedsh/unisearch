@@ -22,6 +22,7 @@ On a phone, Universities, Saved, and Profile are now one tap away in a tab bar a
 - Keep the admission button clickable on a selected program card with a separate "Selected for admission" status label, move the chosen program to the top of the list right away, and open the Admission tab from program cards on every university page.
 - Use one consistent search input across the header, university program lists, comparison pickers, and searchable dropdowns, with the same icon, clear button, keyboard handling, and matching (including abbreviations and wrong keyboard layout when swapping a university in comparison).
 - All info tooltips (catalog filters, university cards, university metrics, the profile grade scale) now share one look, size, and behavior.
+- Settings, profile confirmations, the date picker, the comparison picker, the Guide contents, and the catalog tour now share one dialog style, close button, and opening and closing motion. Each closes with Escape, its close button, or a click outside. On phones, settings and confirmations open as centered cards, while the comparison picker and Guide contents rise from the bottom.
 
 ### Fixed
 - Keep the list/map switch usable on an empty Saved list in map view.
@@ -29,6 +30,9 @@ On a phone, Universities, Saved, and Profile are now one tap away in a tab bar a
 - Remove the duplicate browser clear button that appeared next to the clear icon in university program search.
 - Info buttons on university metrics no longer show the browser's own tooltip on top of the explanation.
 - The comparison table header on phones stays above the table rows while you scroll.
+- The date picker no longer closes when you select text in it and release the mouse outside.
+- The photo viewer's close button works in browsers without the newest button commands, and the recently viewed list closes with Escape or a click outside in older browsers.
+- Clicking Profile in the header while already on the profile page no longer discards unsaved edits.
 
 ### Maintenance
 - Tooltip listeners are bound once for the whole app instead of once per page.

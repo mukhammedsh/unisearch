@@ -771,57 +771,11 @@ body[data-page="guide"] {
 
   /* Contents sheet */
   .guide-nav-sheet {
-    box-sizing: border-box;
-    width: min(100%, 560px);
-    max-width: none;
-    max-height: 85dvh;
-    margin: auto auto 0;
-    padding: 0;
-    border: none;
-    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-    background: var(--surface-solid);
-    box-shadow: var(--shadow-md);
-    color: var(--text);
-    overflow: hidden;
-  }
-
-  .guide-nav-sheet[open] {
-    display: flex;
-    flex-direction: column;
-
-    @media (prefers-reduced-motion: no-preference) {
-      animation: motion-sheet-in var(--motion-medium) var(--motion-ease-enter) both;
-    }
-  }
-
-  .guide-nav-sheet::backdrop {
-    background: var(--backdrop);
-  }
-
-  .guide-nav-sheet__head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    padding: var(--space-3) var(--space-3) var(--space-2) var(--space-5);
-  }
-
-  .guide-nav-sheet__title {
-    margin: 0;
-    font-size: var(--text-lg);
-    font-weight: var(--font-weight-semibold);
-    line-height: var(--leading-tight);
-  }
-
-  .guide-nav-sheet__close {
-    color: var(--text-muted);
+    --ui-dialog-width: 560px;
   }
 
   .guide-nav-sheet__body {
-    min-height: 0;
-    padding: 0 var(--space-3) calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
-    overflow-y: auto;
-    overscroll-behavior: contain;
+    padding-inline: var(--space-3);
   }
 
   .guide-nav-sheet .guide-nav {

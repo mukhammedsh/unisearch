@@ -42,14 +42,6 @@
   background: var(--backdrop);
 }
 
-.u-tour-modal.is-open.has-no-target::backdrop {
-  animation: motion-backdrop-in var(--motion-medium) var(--motion-ease-standard) both;
-}
-
-.u-tour-modal.is-closing.has-no-target::backdrop {
-  animation: motion-backdrop-out var(--motion-fast) var(--motion-ease-exit) forwards;
-}
-
 .u-tour-spotlight {
   position: fixed;
   top: var(--tour-spot-top);
@@ -68,7 +60,6 @@
     opacity var(--motion-fast) var(--motion-ease-standard);
 }
 
-.u-tour-modal.is-closing .u-tour-spotlight,
 .u-tour-modal.has-no-target .u-tour-spotlight {
   opacity: 0;
 }
@@ -85,9 +76,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  border-radius: var(--radius-xl);
-  background: var(--surface-solid);
-  box-shadow: var(--shadow-dropdown);
   transition:
     top var(--motion-medium) var(--motion-ease-standard),
     left var(--motion-medium) var(--motion-ease-standard);
@@ -97,14 +85,6 @@
   inset: 0;
   margin: auto;
   height: fit-content;
-}
-
-.u-tour-modal.is-open .u-tour-card {
-  animation: motion-modal-in var(--motion-fast) var(--motion-ease-enter) both;
-}
-
-.u-tour-modal.is-closing .u-tour-card {
-  animation: motion-modal-out var(--motion-fast) var(--motion-ease-exit) forwards;
 }
 
 .u-tour-header {
@@ -127,15 +107,6 @@
   font-size: var(--text-xs);
   font-weight: var(--font-weight-medium);
   white-space: nowrap;
-}
-
-.u-tour-close {
-  width: 34px;
-  height: 34px;
-  min-width: 34px;
-  min-height: 34px;
-  flex: 0 0 auto;
-  color: var(--text-muted);
 }
 
 .u-tour-steps {

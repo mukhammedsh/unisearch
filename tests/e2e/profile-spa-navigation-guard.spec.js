@@ -51,13 +51,13 @@ test("SPA navigation keeps the dirty profile until discard and disposes its glob
   await openProfileTab(page, "preferences");
   await page.locator(selectors.budgetInput).fill("45000");
   await page.locator(".navbar-logo-link").click();
-  await expect(page.locator("#profileUnsavedModal")).toHaveClass(/is-open/);
+  await expect(page.locator("#profileUnsavedModal")).toHaveAttribute("open", "");
   await page.locator("#profileCancelCloseBtn").click();
   await expect(page).toHaveURL(/profile/);
   await expect(page.locator(selectors.budgetInput)).toHaveValue("45000");
 
   await page.locator(".navbar-logo-link").click();
-  await expect(page.locator("#profileUnsavedModal")).toHaveClass(/is-open/);
+  await expect(page.locator("#profileUnsavedModal")).toHaveAttribute("open", "");
   await page.locator("#profileDiscardBtn").click();
   await expect(page.locator("#profilePage")).toHaveCount(0);
   await expect.poll(profileHandlersPresent).toEqual([false, false, false, false, false]);
@@ -73,13 +73,13 @@ test("browser back waits for the profile decision and can restore the canceled r
   await page.locator(selectors.budgetInput).fill("45000");
 
   await page.goBack();
-  await expect(page.locator("#profileUnsavedModal")).toHaveClass(/is-open/);
+  await expect(page.locator("#profileUnsavedModal")).toHaveAttribute("open", "");
   await page.locator("#profileCancelCloseBtn").click();
   await expect(page).toHaveURL(/profile/);
   await expect(page.locator(selectors.budgetInput)).toHaveValue("45000");
 
   await page.locator(".navbar-logo-link").click();
-  await expect(page.locator("#profileUnsavedModal")).toHaveClass(/is-open/);
+  await expect(page.locator("#profileUnsavedModal")).toHaveAttribute("open", "");
   await page.locator("#profileSaveAndCloseBtn").click();
   await expect(page.locator("#profilePage")).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("unisearch_profile") || "{}").budget))
@@ -98,7 +98,7 @@ test("only the latest SPA destination proceeds after a shared profile-close prom
   await page.evaluate(() => window.dispatchEvent(new CustomEvent("app:navigate", {
     detail: { href: new URL("index.html", window.location.href).href },
   })));
-  await expect(page.locator("#profileUnsavedModal")).toHaveClass(/is-open/);
+  await expect(page.locator("#profileUnsavedModal")).toHaveAttribute("open", "");
   await page.evaluate(() => window.dispatchEvent(new CustomEvent("app:navigate", {
     detail: { href: new URL("guide.html", window.location.href).href },
   })));

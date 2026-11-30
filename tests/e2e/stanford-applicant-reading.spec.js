@@ -399,11 +399,11 @@ test("Stanford catalog and map retain the chosen cost basis, currency and study 
   await select(page, "studyLevelSelect", "bachelor");
   await expect(card).toBeVisible();
   await page.locator("#settingsBtn").click();
-  await expect(page.locator("#settingsModal")).toHaveClass(/is-open/);
+  await expect(page.locator("#settingsModal")).toHaveAttribute("open", "");
   await select(page, "settingPreferredCurrency", "KZT");
   await select(page, "settingCurrencyDisplay", "preferred");
   await page.locator("#settingsCloseBtn").click();
-  await expect(page.locator("#settingsModal")).not.toHaveClass(/is-open/);
+  await expect(page.locator("#settingsModal")).not.toHaveAttribute("open", "");
   await expect(card.locator('[data-cost-basis="tuition"]')).toContainText(/₸|KZT/);
   await page.reload();
   await expect(card).toBeVisible();

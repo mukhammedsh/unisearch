@@ -1,7 +1,6 @@
 import {
   EXAM_CONFIG,
   MAJOR_OPTIONS,
-  bindDialogLightDismiss,
   canonicalizeExamId,
   clearProfile,
   escapeHtml,
@@ -14,12 +13,12 @@ import {
   saveFilters,
   saveProfile,
   showToast,
-  trapFocus,
 } from "../utils.js";
 import { applyTranslations, t } from "../i18n.js";
 import { translateProgramName } from "../university-translations.js";
 import { hydrateHeroIcons } from "../icons.js";
 import { isProfilePath, isUniversitiesListPath } from "../routes.js";
+import { bindDialogDismiss } from "./dialog.js";
 import { bindProfileSections } from "./profile/profile-sections.js";
 import { renderAdmissionEvidence } from "./profile/admission-evidence.js";
 import { applyBudgetCurrencyChoice, reinterpretBudgetCurrency } from "./profile/budget-currency.js";
@@ -38,7 +37,6 @@ import {
 } from "./profile/profile-utils.js";
 import {
   getProfileReturnUrl,
-  closeDialogWithMotion,
   closeImmediately,
   closeResetDialog,
   closeUnsavedDialog,
@@ -78,7 +76,6 @@ import {
 export {
   readSelectedExamPayload,
   profileValidationFocusTarget,
-  closeDialogWithMotion,
   closeUnsavedDialog,
   closeResetDialog,
   openUnsavedDialog,
@@ -99,18 +96,14 @@ const queryProfileElements = (modal) => {
     return {
         modal,
         unsavedModal,
-        unsavedCard: unsavedModal?.querySelector(".profile-confirm-card"),
         discardBtn: document.getElementById("profileDiscardBtn"),
         cancelCloseBtn: document.getElementById("profileCancelCloseBtn"),
         saveAndCloseBtn: document.getElementById("profileSaveAndCloseBtn"),
         resetModal,
-        resetCard: resetModal?.querySelector(".profile-confirm-card"),
         resetCancelBtn: document.getElementById("profileResetCancelBtn"),
         resetConfirmBtn: document.getElementById("profileResetConfirmBtn"),
-        openBtn: document.getElementById("profileBtn"),
         closeBtn: document.getElementById("profileCloseBtn"),
         sectionBackBtn: document.getElementById("profileSectionBackBtn"),
-        backdrop: modal.querySelector(".profile-backdrop"),
         budgetInput,
         profileBudgetUnit: document.getElementById("profileBudgetUnit"),
         profileBudgetCurrency: document.getElementById("profileBudgetCurrency"),
@@ -336,16 +329,8 @@ const openProfile = (els, state) => {
     hydrateHeroIcons(els.modal);
 
     window.dispatchEvent(new Event("profileModalOpened"));
-    els.modal.classList.remove("is-closing");
     els.modal.classList.add("is-open");
-    if (!state.isDedicatedPage) {
-        els.modal.style.display = "flex";
-    }
     els.modal.removeAttribute("aria-hidden");
-    if (!state.isDedicatedPage) {
-        if (typeof state.cleanupFocusTrap === "function") state.cleanupFocusTrap();
-        state.cleanupFocusTrap = trapFocus(els.modal);
-    }
 };
 
 const bindProfileEvents = (els, state) => {
@@ -358,7 +343,7 @@ const bindProfileEvents = (els, state) => {
     let resolvePendingNavigation = null;
     const settleNavigationClose = (allowed) => {
         if (!resolvePendingNavigation) return;
-        if (allowed && els.unsavedModal?.open && els.unsavedModal.classList.contains("is-closing")) {
+        if (allowed && els.unsavedModal?.open && els.unsavedModal.hasAttribute("data-closing")) {
             els.unsavedModal.addEventListener("close", () => settleNavigationClose(true), { once: true });
             return;
         }
@@ -370,9 +355,8 @@ const bindProfileEvents = (els, state) => {
     const closeCallbacks = {
         syncInputsToDraft: () => syncInputsToDraft(els, state),
         refreshSaveState: () => refreshSaveState(els, state),
-        onResetFields: () => resetFields(els, state),
     };
-    const closeModalNow = () => closeImmediately(els, state, { onResetFields: () => resetFields(els, state) });
+    const closeModalNow = () => closeImmediately(els, state);
     const examForm = els.modal.querySelector(".profile-exam-form");
     const markExamDraftChanged = event => {
         state.examDraftRevision += 1;
@@ -544,12 +528,8 @@ const bindProfileEvents = (els, state) => {
         openResetDialog(els, state, { onResetProfileData: () => resetProfileData(els, state) });
     });
 
-    const openProfileHandler = () => openProfile(els, state);
     const requestCloseHandler = () => requestClose(els, state, closeCallbacks);
-    if (els.openBtn) els.openBtn.onclick = openProfileHandler;
-
     if (els.closeBtn) els.closeBtn.onclick = requestCloseHandler;
-    if (els.backdrop) els.backdrop.onclick = requestCloseHandler;
 
     els.discardBtn?.addEventListener("click", () => {
         motionPress(els.discardBtn);
@@ -582,13 +562,17 @@ const bindProfileEvents = (els, state) => {
         }
         closeModalNow();
     });
-    bindDialogLightDismiss(els.unsavedModal, els.unsavedCard, () => {
-        closeUnsavedDialog(els, state, true);
-        settleNavigationClose(false);
-    });
-    bindDialogLightDismiss(els.resetModal, els.resetCard, () => {
-        closeResetDialog(els, state, true);
-    });
+    if (els.unsavedModal) {
+        globalListenerDisposers.push(bindDialogDismiss(els.unsavedModal, {
+            onDismiss: () => {
+                closeUnsavedDialog(els, state, true);
+                settleNavigationClose(false);
+            },
+        }));
+    }
+    if (els.resetModal) {
+        globalListenerDisposers.push(bindDialogDismiss(els.resetModal, { onDismiss: () => closeResetDialog(els, state, true) }));
+    }
     els.resetCancelBtn?.addEventListener("click", () => {
         motionPress(els.resetCancelBtn);
         closeResetDialog(els, state, true);
@@ -597,20 +581,6 @@ const bindProfileEvents = (els, state) => {
         motionPress(els.resetConfirmBtn);
         resetProfileData(els, state);
     });
-
-    const handleProfileKeydown = (e) => {
-        if (e.key !== "Escape") return;
-        if (els.resetModal?.classList.contains("is-open")) {
-            closeResetDialog(els, state, true);
-            return;
-        }
-        if (els.unsavedModal?.classList.contains("is-open")) {
-            closeUnsavedDialog(els, state, true);
-            settleNavigationClose(false);
-            return;
-        }
-    };
-    listenGlobal(document, "keydown", handleProfileKeydown);
 
     const handleLanguageChanged = () => {
         retranslateProfileUi(els, state);
@@ -682,9 +652,7 @@ const bindProfileEvents = (els, state) => {
         settleNavigationClose(false);
         globalListenerDisposers.splice(0).forEach((dispose) => dispose());
         if (activeProfileNavigationClose === requestNavigationClose) activeProfileNavigationClose = null;
-        if (els.openBtn?.onclick === openProfileHandler) els.openBtn.onclick = null;
         if (els.closeBtn?.onclick === requestCloseHandler) els.closeBtn.onclick = null;
-        if (els.backdrop?.onclick === requestCloseHandler) els.backdrop.onclick = null;
         if (els.addExamBtn?.onclick) els.addExamBtn.onclick = null;
         if (els.examList?.onclick) els.examList.onclick = null;
     };
@@ -728,9 +696,6 @@ export function initProfileUI() {
         savedSignature: "",
         profileStoragePersistent: true,
         isDiscarding: false,
-        cleanupFocusTrap: null,
-        cleanupUnsavedFocusTrap: null,
-        cleanupResetFocusTrap: null,
         examValidationPending: false,
         examDraftRevision: 0,
         editorResetRevision: 0,

@@ -9,7 +9,7 @@ test.describe("Profile page icons and navigation", () => {
     await openProfileTab(page, "preferences");
     await page.locator("#budgetInput").fill("12000");
     await page.locator("#profileCloseBtn").click();
-    await expect(page.locator("#profileUnsavedModal")).toHaveClass(/is-open/);
+    await expect(page.locator("#profileUnsavedModal")).toHaveAttribute("open", "");
   });
   test("profile page renders clean action buttons and Heroicons inside badges", async ({ page }) => {
     await markTourAsSeen(page);

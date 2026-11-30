@@ -371,27 +371,27 @@
     </section>
 
     <!-- Confirmations: Unsaved Changes -->
-    <dialog class="profile-confirm-modal" id="profileUnsavedModal" closedby="any" aria-labelledby="profileUnsavedTitle" aria-describedby="profileUnsavedMessage">
-      <div class="profile-confirm-card">
-        <h2 id="profileUnsavedTitle" data-i18n="profile.unsaved.title">Unsaved Changes</h2>
-        <p id="profileUnsavedMessage" data-i18n="profile.unsaved.message">You have unsaved profile changes. What do you want to do?</p>
-        <div class="profile-confirm-actions">
+    <dialog class="ui-dialog ui-dialog--sm motion-top-layer" id="profileUnsavedModal" closedby="any" aria-labelledby="profileUnsavedTitle" aria-describedby="profileUnsavedMessage">
+      <div class="ui-dialog__header">
+        <h2 class="ui-dialog__title" id="profileUnsavedTitle" data-i18n="profile.unsaved.title">Unsaved Changes</h2>
+      </div>
+      <p class="ui-dialog__body" id="profileUnsavedMessage" data-i18n="profile.unsaved.message">You have unsaved profile changes. What do you want to do?</p>
+      <div class="ui-dialog__footer profile-confirm-actions">
           <button id="profileCancelCloseBtn" class="ui-btn ui-btn--lg profile-add profile-add--secondary" type="button" autofocus data-i18n="profile.unsaved.cancel">Keep editing</button>
           <button id="profileDiscardBtn" class="ui-btn ui-btn--lg ui-btn--danger-soft profile-delete profile-delete--danger" type="button" data-i18n="profile.unsaved.discard">Discard changes</button>
           <button id="profileSaveAndCloseBtn" class="ui-btn ui-btn--lg ui-btn--primary profile-add profile-add--primary" type="button" data-i18n="profile.unsaved.save_close">Save and close</button>
-        </div>
       </div>
     </dialog>
 
     <!-- Confirmations: Reset Profile -->
-    <dialog class="profile-confirm-modal profile-confirm-modal--reset" id="profileResetModal" closedby="any" aria-labelledby="profileResetTitle">
-      <div class="profile-confirm-card">
-        <h2 id="profileResetTitle" data-i18n="profile.reset.confirm_title">Reset all profile data?</h2>
-        <p data-i18n="profile.reset.confirm_message">This will remove all saved profile data on this device and set the profile back to empty values.</p>
-        <div class="profile-confirm-actions">
+    <dialog class="ui-dialog ui-dialog--sm motion-top-layer" id="profileResetModal" closedby="any" aria-labelledby="profileResetTitle" aria-describedby="profileResetMessage">
+      <div class="ui-dialog__header">
+        <h2 class="ui-dialog__title" id="profileResetTitle" data-i18n="profile.reset.confirm_title">Reset all profile data?</h2>
+      </div>
+      <p class="ui-dialog__body" id="profileResetMessage" data-i18n="profile.reset.confirm_message">This will remove all saved profile data on this device and set the profile back to empty values.</p>
+      <div class="ui-dialog__footer profile-confirm-actions profile-confirm-actions--reset">
           <button id="profileResetCancelBtn" class="ui-btn ui-btn--lg profile-add profile-add--secondary" type="button" autofocus data-i18n="profile.reset.cancel">Cancel</button>
           <button id="profileResetConfirmBtn" class="ui-btn ui-btn--lg ui-btn--danger-soft profile-delete profile-delete--danger" type="button" data-i18n="profile.reset.confirm">Reset data</button>
-        </div>
       </div>
     </dialog>
   </main>

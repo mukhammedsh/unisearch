@@ -1,7 +1,7 @@
 /* Catalog-only rules extracted from the global stylesheet. */
 
 /* Extracted from 02-shell-tooltips.css. */
-.uni-card:has(.ui-tooltip-wrap:is(.is-open, .is-closed, .is-closing, :not(.is-closed):hover, :not(.is-closed):focus-within)) {
+.uni-card:has(.ui-tooltip-wrap:is(.is-open, .is-closed, :not(.is-closed):hover, :not(.is-closed):focus-within)) {
   z-index: var(--z-card-elevated);
 }
 
@@ -10,7 +10,7 @@
   transition: z-index 0s var(--motion-ease-linear) var(--motion-fast);
 }
 
-.uni-card .ui-tooltip-wrap:is(.is-open, .is-closed, .is-closing, :not(.is-closed):hover, :not(.is-closed):focus-within) {
+.uni-card .ui-tooltip-wrap:is(.is-open, .is-closed, :not(.is-closed):hover, :not(.is-closed):focus-within) {
   z-index: calc(var(--z-dropdown) + 1);
   transition-delay: 0s;
 }
@@ -95,7 +95,7 @@ body[data-page="universities"] {
   }
 }
 
-.u-section-bar:has(.ui-tooltip-wrap:is(.is-open, .is-closed, .is-closing, :not(.is-closed):hover, :not(.is-closed):focus-within)) {
+.u-section-bar:has(.ui-tooltip-wrap:is(.is-open, .is-closed, :not(.is-closed):hover, :not(.is-closed):focus-within)) {
   position: relative;
   z-index: var(--z-dropdown);
 }
@@ -232,9 +232,6 @@ body[data-page="universities"] {
 
 .u-filter-close {
   display: none;
-  box-shadow: var(--shadow-xs);
-  border-radius: var(--radius-md);
-  line-height: 0;
 }
 
 .u-field {
@@ -376,7 +373,7 @@ body[data-page="universities"] {
   flex-shrink: 0;
 }
 
-:is(.u-label-with-help, .u-field, .tradeoff-field):has(.ui-tooltip-wrap:is(:hover, :focus-within, .is-open, .is-closed, .is-closing)),
+:is(.u-label-with-help, .u-field, .tradeoff-field):has(.ui-tooltip-wrap:is(:hover, :focus-within, .is-open, .is-closed)),
 .u-field:has(.custom-select-wrapper.open) {
   position: relative;
   z-index: var(--z-dropdown);
@@ -961,7 +958,6 @@ body[data-page="universities"] {
     color: var(--interaction-hover-text);
   }
 
-  .u-filter-close:hover:not(:active),
   .u-unifit-context__info:hover {
     background: var(--interaction-hover-surface);
     color: var(--interaction-hover-text);
@@ -985,7 +981,6 @@ body[data-page="universities"] {
 }
 
 :is(
-  .u-filter-close,
   .u-unifit-context__link,
   .u-state-card__action
 ):active:not(:disabled) {

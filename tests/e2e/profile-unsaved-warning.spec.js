@@ -70,7 +70,7 @@ test.describe("Profile beforeunload unsaved changes protection", () => {
 
     // Click close button to trigger the unsaved changes dialog
     await page.click(selectors.profileCloseBtn);
-    await expect(page.locator("#profileUnsavedModal")).toHaveClass(/is-open/);
+    await expect(page.locator("#profileUnsavedModal")).toHaveAttribute("open", "");
     await expect(page.locator("#profileCancelCloseBtn")).toBeFocused();
 
     // Click "Close without saving" - should navigate back without beforeunload blocking
@@ -90,7 +90,7 @@ test.describe("Profile beforeunload unsaved changes protection", () => {
     await expect(page.locator(selectors.saveProfileBtn)).toBeEnabled();
 
     await page.click(selectors.profileCloseBtn);
-    await expect(page.locator("#profileUnsavedModal")).toHaveClass(/is-open/);
+    await expect(page.locator("#profileUnsavedModal")).toHaveAttribute("open", "");
     await expect(page.locator("#profileCancelCloseBtn")).toBeFocused();
 
     await page.click("#profileDiscardBtn");

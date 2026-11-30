@@ -62,7 +62,26 @@ export const RETIRED_COMPONENT_CLASSES = new Map([
   ["uni-metric-tooltip__content", ".ui-tooltip-bubble"],
   ["uni-status-tooltip__title", ".ui-tooltip-title"],
   ["uni-status-tooltip__text", ".ui-tooltip-text"],
+  // Dialogs
+  ["settings-modal", ".ui-dialog"],
+  ["settings-card", ".ui-dialog"],
+  ["settings-header", ".ui-dialog__header"],
+  ["settings-close", ".ui-dialog__close"],
+  ["profile-confirm-modal", ".ui-dialog"],
+  ["profile-confirm-card", ".ui-dialog"],
+  ["compare-picker__panel", ".ui-dialog"],
+  ["compare-picker__head", ".ui-dialog__header"],
+  ["compare-picker__heading", ".ui-dialog__heading"],
+  ["compare-picker__close", ".ui-dialog__close"],
+  ["guide-nav-sheet__head", ".ui-dialog__header"],
+  ["guide-nav-sheet__title", ".ui-dialog__title"],
+  ["guide-nav-sheet__close", ".ui-dialog__close"],
+  ["u-tour-close", ".ui-dialog__close"],
+  ["icon-btn", ".ui-btn--ghost"],
 ]);
+
+/** Full-viewport dialogs that are not a card surface (the dark photo viewer). */
+const FULLSCREEN_DIALOG_CLASSES = new Set(["d-photo-viewer"]);
 
 const CSS_COMMENT_RE = /\/\*[\s\S]*?\*\//g;
 
@@ -214,7 +233,7 @@ function maskComments(source, isJs) {
 }
 
 /**
- * Extract `<input>`, `<textarea>`, `<select>`, and `<button>` start tags while ignoring comments and `>` inside quotes or `${...}`.
+ * Extract `<input>`, `<textarea>`, `<select>`, `<button>`, and `<dialog>` start tags while ignoring comments and `>` inside quotes or `${...}`.
  * @param {string} content
  * @param {string} [relPath]
  * @returns {Array<{ tag: string, line: number, raw: string }>}
@@ -223,7 +242,7 @@ export function extractMarkupTags(content, relPath = "") {
   const tags = [];
   const isJs = relPath.endsWith(".js");
   const source = maskComments(String(content || ""), isJs);
-  const startRe = /<(input|textarea|select|button)(?=[\s>/])/gi;
+  const startRe = /<(input|textarea|select|button|dialog)(?=[\s>/])/gi;
   let match;
 
   while ((match = startRe.exec(source)) !== null) {
@@ -294,6 +313,7 @@ export function inspectMarkupFile(content, relPath) {
     switches: { total: 0, adopted: 0 },
     selects: { total: 0, adopted: 0 },
     buttons: { total: 0, adopted: 0, structuralExcluded: 0 },
+    dialogs: { total: 0, adopted: 0 },
   };
 
   for (const { tag, line, raw } of tags) {
@@ -335,6 +355,14 @@ export function inspectMarkupFile(content, relPath) {
       continue;
     }
 
+    if (tag === "dialog") {
+      if (classes.some((cls) => FULLSCREEN_DIALOG_CLASSES.has(cls))) continue;
+      counts.dialogs.total++;
+      if (classes.includes("ui-dialog")) counts.dialogs.adopted++;
+      else violations.push({ file: relPath, line, tag, reason: "<dialog> must use .ui-dialog", snippet: raw });
+      continue;
+    }
+
     if (tag === "button") {
       if (isStructuralButton(raw, classes)) {
         counts.buttons.structuralExcluded++;
@@ -360,6 +388,7 @@ export function runUiPrimitivesAudit(
     switches: { total: 0, adopted: 0 },
     selects: { total: 0, adopted: 0 },
     buttons: { total: 0, adopted: 0, structuralExcluded: 0 },
+    dialogs: { total: 0, adopted: 0 },
   };
   const violations = [];
 
@@ -367,7 +396,7 @@ export function runUiPrimitivesAudit(
     const relPath = path.relative(rootDir, filePath).replace(/\\/g, "/");
     const content = fs.readFileSync(filePath, "utf8");
     const res = inspectMarkupFile(content, relPath);
-    for (const key of ["inputs", "switches", "selects"]) {
+    for (const key of ["inputs", "switches", "selects", "dialogs"]) {
       totals[key].total += res.counts[key].total;
       totals[key].adopted += res.counts[key].adopted;
     }
@@ -400,6 +429,7 @@ function main() {
     { primitive: ".ui-switch (role=\"switch\")", adopted: totals.switches.adopted, total: totals.switches.total, coverage: pct(totals.switches.adopted, totals.switches.total) },
     { primitive: ".ui-select (<select>)", adopted: totals.selects.adopted, total: totals.selects.total, coverage: pct(totals.selects.adopted, totals.selects.total) },
     { primitive: ".ui-btn (action <button>, excl. structural)", adopted: totals.buttons.adopted, total: totals.buttons.total, coverage: pct(totals.buttons.adopted, totals.buttons.total) },
+    { primitive: ".ui-dialog (<dialog> markup, excl. full-viewport viewer)", adopted: totals.dialogs.adopted, total: totals.dialogs.total, coverage: pct(totals.dialogs.adopted, totals.dialogs.total) },
   ]);
   console.log(`Structural non-action buttons excluded: ${totals.buttons.structuralExcluded}`);
 

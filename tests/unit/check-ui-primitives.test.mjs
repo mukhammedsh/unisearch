@@ -67,3 +67,15 @@ test("reports retired component classes in markup, scripts, and CSS selectors", 
   assert.deepEqual(cssHits.map((v) => v.line), [2]);
   assert.match(cssHits[0].reason, /\.ui-tooltip-wrap/);
 });
+
+test("requires .ui-dialog on dialog markup except the full-viewport photo viewer", () => {
+  const html = `
+    <dialog class="ui-dialog motion-top-layer" id="ok"></dialog>
+    <dialog class="d-photo-viewer motion-top-layer"></dialog>
+    <dialog class="page-modal" id="bad"></dialog>
+  `;
+  const result = inspectMarkupFile(html, "dialogs.html");
+  assert.deepEqual(result.counts.dialogs, { total: 2, adopted: 1 });
+  assert.equal(result.violations.length, 1);
+  assert.match(result.violations[0].reason, /\.ui-dialog/);
+});

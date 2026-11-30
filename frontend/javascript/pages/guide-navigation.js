@@ -1,7 +1,7 @@
 import { escapeHtml, prefersReducedMotion, replayMotion } from "../utils.js";
 import { t, tFormat } from "../i18n.js";
 import { heroIcon } from "../icons.js";
-import { enableDialogLightDismissFallback } from "../components/dialog-light-dismiss.js";
+import { bindDialogDismiss, closeDialog, openDialog } from "../components/dialog.js";
 import { bindGuideHashChange } from "./shared/cache.js";
 
 function createSectionNavigationElements(guideContent) {
@@ -53,7 +53,6 @@ export function setupGuideSectionNavigation({
   const navHome = document.getElementById("guideNavHome");
   const navSheet = document.getElementById("guideNavSheet");
   const navSheetBody = document.getElementById("guideNavSheetBody");
-  const navSheetClose = document.getElementById("guideNavSheetClose");
   const mobileNavToggle = document.getElementById("guideMobileNavToggle");
   const hubLink = document.getElementById("guideHubLink");
   const barGroup = document.getElementById("guideSectionBarGroup");
@@ -82,7 +81,7 @@ export function setupGuideSectionNavigation({
   const currentView = () => (page.getAttribute("data-guide-view") === "hub" ? "hub" : "section");
 
   const closeNavSheet = () => {
-    if (navSheet instanceof HTMLDialogElement && navSheet.open) navSheet.close();
+    if (navSheet instanceof HTMLDialogElement) void closeDialog(navSheet);
   };
 
   // The one contents list moves between the hub and the sheet so links, labels, and listeners stay single.
@@ -271,8 +270,7 @@ export function setupGuideSectionNavigation({
       }
       if (navSheet instanceof HTMLDialogElement && navSheet.open) {
         // Closing the sheet returns focus to its button; move it on to the section just chosen.
-        navSheet.close();
-        moveToSection(targetId);
+        void closeDialog(navSheet).then(() => moveToSection(targetId));
         return;
       }
       activateSection(targetId, {
@@ -304,14 +302,13 @@ export function setupGuideSectionNavigation({
   });
 
   if (navSheet instanceof HTMLDialogElement && mobileNavToggle) {
-    enableDialogLightDismissFallback(navSheet);
+    bindDialogDismiss(navSheet);
     mobileNavToggle.addEventListener("click", () => {
       placeNav();
-      navSheet.showModal();
+      openDialog(navSheet);
       mobileNavToggle.setAttribute("aria-expanded", "true");
       guideNav?.querySelector('a[aria-current="page"]')?.scrollIntoView({ block: "nearest" });
     });
-    navSheetClose?.addEventListener("click", () => navSheet.close());
     navSheet.addEventListener("close", () => {
       mobileNavToggle.setAttribute("aria-expanded", "false");
     });

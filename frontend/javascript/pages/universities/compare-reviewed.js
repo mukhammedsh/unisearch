@@ -14,7 +14,7 @@ import { filterUniversitySearchEntries } from "./snapshot-filter.js";
 import { escapeHtml, escapeHtmlAttr } from "../../utils/format.js";
 import { getCurrentLanguage, t, tFormat } from "../../i18n.js";
 import { heroIcon } from "../../icons.js";
-import { enableDialogLightDismissFallback } from "../../components/dialog-light-dismiss.js";
+import { bindDialogDismiss, closeDialog, openDialog, settleDialogMotion } from "../../components/dialog.js";
 import { navigateToAppRoute, routeCompareSelection, routeUniversityDetail } from "../../routes.js";
 import { COMPARE_UNIVERSITIES_KEY, fetchUniversityDetailCached, formatUiNumber, safeUrl, shouldOpenUniversitiesInNewTab, toFiniteNumber, trFactSource, writeIdListStorage } from "../_shared.js";
 import { compareCampusHtml, compareLocationText, compareRankText, compareUniversityName, fetchCompareAdmissionContext, fetchCompareStudyOptions, soleCompatibleRoute } from "./compare-helpers.js";
@@ -459,31 +459,16 @@ function loadingHtml() {
   </div>`;
 }
 
-/**
- * Removes a closed `.motion-top-layer` dialog once its fade-out has finished (at once with reduced
- * motion or when nothing is running), so the exit transition is not cut off.
- * @param {HTMLDialogElement} dialog
- */
-function removeAfterExitTransition(dialog) {
-  const running = typeof dialog.getAnimations === "function" ? dialog.getAnimations() : [];
-  if (!running.length) {
-    dialog.remove();
-    return;
-  }
-  void Promise.allSettled(running.map((animation) => animation.finished)).then(() => {
-    if (!dialog.open) dialog.remove();
-  });
-}
-
 function createPickerDialog({ labelledBy, trigger, onClose } = {}) {
   const dialog = document.createElement("dialog");
-  dialog.className = "compare-picker motion-top-layer";
+  dialog.className = "ui-dialog ui-dialog--sheet compare-picker motion-top-layer";
   dialog.setAttribute("closedby", "any");
   dialog.setAttribute("aria-labelledby", labelledBy);
-  enableDialogLightDismissFallback(dialog);
+  bindDialogDismiss(dialog);
   dialog.addEventListener("close", () => {
     onClose?.();
-    removeAfterExitTransition(dialog);
+    // Removed once its fade-out has finished, so the exit is not cut off.
+    void settleDialogMotion(dialog).then(() => { if (!dialog.open) dialog.remove(); });
     if (trigger?.isConnected) trigger.focus();
   });
   return dialog;
@@ -491,16 +476,14 @@ function createPickerDialog({ labelledBy, trigger, onClose } = {}) {
 
 function pickerPanelHtml({ titleId, title, subtitle = "", body }) {
   const close = label("picker.close");
-  return `<div class="compare-picker__panel">
-    <header class="compare-picker__head">
-      <div class="compare-picker__heading">
-        <h2 id="${escapeHtmlAttr(titleId)}">${escapeHtml(title)}</h2>
-        ${subtitle ? `<p>${escapeHtml(subtitle)}</p>` : ""}
+  return `<header class="ui-dialog__header">
+      <div class="ui-dialog__heading">
+        <h2 class="ui-dialog__title" id="${escapeHtmlAttr(titleId)}">${escapeHtml(title)}</h2>
+        ${subtitle ? `<p class="ui-dialog__description">${escapeHtml(subtitle)}</p>` : ""}
       </div>
-      <button type="button" class="ui-btn ui-btn--icon compare-picker__close" data-picker-close aria-label="${escapeHtmlAttr(close)}" title="${escapeHtmlAttr(close)}">${heroIcon("x-mark", "ui-icon ui-icon--18")}</button>
+      <button type="button" class="ui-btn ui-btn--icon ui-btn--ghost ui-dialog__close" data-dialog-close aria-label="${escapeHtmlAttr(close)}" title="${escapeHtmlAttr(close)}">${heroIcon("x-mark", "ui-icon ui-icon--18")}</button>
     </header>
-    <div class="compare-picker__body">${body}</div>
-  </div>`;
+    <div class="ui-dialog__body compare-picker__body">${body}</div>`;
 }
 
 function pickerSearchHtml({ inputId, placeholder, value = "" }) {
@@ -599,12 +582,11 @@ export function openUniversitySwapDialog({ currentUni, otherId = "", trigger, re
   dialog.addEventListener("click", (event) => {
     const target = event.target.closest("button");
     if (!target) return;
-    if (target.matches("[data-picker-close]")) dialog.close();
-    else if (target.matches("[data-swap-retry]")) void loadUniversities();
+    if (target.matches("[data-swap-retry]")) void loadUniversities();
     else if (target.matches("[data-swap-option]")) {
       const selected = entries.find((entry) => String(entry.card.id) === target.dataset.swapOption)?.card;
       if (selected) {
-        dialog.close();
+        void closeDialog(dialog);
         void onChoose?.(selected);
       }
     }
@@ -633,7 +615,7 @@ export function openUniversitySwapDialog({ currentUni, otherId = "", trigger, re
       renderResults();
     },
   });
-  dialog.showModal();
+  openDialog(dialog);
   swapInput?.focus();
   void loadUniversities();
   return dialog;
@@ -797,7 +779,7 @@ function openPicker({ column, trigger, onApply }) {
         return;
       }
       onApply(context, resolved);
-      dialog.close();
+      void closeDialog(dialog);
     } catch {
       if (!dialog.open) return;
       picker.step = "programs";
@@ -814,7 +796,7 @@ function openPicker({ column, trigger, onApply }) {
       const resolved = await readColumnContext(column.id, context);
       if (!dialog.open) return;
       onApply(context, resolved);
-      dialog.close();
+      void closeDialog(dialog);
     } catch {
       if (!dialog.open) return;
       picker.step = "routes";
@@ -827,8 +809,7 @@ function openPicker({ column, trigger, onApply }) {
   dialog.addEventListener("click", (event) => {
     const target = event.target.closest("button");
     if (!target) return;
-    if (target.matches("[data-picker-close]")) dialog.close();
-    else if (target.matches("[data-picker-shared]")) { onApply(null, null); dialog.close(); }
+    if (target.matches("[data-picker-shared]")) { onApply(null, null); void closeDialog(dialog); }
     else if (target.matches("[data-picker-level]")) {
       const levelChanged = picker.level !== target.dataset.pickerLevel;
       picker.level = target.dataset.pickerLevel;
@@ -859,7 +840,7 @@ function openPicker({ column, trigger, onApply }) {
 
   document.body.append(dialog);
   render();
-  dialog.showModal();
+  openDialog(dialog);
   (dialog.querySelector("#comparePickerSearch") || dialog.querySelector("[data-picker-route]"))?.focus();
   void loadPrograms();
   return dialog;

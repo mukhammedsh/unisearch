@@ -240,40 +240,6 @@
   gap: var(--space-2);
 }
 
-.settings-modal.is-open::backdrop {
-  animation: motion-backdrop-in var(--motion-medium) var(--motion-ease-standard) both;
-}
-
-.settings-modal.is-open .settings-card {
-  animation: motion-modal-in var(--motion-medium) var(--motion-ease-enter) both;
-}
-
-.settings-modal.is-closing::backdrop {
-  animation: motion-backdrop-out var(--motion-fast) var(--motion-ease-exit) forwards;
-}
-
-.settings-modal.is-closing .settings-card {
-  animation: motion-modal-out var(--motion-fast) var(--motion-ease-exit) forwards;
-}
-
-.icon-btn{
-  background: var(--surface-soft);
-  color: var(--text-muted);
-  width: 36px;
-  height: 36px;
-  border-radius: var(--control-radius-md);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-
-.icon-btn svg{
-  width: 18px;
-  height: 18px;
-  display: block;
-}
-
 .ui-icon {
   width: 1em;
   height: 1em;
@@ -331,7 +297,7 @@
   transition: z-index 0s var(--motion-ease-linear) var(--motion-fast);
 }
 
-.ui-tooltip-wrap:is(:not(.is-closed):hover, :not(.is-closed):focus-within, .is-open, .is-closed, .is-closing) {
+.ui-tooltip-wrap:is(:not(.is-closed):hover, :not(.is-closed):focus-within, .is-open, .is-closed) {
   z-index: calc(var(--z-dropdown) + 1);
   transition-delay: 0s;
 }
@@ -392,7 +358,7 @@
   flex: 0 0 auto;
 }
 
-.ui-tooltip-wrap--card:is(.is-open, .is-closed, .is-closing, :not(.is-closed):hover, :not(.is-closed):focus-within),
+.ui-tooltip-wrap--card:is(.is-open, .is-closed, :not(.is-closed):hover, :not(.is-closed):focus-within),
 .ui-tooltip-wrap--card > .ui-tooltip-bubble {
   z-index: var(--z-card-tooltip);
 }
@@ -483,7 +449,7 @@
 }
 
 /* Elevation of parent containers when an open tooltip is inside */
-.d-kv:has(.ui-tooltip-wrap:is(.is-open, .is-closed, .is-closing, :not(.is-closed):hover, :not(.is-closed):focus-within)) {
+.d-kv:has(.ui-tooltip-wrap:is(.is-open, .is-closed, :not(.is-closed):hover, :not(.is-closed):focus-within)) {
   position: relative;
   z-index: var(--z-dropdown);
 }
@@ -576,97 +542,105 @@
   gap: var(--space-1);
 }
 
-/* ===== Settings Modal ===== */
-.settings-modal {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  max-height: none;
-  margin: 0;
+/* ===== Shared dialog surface =====
+   One surface for every modal: `<dialog class="ui-dialog">`, or `.ui-dialog` on the card of a
+   full-viewport dialog (the tour). Pages add only layout specific to their content. */
+.ui-dialog {
+  box-sizing: border-box;
+  padding: 0;
   border: none;
-  background: transparent;
-  color: inherit;
-  display: none;
-  align-items: center;
-  justify-content: center;
-  z-index: var(--z-modal);
-  padding: var(--space-4);
-  overflow-y: auto;
+  border-radius: var(--radius-xl);
+  background: var(--surface-solid);
+  box-shadow: var(--shadow-md);
+  color: var(--text);
 }
 
-.settings-modal[open] {
-  display: flex;
-}
-
-.settings-modal::backdrop {
-  background: var(--backdrop);
-}
-
-.settings-card {
-  position: relative;
-  z-index: 1;
-  width: min(520px, calc(100vw - 32px));
+dialog.ui-dialog {
+  inline-size: min(var(--ui-dialog-width, 520px), calc(100% - var(--space-8)));
+  max-inline-size: none;
+  max-block-size: min(720px, calc(100dvh - var(--space-8)));
   margin: auto;
+  overflow: auto;
+}
+
+dialog.ui-dialog[open] {
   display: flex;
   flex-direction: column;
-  background: var(--surface-solid);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-md);
-  overflow: visible;
 }
 
-.settings-header {
+.ui-dialog--sm {
+  --ui-dialog-width: 440px;
+}
+
+dialog.ui-dialog::backdrop {
+  background: var(--backdrop);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+
+.ui-dialog__header {
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-4);
-  padding: var(--space-5) var(--space-6);
-  border-bottom: 1px solid var(--line-faint);
-  flex-shrink: 0;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-5) var(--space-3);
 }
 
-.settings-header h2 {
+.ui-dialog__heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+  min-inline-size: 0;
+}
+
+.ui-dialog__title {
   margin: 0;
-  font-size: var(--text-lg);
-  font-weight: var(--font-weight-medium);
   color: var(--text);
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-semibold);
   line-height: var(--leading-tight);
-  letter-spacing: -0.01em;
 }
 
-.settings-header p {
-  margin: var(--space-1) 0 0;
+.ui-dialog__description {
+  margin: 0;
   color: var(--text-muted);
   font-size: var(--text-sm);
-  font-weight: var(--font-weight-regular);
   line-height: var(--leading-normal);
 }
 
-.settings-close {
-  width: 38px;
-  height: 38px;
-  min-width: 38px;
-  min-height: 38px;
-  border-radius: var(--radius-md);
-  background: var(--surface-soft);
+.ui-dialog__body {
+  min-block-size: 0;
+  margin: 0;
+  padding: 0 var(--space-5) var(--space-5);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+p.ui-dialog__body {
   color: var(--text-muted);
-  display: inline-flex;
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+
+.ui-dialog__footer {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition:
-    background-color var(--motion-fast) var(--motion-ease-standard),
-    color var(--motion-fast) var(--motion-ease-standard);
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: 0 var(--space-5) var(--space-5);
+}
+
+.ui-dialog__close {
+  flex: none;
 }
 
 .settings-list {
   display: flex;
   flex-direction: column;
   padding: 0 var(--space-3) var(--space-5);
-  overflow: visible;
 }
 
 .settings-row {
@@ -823,13 +797,26 @@
 }
 
 @media (max-width: 640px) {
-  .settings-card {
-    width: min(100%, calc(100vw - 24px));
-    border-radius: var(--radius-lg);
+  /* Phones: sheets attach to the bottom edge and slide up from it. */
+  dialog.ui-dialog--sheet {
+    --motion-layer-translate: 0 100%;
+    --motion-layer-scale: none;
+    inline-size: 100%;
+    max-block-size: 88dvh;
+    margin: auto 0 0;
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   }
 
-  .settings-header {
-    padding: var(--space-4);
+  .ui-dialog--sheet > :last-child {
+    padding-block-end: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .ui-dialog__header {
+    padding: var(--space-4) var(--space-4) var(--space-2);
+  }
+
+  :is(.ui-dialog__body, .ui-dialog__footer) {
+    padding-inline: var(--space-4);
   }
 
   .settings-list {
@@ -974,28 +961,6 @@
 
 .toast-close {
   margin-left: auto;
-  background: none;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  color: var(--text-muted);
-  padding: 0;
-  min-width: 36px;
-  min-height: 36px;
-  width: 36px;
-  height: 36px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.toast-close .ui-icon{
-  width: 16px;
-  height: 16px;
-}
-
-.toast-close:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
 }
 
 @keyframes motion-toast-in {
@@ -1446,10 +1411,6 @@
     background-color: currentColor;
   }
 
-  .icon-btn:hover:not(:active) {
-    background: var(--line);
-  }
-
   .ui-tooltip-wrap:not(.is-closed):hover > .ui-tooltip-bubble {
     display: var(--tooltip-display, block);
     opacity: 1;
@@ -1463,21 +1424,11 @@
     transition-behavior: allow-discrete;
   }
 
-  .settings-close:hover:not(:active) {
-    background: var(--interaction-hover-surface);
-    color: var(--interaction-hover-text);
-  }
-
   .settings-switch:hover:not(:active) {
     background: var(--interaction-hover-surface);
   }
 
   .settings-attribution a:hover {
-    color: var(--interaction-hover-text);
-  }
-
-  .toast-close:hover {
-    background: var(--interaction-hover-surface);
     color: var(--interaction-hover-text);
   }
 
@@ -1505,7 +1456,7 @@
   }
 }
 
-:is(.profile-trigger-btn, .settings-trigger-btn, .navbar-search-toggle, .lang-switch, .settings-close, .icon-btn, .social-links a):active:not(:disabled) {
+:is(.profile-trigger-btn, .settings-trigger-btn, .navbar-search-toggle, .lang-switch, .social-links a):active:not(:disabled) {
   background: var(--interaction-press-surface);
   color: var(--text);
 }

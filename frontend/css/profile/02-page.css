@@ -531,8 +531,8 @@ body[data-page="profile"] {
   pointer-events: none;
 }
 
-.profile-field--gpa:has(.ui-tooltip-wrap:is(.is-open, .is-closed, .is-closing, :hover, :focus-within)),
-.profile-card-block:has(.ui-tooltip-wrap:is(.is-open, .is-closed, .is-closing, :hover, :focus-within)) {
+.profile-field--gpa:has(.ui-tooltip-wrap:is(.is-open, .is-closed, :hover, :focus-within)),
+.profile-card-block:has(.ui-tooltip-wrap:is(.is-open, .is-closed, :hover, :focus-within)) {
   position: relative;
   z-index: var(--z-dropdown);
   transition-delay: 0s;
@@ -921,87 +921,7 @@ textarea.profile-input,
 /* --------------------------------------------------------------------------
    Confirmation Modals (Unsaved & Reset)
    -------------------------------------------------------------------------- */
-.profile-confirm-modal {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100vh;
-  height: 100dvh;
-  max-width: none;
-  max-height: none;
-  margin: 0;
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: inherit;
-  display: none;
-  align-items: center;
-  justify-content: center;
-  z-index: var(--z-modal-raised, 8200);
-}
-
-.profile-confirm-modal[open] {
-  display: flex;
-}
-
-.profile-confirm-modal::backdrop {
-  background: var(--backdrop);
-  backdrop-filter: blur(2px);
-  -webkit-backdrop-filter: blur(2px);
-}
-
-.profile-confirm-card {
-  position: relative;
-  z-index: 1;
-  background: var(--surface-solid);
-  border-radius: var(--radius-xl);
-  padding: var(--space-6);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  max-width: 440px;
-  max-height: calc(100% - var(--space-6));
-  overflow-y: auto;
-  width: 90%;
-  box-shadow: var(--shadow-md);
-}
-
-.profile-confirm-modal.is-open .profile-confirm-card {
-  animation: motion-modal-in var(--motion-medium) var(--motion-ease-enter) both;
-}
-
-.profile-confirm-modal.is-closing::backdrop {
-  animation: motion-backdrop-out var(--motion-fast) var(--motion-ease-exit) forwards;
-}
-
-.profile-confirm-modal.is-closing .profile-confirm-card {
-  animation: motion-modal-out var(--motion-fast) var(--motion-ease-exit) forwards;
-}
-
-.profile-confirm-card h2 {
-  margin: 0;
-  font-size: var(--text-lg);
-  font-weight: var(--font-weight-medium);
-  color: var(--text);
-  line-height: var(--leading-tight);
-}
-
-.profile-confirm-card p {
-  margin: 0;
-  font-size: var(--text-sm);
-  line-height: var(--leading-normal);
-  color: var(--text-muted);
-}
-
-.profile-confirm-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-}
-
-.profile-confirm-modal--reset .profile-confirm-actions :is(.profile-delete, .profile-add) {
+.profile-confirm-actions--reset :is(.profile-delete, .profile-add) {
   width: 160px;
   min-width: 160px;
   flex: 0 0 160px;
@@ -1122,10 +1042,6 @@ textarea.profile-input,
   .profile-gpa-scale__option input::before {
     transition: none !important;
   }
-
-  .profile-confirm-modal:is(.is-open, .is-closing) .profile-confirm-card {
-    animation: none !important;
-  }
 }
 
 /* --------------------------------------------------------------------------
@@ -1194,7 +1110,7 @@ textarea.profile-input,
     width: 100%;
   }
 
-  .profile-confirm-modal--reset .profile-confirm-actions :is(.profile-delete, .profile-add) {
+  .profile-confirm-actions--reset :is(.profile-delete, .profile-add) {
     width: 100%;
     min-width: 0;
     flex: 0 0 auto;
@@ -1210,16 +1126,6 @@ textarea.profile-input,
   .profile-add,
   .profile-delete {
     min-height: 44px;
-  }
-}
-
-@media (max-width: 640px) and (prefers-reduced-motion: no-preference) {
-  .profile-confirm-modal.is-open .profile-confirm-card {
-    animation-name: motion-sheet-in;
-  }
-
-  .profile-confirm-modal.is-closing .profile-confirm-card {
-    animation-name: motion-sheet-out;
   }
 }
 

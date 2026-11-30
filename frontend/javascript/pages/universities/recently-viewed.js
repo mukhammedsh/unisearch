@@ -27,6 +27,8 @@ export function createRecentlyViewedController({
   universityLinkAttrs,
   scheduleSyncWorkspaceDepth,
 }) {
+  // Without the Popover API the panel is a plain toggle; these listeners give it Escape and outside-click closing.
+  let fallbackListeners = null;
   const close = () => {
     if (!container) return;
     const popover = container.querySelector("#recentlyViewedPopover");
@@ -152,6 +154,16 @@ export function createRecentlyViewedController({
         popoverEl.classList.toggle("is-open", nextOpen);
         syncTriggerExpanded(nextOpen);
       });
+      fallbackListeners?.abort();
+      fallbackListeners = new AbortController();
+      const closeFallback = (event) => {
+        if (!popoverEl.classList.contains("is-open")) return;
+        if (event.type === "keydown" ? event.key !== "Escape" : container.contains(event.target)) return;
+        close();
+        if (event.type === "keydown") triggerBtn.focus();
+      };
+      document.addEventListener("keydown", closeFallback, { signal: fallbackListeners.signal });
+      document.addEventListener("pointerdown", closeFallback, { signal: fallbackListeners.signal });
       if (wasOpen) {
         popoverEl.classList.add("is-open");
         void popoverEl.offsetWidth;
@@ -190,6 +202,7 @@ export function createRecentlyViewedController({
 
   const dispose = () => {
     close();
+    fallbackListeners?.abort();
   };
 
   return { render, close, dispose };

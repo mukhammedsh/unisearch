@@ -2,14 +2,15 @@ import { getCurrentLanguage, t } from "../../i18n.js";
 import { heroIcon } from "../../icons.js";
 import { replayMotion } from "../../utils/runtime.js";
 import { initCustomSelect } from "../../utils/selects.js";
+import { bindDialogDismiss, closeDialog, openDialog } from "../dialog.js";
 
 export function initProfileDatePicker(page) {
   const dialog = document.createElement("dialog");
   if (typeof dialog.showModal !== "function") return () => {};
-  dialog.className = "profile-calendar";
+  dialog.className = "ui-dialog ui-dialog--sm profile-calendar motion-top-layer";
+  dialog.setAttribute("closedby", "any");
   document.body.append(dialog);
   let input;
-  let trigger;
   let shown;
   let selectedDate;
   let disposeMonthSelect;
@@ -93,19 +94,8 @@ export function initProfileDatePicker(page) {
     dialog.querySelector("[data-save]").addEventListener("click", () => choose(selectedDate));
     renderDays(grid);
   };
-  const closeCalendar = async () => {
-    if (!dialog.open || dialog.classList.contains("is-closing")) return;
-    dialog.classList.add("is-closing");
-    const animations = dialog.getAnimations();
-    await Promise.allSettled(animations.map((animation) => animation.finished));
-    if (dialog.open) dialog.close();
-    dialog.classList.remove("is-closing");
-  };
-  const choose = (value) => { input.value = value; input.dispatchEvent(new Event("input", { bubbles: true })); input.dispatchEvent(new Event("change", { bubbles: true })); void closeCalendar(); };
-  dialog.addEventListener("close", () => trigger?.focus());
-  dialog.addEventListener("keydown", (event) => { if (event.key === "Escape") event.stopPropagation(); });
-  dialog.addEventListener("cancel", (event) => { event.preventDefault(); void closeCalendar(); });
-  dialog.addEventListener("click", (event) => { if (event.target === dialog) void closeCalendar(); });
+  const choose = (value) => { input.value = value; input.dispatchEvent(new Event("input", { bubbles: true })); input.dispatchEvent(new Event("change", { bubbles: true })); void closeDialog(dialog); };
+  const disposeDismiss = bindDialogDismiss(dialog);
   const enhance = () => page.querySelectorAll('input[type="date"]:not([data-calendar-ready])').forEach((field) => {
     field.dataset.calendarReady = "true";
     const button = document.createElement("button");
@@ -118,17 +108,16 @@ export function initProfileDatePicker(page) {
     button.addEventListener("click", () => {
       input = field;
       selectedDate = field.value;
-      trigger = button;
       button.setAttribute("aria-label", t("profile.calendar.open"));
       const parts = field.value.split("-").map(Number);
       shown = parts.length === 3 && parts[0] >= 100 ? new Date(parts[0], parts[1] - 1, 1) : new Date();
       dialog.setAttribute("aria-label", t("profile.calendar.open"));
       mountCalendar();
-      dialog.showModal();
+      openDialog(dialog);
     });
   });
   enhance();
   const observer = new MutationObserver(enhance);
   observer.observe(page, { childList: true, subtree: true });
-  return () => { observer.disconnect(); disposeMonthSelect?.(); dialog.remove(); page.querySelectorAll(".profile-calendar-trigger").forEach((button) => button.remove()); page.querySelectorAll("[data-calendar-ready]").forEach((field) => delete field.dataset.calendarReady); };
+  return () => { observer.disconnect(); disposeDismiss(); disposeMonthSelect?.(); dialog.remove(); page.querySelectorAll(".profile-calendar-trigger").forEach((button) => button.remove()); page.querySelectorAll("[data-calendar-ready]").forEach((field) => delete field.dataset.calendarReady); };
 }

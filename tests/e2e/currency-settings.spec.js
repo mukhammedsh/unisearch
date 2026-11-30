@@ -24,7 +24,7 @@ test.describe("Settings Modal — Multi-Currency Controls", () => {
     await settingsBtn.click();
 
     const modal = page.locator("#settingsModal");
-    await expect(modal).toHaveClass(/is-open/);
+    await expect(modal).toHaveAttribute("open", "");
     const ratesStatus = modal.locator("#currencyRatesStatus");
     await expect(ratesStatus).toBeVisible();
     await expect(ratesStatus).toHaveText(/^(Updated: |Offline rates from ).+\d{4}/);
@@ -189,7 +189,7 @@ test.describe("Settings Modal — Multi-Currency Controls", () => {
     // Close settings modal
     const closeBtn = page.locator("#settingsCloseBtn");
     await closeBtn.click();
-    await expect(modal).not.toHaveClass(/is-open/);
+    await expect(modal).not.toHaveAttribute("open", "");
 
     // Reload page and check persistence
     await page.reload();
@@ -197,7 +197,7 @@ test.describe("Settings Modal — Multi-Currency Controls", () => {
     const settingsBtnAfter = page.locator("#settingsBtn");
     await expect(settingsBtnAfter).toBeVisible();
     await settingsBtnAfter.click();
-    await expect(modal).toHaveClass(/is-open/);
+    await expect(modal).toHaveAttribute("open", "");
 
     const currencySelectAfter = modal.locator('[data-setting-input="preferred_currency"]');
     await expect(currencySelectAfter).toHaveValue("UZS");
@@ -219,7 +219,7 @@ test.describe("Settings Modal — Multi-Currency Controls", () => {
     await settingsBtn.click();
 
     const modal = page.locator("#settingsModal");
-    await expect(modal).toHaveClass(/is-open/);
+    await expect(modal).toHaveAttribute("open", "");
     const ratesStatus = modal.locator("#currencyRatesStatus");
     await expect(ratesStatus).toBeVisible();
     await expect(ratesStatus).toHaveText(/^(Updated: |Offline rates from ).+\d{4}/);
@@ -238,7 +238,7 @@ test.describe("Settings Modal — Multi-Currency Controls", () => {
     // Open settings modal
     await page.click("#settingsBtn");
     const modal = page.locator("#settingsModal");
-    await expect(modal).toHaveClass(/is-open/);
+    await expect(modal).toHaveAttribute("open", "");
     const ratesStatus = modal.locator("#currencyRatesStatus");
     await expect(ratesStatus).toBeVisible();
     await expect(ratesStatus).toHaveText(/^(Updated: |Offline rates from ).+\d{4}/);

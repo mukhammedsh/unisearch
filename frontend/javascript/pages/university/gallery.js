@@ -7,8 +7,8 @@ import { staticSnapshotAssetUrl } from "../../utils/static-snapshot.js";
 import { coverCreditHtml, loadPhotoCredits } from "./cover-credit.js";
 import { mountCoverMap, parseCoverCoordinates } from "./cover-map.js";
 import { bindGalleryZoom, isPointInVisiblePhoto } from "./gallery-zoom.js";
+import { bindDialogDismiss, openDialog } from "../../components/dialog.js";
 
-const DISMISS_MOVE_TOLERANCE_PX = 8;
 const VIEWER_DIALOG_ID = "university-photo-viewer";
 const NON_DISMISS_SELECTOR = [
   "button",
@@ -28,79 +28,13 @@ function isDismissibleDarkArea(dialog, canvas, clientX, clientY) {
   return !isPointInVisiblePhoto(canvas, clientX, clientY);
 }
 
-/**
- * Close the full-size viewer on single clicks/taps in the dark area outside the photo and controls.
- * Because the modal dialog fills the viewport, native closedby="any" only sees clicks outside the
- * dialog box; tracking press/release inside the dark backdrop ignores pans, swipes, and pinches.
- */
-function bindBackdropDismiss({ dialog, canvas, signal }) {
-  let press = null;
-  let pendingDismissTimer = null;
-  let dismissReady = false;
-
-  function cancelPendingDismiss() {
-    clearTimeout(pendingDismissTimer);
-    pendingDismissTimer = null;
-    dismissReady = false;
-  }
-
-  dialog.addEventListener("pointerdown", (event) => {
-    cancelPendingDismiss();
-    if (!event.isPrimary || event.button !== 0 || !isDismissibleDarkArea(dialog, canvas, event.clientX, event.clientY)) {
-      press = null;
-      return;
-    }
-    press = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
-  }, { signal });
-
-  dialog.addEventListener("pointermove", (event) => {
-    if (press?.id === event.pointerId && Math.hypot(event.clientX - press.x, event.clientY - press.y) > DISMISS_MOVE_TOLERANCE_PX) {
-      press.moved = true;
-    }
-  }, { signal });
-
-  dialog.addEventListener("pointercancel", (event) => {
-    if (press?.id !== event.pointerId) return;
-    press = null;
-    cancelPendingDismiss();
-  }, { signal });
-
-  dialog.addEventListener("pointerup", (event) => {
-    if (press?.id !== event.pointerId) return;
-    const valid = !press.moved && isDismissibleDarkArea(dialog, canvas, event.clientX, event.clientY);
-    press = null;
-    if (!valid) return;
-    dismissReady = true;
-    // Wait for native click first to avoid click-through to the page beneath; fall back if a post-swipe tap omits click.
-    pendingDismissTimer = setTimeout(() => {
-      pendingDismissTimer = null;
-      const shouldClose = dismissReady && dialog.open;
-      dismissReady = false;
-      if (shouldClose) dialog.close();
-    }, 100);
-  }, { signal });
-
-  dialog.addEventListener("click", (event) => {
-    const shouldClose = dismissReady || (event.detail === 0 && event.target === dialog);
-    cancelPendingDismiss();
-    if (shouldClose && dialog.open) dialog.close();
-  }, { signal });
-
-  dialog.addEventListener("close", () => {
-    press = null;
-    cancelPendingDismiss();
-  }, { signal });
-
-  return cancelPendingDismiss;
-}
-
 function photoPosition(index, total) {
   return tFormat("university.gallery.position", { current: index + 1, total }, `Photo ${index + 1} of ${total}`);
 }
 
 function galleryButton(action, icon, label) {
   const actionClass = action === "close" ? "d-gallery-button--close" : `d-gallery-button--${action}`;
-  const closeCommand = action === "close" ? ` commandfor="${VIEWER_DIALOG_ID}" command="close"` : "";
+  const closeCommand = action === "close" ? " data-dialog-close" : "";
   return `<button type="button" class="d-gallery-button ${actionClass}" aria-label="${escapeHtmlAttr(label)}"${closeCommand}${action === "close" ? " autofocus" : ""}>
     ${heroIcon(icon, "ui-icon ui-icon--20")}
   </button>`;
@@ -426,12 +360,15 @@ export function mountUniversityGallery(
   }, { signal: listeners.signal });
 
   const cancelGalleryTap = bindTouchGalleryButtons(gallery, preview, step, listeners.signal);
-  const cancelBackdropDismiss = bindBackdropDismiss({ dialog, canvas, signal: listeners.signal });
+  // The viewer fills the viewport: a tap on the dark area around the photo and controls closes it.
+  const cancelBackdropDismiss = bindDialogDismiss(dialog, {
+    isOutside: (event) => isDismissibleDarkArea(dialog, canvas, event.clientX, event.clientY),
+  });
   preview.addEventListener("click", () => {
     if (dialog.open || !preview.isConnected || preview.hidden) return;
     renderViewer();
     preview.focus({ preventScroll: true });
-    dialog.showModal();
+    openDialog(dialog);
   });
   dialog.addEventListener("close", () => {
     if (!dialog.open) zoom.setImage(null);

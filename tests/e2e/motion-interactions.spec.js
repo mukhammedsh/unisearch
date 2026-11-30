@@ -135,13 +135,10 @@ test("floating motion layers close cleanly and stay above docked controls", asyn
   await page.goto("/index.html");
 
   await page.click("#settingsBtn");
-  await expect(page.locator("#settingsModal")).toHaveClass(/is-open/);
+  await expect(page.locator("#settingsModal")).toHaveAttribute("open", "");
   await page.keyboard.press("Escape");
-  await expect(page.locator("#settingsModal")).toHaveClass(/is-closing/);
-  await expect.poll(async () =>
-    page.locator("#settingsModal.is-open, #settingsModal.is-closing").count()
-  ).toBe(0);
   await expect(page.locator("#settingsModal")).not.toHaveAttribute("open", "");
+  await expect(page.locator("#settingsModal")).toBeHidden();
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.click("#mobileFilterToggle");
@@ -156,17 +153,22 @@ test("floating motion layers close cleanly and stay above docked controls", asyn
   expect(layers.drawer).toBeGreaterThan(layers.dockedControl);
 });
 
-test("mobile settings layer uses sheet motion without breaking reduced motion", async ({ page }) => {
+test("mobile settings layer stays a centered card and fades with the shared top-layer motion", async ({ page }) => {
   await markTourAsSeen(page);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/index.html");
 
   await page.click("#settingsBtn");
-  await expect(page.locator("#settingsModal")).toHaveClass(/is-open/);
-  await expect.poll(async () =>
-    page.locator("#settingsModal .settings-card").evaluate((node) => getComputedStyle(node).animationName)
-  ).toBe("motion-sheet-in");
+  const modal = page.locator("#settingsModal");
+  await expect(modal).toHaveAttribute("open", "");
+  const motion = await modal.evaluate((node) => {
+    const style = getComputedStyle(node);
+    return { animation: style.animationName, transition: style.transitionProperty, marginBottom: style.marginBottom };
+  });
+  expect(motion.animation).toBe("none");
+  expect(motion.transition).toContain("translate");
+  expect(motion.marginBottom).not.toBe("0px");
   await installMotionRecorder(page);
   await page.locator(".settings-switch").first().click();
   await expectMotionSeen(page, "motion-switch-toggle");
@@ -174,9 +176,7 @@ test("mobile settings layer uses sheet motion without breaking reduced motion", 
 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.keyboard.press("Escape");
-  await expect.poll(async () =>
-    page.locator("#settingsModal.is-open, #settingsModal.is-closing").count()
-  ).toBe(0);
+  await expect(modal).not.toHaveAttribute("open", "");
 });
 
 test("view mode fades in the map and list while preserving their layout", async ({ page }) => {
@@ -465,7 +465,7 @@ test("comparison picker animates study levels and route steps while retaining fo
   await search.fill("Computer Science");
   await dialog.locator('[data-picker-option="stanford-option-cs-ms"]').click();
   await expect(dialog.locator("[data-picker-route]").first()).toBeFocused();
-  await expectAnimationStarted(page, "compare-picker__body", "motion-fade-lift-enter");
+  await expectAnimationStarted(page, "ui-dialog__body", "motion-fade-lift-enter");
   await dialog.locator("[data-picker-back]").press("Enter");
   await expect(search).toBeFocused();
   await expect(search).toHaveValue("Computer Science");

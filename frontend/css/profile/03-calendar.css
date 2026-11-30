@@ -17,20 +17,8 @@
 }
 
 .profile-calendar {
-  box-sizing: border-box;
-  inline-size: min(352px, calc(100% - var(--space-6)));
-  max-block-size: calc(100dvh - var(--space-6));
-  margin: auto;
+  --ui-dialog-width: 352px;
   padding: var(--space-4);
-  border: 0;
-  border-radius: var(--radius-lg);
-  background: var(--surface-solid);
-  color: var(--text);
-  box-shadow: var(--shadow-md);
-}
-
-.profile-calendar::backdrop {
-  background: var(--backdrop);
 }
 
 .profile-calendar__header input {
@@ -68,23 +56,5 @@
 @media (pointer: coarse) {
   .profile-calendar__grid {
     grid-template-rows: auto repeat(6, var(--control-height-lg));
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .profile-calendar[open] {
-    animation: motion-fade-lift-enter var(--motion-medium) var(--motion-ease-enter) backwards;
-  }
-
-  .profile-calendar[open].is-closing {
-    animation: profile-calendar-exit var(--motion-fast) var(--motion-ease-exit) forwards;
-    pointer-events: none;
-  }
-}
-
-@keyframes profile-calendar-exit {
-  to {
-    opacity: 0;
-    transform: translateY(var(--space-1));
   }
 }

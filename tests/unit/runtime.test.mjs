@@ -6,7 +6,6 @@ import {
   $,
   animateElementOut,
   aiName,
-  closeMotionLayer,
   debounce,
   frontendStaticAsset,
   initGlobalApiLoadingIndicator,
@@ -14,7 +13,6 @@ import {
   prefersReducedMotion,
   replayMotion,
   setUrlParams,
-  trapFocus,
 } from "../../frontend/javascript/utils/runtime.js";
 
 class TestElement extends global.HTMLElement {
@@ -216,34 +214,6 @@ describe("runtime.js", () => {
     }
   });
 
-  it("closeMotionLayer animates open layers and immediately closes other states", () => {
-    window.matchMedia = () => ({ matches: false });
-    const originalTimeout = window.setTimeout;
-    let finishTimeout;
-    window.setTimeout = (callback, delay) => {
-      finishTimeout = { callback, delay };
-      return 1;
-    };
-    const node = new TestElement();
-    node.classList.add("is-open");
-    let calls = 0;
-    try {
-      closeMotionLayer(node, () => { calls += 1; }, { className: "closing", timeoutMs: 75 });
-      assert.equal(node.classList.contains("closing"), true);
-      assert.equal(finishTimeout.delay, 75);
-      finishTimeout.callback();
-      finishTimeout.callback();
-      assert.equal(calls, 1);
-      assert.equal(node.classList.contains("closing"), false);
-
-      closeMotionLayer(new TestElement(), () => { calls += 1; });
-      closeMotionLayer(null, () => { calls += 1; });
-      assert.equal(calls, 3);
-    } finally {
-      window.setTimeout = originalTimeout;
-    }
-  });
-
   it("debounce keeps only the latest call", async () => {
     const calls = [];
     const debounced = debounce((...args) => calls.push(args), 5);
@@ -259,51 +229,6 @@ describe("runtime.js", () => {
     window.history = { replaceState: (_state, _title, value) => { replacement = value; } };
     setUrlParams(new URLSearchParams({ q: "data science", page: "2" }));
     assert.equal(replacement, "https://example.test/catalog?q=data+science&page=2#results");
-  });
-
-  it("trapFocus cycles visible controls and can be detached", () => {
-    const first = new TestElement();
-    const hidden = new TestElement();
-    hidden.offsetWidth = 0;
-    hidden.offsetHeight = 0;
-    hidden.getClientRects = () => [];
-    const last = new TestElement();
-    first.getClientRects = last.getClientRects = () => [{}];
-    let focused = "";
-    first.focus = () => { focused = "first"; };
-    last.focus = () => { focused = "last"; };
-    const container = new TestElement();
-    container.querySelectorAll = () => [first, hidden, last];
-    container.contains = (node) => [first, hidden, last].includes(node);
-    const originalActive = document.activeElement;
-    const detach = trapFocus(container);
-    try {
-      document.activeElement = last;
-      let prevented = false;
-      container.emit("keydown", { key: "Tab", shiftKey: false, preventDefault: () => { prevented = true; } });
-      assert.equal(prevented, true);
-      assert.equal(focused, "first");
-
-      document.activeElement = first;
-      container.emit("keydown", { key: "Tab", shiftKey: true, preventDefault() {} });
-      assert.equal(focused, "last");
-
-      container.emit("keydown", { key: "Enter", preventDefault() { throw new Error("unexpected"); } });
-      detach();
-      assert.equal(container.listeners.has("keydown"), false);
-      assert.equal(typeof trapFocus(null), "function");
-    } finally {
-      document.activeElement = originalActive;
-    }
-  });
-
-  it("trapFocus prevents Tab when a layer has no visible controls", () => {
-    const container = new TestElement();
-    container.querySelectorAll = () => [];
-    let prevented = false;
-    trapFocus(container);
-    container.emit("keydown", { key: "Tab", preventDefault: () => { prevented = true; } });
-    assert.equal(prevented, true);
   });
 
   it("tracks only backend requests in the global loading indicator", async () => {

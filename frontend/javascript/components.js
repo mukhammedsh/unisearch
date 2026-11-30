@@ -126,15 +126,14 @@ const LAYOUT_HTML = `
 
 <div id="navbarSearchScrim" class="navbar-search-scrim" hidden aria-hidden="true"></div>
 
-<dialog class="settings-modal" id="settingsModal" closedby="any" aria-labelledby="settingsTitle">
-  <section class="settings-card">
-    <div class="settings-header">
-      <h2 id="settingsTitle" data-i18n="settings.title">Settings</h2>
-      <button class="ui-btn ui-btn--icon icon-btn settings-close" id="settingsCloseBtn" type="button" autofocus title="Close" aria-label="Close" data-i18n-title="profile.action.close" data-i18n-aria-label="profile.action.close">
+<dialog class="ui-dialog motion-top-layer" id="settingsModal" closedby="any" aria-labelledby="settingsTitle">
+    <div class="ui-dialog__header">
+      <h2 class="ui-dialog__title" id="settingsTitle" data-i18n="settings.title">Settings</h2>
+      <button class="ui-btn ui-btn--icon ui-btn--ghost ui-dialog__close" id="settingsCloseBtn" type="button" data-dialog-close autofocus title="Close" aria-label="Close" data-i18n-title="profile.action.close" data-i18n-aria-label="profile.action.close">
         ${heroIcon("x-mark", "ui-icon ui-icon--18")}
       </button>
     </div>
-    <div class="settings-list" id="settingsList">
+    <div class="ui-dialog__body settings-list" id="settingsList">
       <h3 class="settings-section-title" data-i18n="settings.section.appearance">Appearance</h3>
       <article class="settings-row" data-setting-key="theme_preference">
         <div class="settings-copy">
@@ -379,7 +378,6 @@ const LAYOUT_HTML = `
         <p class="settings-attribution-status" id="currencyRatesStatus" aria-live="polite" hidden></p>
       </div>
     </div>
-  </section>
 </dialog>
 
 <div id="toast-container" class="toast-container" role="region" aria-label="Notifications" data-i18n-aria-label="common.notifications"></div>

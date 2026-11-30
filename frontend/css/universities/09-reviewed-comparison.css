@@ -604,79 +604,14 @@ a.compare-reviewed__checklist-note {
 /* Program picker dialog */
 
 .compare-picker {
-  box-sizing: border-box;
-  width: min(560px, calc(100vw - var(--space-8)));
-  max-width: none;
-  max-height: min(720px, calc(100dvh - var(--space-12)));
-  margin: auto;
-  padding: 0;
-  border: none;
-  border-radius: var(--radius-xl);
-  background: var(--surface-solid);
-  box-shadow: var(--shadow-md);
-  color: var(--text);
-  overflow: hidden;
-}
-
-.compare-picker[open] {
-  display: flex;
-}
-
-.compare-picker::backdrop {
-  background: var(--backdrop);
-}
-
-.compare-picker__panel {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-}
-
-.compare-picker__head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-5) var(--space-5) var(--space-3);
-}
-
-.compare-picker__heading {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-0-5);
-  min-width: 0;
-}
-
-.compare-picker__heading h2 {
-  margin: 0;
-  font-size: var(--text-lg);
-  font-weight: var(--font-weight-semibold);
-  line-height: var(--leading-tight);
-}
-
-.compare-picker__heading p {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-  line-height: var(--leading-normal);
-}
-
-.compare-picker__close {
-  flex: none;
-  border-radius: var(--radius-sm);
-  color: var(--text-muted);
+  --ui-dialog-width: 560px;
 }
 
 .compare-picker__body {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  min-height: 0;
-  padding: var(--space-1) var(--space-5) var(--space-5);
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  padding-block-start: var(--space-1);
 }
 
 .compare-picker__intro,
@@ -756,7 +691,7 @@ a.compare-reviewed__checklist-note {
   color: var(--interaction-active-text);
 }
 
-:is(.compare-picker__option, .compare-picker__level:not([aria-pressed="true"]), .compare-reviewed__fee-option:not([aria-pressed="true"]), .compare-picker__close):active {
+:is(.compare-picker__option, .compare-picker__level:not([aria-pressed="true"]), .compare-reviewed__fee-option:not([aria-pressed="true"])):active {
   background-color: var(--interaction-press-surface);
   color: var(--text);
 }
@@ -937,7 +872,6 @@ a.compare-reviewed__checklist-note {
     .compare-reviewed__swap:not(:active),
     .compare-reviewed__inline-pick:not(:active),
     .compare-reviewed__fee-option:not([aria-pressed="true"], :active),
-    .compare-picker__close:not(:active),
     .compare-picker__level:not(:active, [aria-pressed="true"])
   ):hover {
     background: var(--interaction-hover-surface);
@@ -1062,25 +996,6 @@ a.compare-reviewed__checklist-note {
     flex-wrap: wrap;
   }
 
-  .compare-picker {
-    width: 100%;
-    max-height: 88dvh;
-    margin: auto 0 0;
-    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-  }
-
-  /* Phones keep the bottom-sheet entrance; the shared top-layer fade still handles the exit. */
-  .compare-picker[open] {
-    animation: motion-sheet-in var(--motion-medium) var(--motion-ease-enter) both;
-  }
-
-  .compare-picker__head {
-    padding: var(--space-4) var(--space-4) var(--space-2);
-  }
-
-  .compare-picker__body {
-    padding: var(--space-1) var(--space-4) var(--space-4);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

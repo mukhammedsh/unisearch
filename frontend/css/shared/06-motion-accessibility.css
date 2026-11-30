@@ -74,13 +74,14 @@
 
 /* ===== Top-layer motion (opt-in on <dialog> and [popover]) =====
    Enter timing lives on the open rule, exit timing on the closed rule, so exits are shorter.
-   `display` and `overlay` transition discretely so the layer stays painted while it fades out;
-   browsers without `overlay` support close instantly. */
+   `display` and `overlay` transition discretely so the layer stays painted while it fades out.
+   Browsers without `overlay` get the same exit from `[data-closing]`, which `closeDialog()` sets
+   while the dialog is still open. Sheets set `--motion-layer-translate` to rise from their edge. */
 .motion-top-layer {
   opacity: 0;
   pointer-events: none;
-  translate: 0 var(--motion-offset-sm);
-  scale: 0.98;
+  translate: var(--motion-layer-translate, 0 var(--motion-offset-sm));
+  scale: var(--motion-layer-scale, 0.98);
   transition:
     opacity var(--motion-snappy) var(--motion-ease-exit),
     translate var(--motion-snappy) var(--motion-ease-exit),
@@ -94,7 +95,7 @@
   scale: none;
 }
 
-.motion-top-layer:is([open], :popover-open, .is-open) {
+.motion-top-layer:is([open], :popover-open, .is-open):where(:not([data-closing])) {
   opacity: 1;
   pointer-events: auto;
   /* `none`, not `0 0`/`1`: an element opting in while already open then has nothing to transition. */
@@ -116,7 +117,7 @@
     overlay var(--motion-snappy) allow-discrete;
 }
 
-.motion-top-layer:is([open], :popover-open, .is-open)::backdrop {
+.motion-top-layer:is([open], :popover-open, .is-open):where(:not([data-closing]))::backdrop {
   opacity: 1;
   transition:
     opacity var(--motion-fast) var(--motion-ease-enter),
@@ -127,8 +128,8 @@
 @starting-style {
   .motion-top-layer:is([open], :popover-open, .is-open) {
     opacity: 0;
-    translate: 0 var(--motion-offset-sm);
-    scale: 0.98;
+    translate: var(--motion-layer-translate, 0 var(--motion-offset-sm));
+    scale: var(--motion-layer-scale, 0.98);
   }
 
   .motion-top-layer--fade:is([open], :popover-open, .is-open) {
@@ -374,28 +375,6 @@
   to { opacity: 1; }
 }
 
-@keyframes motion-backdrop-out {
-  to { opacity: 0; }
-}
-
-@keyframes motion-modal-in {
-  from { opacity: 0; transform: translateY(12px) scale(0.992); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-@keyframes motion-modal-out {
-  to { opacity: 0; transform: translateY(10px) scale(0.982); }
-}
-
-@keyframes motion-sheet-in {
-  from { opacity: 0; transform: translateY(100%); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes motion-sheet-out {
-  to { opacity: 0; transform: translateY(100%) scale(0.992); }
-}
-
 @keyframes motion-anchored-tray-enter {
   from { opacity: 0; transform: translateX(-50%) translateY(12px); }
   to { opacity: 1; transform: translateX(-50%) translateY(0); }
@@ -451,16 +430,6 @@
 @keyframes motion-underline-snap {
   0% { transform: scaleX(0.86); opacity: 0.72; }
   100% { transform: scaleX(1); opacity: 1; }
-}
-
-@media (max-width: 640px) and (prefers-reduced-motion: no-preference) {
-  .settings-modal.is-open .settings-card {
-    animation-name: motion-sheet-in;
-  }
-
-  .settings-modal.is-closing .settings-card {
-    animation-name: motion-sheet-out;
-  }
 }
 
 :root[data-theme-switching] *,
@@ -561,12 +530,7 @@ body[data-page="guide"] {
   .motion-tab-forward,
   .motion-tab-back,
   .motion-tray-exit,
-  .settings-modal.is-open::backdrop,
-  .settings-modal.is-open .settings-card,
-  .settings-modal.is-closing::backdrop,
-  .settings-modal.is-closing .settings-card,
-  .fadeIn,
-  .compare-picker[open] {
+  .fadeIn {
     animation: none !important;
   }
 

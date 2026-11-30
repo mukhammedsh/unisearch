@@ -35,7 +35,7 @@ test.describe("Profile Budget Multi-Currency", () => {
     // 3. Switch currency to KZT via settings
     await page.click("#settingsBtn");
     const settingsModal = page.locator("#settingsModal");
-    await expect(settingsModal).toHaveClass(/is-open/);
+    await expect(settingsModal).toHaveAttribute("open", "");
     await setNativeSelect(page, "settingPreferredCurrency", "KZT");
     await page.click("#settingsCloseBtn");
 

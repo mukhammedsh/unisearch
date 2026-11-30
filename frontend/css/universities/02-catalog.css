@@ -979,7 +979,7 @@
   z-index: 2;
 }
 
-.uni-card:has(:is(.ui-tooltip-wrap--card:is(.is-open, .is-closed, .is-closing, :not(.is-closed):hover, :not(.is-closed):focus-within), .uni-status-overflow.is-open)) {
+.uni-card:has(:is(.ui-tooltip-wrap--card:is(.is-open, .is-closed, :not(.is-closed):hover, :not(.is-closed):focus-within), .uni-status-overflow.is-open)) {
   z-index: var(--z-card-elevated);
 }
 
