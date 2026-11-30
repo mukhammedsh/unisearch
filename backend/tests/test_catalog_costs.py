@@ -186,6 +186,31 @@ class CatalogCostTests(unittest.TestCase):
         imperial = next(row for row in points.json()["items"] if row["id"] == IMPERIAL)
         self.assertEqual(26442, imperial["catalog_costs"]["annual_total"]["min"])
 
+    def test_nu_payment_categories_stay_visible_for_every_fee_status(self):
+        nu = "nazarbayev-university-kaz-astana"
+        cases = {
+            "nu-b-study-master-of-business-administration": ({13000, 16000}, ["company payer", "individual payer"]),
+            "nu-b-study-master-of-science-in-finance": ({14000, 35000}, ["full tuition", "self-paying candidate"]),
+            "nu-b-study-doctor-of-medicine": ({25000, 30000}, ["non-resident", "resident"]),
+        }
+        for option_id, (amounts, categories) in cases.items():
+            for fee in (None, "unknown", "self_reported_home_domestic", "self_reported_international_overseas", "other"):
+                with self.subTest(option=option_id, fee=fee):
+                    tuition = admissions_catalog.catalog_costs(nu, study_option_id=option_id, fee_status_context=fee)["tuition"]
+                    self.assertEqual(amounts, {tuition["min"], tuition["max"]})
+                    self.assertEqual(categories, tuition["fee_statuses"])
+                    self.assertEqual([], tuition["fee_codes"])
+                    self.assertEqual("not_required", tuition["fee_status_match"], "a payment category is not a Home/Overseas status")
+
+    def test_home_and_overseas_codes_still_choose_imperial_panels(self):
+        unknown = admissions_catalog.catalog_costs(IMPERIAL, "undergraduate")["tuition"]
+        self.assertEqual((["Home fee", "Overseas fee"], ["home", "overseas"], "unknown"),
+                         (unknown["fee_statuses"], unknown["fee_codes"], unknown["fee_status_match"]))
+        for fee, code, label in (("self_reported_home_domestic", "home", "Home fee"), ("self_reported_international_overseas", "overseas", "Overseas fee")):
+            tuition = admissions_catalog.catalog_costs(IMPERIAL, "undergraduate", fee_status_context=fee)["tuition"]
+            self.assertEqual(([label], [code], "matched"), (tuition["fee_statuses"], tuition["fee_codes"], tuition["fee_status_match"]))
+        self.assertIsNone(admissions_catalog.catalog_costs(IMPERIAL, "undergraduate", fee_status_context="other")["tuition"])
+
     def test_explicit_overseas_status_cannot_pass_through_home_tariff(self):
         client = TestClient(app)
         params = {"q": "Imperial", "study_level": "undergraduate", "max_tuition": 20000,

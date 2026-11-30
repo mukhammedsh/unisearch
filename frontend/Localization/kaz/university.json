@@ -842,6 +842,7 @@
   "university.admissions.key_facts.cost_calculated_reference": "Есептік бағдар: оқу ақысы мен тұру шығындарының бағасы.",
   "university.admissions.key_facts.cost_estimate": "Оқу және тұру: жылына ≈ {amount}",
   "university.admissions.key_facts.cost_fee_status": "Төлем мәртебесіне (Home немесе Overseas) байланысты",
+  "university.admissions.key_facts.cost_fee_category": "Баға төлем санатына байланысты: {categories}",
   "university.admissions.key_facts.cost_fee_status_source": "Төлем мәртебесі туралы ресми бет",
   "university.admissions.key_facts.cost_not_annual": "Баға бір жылға жарияланбаған; толығырақ «Құны» қойындысында",
   "university.admissions.key_facts.cost_period": "Бағалар: {period}",

@@ -33,6 +33,7 @@ On a phone, Universities, Saved, and Profile are now one tap away in a tab bar a
 - Counts read naturally in English, Russian, and Kazakh: the number of universities found or saved, extra badges on a card, matching programs, more exam results in the profile, and the number of requirement profiles, funding options, qualifications, source rules, and official rows on a university page.
 
 ### Fixed
+- Nazarbayev University MBA, MSc Finance, and Doctor of Medicine prices no longer disappear when you choose Home or Overseas fee status. Their own payment categories (such as individual or company payer) stay visible, and the page says the price depends on that category instead of asking for Home or Overseas.
 - Keep the list/map switch usable on an empty Saved list in map view.
 - Your profile study level now fills the catalog's level filter instead of quietly hiding universities: change or clear it there, and Reset clears it. UniFit no longer narrows the list to your profile level when the level filter is set to all levels.
 - Remove the duplicate browser clear button that appeared next to the clear icon in university program search.

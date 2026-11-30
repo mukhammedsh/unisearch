@@ -5,7 +5,7 @@ import { ASSESSMENT_RECORD_DOMAINS, admissionDeadlineTitle, admissionsCycleLabel
 import { formatPublishedDate } from "./admissions-presentation.js";
 import { getReviewedDeadlineEvents, MONTHS } from "./deadline-calendar.js";
 import { isEvidenceReviewed, isPublishedReference, isReviewedPublished } from "./admissions-status.js";
-import { translateAdmissionText } from "../../university-translations.js";
+import { translateAdmissionSummary, translateAdmissionText } from "../../university-translations.js";
 import { heroIcon } from "../../icons.js";
 import { badgeClass } from "../../components/badge.js";
 import { getExamDisplayName } from "../../utils/config.js";
@@ -371,8 +371,14 @@ export function costFact(resolved, budgetUsd, { original = false } = {}) {
   const referenceNote = breakdown || tuitionShare || (quote.calculation === "tuition_plus_living_range"
     ? t("university.admissions.key_facts.cost_calculated_reference") : "");
   // The explanation is general: the university, not the applicant's nationality or residence, sets the classification.
-  const feeStatusDepends = quote.fee_status_match === "unknown" && quote.fee_statuses?.length > 1;
+  // Home/Overseas is asked only for prices the source codes that way; other categories are named, never chosen.
+  const feeStatusDepends = quote.fee_status_match === "unknown" && (quote.fee_codes || []).length > 1;
   if (feeStatusDepends) notes.push(label("cost_fee_status"), t("university.admissions.glossary.fee_status.text"));
+  const uncodedCategories = quote.fee_status_match === "not_required" && (quote.fee_statuses || []).length > 1
+    ? quote.fee_statuses.map(status => translateAdmissionSummary(status) || status) : [];
+  // Named, never chosen: the comparison repeats the same line under its price.
+  parts.feeCategoryNote = uncodedCategories.length ? tFormat("university.admissions.key_facts.cost_fee_category", { categories: uncodedCategories.join(", ") }) : "";
+  if (parts.feeCategoryNote) notes.push(parts.feeCategoryNote);
   const feeStatusPage = (feeStatusDepends || quote.fee_status_match === "matched") ? feeStatusSource(resolved) : "";
   const links = feeStatusPage ? [{ url: feeStatusPage, label: label("cost_fee_status_source") }] : [];
   if (!quote.annual_comparable) return { status: "not_annual", tone: "", text, links, feeStatusAction: feeStatusDepends, notes: [...notes, label("cost_not_annual")].filter(Boolean), referenceNote, ...parts };

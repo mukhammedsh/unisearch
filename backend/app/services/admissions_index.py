@@ -104,6 +104,7 @@ def index_cost_quotes(institution: Mapping[str, Any], records: Sequence[PriceRec
             "period": record.period_label,
             "billing_period": "academic_year" if term else record.billing_period,
             "fee_status": record.fee_category.label if record.fee_category else "",
+            "fee_code": record.fee_category.code if record.fee_category else None,
             "exclusions": list(record.exclusions),
             "study_modes": list(record.study_modes),
             "campus": record.campus,

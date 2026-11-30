@@ -145,7 +145,7 @@ test("an annual date without a stated year is shown without one, and a rolling a
 
 test("a price that depends on the fee status offers a button to the field, and transfer paths drop first-year round terms", () => {
   const quote = { min: 47800, max: 47800, currency: "GBP", period: "2027", billing_period: "academic_year", annual_comparable: true,
-    fee_statuses: ["Home fee", "Overseas fee"], fee_status_match: "unknown", usd: { min: 60000, max: 60000 } };
+    fee_statuses: ["Home fee", "Overseas fee"], fee_codes: ["home", "overseas"], fee_status_match: "unknown", usd: { min: 60000, max: 60000 } };
   const cost = costFact({ selected_costs: { annual_total: quote }, facts: [], sources: [] }, 40000);
   assert.equal(cost.feeStatusAction, true);
   assert.ok(cost.notes.includes("Depends on fee status (Home or Overseas)"));

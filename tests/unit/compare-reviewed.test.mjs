@@ -190,16 +190,24 @@ test("the checklist shows concrete minimum notes and profile links without a per
   assert.ok(html.indexOf('data-compare-section="cost"') < html.indexOf('data-compare-section="program"'));
 });
 
+test("payment categories without Home/Overseas codes offer no fee-status switch", () => {
+  setLanguage("eng", { emit: false });
+  const payers = programColumn({ costs: { tuition: quote("USD", 13000, 16000, "Whole program", { fee_status_match: "not_required", fee_statuses: ["company payer", "individual payer"], fee_codes: [] }) } });
+  const html = renderReviewedComparisonPage([payers, sharedColumn()], {});
+  assert.doesNotMatch(cell(html, "cost", 0), /data-compare-fee/);
+  assert.match(cell(html, "cost", 0), /depends on the payment category: company payer, individual payer/);
+});
+
 test("a price that depends on the fee status offers Home and Overseas, keeping the current choice pressed", () => {
   setLanguage("eng", { emit: false });
-  const both = programColumn({ costs: { tuition: quote("GBP", 10050, 47800, "2027 entry", { fee_status_match: "unknown", fee_statuses: ["Home fee", "Overseas fee"] }) } });
+  const both = programColumn({ costs: { tuition: quote("GBP", 10050, 47800, "2027 entry", { fee_status_match: "unknown", fee_statuses: ["Home fee", "Overseas fee"], fee_codes: ["home", "overseas"] }) } });
   const html = renderReviewedComparisonPage([both, sharedColumn()], {});
   assert.match(cell(html, "cost", 0), /data-compare-fee="self_reported_international_overseas"[^>]*aria-pressed="false"/);
   assert.match(cell(html, "cost", 0), /data-compare-fee="unknown"[^>]*aria-pressed="true"/);
   assert.doesNotMatch(cell(html, "cost", 1), /data-compare-fee/, "a single price has no switch");
   const overseas = programColumn({
     context: { fee_status_context: "self_reported_international_overseas" },
-    costs: { tuition: quote("GBP", 47800, 47800, "2027 entry", { fee_status_match: "matched", fee_statuses: ["Overseas fee"] }) },
+    costs: { tuition: quote("GBP", 47800, 47800, "2027 entry", { fee_status_match: "matched", fee_statuses: ["Overseas fee"], fee_codes: ["overseas"] }) },
     facts: [fact("fee-status", "Assigned by university", { topic: "fee_status" })],
   });
   const overseasCost = cell(renderReviewedComparisonPage([overseas, sharedColumn()], {}), "cost", 0);

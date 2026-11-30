@@ -127,7 +127,7 @@ export function admissionContextFields(resolved, context = {}) {
     .map(normalizeAdmissionCycle));
   const cycle = normalizeAdmissionCycle(context.intended_entry_cycle);
   const costs = resolved?.selected_costs || {};
-  const feeClasses = ["annual_total", "tuition"].some((key) => costs[key]?.fee_statuses?.length > 1
+  const feeClasses = ["annual_total", "tuition"].some((key) => costs[key]?.fee_codes?.length > 1
     || (costs[key]?.fee_status_match && costs[key].fee_status_match !== "not_required"))
     || (resolved?.facts || []).some((row) => (Array.isArray(row.scope?.fee_status) ? row.scope.fee_status : [row.scope?.fee_status])
       .some((value) => /\b(?:home|overseas)\b/i.test(String(value || ""))));

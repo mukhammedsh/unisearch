@@ -51,7 +51,7 @@ test("card uses the selected published reference price", () => {
 });
 
 test("card keeps an unavailable budget separate from a published tuition range", () => {
-  const university = { admissions_catalog: { availability: "reviewed" }, catalog_costs: { tuition: { min: 10050, max: 47800, currency: "GBP", fee_statuses: ["Home fee", "Overseas fee"] } } };
+  const university = { admissions_catalog: { availability: "reviewed" }, catalog_costs: { tuition: { min: 10050, max: 47800, currency: "GBP", fee_statuses: ["Home fee", "Overseas fee"], fee_codes: ["home", "overseas"] } } };
   assert.equal(universityCardPriceInfo(university).amount, null);
   const html = renderUniversityCardCosts(university);
   assert.match(html, /data-cost-basis="tuition"/);
@@ -77,7 +77,7 @@ test("catalog price quotes keep level, source period and unresolved fee or cycle
   setLanguage("eng", { emit: false });
   const university = { admissions_catalog: { availability: "reviewed" }, catalog_costs: {
     tuition: { min: 10050, max: 47800, currency: "GBP", period: "2026-27", levels: ["undergraduate", "masters"],
-      fee_statuses: ["Overseas fee"], cycle_status: "dated_reference", fee_status_match: "unknown", filter_match: "partial" },
+      fee_statuses: ["Overseas fee"], fee_codes: ["overseas"], cycle_status: "dated_reference", fee_status_match: "unknown", filter_match: "partial" },
   } };
   const html = renderUniversityCardCosts(university, "tuition");
   assert.match(html, /2026[-‑–]27/);
@@ -307,7 +307,7 @@ test("annual total displays min-max range without profile and narrows when speci
         min: 26442, max: 69342, currency: "USD", period: "",
         calculation: "tuition_plus_living_range", billing_period: "academic_year",
         living_reference: "2026 estimate",
-        levels: ["undergraduate", "masters"], fee_statuses: ["Home fee", "Overseas fee"]
+        levels: ["undergraduate", "masters"], fee_statuses: ["Home fee", "Overseas fee"], fee_codes: ["home", "overseas"]
       }
     }
   };
@@ -333,7 +333,7 @@ test("annual total displays min-max range without profile and narrows when speci
     catalog_costs: {
       annual_total: {
         min: 64192, max: 64192, currency: "USD", period: "2027 entry",
-        billing_period: "academic_year", levels: ["undergraduate"], fee_statuses: ["Overseas fee"]
+        billing_period: "academic_year", levels: ["undergraduate"], fee_statuses: ["Overseas fee"], fee_codes: ["overseas"]
       }
     }
   };
@@ -351,9 +351,9 @@ test("card price tooltip collapses broad level lists, translates resident fee ti
       annual_total: {
         min: 9600, max: 33600, currency: "USD", period: "2026-2027",
         calculation: "tuition_plus_living_range", billing_period: "academic_year",
-        cycle_status: "unspecified", fee_status_match: "unknown",
+        cycle_status: "unspecified", fee_status_match: "not_required",
         levels: ["doctorate", "masters", "preparatory", "professional", "residency", "undergraduate"],
-        fee_statuses: ["non-resident", "resident"],
+        fee_statuses: ["non-resident", "resident"], fee_codes: [],
         exclusions: ["travel"],
       },
     },

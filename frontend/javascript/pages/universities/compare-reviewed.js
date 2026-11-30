@@ -248,7 +248,7 @@ function feeStatusControl(column) {
   const quote = costs.annual_total || costs.tuition;
   const current = column.context.fee_status_context || "unknown";
   // Only a Home/Overseas split maps onto these choices; other published categories stay in the price range and its note.
-  const homeOverseas = ["home", "overseas"].every(kind => (quote?.fee_statuses || []).some(status => new RegExp(kind, "i").test(status)));
+  const homeOverseas = ["home", "overseas"].every(code => (quote?.fee_codes || []).includes(code));
   if (!homeOverseas && current === "unknown") return "";
   // A filter-tab bar (not a connected segmented control) still fits a phone-width comparison column: it scrolls.
   const options = renderFilterTabs({
@@ -283,6 +283,7 @@ function costRows(budgetUsd, { forPdf = false } = {}) {
           value.kind = "";
           value.details = [t("university.ux2.cost.before_aid"), ...(fact.basis === "tuition" ? [t("university.ux2.cost.living_extra")] : [])];
         }
+        if (fact.feeCategoryNote) value.details.push(fact.feeCategoryNote);
         // The missing-budget hint is said once under the section, not in every column.
         value.details = value.details.filter((entry) => (typeof entry === "string" ? entry : entry.text) !== budgetMissing);
         // Where the price depends on a fee status the university assigns, say so and link its own explanation.

@@ -428,8 +428,10 @@ def catalog_costs(institution_id, study_level=None, study_mode="any", profile=No
     fee_context = (fee_status_context if fee_status_context is not None else choice.get("feeStatusContext", (profile or {}).get("fee_status_context"))) or None
     fee_status_context = fee_context
     intended_entry_cycle = intended_entry_cycle if intended_entry_cycle is not None else choice.get("intendedEntryCycle", (profile or {}).get("intended_entry_cycle"))
-    selected_fee = {"self_reported_home_domestic": "Home fee",
-                    "self_reported_international_overseas": "Overseas fee"}.get(fee_context)
+    # Only a price coded Home or Overseas depends on the self-reported fee status; other categories (such as
+    # "company payer" or "resident") stay visible because their meaning is not guessed.
+    selected_fee_code = {"self_reported_home_domestic": "home",
+                         "self_reported_international_overseas": "overseas"}.get(fee_context)
     quotes = []
     summary["scope"] = {"study_level": level, "major": major,
                         "option_ids": sorted(candidate_ids),
@@ -454,7 +456,8 @@ def catalog_costs(institution_id, study_level=None, study_mode="any", profile=No
         if not set(levels).intersection(candidate_levels):
             continue
         fee_status = raw_quote["fee_status"]
-        if fee_status and fee_context not in (None, "unknown") and fee_status != selected_fee:
+        fee_code = raw_quote.get("fee_code")
+        if fee_code and fee_context not in (None, "unknown") and fee_code != selected_fee_code:
             continue
         billing_period = raw_quote["billing_period"]
         quotes.append({
@@ -468,6 +471,7 @@ def catalog_costs(institution_id, study_level=None, study_mode="any", profile=No
             "source_year": raw_quote["source_year"],
             "levels": levels,
             "fee_status": fee_status,
+            "fee_code": fee_code,
             "exclusions": list(raw_quote["exclusions"]),
             "option_ids": sorted(
                 option_id for option_id in candidate_ids
@@ -545,7 +549,8 @@ def catalog_costs(institution_id, study_level=None, study_mode="any", profile=No
                          "campuses": sorted({quote["campus"] for quote in candidates if quote.get("campus")}),
                          "source_year": latest.get("source_year"),
                          "fee_statuses": sorted({quote["fee_status"] for quote in candidates if quote["fee_status"]}),
-                         "fee_status_match": ("not_required" if not any(quote["fee_status"] for quote in candidates)
+                         "fee_codes": sorted({quote["fee_code"] for quote in candidates if quote["fee_code"]}),
+                         "fee_status_match": ("not_required" if not any(quote["fee_code"] for quote in candidates)
                                               else "unknown" if fee_status_context in (None, "unknown") else "matched"),
                          "cycle_status": "matched" if period_matches(latest) else "dated_reference" if intended_entry_cycle else "unspecified",
                          "levels": sorted({value for quote in candidates for value in quote["levels"]}),

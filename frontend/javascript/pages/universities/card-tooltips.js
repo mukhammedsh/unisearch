@@ -151,7 +151,7 @@ export function renderUniversityCardCosts(university, basis = "annual_total", sc
     : price.cycle_status === "unspecified" && !period
       ? t("universities.cost.cycle_unspecified")
       : "";
-  const feeStatusUnknown = price.fee_status_match === "unknown" && feeStatuses.length <= 1
+  const feeStatusUnknown = price.fee_status_match === "unknown" && (price.fee_codes || []).length <= 1
     ? t("universities.cost.fee_status_unknown")
     : "";
   const context = [

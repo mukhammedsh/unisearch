@@ -192,7 +192,7 @@ test("tuition-only prices never look like a full budget", () => {
 });
 
 test("fee-status ranges, missing budgets, non-annual prices and missing prices stay explicit", () => {
-  const range = costFact(context({ selected_costs: { tuition: quote({ min: 10050, max: 47800, currency: "GBP", fee_statuses: ["Home fee", "Overseas fee"],
+  const range = costFact(context({ selected_costs: { tuition: quote({ min: 10050, max: 47800, currency: "GBP", fee_statuses: ["Home fee", "Overseas fee"], fee_codes: ["home", "overseas"],
     fee_status_match: "unknown", usd: { min: 13429, max: 63872 } }) } }), 0);
   assert.equal(range.status, "no_budget");
   // The range follows the reader's currency setting (USD by default), disclosing the original pounds in notes; "both" mode keeps them inline without repeating the note.
@@ -334,7 +334,7 @@ const reviewedFact = (id, topic, value, extra = {}) => ({ id, topic, value, sour
   applicability: { route: "matched", status: "conditional" }, scope: {}, ...extra });
 
 test("a price that depends on fee status explains Home and Overseas and links the catalog's official fee-status source", () => {
-  const prices = { selected_costs: { tuition: quote({ min: 10050, max: 47800, currency: "GBP", fee_statuses: ["Home fee", "Overseas fee"],
+  const prices = { selected_costs: { tuition: quote({ min: 10050, max: 47800, currency: "GBP", fee_statuses: ["Home fee", "Overseas fee"], fee_codes: ["home", "overseas"],
     fee_status_match: "unknown", usd: { min: 13429, max: 63872 } }) } };
   const page = "https://www.imperial.ac.uk/study/fees-and-funding/tuition-fees/fee-status/";
   const withSource = facts => context({ ...prices, sources: [{ id: "fees", url: page }], facts });
@@ -518,3 +518,17 @@ test("a Kazakhstan document without a published ruling is answered at the top, a
   assert.equal(kazakhstanCredentialFact(context({ facts: [{ ...note, value: "Albania qualifications" }] })), null);
   assert.equal(kazakhstanCredentialFact(context({ facts: [{ ...note, applicability: { status: "mismatched" } }] })), null);
 });
+
+test("payment categories without a Home/Overseas code are named without asking for a fee status", () => {
+  setLanguage("eng", { emit: false });
+  const categories = quote({ min: 13000, max: 16000, billing_period: "whole_program", annual_comparable: false, usd: null,
+    fee_statuses: ["company payer", "individual payer"], fee_codes: [], fee_status_match: "not_required" });
+  const fact = costFact(context({ selected_costs: { tuition: categories } }));
+  assert.equal(fact.feeStatusAction, false);
+  assert.ok(fact.notes.some(note => /depends on the payment category: company payer, individual payer/.test(note)), fact.notes.join(" | "));
+  assert.ok(!fact.notes.some(note => /Home or Overseas/.test(note)));
+  // One coded tariff among other categories keeps its own state but does not turn into a Home/Overseas question.
+  const partial = costFact(context({ selected_costs: { tuition: quote({ fee_statuses: ["Overseas fee", "scholarship rate"], fee_codes: ["overseas"], fee_status_match: "unknown" }) } }));
+  assert.equal(partial.feeStatusAction, false);
+});
+

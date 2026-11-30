@@ -850,6 +850,7 @@
   "university.admissions.key_facts.cost_calculated_reference": "Расчётный ориентир: обучение плюс оценка расходов на проживание.",
   "university.admissions.key_facts.cost_estimate": "Обучение и проживание: ≈ {amount} в год",
   "university.admissions.key_facts.cost_fee_status": "Зависит от статуса оплаты (Home или Overseas)",
+  "university.admissions.key_facts.cost_fee_category": "Цена зависит от категории оплаты: {categories}",
   "university.admissions.key_facts.cost_fee_status_source": "Официальная страница о статусе оплаты",
   "university.admissions.key_facts.cost_not_annual": "Цена опубликована не за год; подробности на вкладке «Стоимость»",
   "university.admissions.key_facts.cost_period": "Цены: {period}",

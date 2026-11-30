@@ -842,6 +842,7 @@
   "university.admissions.key_facts.cost_calculated_reference": "Calculated reference: tuition plus a living-cost estimate.",
   "university.admissions.key_facts.cost_estimate": "Tuition and living: ≈ {amount} a year",
   "university.admissions.key_facts.cost_fee_status": "Depends on fee status (Home or Overseas)",
+  "university.admissions.key_facts.cost_fee_category": "The price depends on the payment category: {categories}",
   "university.admissions.key_facts.cost_fee_status_source": "Official fee-status page",
   "university.admissions.key_facts.cost_not_annual": "The published price is not per year; see the cost tab",
   "university.admissions.key_facts.cost_period": "Prices: {period}",
