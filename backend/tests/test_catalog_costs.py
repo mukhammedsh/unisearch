@@ -35,14 +35,14 @@ class CatalogCostTests(unittest.TestCase):
             fact("program-a-budget", "program-a", {"total": 30000}),
             fact("program-a-tuition", "program-a", {"tuition": 20000}),
             fact("program-b-tuition", "program-b", {"tuition": 22000}),
-            fact("program-b-living", "program-b", {"per_month": 4000, "month_label": "2026"}, topic="living"),
+            fact("program-b-living", "program-b", {"living": 36000, "living_label": "2026"}, topic="living"),
         ]
         annual = {"billing_period": "academic_year", "period_label": "2027 entry"}
         records = [
             _record(facts[0], "annual_total", 30000, **annual),
             _record(facts[1], "tuition", 20000, **annual),
             _record(facts[2], "tuition", 22000, **annual),
-            _record(facts[3], "living", 4000, billing_period="month", period_label="2026"),
+            _record(facts[3], "living", 36000, billing_period="academic_year", period_label="2026"),
         ]
         institution = {
             "study_options": [
@@ -105,9 +105,8 @@ class CatalogCostTests(unittest.TestCase):
         nu = admissions_catalog.selected_costs("nazarbayev-university-kaz-astana", {
             "study_option_id": "nu-a-study-bachelor-of-science-in-computer-science", "study_level": "undergraduate",
             "application_route_id": "nu-a-route-regular-foundation-undergraduate"})
-        self.assertEqual((18600, 18600), (nu["annual_total"]["min"], nu["annual_total"]["max"]))
-        self.assertEqual("tuition_plus_living_range", nu["annual_total"]["calculation"])
-        self.assertIn("nu-a-fact-living", nu["annual_total"]["fact_ids"])
+        # NU publishes living costs per month only; no yearly total is calculated from them.
+        self.assertIsNone(nu["annual_total"])
         self.assertEqual({"min": 15000, "max": 15000}, nu["tuition"]["usd"])
         self.assertIn("living", nu["tuition"]["exclusions"])
         with patch("app.services.currency.convert", side_effect=lambda amount, source, target: amount * 2):
@@ -185,6 +184,28 @@ class CatalogCostTests(unittest.TestCase):
         self.assertEqual(200, points.status_code)
         imperial = next(row for row in points.json()["items"] if row["id"] == IMPERIAL)
         self.assertEqual(26442, imperial["catalog_costs"]["annual_total"]["min"])
+
+    def test_published_living_estimates_stay_yearly_and_nu_monthly_costs_add_no_total(self):
+        index = {row["id"]: row for row in admissions_catalog._load_index()["summaries"].values()}
+        nu = index["nazarbayev-university-kaz-astana"]
+        self.assertEqual([], nu["living_estimates"])
+        self.assertEqual({("nu-a-fact-living", 400), ("nu-c-monthly-living-reference", 400)},
+                         {(row["fact_id"], row["amount"]) for row in nu["price_records"] if row["billing_period"] == "month"})
+        self.assertEqual([(16392, 17042)], [(row["min"], row["max"]) for row in index[IMPERIAL]["living_estimates"]])
+        self.assertEqual([(49116, 49116)], [(row["min"], row["max"]) for row in index[STANFORD]["living_estimates"]])
+        for level in ("undergraduate", "masters", "doctoral"):
+            self.assertIsNone(admissions_catalog.catalog_costs("nazarbayev-university-kaz-astana", level)["annual_total"])
+        self.assertIsNotNone(admissions_catalog.catalog_costs("nazarbayev-university-kaz-astana", "undergraduate")["tuition"])
+
+    def test_stanford_term_tuition_is_marked_as_a_calculation_inside_the_total(self):
+        costs = admissions_catalog.catalog_costs(STANFORD, "masters", study_option_id="stanford-option-me-ms")
+        self.assertEqual("tuition_plus_living_range", costs["annual_total"]["calculation"])
+        self.assertEqual("2026-27", costs["annual_total"]["living_reference"])
+        expected = [{"tuition": 69717, "per_term": 23239, "terms": 3, "currency": "USD"}]
+        self.assertEqual(expected, costs["annual_total"]["term_calculations"])
+        self.assertEqual(expected, costs["tuition"]["term_calculations"])
+        undergraduate = admissions_catalog.catalog_costs(STANFORD, "undergraduate")
+        self.assertEqual([], undergraduate["tuition"]["term_calculations"], "a published price is not called a calculation")
 
     def test_nu_payment_categories_stay_visible_for_every_fee_status(self):
         nu = "nazarbayev-university-kaz-astana"

@@ -13,6 +13,7 @@ import { originalPriceDisclosure, safeUrl } from "../_shared.js";
 import { glossaryTerms, renderTermList, routeWording, termsForRoute } from "./admissions-glossary.js";
 import { applicationFeeText, fundingKeyLines } from "./admissions-funding-lines.js";
 import { englishRequirementItems } from "./admissions-english.js";
+import { monthlyLivingEstimates } from "./admissions-living.js";
 import { belowMinimumSectionsText, minimumNumber, missingSectionNames, sectionMinimumsText } from "./admissions-minimums.js";
 
 const label = key => t(`university.admissions.key_facts.${key}`);
@@ -365,7 +366,18 @@ export function costFact(resolved, budgetUsd, { original = false } = {}) {
   // The amount and its basis are also returned separately, so a summary can lead with the figure.
   const originalPriceNote = original ? "" : originalPriceDisclosure(quote.min, quote.max, quote.currency);
   const parts = { amount, basis, period: quote.period || "", originalPriceNote };
-  const notes = [originalPriceNote, breakdown || tuitionShare, quote.period ? tFormat("university.admissions.key_facts.cost_period", {
+  // A monthly estimate is shown as published, beside the price, and never multiplied into a yearly total.
+  const monthly = monthlyLivingEstimates(resolved);
+  parts.livingMonthlyNote = monthly.length ? tFormat("university.admissions.key_facts.cost_living_monthly", {
+    amount: monthly.map(entry => withoutApprox(formatPriceRange(entry.amount, entry.amount, entry.currency, priceOptions))).join(" / ") }) : "";
+  // The living-cost year is named only when its source states one.
+  const livingYear = /\b20\d{2}(?:[-–/]\d{2,4})?\b/.exec(String(quote.living_reference || ""))?.[0];
+  parts.livingYearNote = calculated && livingYear ? tFormat("university.admissions.key_facts.cost_living_year", { year: livingYear }) : "";
+  // Tuition this site multiplies from a per-term price says so; a published price in the same range is not called a calculation.
+  parts.termNote = (quote.term_calculations || []).map(entry => tFormat(`university.admissions.key_facts.${calculated ? "cost_term_in_total" : "cost_term"}`, {
+    tuition: formatPriceRange(entry.tuition, entry.tuition, entry.currency, priceOptions),
+    per_term: formatPriceRange(entry.per_term, entry.per_term, entry.currency, priceOptions), terms: entry.terms })).join(" ");
+  const notes = [originalPriceNote, breakdown || tuitionShare, parts.termNote, parts.livingYearNote, parts.livingMonthlyNote, quote.period ? tFormat("university.admissions.key_facts.cost_period", {
     // Only an explicit entry label names an intake; an academic-year price period stays as published.
     period: /\bentry\b/i.test(quote.period) ? admissionsCycleLabel(quote.period) || quote.period : quote.period }) : ""];
   const referenceNote = breakdown || tuitionShare || (quote.calculation === "tuition_plus_living_range"
@@ -532,6 +544,9 @@ function applicationFeeRow(resolved) {
 // The funding row: what the university offers for this path and, when it is a separate application, the action that opens it.
 // The Admission tab names the date and cost in one line each; their breakdowns and caveats live on the Dates and Costs tabs.
 const brief = fact => ({ ...fact, notes: [] });
+// The cost row keeps only what changes how its figure reads: a calculated tuition, the living-cost year and a
+// monthly living estimate shown beside the price.
+const costBrief = fact => ({ ...fact, notes: [fact.termNote, fact.livingYearNote, fact.livingMonthlyNote].filter(Boolean) });
 
 function fundingRow(resolved, shownTerms, { onCostsTab = false } = {}) {
   // The funding application is not a way in, so it is opened from here rather than offered among the paths.
@@ -584,7 +599,7 @@ export function renderAdmissionsKeyFacts(resolved, { budgetUsd, profileExamIds =
       ${credentialRow(resolved)}
       ${applyRow(resolved, applicationUrl)}
       ${row("deadline", brief(deadlineFact(resolved, now, { profileExamIds })), open("tab-deadlines", "open_deadlines"), shownTerms)}
-      ${row("cost", brief(costFact(resolved, budgetUsd)), open("tab-finance", "open_finance"), shownTerms)}
+      ${row("cost", costBrief(costFact(resolved, budgetUsd)), open("tab-finance", "open_finance"), shownTerms)}
       ${applicationFeeRow(resolved)}
       ${fundingRow(resolved, shownTerms)}
     </dl>

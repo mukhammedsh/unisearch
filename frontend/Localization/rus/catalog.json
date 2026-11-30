@@ -82,6 +82,7 @@
   "universities.cost.tooltip_filter_reference": "Диапазон пересекается с фильтром цены — уточните цену своей программы.",
   "universities.cost.tooltip_filter_variants": "Показано, так как хотя бы один вариант попадает в фильтр цены.",
   "universities.cost.tooltip_living_range": "Обучение плюс оценка проживания, до финпомощи. Точная сумма зависит от программы и тарифа.",
+  "universities.cost.term_calculated": "Обучение {tuition} = {per_term} × {terms} учебных периода, наш расчёт",
   "universities.cost.tooltip_living_year": "Оценка проживания: {year} год.",
   "universities.cost.tooltip_open": "Как рассчитана цена",
   "universities.cost.tooltip_range": "От минимальной до максимальной известной цены, до финпомощи. Точную сумму смотрите по программе на странице вуза.",

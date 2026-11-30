@@ -3,6 +3,7 @@ import { formatPrice, formatPriceRange } from "../../currency.js";
 import { getCurrentLanguage, t, tFormat } from "../../i18n.js";
 import { admissionsCycleLabel, admissionDeadlineTitle, admissionWindowName, renderAdmissionsContext, renderAdmissionsUnknowns, renderAdmissionsValue } from "./admissions-render.js";
 import { getReviewedDeadlineEvents } from "./deadline-calendar.js";
+import { monthlyLivingEstimates } from "./admissions-living.js";
 import { trStudyMode } from "../_shared.js";
 import { translateAdmissionSummary, translateFactSource } from "../../university-translations.js";
 import { glossaryTerms, renderTermList } from "./admissions-glossary.js";
@@ -443,6 +444,18 @@ function livingReferences(rows, resolved) {
   }).join("");
 }
 
+/**
+ * Published monthly living estimates: one amount shown once, with every applicable fact's own conditions and source.
+ * @param {object} resolved The admissions-context response with its price records.
+ */
+function monthlyLiving(resolved) {
+  return monthlyLivingEstimates(resolved).map(entry => {
+    const conditions = [...new Set(entry.rows.flatMap(row => Array.isArray(row.conditions) ? row.conditions : []))]
+      .map(text => `<p>${escapeHtml(translateAdmissionSummary(text) || text)}</p>`).join("");
+    return `<section class="admissions-reading__section" data-living-monthly><h3>${escapeHtml(label("living_monthly"))}</h3><dl class="admissions-reading__costs"><div><dt>${escapeHtml(label("living_monthly_amount"))}</dt><dd>${escapeHtml(formatPriceRange(entry.amount, entry.amount, entry.currency))}</dd></div></dl>${conditions}${entry.rows.map(row => sourceNote(row, resolved)).join("")}</section>`;
+  }).join("");
+}
+
 function scholarshipRounds(rows, resolved) {
   return rows.filter(reviewed).filter(row => !row.scope?.levels?.length || !resolved.selected_option?.levels?.length || row.scope.levels.some(level => resolved.selected_option.levels.includes(level)))
     .filter(row => row.value?.coverage && row.value.rounds?.some(round => round.deadline && round.notify_by)).map(row => {
@@ -472,7 +485,7 @@ export function renderApplicantSection(source, domains, { checkDetails = "", cov
   const summaryRows = (resolved.facts || []).filter(row => row.applicability?.status !== "mismatched");
   const tba = mode === "dates" && resolved.selected_route && !Object.values(resolved.context_applicability || {}).includes("mismatched") && (resolved.unknowns || []).find(row => row.id === "nu-b-gap-future-central-dates" && row.applicability?.status !== "mismatched" && row.scope?.option_ids?.includes(resolved.selected_option?.id));
   const tbaSource = tba && { ...tba, source_ids: tba.source_ids?.filter(id => resolved.selected_option?.levels?.includes("masters") ? id.includes("master-regular") : id.includes("doctoral-regular")) };
-  const highlights = mode === "finance" ? `${courseCosts(focused, resolved)}${finance(focused, resolved)}${livingReferences(rows, resolved)}${sourceSummaries(rows, resolved, "costs")}${sourceSummaries(rows, resolved, "funding")}${scholarshipRounds(rows, resolved)}`
+  const highlights = mode === "finance" ? `${courseCosts(focused, resolved)}${finance(focused, resolved)}${livingReferences(rows, resolved)}${monthlyLiving(resolved)}${sourceSummaries(rows, resolved, "costs")}${sourceSummaries(rows, resolved, "funding")}${scholarshipRounds(rows, resolved)}`
     : mode === "dates" ? `${tba ? `<section class="admissions-reading__section" data-dates-tba><p>${escapeHtml(label("dates_tba"))}</p><p>${escapeHtml(label("dates_tba_next"))}</p>${sourceNote(tbaSource, resolved)}</section>` : ""}${deadlines(focused, resolved)}${sourceSummaries(summaryRows.filter(relevant), resolved, "deadlines")}`
       : `${requirements(focused, resolved, coveredFactIds)}${sourceSummaries(rows, resolved, "requirements")}${sourceSummaries(focused, resolved, "application")}`;
   const references = facts => renderAdmissionsContext({ ...source, facts }, {

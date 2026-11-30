@@ -430,3 +430,12 @@ test("catalog card renders a calm icon-only placeholder when cover_available is 
   assert.match(html, /<svg/);
   assert.doesNotMatch(html, /Campus photo unavailable|photo_unavailable/);
 });
+
+test("a card tooltip marks tuition multiplied from a per-term price as a calculation", () => {
+  setLanguage("eng", { emit: false });
+  const university = { id: "stanford", admissions_catalog: { availability: "reviewed" }, catalog_costs: { annual_total: {
+    min: 118833, max: 118833, currency: "USD", period: "2026-27", billing_period: "academic_year", calculation: "tuition_plus_living_range",
+    levels: ["masters"], term_calculations: [{ tuition: 69717, per_term: 23239, terms: 3, currency: "USD" }] } } };
+  assert.match(renderUniversityCardCosts(university, "annual_total"), /Tuition \$69,717 = \$23,239 × 3 terms, our calculation/);
+});
+

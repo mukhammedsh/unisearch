@@ -228,8 +228,11 @@ export function costCard(fact, policy = "") {
     [label("cost.before_aid"), fact.period ? tFormat("university.admissions.key_facts.cost_period", {
       period: /\bentry\b/i.test(fact.period) ? admissionsCycleLabel(fact.period) || fact.period : fact.period }) : ""].filter(Boolean).join(" "),
     fact.referenceNote,
+    fact.termNote,
+    fact.livingYearNote,
     fact.originalPriceNote,
     fact.basis === "tuition" ? label("cost.living_extra") : "",
+    fact.livingMonthlyNote,
   ].filter(Boolean);
   const aside = [];
   if (fact.flag) aside.push({ text: fact.flag.text, tone: fact.flag.tone });

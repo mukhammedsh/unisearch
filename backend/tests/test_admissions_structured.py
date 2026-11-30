@@ -171,16 +171,17 @@ class RecordValidationTests(unittest.TestCase):
         other_level = fact("budget", evidence["value"], scope={"option_ids": [], "route_ids": [], "levels": ["doctoral"]})
         self.assert_rejected("does not cover levels", synthetic(term, other_level), [with_evidence(record, other_level)])
 
-    def test_monthly_living_estimate_is_projected_for_nine_months(self):
+    def test_monthly_living_estimate_stays_monthly_and_out_of_yearly_estimates(self):
         row = fact("living", {"amount": 400, "currency": "USD", "period": "month"})
         living = PriceRecord.model_validate({"id": "living", "kind": "price", "fact_id": "living",
                                              "fact_sha256": structured.fact_content_sha256(row), "basis": "living",
                                              "amount": 400, "currency": "USD", "billing_period": "month"})
         data = synthetic(row)
         structured.validate_records(data, [living])
-        estimate = admissions_index.index_living_estimates(data, [living])[0]
-        self.assertEqual((3600, 3600, ""), (estimate["min"], estimate["max"], estimate["reference"]))
+        self.assertEqual([], admissions_index.index_living_estimates(data, [living]))
         self.assertEqual([], admissions_index.index_cost_quotes(data, [living]))
+        self.assertEqual([("living", 400, "month")], [(row["basis"], row["amount"], row["billing_period"])
+                                                       for row in admissions_index.index_price_records([living])])
 
 
 class SharedFactHashTests(unittest.TestCase):

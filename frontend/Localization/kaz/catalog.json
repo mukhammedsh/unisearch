@@ -80,6 +80,7 @@
   "universities.cost.tooltip_filter_reference": "Ауқым баға сүзгісімен қиылысады — өз бағдарламаңыздың бағасын нақтылаңыз.",
   "universities.cost.tooltip_filter_variants": "Кемінде бір нұсқа баға сүзгісіне сәйкес келгендіктен көрсетілді.",
   "universities.cost.tooltip_living_range": "Оқу ақысы мен тұру шығындарының бағасы, қаржылай көмекке дейін. Нақты сома бағдарлама мен тарифке байланысты.",
+  "universities.cost.term_calculated": "Оқу ақысы {tuition} = {per_term} × {terms} оқу кезеңі, біздің есебіміз",
   "universities.cost.tooltip_living_year": "Тұру шығындарының бағасы: {year} жыл.",
   "universities.cost.tooltip_open": "Баға туралы түсіндірме",
   "universities.cost.tooltip_range": "Белгілі ең төменгі мен ең жоғары баға ауқымы, қаржылай көмекке дейін. Нақты соманы ЖОО бетіндегі бағдарламадан қараңыз.",

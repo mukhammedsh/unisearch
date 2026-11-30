@@ -11,6 +11,8 @@ On a phone, Universities, Saved, and Profile are now one tap away in a tab bar a
 - A Saved list with its own address (`?saved=1`) that you can bookmark or share. It shows every university you saved, whatever filters you use in the catalog, and changing filters there leaves the catalog's filters as they were.
 
 ### Changed
+- Nazarbayev University no longer shows a yearly total that we added up from its monthly living estimate. Cards and the comparison show the $15,000 yearly tuition, and the university page shows about $400 a month for living costs separately, with its source and conditions.
+- Calculated prices say how they were made: Stanford's graduate engineering tuition is marked as our calculation (per-term price × 3), and a study-and-living total names the year of its living-cost estimate.
 - Grant or paid places are now chosen with a Funding filter in the catalog instead of in the profile; it hides universities known to lack that option. A funding choice saved in an older profile is not carried over, so set the filter once if you need it. The low-budget suggestion to pick grants only is gone with it.
 - On phones, Profile moves from the header to the tab bar; search, language, and settings stay in the header. The comparison bar and notifications sit above the tab bar.
 - The "All / Saved" switch in the catalog filters opens the Saved list. On phones the Saved tab replaces it.

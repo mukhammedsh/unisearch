@@ -472,6 +472,8 @@ def catalog_costs(institution_id, study_level=None, study_mode="any", profile=No
             "levels": levels,
             "fee_status": fee_status,
             "fee_code": fee_code,
+            "term_amount": raw_quote.get("term_amount"),
+            "terms_per_year": raw_quote.get("terms_per_year"),
             "exclusions": list(raw_quote["exclusions"]),
             "option_ids": sorted(
                 option_id for option_id in candidate_ids
@@ -550,6 +552,12 @@ def catalog_costs(institution_id, study_level=None, study_mode="any", profile=No
                          "source_year": latest.get("source_year"),
                          "fee_statuses": sorted({quote["fee_status"] for quote in candidates if quote["fee_status"]}),
                          "fee_codes": sorted({quote["fee_code"] for quote in candidates if quote["fee_code"]}),
+                         # Tuition this site multiplies from a published per-term price; published prices are not listed.
+                         "term_calculations": [
+                             {"tuition": per_term * terms, "per_term": per_term, "terms": terms, "currency": currency}
+                             for per_term, terms, currency in sorted({(quote["term_amount"], quote["terms_per_year"], quote["currency"])
+                                                                      for quote in candidates if quote.get("term_amount") is not None})
+                         ],
                          "fee_status_match": ("not_required" if not any(quote["fee_code"] for quote in candidates)
                                               else "unknown" if fee_status_context in (None, "unknown") else "matched"),
                          "cycle_status": "matched" if period_matches(latest) else "dated_reference" if intended_entry_cycle else "unspecified",

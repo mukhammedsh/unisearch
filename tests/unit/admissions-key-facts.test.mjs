@@ -532,3 +532,32 @@ test("payment categories without a Home/Overseas code are named without asking f
   assert.equal(partial.feeStatusAction, false);
 });
 
+test("a monthly living estimate is shown beside the tuition and never turned into a yearly total", () => {
+  setLanguage("eng", { emit: false });
+  const living = id => ({ id, value: { amount: 400, currency: "USD", period: "month" }, topic: "living_cost_estimate", source_ids: ["official"],
+    publication_status: "published", review_status: "verified", normalized_status: { publication: "published", review: "verified" },
+    scope: { option_ids: [], route_ids: [], levels: id === "graduate" ? ["masters"] : [] }, conditions: [`${id} condition`] });
+  const record = id => ({ fact_id: id, basis: "living", amount: 400, currency: "USD", billing_period: "month" });
+  const resolved = context({ facts: [living("campus"), living("graduate")], price_records: [record("campus"), record("graduate")],
+    selected_costs: { tuition: quote({ min: 15000, max: 15000 }) } });
+  const fact = costFact(resolved);
+  assert.equal(fact.text, "Tuition: $15,000. Living costs are not included");
+  assert.equal(fact.livingMonthlyNote, "Living costs: about $400 a month");
+  assert.equal(fact.notes.filter(note => /\$400 a month/.test(note)).length, 1, "the same amount from two facts is said once");
+  assert.doesNotMatch(JSON.stringify(fact), /3,600|18,600/);
+});
+
+test("a calculated total names the living-cost year and the tuition multiplied from a term price", () => {
+  setLanguage("eng", { emit: false });
+  const total = quote({ min: 118833, max: 118833, calculation: "tuition_plus_living_range", living_min: 49116, living_max: 49116,
+    living_reference: "2026-27", usd: { min: 118833, max: 118833 }, term_calculations: [{ tuition: 69717, per_term: 23239, terms: 3, currency: "USD" }] });
+  const tuition = quote({ min: 69717, max: 69717, term_calculations: [{ tuition: 69717, per_term: 23239, terms: 3, currency: "USD" }] });
+  const fact = costFact(context({ selected_costs: { annual_total: total, tuition } }));
+  assert.match(fact.termNote, /Tuition \$69,717 is our calculation \(\$23,239 per term × 3\) and is part of this total with living costs/);
+  assert.match(fact.livingYearNote, /Living costs are given for 2026[-–]27/);
+  assert.match(fact.notes.join(" "), /Tuition \$69,717 \+ living/, "the calculated-total breakdown stays");
+  const published = costFact(context({ selected_costs: { annual_total: quote({ ...total, term_calculations: [], living_reference: "" }), tuition: quote({ min: 69717, max: 69717 }) } }));
+  assert.equal(published.termNote, "");
+  assert.equal(published.livingYearNote, "", "no year is invented");
+});
+

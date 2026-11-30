@@ -3,7 +3,7 @@
 import { escapeHtml, escapeHtmlAttr } from "../../utils.js";
 import { heroIcon } from "../../icons.js";
 import { getCurrentLanguage, t, tFormat } from "../../i18n.js";
-import { convert } from "../../currency.js";
+import { convert, formatPrice } from "../../currency.js";
 import { translateFactSource } from "../../university-translations.js";
 import {
   moneyOrUnknown,
@@ -162,6 +162,9 @@ export function renderUniversityCardCosts(university, basis = "annual_total", sc
     cycleStatus,
     feeStatusUnknown,
     price.filter_match === "partial" ? t("universities.cost.filter_partial") : "",
+    // Tuition multiplied from a published per-term price is marked as our calculation.
+    ...(price.term_calculations || []).map(entry => tFormat("universities.cost.term_calculated", {
+      tuition: formatPrice(entry.tuition, entry.currency), per_term: formatPrice(entry.per_term, entry.currency), terms: entry.terms })),
   ].filter(Boolean).join(" · ");
   const tooltipText = price.calculation === "tuition_plus_living_range"
     ? t("universities.cost.tooltip_living_range")

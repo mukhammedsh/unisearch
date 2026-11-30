@@ -578,3 +578,22 @@ test("period labels read as an entry cycle, an academic year or a plain year-not
   assert.equal(plainPeriodLabel("Official program guidance reviewed 2026-10-20"), "");
   assert.equal(plainPeriodLabel(""), "");
 });
+
+test("a monthly living estimate published by two facts is shown once with both sources and their own conditions", () => {
+  setLanguage("eng", { emit: false });
+  const living = (id, source, levels) => fact(id, { amount: 400, currency: "USD", period: "month" }, { topic: "living_cost_estimate",
+    source_ids: [source], conditions: [`${id} condition`], scope: { option_ids: [], route_ids: [], levels, applicant_categories: [] } });
+  const rows = [living("campus-living", "official", []), living("graduate-living", "graduate-source", ["masters"])];
+  const records = rows.map(row => ({ fact_id: row.id, basis: "living", amount: 400, currency: "USD", billing_period: "month" }));
+  const base = context(rows, { costs: rows.map(row => row.id) });
+  const sources = [...base.sources, { id: "graduate-source", url: "https://example.edu/graduate" }];
+  const masters = renderApplicantSection({ ...base, sources, price_records: records, selected_option: { id: "msc", title: "MSc", levels: ["masters"] } }, ["costs"]);
+  assert.equal((masters.match(/data-living-monthly/g) || []).length, 1);
+  assert.match(masters, /campus-living condition/);
+  assert.match(masters, /graduate-living condition/);
+  const bachelor = renderApplicantSection({ ...base, sources, price_records: records, selected_option: { id: "bsc", title: "BSc", levels: ["undergraduate"] } }, ["costs"])
+    .split('<details class="admissions-reading__references')[0];
+  assert.match(bachelor, /campus-living condition/);
+  assert.doesNotMatch(bachelor, /graduate-living condition/, "a graduate estimate does not apply to a bachelor's choice");
+  assert.doesNotMatch(bachelor + masters, /3,600/);
+});

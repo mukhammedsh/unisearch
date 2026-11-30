@@ -11,9 +11,6 @@ from typing import Any
 from app.schemas.admissions_structured import PriceRecord
 from app.services import admissions_structured
 
-# A monthly living estimate is shown for one nine-month academic year. This is our calculation, not institution data.
-LIVING_MONTHS_PER_ACADEMIC_YEAR = admissions_structured.ACADEMIC_YEAR_MONTHS
-
 
 def content_sha256(raw: bytes) -> str:
     """Hash UTF-8 JSON bytes after normalizing CRLF so checkouts match across OSes."""
@@ -62,19 +59,20 @@ def _facts(institution: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
 
 
 def index_living_estimates(institution: Mapping[str, Any], records: Sequence[PriceRecord]) -> list[dict[str, Any]]:
-    """Living estimates for one academic year, from reviewed living records in file order."""
+    """Living estimates the source publishes for one academic year, from reviewed living records in file order.
+
+    A monthly estimate is never multiplied into a year: it stays a monthly price record for the page to show.
+    """
     facts = _facts(institution)
     estimates: list[dict[str, Any]] = []
     for record in records:
-        if record.basis != "living":
+        if record.basis != "living" or record.billing_period != "academic_year":
             continue
         fact = facts[record.fact_id]
         scope = _as_dict(fact.get("scope"))
-        factor = LIVING_MONTHS_PER_ACADEMIC_YEAR if record.billing_period == "month" else 1
-        high = record.amount_max if record.amount_max is not None else record.amount
         estimates.append({
-            "min": record.amount * factor,
-            "max": high * factor,
+            "min": record.amount,
+            "max": record.amount_max if record.amount_max is not None else record.amount,
             "currency": record.currency,
             "exclusions": list(record.exclusions),
             "levels": list(scope.get("levels") or []),
@@ -105,6 +103,8 @@ def index_cost_quotes(institution: Mapping[str, Any], records: Sequence[PriceRec
             "billing_period": "academic_year" if term else record.billing_period,
             "fee_status": record.fee_category.label if record.fee_category else "",
             "fee_code": record.fee_category.code if record.fee_category else None,
+            # A per-term price keeps its published amount and term count beside our yearly calculation.
+            **({"term_amount": record.amount, "terms_per_year": record.terms_per_year} if term else {}),
             "exclusions": list(record.exclusions),
             "study_modes": list(record.study_modes),
             "campus": record.campus,

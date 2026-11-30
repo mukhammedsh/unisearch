@@ -80,6 +80,7 @@
   "universities.cost.tooltip_filter_reference": "Range overlaps your price filter; confirm your program's price.",
   "universities.cost.tooltip_filter_variants": "Shown because at least one option fits your price filter.",
   "universities.cost.tooltip_living_range": "Tuition plus living-cost estimate, before aid. Exact total depends on program and fee category.",
+  "universities.cost.term_calculated": "Tuition {tuition} = {per_term} × {terms} terms, our calculation",
   "universities.cost.tooltip_living_year": "Living-cost estimate: {year}.",
   "universities.cost.tooltip_open": "Explain this price",
   "universities.cost.tooltip_range": "Lowest to highest known price, before aid. Check the university page for your program.",
