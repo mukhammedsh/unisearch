@@ -52,6 +52,7 @@ On a phone, Universities, Saved, and Profile are now one tap away in a tab bar a
 - Navigating away from the Guide, legal, comparison, or catalog tour pages now releases all page-scoped event listeners, timers, and animation frames, removed an unused mobile filter footer layout calculation, and consolidated repeated event/storage guards while logging unexpected runtime fallbacks.
 - Added an auto-escaping HTML template utility and split the reviewed university admissions catalog controller into smaller context, rendering, section-mounting, and programs-panel modules with dedicated unit tests and cleaner listener disposal.
 - Split the university catalog page and filter controls into focused budget slider, filter state, list/skeleton rendering, view-state, and data-flow modules using auto-escaping HTML templates, consistent listener disposal, and expanded unit test coverage.
+- Split the catalog map controller and profile languages panel into focused camera, rendering, data-loading, and validation modules using auto-escaping HTML templates, full listener/timer disposal, and expanded unit test coverage.
 
 ## 10.10.4 (2026-11-29) - Faster university loading and stable source disclosures
 
