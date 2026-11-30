@@ -1,3 +1,4 @@
+// @ts-check
 /* frontend/javascript/utils/static-snapshot.js */
 
 import { frontendStaticAsset } from "./runtime.js";
@@ -5,14 +6,26 @@ import { frontendStaticAsset } from "./runtime.js";
 const SNAPSHOT_PREFIX = "snapshot";
 const SUPPORTED_LANGS = new Set(["eng", "rus", "kaz"]);
 
+/**
+ * @typedef {Record<string, unknown>} SnapshotPayload
+ * @typedef {{ schema_version: string, assets_included?: boolean, reviewed_ids?: string[], [key: string]: unknown }} StaticSnapshotManifest
+ */
+
 let manifestState = "idle"; // "idle" | "loading" | "ready" | "absent"
+/** @type {StaticSnapshotManifest | null} */
 let manifestData = null;
+/** @type {Promise<StaticSnapshotManifest | null> | null} */
 let manifestPromise = null;
 
+/** @type {Map<string, SnapshotPayload | Promise<SnapshotPayload | null>>} */
 const catalogByLang = new Map();
+/** @type {Map<string, SnapshotPayload | Promise<SnapshotPayload | null>>} */
 const detailByKey = new Map();
+/** @type {Map<string, SnapshotPayload | Promise<SnapshotPayload | null>>} */
 const translationsByLang = new Map();
+/** @type {Map<string, SnapshotPayload | Promise<SnapshotPayload | null>>} */
 const studyOptionsById = new Map();
+/** @type {Map<string, SnapshotPayload | Promise<SnapshotPayload | null>>} */
 const configByName = new Map();
 
 /**
@@ -27,11 +40,20 @@ function normalizeSnapshotLang(language) {
   return "eng";
 }
 
+/**
+ * @param {string} relPath
+ * @returns {string}
+ */
 function snapshotUrl(relPath) {
   const clean = String(relPath || "").replace(/^\/+/, "");
   return frontendStaticAsset(`${SNAPSHOT_PREFIX}/${clean}`);
 }
 
+/**
+ * @param {string} relPath
+ * @param {{ signal?: AbortSignal }} [options]
+ * @returns {Promise<SnapshotPayload | null>}
+ */
 async function fetchSnapshotJson(relPath, { signal } = {}) {
   const response = await fetch(snapshotUrl(relPath), {
     credentials: "same-origin",
@@ -41,7 +63,7 @@ async function fetchSnapshotJson(relPath, { signal } = {}) {
   if (!response.ok) return null;
   const contentType = String(response.headers?.get?.("Content-Type") || "").toLowerCase();
   if (contentType.includes("text/html")) return null;
-  return response.json();
+  return /** @type {Promise<SnapshotPayload | null>} */ (response.json());
 }
 
 /**
@@ -76,7 +98,7 @@ export function isStaticSnapshotEnabled() {
 /**
  * Load the static snapshot manifest once per page session.
  * Returns null cleanly when static snapshots are disabled or absent (for example in local dev).
- * @returns {Promise<Record<string, any> | null>}
+ * @returns {Promise<StaticSnapshotManifest | null>}
  */
 export async function loadStaticSnapshotManifest() {
   if (!isStaticSnapshotEnabled()) return null;
@@ -88,7 +110,7 @@ export async function loadStaticSnapshotManifest() {
   manifestPromise = fetchSnapshotJson("manifest.json")
     .then((data) => {
       if (data && typeof data === "object" && data.schema_version === "static-snapshot-1.0") {
-        manifestData = data;
+        manifestData = /** @type {StaticSnapshotManifest} */ (data);
         manifestState = "ready";
         return manifestData;
       }
@@ -128,7 +150,7 @@ export function hasCachedStaticUniversityDetail(universityId, language = "eng") 
   if (!id || id.includes("/") || id.includes("\\") || id.includes("..")) return false;
   const lang = normalizeSnapshotLang(language);
   const entry = detailByKey.get(`${lang}:${id}`);
-  return Boolean(entry && typeof entry === "object" && typeof entry.then !== "function");
+  return Boolean(entry && typeof entry === "object" && !("then" in entry && typeof entry.then === "function"));
 }
 
 /**
@@ -136,7 +158,7 @@ export function hasCachedStaticUniversityDetail(universityId, language = "eng") 
  * @returns {boolean}
  */
 export function hasStaticSnapshotAssets() {
-  return isStaticSnapshotReady() && manifestData.assets_included === true;
+  return isStaticSnapshotReady() && manifestData?.assets_included === true;
 }
 
 /**
@@ -154,14 +176,17 @@ export function staticSnapshotAssetUrl(relPath) {
  * Load the static catalog bundle for the requested language.
  * @param {string} [language="eng"]
  * @param {{ signal?: AbortSignal }} [options]
- * @returns {Promise<Record<string, any> | null>}
+ * @returns {Promise<SnapshotPayload | null>}
  */
 export async function loadStaticCatalog(language = "eng", { signal } = {}) {
   const manifest = await loadStaticSnapshotManifest();
   if (!manifest) return null;
   const lang = normalizeSnapshotLang(language);
   if (!SUPPORTED_LANGS.has(lang)) return null;
-  if (catalogByLang.has(lang)) return awaitSharedRequest(Promise.resolve(catalogByLang.get(lang)), signal);
+  if (catalogByLang.has(lang)) {
+    const cached = catalogByLang.get(lang) ?? null;
+    return awaitSharedRequest(Promise.resolve(cached), signal);
+  }
 
   const inFlight = fetchSnapshotJson(`catalog/${lang}.json`)
     .then((data) => {
@@ -185,7 +210,7 @@ export async function loadStaticCatalog(language = "eng", { signal } = {}) {
  * Load a single university's full detail payload from the static snapshot.
  * @param {string} universityId
  * @param {string} [language="eng"]
- * @returns {Promise<Record<string, any> | null>}
+ * @returns {Promise<SnapshotPayload | null>}
  */
 export async function loadStaticUniversityDetail(universityId, language = "eng") {
   const manifest = await loadStaticSnapshotManifest();
@@ -194,7 +219,7 @@ export async function loadStaticUniversityDetail(universityId, language = "eng")
   if (!id || id.includes("/") || id.includes("\\") || id.includes("..")) return null;
   const lang = normalizeSnapshotLang(language);
   const key = `${lang}:${id}`;
-  if (detailByKey.has(key)) return detailByKey.get(key);
+  if (detailByKey.has(key)) return detailByKey.get(key) ?? null;
 
   const request = fetchSnapshotJson(`universities/${lang}/${encodeURIComponent(id)}.json`)
     .then((data) => {
@@ -217,13 +242,13 @@ export async function loadStaticUniversityDetail(universityId, language = "eng")
 /**
  * Load the static university translation bundle for a language.
  * @param {string} [language="eng"]
- * @returns {Promise<Record<string, any> | null>}
+ * @returns {Promise<SnapshotPayload | null>}
  */
 export async function loadStaticTranslations(language = "eng") {
   const manifest = await loadStaticSnapshotManifest();
   if (!manifest) return null;
   const lang = normalizeSnapshotLang(language);
-  if (translationsByLang.has(lang)) return translationsByLang.get(lang);
+  if (translationsByLang.has(lang)) return translationsByLang.get(lang) ?? null;
 
   const request = fetchSnapshotJson(`translations/${lang}.json`)
     .then((data) => {
@@ -247,7 +272,7 @@ export async function loadStaticTranslations(language = "eng") {
  * Load the static study-options catalog for a reviewed institution.
  * @param {string} universityId
  * @param {{ signal?: AbortSignal }} [options]
- * @returns {Promise<Record<string, any> | null>}
+ * @returns {Promise<SnapshotPayload | null>}
  */
 export async function loadStaticStudyOptions(universityId, { signal } = {}) {
   const manifest = await loadStaticSnapshotManifest();
@@ -255,7 +280,10 @@ export async function loadStaticStudyOptions(universityId, { signal } = {}) {
   const id = String(universityId || "").trim();
   const reviewed = Array.isArray(manifest.reviewed_ids) ? manifest.reviewed_ids : [];
   if (!id || !reviewed.includes(id)) return null;
-  if (studyOptionsById.has(id)) return awaitSharedRequest(Promise.resolve(studyOptionsById.get(id)), signal);
+  if (studyOptionsById.has(id)) {
+    const cached = studyOptionsById.get(id) ?? null;
+    return awaitSharedRequest(Promise.resolve(cached), signal);
+  }
 
   const request = fetchSnapshotJson(`admissions/${encodeURIComponent(id)}/study-options.json`)
     .then((data) => {
@@ -278,12 +306,12 @@ export async function loadStaticStudyOptions(universityId, { signal } = {}) {
 /**
  * Load one of the static reference config files ("locations", "exams-config", "languages-config").
  * @param {"locations"|"exams-config"|"languages-config"} name
- * @returns {Promise<Record<string, any> | null>}
+ * @returns {Promise<SnapshotPayload | null>}
  */
 export async function loadStaticConfig(name) {
   const manifest = await loadStaticSnapshotManifest();
   if (!manifest) return null;
-  if (configByName.has(name)) return configByName.get(name);
+  if (configByName.has(name)) return configByName.get(name) ?? null;
 
   const request = fetchSnapshotJson(`${name}.json`)
     .then((data) => {

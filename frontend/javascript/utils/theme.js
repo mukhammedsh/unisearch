@@ -1,3 +1,4 @@
+// @ts-check
 import { safeLocalStorage } from "./safe-storage.js";
 import { prefersReducedMotion } from "./runtime.js";
 
@@ -9,6 +10,7 @@ const THEME_SYSTEM = "system";
 let themeWatchBound = false;
 let disableTransitionsFrame = 0;
 let themeChangeSequence = 0;
+/** @type {ViewTransition | null} */
 let themeTransition = null;
 
 function disableTransitionsTemporarily() {
@@ -33,6 +35,10 @@ function disableTransitionsTemporarily() {
   }
 }
 
+/**
+ * @param {unknown} value
+ * @returns {"light" | "dark" | "system"}
+ */
 export function normalizeThemePreference(value) {
   const raw = String(value || "").trim().toLowerCase();
   if (raw === THEME_DARK) return THEME_DARK;
@@ -66,6 +72,10 @@ export function getCurrentTheme() {
   return systemTheme();
 }
 
+/**
+ * @param {unknown} preference
+ * @returns {"light" | "dark"}
+ */
 function resolveTheme(preference) {
   const normalized = normalizeThemePreference(preference);
   if (normalized === THEME_DARK) return THEME_DARK;
@@ -73,6 +83,11 @@ function resolveTheme(preference) {
   return systemTheme();
 }
 
+/**
+ * @param {unknown} theme
+ * @param {{ persist?: boolean, animate?: boolean }} [options]
+ * @returns {"light" | "dark"}
+ */
 export function applyTheme(theme, options = {}) {
   const preference = normalizeThemePreference(theme);
   const nextTheme = resolveTheme(preference);

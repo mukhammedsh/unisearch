@@ -1,8 +1,25 @@
+// @ts-check
 import { heroIcon } from "../icons.js";
 import { frontendStaticAsset } from "./runtime.js";
 export { stabilizeNumericRanges } from "./text.js";
 import { stabilizeNumericRanges } from "./text.js";
 
+/**
+ * @typedef {(key: string, fallback?: string) => string} UiTranslator
+ * @typedef {HTMLElement & {
+ *   _toastMessage?: string,
+ *   _toastType?: string,
+ *   _dismissTimer?: number | null,
+ * }} ToastElement
+ * @typedef {HTMLElement & {
+ *   _previousFocus?: HTMLElement | null,
+ * }} ToastContainerElement
+ */
+
+/**
+ * @param {unknown} value
+ * @returns {string}
+ */
 function escapeHtmlCore(value) {
   return String(value ?? "")
     .replaceAll("&", "&amp;")
@@ -12,18 +29,31 @@ function escapeHtmlCore(value) {
     .replaceAll("'", "&#039;");
 }
 
+/**
+ * @param {unknown} value
+ * @returns {string}
+ */
 export function escapeHtml(value) {
   return escapeHtmlCore(stabilizeNumericRanges(String(value ?? "")));
 }
 
+/**
+ * @param {unknown} value
+ * @returns {string}
+ */
 export function escapeHtmlAttr(value) {
   return escapeHtmlCore(value);
 }
 
 let imageFallbacksBound = false;
+/** @type {UiTranslator | null} */
+let activeUiTranslator = null;
 
+/**
+ * @param {UiTranslator | null} translator
+ */
 export function registerUiTranslator(translator) {
-  registerUiTranslator.current = typeof translator === "function" ? translator : null;
+  activeUiTranslator = typeof translator === "function" ? translator : null;
 }
 
 export function bindImageFallbacks(root = document) {
@@ -75,15 +105,26 @@ export function bindImageFallbacks(root = document) {
   if (targetRoot === document) imageFallbacksBound = true;
 }
 
+/**
+ * @param {unknown} obj
+ * @param {readonly string[]} path
+ * @param {unknown} [fallback]
+ * @returns {unknown}
+ */
 export function nested(obj, path, fallback = null) {
+  /** @type {unknown} */
   let current = obj;
   for (const key of path) {
     if (!current || typeof current !== "object") return fallback;
-    current = current[key];
+    current = /** @type {Record<string, unknown>} */ (current)[key];
   }
   return current === undefined || current === null ? fallback : current;
 }
 
+/**
+ * @param {unknown} name
+ * @returns {string}
+ */
 export function initials(name) {
   const text = String(name || "").trim();
   if (!text) return "U";
@@ -91,6 +132,7 @@ export function initials(name) {
   return parts.map((part) => (part[0] || "").toUpperCase()).join("") || "U";
 }
 
+/** @type {Record<string, "ru-RU" | "kk-KZ">} */
 const NUMBER_LOCALE_BY_HTML_LANG = { ru: "ru-RU", kk: "kk-KZ" };
 
 /**
@@ -104,12 +146,22 @@ export function numberLocale() {
   return NUMBER_LOCALE_BY_HTML_LANG[htmlLang] || "en-US";
 }
 
+/**
+ * @param {unknown} value
+ * @returns {string}
+ */
 export function moneyUSD(value) {
   const amount = Number(value);
   if (!Number.isFinite(amount)) return "—";
   return `$${new Intl.NumberFormat(numberLocale()).format(amount)}`;
 }
 
+/**
+ * @param {unknown} amount
+ * @param {string} [code]
+ * @param {Intl.NumberFormatOptions & { locale?: string }} [options]
+ * @returns {string}
+ */
 export function formatCurrency(amount, code = "USD", options = {}) {
   const num = Number(amount);
   if (!Number.isFinite(num)) return "—";
@@ -129,6 +181,11 @@ export function formatCurrency(amount, code = "USD", options = {}) {
   }
 }
 
+/**
+ * @param {number} n
+ * @param {readonly string[]} forms
+ * @returns {string}
+ */
 function pluralRus(n, forms) {
   const value = Math.abs(n) % 100;
   const last = value % 10;
@@ -138,6 +195,12 @@ function pluralRus(n, forms) {
   return forms[2];
 }
 
+/**
+ * @param {unknown} n
+ * @param {readonly string[] | string} forms
+ * @param {string} [lang]
+ * @returns {string}
+ */
 export function formatPlural(n, forms, lang = "eng") {
   const num = Number(n);
   if (lang === "rus" && Array.isArray(forms) && forms.length >= 3) return pluralRus(num, forms);
@@ -146,6 +209,7 @@ export function formatPlural(n, forms, lang = "eng") {
   return String(forms || "");
 }
 
+/** @type {Record<string, string>} */
 const COUNTRY_CODES = {
   Kazakhstan: "kz",
   USA: "us",
@@ -173,6 +237,7 @@ export function catalogCountryForCode(isoCode) {
   return Object.keys(COUNTRY_CODES).find((name) => COUNTRY_CODES[name] === code) || "";
 }
 
+/** @type {Record<string, string>} */
 const COUNTRY_FLAG_ALIASES = {
   au: "au",
   australia: "au",
@@ -221,14 +286,20 @@ const COUNTRY_FLAG_ALIASES = {
   "сша": "us",
 };
 
+/** @type {Record<string, string>} */
 const LANGUAGE_FLAG_CODES = {
   eng: "us",
   rus: "ru",
   kaz: "kz",
 };
 
+/** @type {Map<string, string>} */
 const flagImgHtmlCache = new Map();
 
+/**
+ * @param {unknown} countryName
+ * @returns {string}
+ */
 export function getFlagImg(countryName) {
   const raw = String(countryName || "").trim();
   if (!raw) return "";
@@ -250,6 +321,11 @@ export function getFlagImg(countryName) {
   return html;
 }
 
+/**
+ * @param {HTMLElement} container
+ * @param {boolean} open
+ * @returns {boolean}
+ */
 function setToastPopoverOpen(container, open) {
   try {
     if (open) {
@@ -265,15 +341,19 @@ function setToastPopoverOpen(container, open) {
   }
 }
 
+/**
+ * @param {unknown} message
+ * @param {string} [type]
+ */
 export function showToast(message, type = "error") {
-  const container = document.getElementById("toast-container");
+  const container = /** @type {ToastContainerElement | null} */ (document.getElementById("toast-container"));
   if (!container) return;
 
   const text = String(message || "").trim();
   if (!text) return;
 
   const activeToasts = typeof container.querySelectorAll === "function"
-    ? Array.from(container.querySelectorAll(".toast:not(.is-leaving)"))
+    ? /** @type {ToastElement[]} */ (Array.from(container.querySelectorAll(".toast:not(.is-leaving)")))
     : [];
 
   const exactDuplicate = activeToasts.find((el) => {
@@ -304,14 +384,14 @@ export function showToast(message, type = "error") {
       .forEach((el) => removeToast(el));
   }
 
-  const toast = document.createElement("div");
+  const toast = /** @type {ToastElement} */ (document.createElement("div"));
   toast.className = `toast ${type}`;
   toast._toastMessage = text;
   toast._toastType = type;
   const icon = type === "success"
     ? heroIcon("check-circle", "ui-icon ui-icon--18 toast-icon")
     : heroIcon("exclamation-triangle", "ui-icon ui-icon--18 toast-icon");
-  const translator = registerUiTranslator.current;
+  const translator = activeUiTranslator;
   const closeLabel = translator ? translator("common.close", "Close") : "Close";
   toast.innerHTML = `<span class="toast-message">${icon}<span role="status" aria-live="polite">${escapeHtml(text)}</span></span><button class="ui-btn ui-btn--icon ui-btn--ghost ui-dialog__close toast-close" type="button" aria-label="${escapeHtmlAttr(closeLabel)}">${heroIcon("x-mark", "ui-icon ui-icon--18")}</button>`;
 
@@ -323,8 +403,8 @@ export function showToast(message, type = "error") {
     if (container.dataset) container.dataset.toastFocusBound = "1";
     container.addEventListener("focusin", (event) => {
       const related = event.relatedTarget;
-      if (related && typeof container.contains === "function" && !container.contains(related)) {
-        container._previousFocus = related;
+      if (related && typeof container.contains === "function" && !container.contains(/** @type {Node} */ (related))) {
+        container._previousFocus = /** @type {HTMLElement} */ (related);
       }
     });
   }
@@ -344,7 +424,7 @@ export function showToast(message, type = "error") {
   };
 
   const closeBtn = typeof toast.querySelector === "function"
-    ? toast.querySelector(".toast-close")
+    ? /** @type {HTMLButtonElement | null} */ (toast.querySelector(".toast-close"))
     : null;
   if (closeBtn) {
     closeBtn.onclick = () => {
@@ -352,7 +432,7 @@ export function showToast(message, type = "error") {
       if (hasFocus && typeof container.querySelectorAll === "function") {
         const remaining = Array.from(container.querySelectorAll(".toast:not(.is-leaving)"))
           .find((item) => item !== toast);
-        const nextFocus = remaining?.querySelector?.(".toast-close") || container._previousFocus;
+        const nextFocus = /** @type {HTMLElement | null} */ (remaining?.querySelector?.(".toast-close") || container._previousFocus || null);
         if (nextFocus && typeof nextFocus.focus === "function") {
           nextFocus.focus();
         }
@@ -375,7 +455,7 @@ export function showToast(message, type = "error") {
       pauseAutoDismiss();
     });
     toast.addEventListener("focusout", (event) => {
-      if (typeof toast.contains === "function" && event.relatedTarget && toast.contains(event.relatedTarget)) {
+      if (typeof toast.contains === "function" && event.relatedTarget && toast.contains(/** @type {Node} */ (event.relatedTarget))) {
         return;
       }
       focusInside = false;
@@ -397,16 +477,18 @@ export function showToast(message, type = "error") {
   container.appendChild(toast);
 }
 
+/**
+ * @param {ToastElement | null | undefined} toast
+ */
 export function removeToast(toast) {
   if (!toast || !toast.parentNode) return;
-  const parentContainer = toast.parentNode;
+  const parentContainer = /** @type {HTMLElement | null} */ (toast.parentNode);
   if (toast._dismissTimer) {
     window.clearTimeout(toast._dismissTimer);
     toast._dismissTimer = null;
   }
-  if (!toast.dataset) toast.dataset = {};
-  if (toast.dataset.dismissing === "1") return;
-  toast.dataset.dismissing = "1";
+  if (toast.dataset?.dismissing === "1") return;
+  if (toast.dataset) toast.dataset.dismissing = "1";
 
   const finish = () => {
     if (typeof toast.remove === "function") {

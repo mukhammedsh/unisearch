@@ -39,13 +39,184 @@
     "unicorn/consistent-function-scoping": "off",
     "unicorn/no-array-sort": "off",
     "unicorn/no-array-reverse": "off",
-    "oxc/no-map-spread": "off"
+    "oxc/no-map-spread": "off",
+    "max-lines": [
+      "error",
+      {
+        "max": 600,
+        "skipBlankLines": true,
+        "skipComments": true
+      }
+    ],
+    "max-lines-per-function": [
+      "error",
+      {
+        "max": 200,
+        "skipBlankLines": true,
+        "skipComments": true
+      }
+    ],
+    "max-params": [
+      "error",
+      {
+        "max": 5
+      }
+    ],
+    "max-depth": [
+      "error",
+      {
+        "max": 5
+      }
+    ],
+    "complexity": [
+      "error",
+      {
+        "max": 40
+      }
+    ]
   },
   "overrides": [
     {
       "files": ["frontend/sw.js", "frontend/javascript/sw-worker.js"],
       "env": {
         "serviceworker": true
+      }
+    },
+    // Grandfathered historical modules over 600 non-blank/non-comment lines (capped at 1050 so they cannot keep growing).
+    // Do not add new files here; split large modules instead.
+    {
+      "files": [
+        "frontend/javascript/components.js",
+        "frontend/javascript/components/profile-ui.js",
+        "frontend/javascript/currency.js",
+        "frontend/javascript/icons.js",
+        "frontend/javascript/main.js",
+        "frontend/javascript/pages/_shared.js",
+        "frontend/javascript/pages/universities/compare-helpers.js",
+        "frontend/javascript/pages/universities/compare-reviewed.js",
+        "frontend/javascript/pages/universities/compare-specs.js",
+        "frontend/javascript/pages/university/admission-section.js",
+        "frontend/javascript/pages/university/admissions-render.js",
+        "frontend/javascript/pages/university/programs-section.js",
+        "frontend/javascript/utils/config.js",
+        "frontend/javascript/utils/persistence.js",
+        "frontend/javascript/utils/selects.js"
+      ],
+      "rules": {
+        "max-lines": [
+          "error",
+          {
+            "max": 1050,
+            "skipBlankLines": true,
+            "skipComments": true
+          }
+        ]
+      }
+    },
+    // Grandfathered controller factories and legacy renderers over 200 lines per function (capped at 470).
+    // Factory closures count nested helpers toward the outer function length; extract helpers to module scope in new code.
+    {
+      "files": [
+        "frontend/javascript/components/profile-ui.js",
+        "frontend/javascript/components/profile/admission-evidence.js",
+        "frontend/javascript/languages.js",
+        "frontend/javascript/pages/guide-navigation.js",
+        "frontend/javascript/pages/universities.js",
+        "frontend/javascript/pages/universities/card-renderer.js",
+        "frontend/javascript/pages/universities/catalog-data-flow.js",
+        "frontend/javascript/pages/universities/catalog-view-state.js",
+        "frontend/javascript/pages/universities/compare-controller.js",
+        "frontend/javascript/pages/universities/compare-reviewed.js",
+        "frontend/javascript/pages/universities/compare-specs.js",
+        "frontend/javascript/pages/universities/filter-state-ui.js",
+        "frontend/javascript/pages/universities/layout-sync.js",
+        "frontend/javascript/pages/universities/map-camera.js",
+        "frontend/javascript/pages/universities/map-controller.js",
+        "frontend/javascript/pages/university/admissions-programs-panel.js",
+        "frontend/javascript/pages/university/gallery.js",
+        "frontend/javascript/pages/university/programs-section.js",
+        "frontend/javascript/pages/university/render-sections.js",
+        "frontend/javascript/tooltip.js"
+      ],
+      "rules": {
+        "max-lines-per-function": [
+          "error",
+          {
+            "max": 470,
+            "skipBlankLines": true,
+            "skipComments": true
+          }
+        ]
+      }
+    },
+    // Grandfathered helpers with 6-7 positional parameters; prefer an options object in new code.
+    {
+      "files": [
+        "frontend/javascript/pages/universities/card-renderer.js",
+        "frontend/javascript/pages/university/admissions-programs-panel.js",
+        "frontend/javascript/utils/selects.js"
+      ],
+      "rules": {
+        "max-params": [
+          "error",
+          {
+            "max": 7
+          }
+        ]
+      }
+    },
+    // Grandfathered nesting depth 6 in legacy catalog request orchestration.
+    {
+      "files": [
+        "frontend/javascript/pages/universities/api-client.js"
+      ],
+      "rules": {
+        "max-depth": [
+          "error",
+          {
+            "max": 6
+          }
+        ]
+      }
+    },
+    // Grandfathered high-branching legacy renderers, parsers, and normalizers (capped at 115).
+    {
+      "files": [
+        "frontend/javascript/components/profile/admission-evidence.js",
+        "frontend/javascript/components/profile/exam-breakdowns.js",
+        "frontend/javascript/components/profile/profile-exam-editor.js",
+        "frontend/javascript/main.js",
+        "frontend/javascript/pages/_shared.js",
+        "frontend/javascript/pages/shared/cache.js",
+        "frontend/javascript/pages/universities/card-renderer.js",
+        "frontend/javascript/pages/universities/card-tooltips.js",
+        "frontend/javascript/pages/universities/compare-helpers.js",
+        "frontend/javascript/pages/universities/query-state.js",
+        "frontend/javascript/pages/universities/snapshot-filter.js",
+        "frontend/javascript/pages/university/admission-section.js",
+        "frontend/javascript/pages/university/admissions-controls-render.js",
+        "frontend/javascript/pages/university/admissions-key-facts.js",
+        "frontend/javascript/pages/university/admissions-presentation.js",
+        "frontend/javascript/pages/university/admissions-render.js",
+        "frontend/javascript/pages/university/deadline-calendar.js",
+        "frontend/javascript/pages/university/funding-awards.js",
+        "frontend/javascript/pages/university/overview-summary.js",
+        "frontend/javascript/pages/university/page-controller.js",
+        "frontend/javascript/pages/university/programs-section.js",
+        "frontend/javascript/pages/university/render-content.js",
+        "frontend/javascript/pages/university/render-sections.js",
+        "frontend/javascript/pages/university/section-context.js",
+        "frontend/javascript/university-detail-helpers.js",
+        "frontend/javascript/utils/config.js",
+        "frontend/javascript/utils/persistence.js"
+      ],
+      "rules": {
+        "complexity": [
+          "error",
+          {
+            "max": 115
+          }
+        ]
       }
     }
   ],

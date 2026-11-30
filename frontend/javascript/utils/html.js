@@ -1,3 +1,4 @@
+// @ts-check
 import { escapeHtml, escapeHtmlAttr } from "./format.js";
 
 const SAFE_HTML_BRAND = Symbol("unisearch.safeHtml");
@@ -8,6 +9,9 @@ const SAFE_HTML_BRAND = Symbol("unisearch.safeHtml");
  */
 class SafeHtml {
   #markup;
+
+  /** @type {boolean} */
+  [SAFE_HTML_BRAND];
 
   /**
    * @param {string} markup
@@ -47,7 +51,11 @@ const EMPTY_SAFE_HTML = new SafeHtml("");
  * @returns {value is SafeHtml}
  */
 function isSafeHtml(value) {
-  return Boolean(value && typeof value === "object" && value[SAFE_HTML_BRAND] === true);
+  return Boolean(
+    value
+    && typeof value === "object"
+    && /** @type {Record<symbol, unknown>} */ (value)[SAFE_HTML_BRAND] === true
+  );
 }
 
 /**

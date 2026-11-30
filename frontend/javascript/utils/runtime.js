@@ -1,20 +1,36 @@
+// @ts-check
+/**
+ * @typedef {(key: string, fallback?: string) => string} RuntimeTranslator
+ */
+
 const inferredApiBase = `${window.location?.protocol || "http:"}//${window.location?.hostname || "127.0.0.1"}:8000`;
 
 export const API_BASE = window.API_BASE_URL || inferredApiBase;
+/** @type {Record<string, string>} */
 const AI_DEFAULTS = { fit: "UniFit", chance: "Minimum requirements match" };
+/** @type {Record<string, string | undefined>} */
 const AI_FUNCTIONS = {
   ...AI_DEFAULTS,
   ...(window.AI_FUNCTIONS && typeof window.AI_FUNCTIONS === "object" ? window.AI_FUNCTIONS : null),
 };
+/**
+ * @param {string} id
+ * @returns {HTMLElement | null}
+ */
 export const $ = (id) => document.getElementById(id);
 
+/** @type {RuntimeTranslator | null} */
 let runtimeTranslator = null;
 
+/**
+ * @param {RuntimeTranslator | null} translator
+ */
 export function registerRuntimeTranslator(translator) {
   runtimeTranslator = typeof translator === "function" ? translator : null;
 }
 
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+/** @type {WeakMap<HTMLElement, () => void>} */
 const motionReplays = new WeakMap();
 const GLOBAL_LOADING_OVERLAY_ID = "globalLoadingOverlay";
 const GLOBAL_LOADING_SHOW_DELAY_MS = 120;
@@ -27,6 +43,10 @@ let globalHideTimer = 0;
 let globalVisible = false;
 let globalVisibleAt = 0;
 
+/**
+ * @param {string} key
+ * @returns {string}
+ */
 export function aiName(key) {
   const normalized = String(key || "").trim().toLowerCase();
   if (normalized === "chance") {
@@ -37,6 +57,10 @@ export function aiName(key) {
   return AI_FUNCTIONS[normalized] || AI_DEFAULTS[normalized] || "AI Function";
 }
 
+/**
+ * @param {string} [path]
+ * @returns {string}
+ */
 export function frontendStaticAsset(path = "") {
   const cleanPath = String(path || "").replace(/^\/+/, "");
   const currentPath = String(window.location.pathname || "");
@@ -51,6 +75,11 @@ export function prefersReducedMotion() {
   return window.matchMedia(REDUCED_MOTION_QUERY).matches;
 }
 
+/**
+ * @param {HTMLElement | null | undefined} node
+ * @param {string} className
+ * @param {{ timeoutMs?: number }} [options]
+ */
 export function replayMotion(node, className, options = {}) {
   if (!node || !className || prefersReducedMotion()) return;
   const timeoutMs = Number(options.timeoutMs || 560);
@@ -58,6 +87,7 @@ export function replayMotion(node, className, options = {}) {
   node.classList.remove(className);
   void node.offsetWidth;
   node.classList.add(className);
+  /** @param {Event} [event] */
   const cleanup = (event) => {
     if ((event && event.target !== node) || motionReplays.get(node) !== cleanup) return;
     node.removeEventListener("animationend", cleanup);
@@ -74,6 +104,11 @@ export function motionPress() {
   // Button activation uses color feedback only; it must not move or scale the control.
 }
 
+/**
+ * @param {ParentNode | HTMLElement | null | undefined} root
+ * @param {string} [selector]
+ * @param {{ className?: string, staggerMs?: number, limit?: number }} [options]
+ */
 export function markMotionEnter(root, selector = "", options = {}) {
   if (!root || prefersReducedMotion()) return;
   const className = String(options.className || "motion-list-item-enter");
@@ -99,6 +134,11 @@ export function markMotionEnter(root, selector = "", options = {}) {
   });
 }
 
+/**
+ * @param {HTMLElement | null | undefined} node
+ * @param {(() => void) | null | undefined} callback
+ * @param {{ className?: string, timeoutMs?: number }} [options]
+ */
 export function animateElementOut(node, callback, options = {}) {
   if (!node || prefersReducedMotion()) {
     if (typeof callback === "function") callback();
@@ -119,26 +159,45 @@ export function animateElementOut(node, callback, options = {}) {
   window.setTimeout(finish, timeoutMs);
 }
 
+/**
+ * @template {unknown[]} TArgs
+ * @param {(...args: TArgs) => void} fn
+ * @param {number} [ms]
+ * @returns {(...args: TArgs) => void}
+ */
 export function debounce(fn, ms = 250) {
-  let timer = null;
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let timer;
   return (...args) => {
     clearTimeout(timer);
     timer = setTimeout(() => fn(...args), ms);
   };
 }
 
+/**
+ * @param {URLSearchParams} params
+ */
 export function setUrlParams(params) {
   const url = new URL(window.location.href);
   url.search = params.toString();
   window.history.replaceState({}, "", url.toString());
 }
 
+/**
+ * @param {RequestInfo | URL} input
+ * @returns {string}
+ */
 function getRequestUrl(input) {
   if (typeof input === "string") return input;
+  if (input instanceof URL) return input.href;
   if (input && typeof input.url === "string") return input.url;
   return "";
 }
 
+/**
+ * @param {RequestInfo | URL} input
+ * @returns {boolean}
+ */
 function isBackendApiRequest(input) {
   const raw = getRequestUrl(input);
   if (!raw) return false;
@@ -173,6 +232,9 @@ function ensureGlobalLoadingOverlayNode() {
   return node;
 }
 
+/**
+ * @param {boolean} visible
+ */
 function setGlobalLoadingVisible(visible) {
   const node = ensureGlobalLoadingOverlayNode();
   if (!node) return;
@@ -245,6 +307,12 @@ export function initGlobalApiLoadingIndicator() {
   };
 }
 
+/**
+ * @param {number} value
+ * @param {number} min
+ * @param {number} max
+ * @returns {number}
+ */
 export function clamp(value, min, max) {
   return Math.max(min, Math.min(value, max));
 }
@@ -261,6 +329,11 @@ export function setManualScrollRestoration() {
   }
 }
 
+/**
+ * @param {{ focus?: (options?: FocusOptions) => void } | null | undefined} element
+ * @param {FocusOptions} [options]
+ * @returns {boolean}
+ */
 export function safeFocus(element, options) {
   if (!element || typeof element.focus !== "function") return false;
   try {
@@ -272,6 +345,10 @@ export function safeFocus(element, options) {
   }
 }
 
+/**
+ * @param {{ blur?: () => void } | null | undefined} element
+ * @returns {boolean}
+ */
 export function safeBlur(element) {
   if (!element || typeof element.blur !== "function") return false;
   try {

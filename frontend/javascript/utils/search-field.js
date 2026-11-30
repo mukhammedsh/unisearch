@@ -1,3 +1,4 @@
+// @ts-check
 /* frontend/javascript/utils/search-field.js */
 
 import { escapeHtmlAttr } from "./format.js";
@@ -166,16 +167,16 @@ export function syncSearchClearButton(input, clearBtn) {
  * Wire shared clear-button visibility, clear-button click, and optional Escape-to-clear behavior.
  * Safe to call repeatedly on the same input (idempotent per element).
  * @param {{
- *   input: HTMLInputElement | null | undefined,
+ *   input?: HTMLInputElement | null | undefined,
  *   clearBtn?: HTMLButtonElement | null | undefined,
- *   onClear?: () => void,
+ *   onClear?: (() => void) | null | undefined,
  *   dispatchInputOnClear?: boolean,
  *   clearOnEscape?: boolean,
- * }} options
+ * }} [options]
  * @returns {{ sync: () => void }}
  */
 export function bindSearchFieldControls({
-  input,
+  input = null,
   clearBtn = null,
   onClear = null,
   dispatchInputOnClear = false,

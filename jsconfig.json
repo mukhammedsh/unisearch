@@ -6,11 +6,15 @@
     "allowJs": true,
     "checkJs": false,
     "noEmit": true,
-    "baseUrl": ".",
+    "skipLibCheck": true,
     "paths": {
-      "/javascript/*": ["frontend/javascript/*"]
+      "/javascript/*": ["./frontend/javascript/*"]
     }
   },
+  "include": [
+    "frontend/**/*.js",
+    "types/**/*.d.ts"
+  ],
   "exclude": [
     "node_modules",
     "backend",

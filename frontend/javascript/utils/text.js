@@ -1,3 +1,4 @@
+// @ts-check
 const EN_DASH = "\u2013";
 // Hyphen, U+2010, non-breaking hyphen, figure dash and en dash all read as "dash" in source text.
 const DASH = String.raw`[-\u2010-\u2013]`;
@@ -12,6 +13,11 @@ const DAYS_BEFORE_MONTH = new RegExp(String.raw`${NUMBER_START}(\d{1,2})\s?${DAS
 const DAYS_AFTER_MONTH = new RegExp(String.raw`(${MONTH}\.?\s+)(\d{1,2})\s?${DASH}\s?(\d{1,2})(?![\p{N}:/-])`, "giu");
 const ISO_DATE = /\d{4}-\d{2}-\d{2}(?![\d-])/y;
 
+/**
+ * @param {string} left
+ * @param {string} right
+ * @returns {boolean}
+ */
 function isYearRange(left, right) {
   const start = Number(left);
   const end = Number(right);
@@ -20,6 +26,11 @@ function isYearRange(left, right) {
   return distance >= 1 && distance <= 10;
 }
 
+/**
+ * @param {string} first
+ * @param {string} last
+ * @returns {boolean}
+ */
 function isDayRange(first, last) {
   const start = Number(first);
   return start >= 1 && start <= Number(last) && Number(last) <= 31;
@@ -39,8 +50,13 @@ export function typesetDateRanges(text) {
     .replace(DAYS_AFTER_MONTH, (match, month, first, last) => (isDayRange(first, last) ? `${month}${first}${EN_DASH}${last}` : match));
 }
 
+/**
+ * Replaces ASCII hyphens inside numeric ranges with non-breaking hyphens while preserving ISO dates.
+ * @param {unknown} text
+ * @returns {string}
+ */
 export function stabilizeNumericRanges(text) {
-  const source = typesetDateRanges(text || "");
+  const source = typesetDateRanges(String(text ?? ""));
   let output = "";
   let index = 0;
   while (index < source.length) {
@@ -77,6 +93,10 @@ export function stabilizeNumericRanges(text) {
   return output;
 }
 
+/**
+ * @param {unknown} value
+ * @returns {string}
+ */
 export function normalizeTranslationKey(value) {
   const source = String(value || "").trim().toLowerCase();
   let key = "";
@@ -95,8 +115,12 @@ export function normalizeTranslationKey(value) {
   return key;
 }
 
-// Drops bracketed parts such as "(IELTS)" from a label and collapses the spaces left behind. A single linear pass
-// keeps the cost proportional to the label even with unbalanced brackets, unlike a bracket regular expression.
+/**
+ * Drops bracketed parts such as "(IELTS)" from a label and collapses the spaces left behind. A single linear pass
+ * keeps the cost proportional to the label even with unbalanced brackets, unlike a bracket regular expression.
+ * @param {unknown} value
+ * @returns {string}
+ */
 export function withoutBracketedText(value) {
   let out = "";
   let depth = 0;

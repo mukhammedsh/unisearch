@@ -54,6 +54,7 @@ On a phone, Universities, Saved, and Profile are now one tap away in a tab bar a
 - Split the university catalog page and filter controls into focused budget slider, filter state, list/skeleton rendering, view-state, and data-flow modules using auto-escaping HTML templates, consistent listener disposal, and expanded unit test coverage.
 - Split the catalog map controller and profile languages panel into focused camera, rendering, data-loading, and validation modules using auto-escaping HTML templates, full listener/timer disposal, and expanded unit test coverage.
 - Removed the redundant frontend Kazakh university translation mirror so all languages load through the shared static snapshot and API translation flow.
+- Added automated frontend quality gates in CI: zero-clone duplicate detection, structural file/function complexity limits for new and refactored modules, and opt-in JSDoc static typechecking across core utility and routing modules.
 
 ## 10.10.4 (2026-11-29) - Faster university loading and stable source disclosures
 

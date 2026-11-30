@@ -61,6 +61,9 @@ jobs:
       - name: Check frontend duplicate code
         run: npm run audit:duplicates
 
+      - name: Typecheck frontend JSDoc modules
+        run: npm run typecheck:frontend
+
       - name: Check localization parity
         run: npm run check:i18n
 

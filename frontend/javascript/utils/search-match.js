@@ -1,5 +1,7 @@
+// @ts-check
 /* frontend/javascript/utils/search-match.js */
 
+/** @type {Record<string, string>} */
 const QWERTY_TO_JCUKEN = {
   q: "й", w: "ц", e: "у", r: "к", t: "е", y: "н", u: "г", i: "ш", o: "щ", p: "з",
   "[": "х", "]": "ъ", a: "ф", s: "ы", d: "в", f: "а", g: "п", h: "р", j: "о", k: "л",

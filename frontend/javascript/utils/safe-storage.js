@@ -1,3 +1,12 @@
+// @ts-check
+/**
+ * @typedef {"local" | "session"} StorageKind
+ */
+
+/**
+ * @param {StorageKind} [kind]
+ * @returns {Storage | null}
+ */
 function storageApi(kind = "local") {
   const key = kind === "session" ? "sessionStorage" : "localStorage";
   if (typeof window !== "undefined" && window[key]) return window[key];
@@ -5,6 +14,12 @@ function storageApi(kind = "local") {
   return null;
 }
 
+/**
+ * @param {StorageKind} store
+ * @param {string} key
+ * @param {string} [fallback]
+ * @returns {string}
+ */
 function read(store, key, fallback = "") {
   try {
     const api = storageApi(store);
@@ -16,6 +31,12 @@ function read(store, key, fallback = "") {
   }
 }
 
+/**
+ * @param {StorageKind} store
+ * @param {string} key
+ * @param {string} value
+ * @returns {boolean}
+ */
 function write(store, key, value) {
   try {
     const api = storageApi(store);
@@ -27,6 +48,11 @@ function write(store, key, value) {
   }
 }
 
+/**
+ * @param {StorageKind} store
+ * @param {string} key
+ * @returns {boolean}
+ */
 function drop(store, key) {
   try {
     storageApi(store)?.removeItem(key);
@@ -36,7 +62,14 @@ function drop(store, key) {
   }
 }
 
-function readJson(store, key, fallback = null) {
+/**
+ * @template T
+ * @param {StorageKind} store
+ * @param {string} key
+ * @param {T} fallback
+ * @returns {unknown | T}
+ */
+function readJson(store, key, fallback) {
   const raw = read(store, key, "");
   if (!raw) return fallback;
   try {
@@ -46,6 +79,12 @@ function readJson(store, key, fallback = null) {
   }
 }
 
+/**
+ * @param {StorageKind} store
+ * @param {string} key
+ * @param {unknown} value
+ * @returns {boolean}
+ */
 function writeJson(store, key, value) {
   try {
     return write(store, key, JSON.stringify(value));
@@ -54,12 +93,40 @@ function writeJson(store, key, value) {
   }
 }
 
+/**
+ * @param {StorageKind} [store]
+ */
 function createSafeStorage(store = "local") {
   return {
+    /**
+     * @param {string} key
+     * @param {string} [fallback]
+     * @returns {string}
+     */
     get: (key, fallback = "") => read(store, key, fallback),
+    /**
+     * @param {string} key
+     * @param {unknown} value
+     * @returns {boolean}
+     */
     set: (key, value) => write(store, key, String(value)),
+    /**
+     * @param {string} key
+     * @returns {boolean}
+     */
     remove: (key) => drop(store, key),
-    getJson: (key, fallback = null) => readJson(store, key, fallback),
+    /**
+     * @template T
+     * @param {string} key
+     * @param {T} [fallback]
+     * @returns {unknown}
+     */
+    getJson: (key, fallback = /** @type {T} */ (null)) => readJson(store, key, fallback),
+    /**
+     * @param {string} key
+     * @param {unknown} value
+     * @returns {boolean}
+     */
     setJson: (key, value) => writeJson(store, key, value),
   };
 }
