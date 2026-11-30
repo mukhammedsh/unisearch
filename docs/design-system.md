@@ -191,7 +191,7 @@ Breakpoints must describe available content space, not a device name. Keep a non
 
 - Shared primitives & control scale (defined globally in `frontend/css/shared/01-foundation.css`):
   - Scale tokens: `--control-height-sm` (`32px` / `--control-radius-sm` `8px`), `--control-height-md` (`40px` / `--control-radius-md` `12px`), and `--control-height-lg` (`44px` / `--control-radius-md` `12px`).
-  - Use `.ui-btn` (with optional `.ui-btn--sm` / `.ui-btn--lg`, `.ui-btn--icon`, and `.ui-btn--primary`, `.ui-btn--on-bg`, `.ui-btn--ghost`, `.ui-btn--subtle`, or `.ui-btn--danger-soft`) for standard buttons/CTAs and `.ui-segmented` + `.ui-segmented__item` for connected segmented toggles; page classes only supply local layout or page-specific rules without redefining the base primitive in page stylesheets.
+  - Use `.ui-btn` (with optional `.ui-btn--sm` / `.ui-btn--lg`, `.ui-btn--icon`, and `.ui-btn--primary`, `.ui-btn--on-bg`, `.ui-btn--ghost`, `.ui-btn--subtle`, or `.ui-btn--danger-soft`) for standard buttons/CTAs and `.ui-segmented` + `.ui-segmented__item` for connected segmented toggles (`aria-pressed`, icon-only; a single-choice text filter uses the `.ui-tabs` filter bar below, because a connected segmented row cannot wrap or scroll in a narrow column); page classes only supply local layout or page-specific rules without redefining the base primitive in page stylesheets.
 - Primary: filled accent (`--accent`), `--text-inverse`, `var(--control-height-lg)` (`44px`) for standalone/footer CTAs or `var(--control-height-md)` (`40px`) in compact toolbars, `var(--control-radius-md)` (`12px`), medium/semibold label.
 - Secondary: `var(--control-bg)` (`--surface-soft`, or `--surface-control-on-bg` when sitting directly on `--bg`), no border, text color `var(--text)`. Add `var(--shadow-xs)` or `var(--shadow-micro)` only when its parent surface would otherwise make the control disappear.
 - Subtle / utility: no border, `background: var(--control-bg)`, and `box-shadow: var(--control-shadow)` (`none` on `--surface-solid`, stepping up to `--surface-raised` with `--shadow-xs` inside soft containers). Avoid heavy outlines where soft surface contrast already defines the element cleanly.
@@ -239,10 +239,13 @@ Use the shared calendar stylesheet for month grids, weekday labels, day states, 
 
 ### Tabs
 
+- Every underline tab bar is `.ui-tabs` with `.ui-tabs__tab` buttons (`.ui-tabs--sm` for secondary filters inside a section, such as study level), styled from ARIA state, never a page class.
+- Switching sections (university tabs, requirement profiles) is a `role="tablist"` wired by `setupTabs(tablist, { onSelect })` from `frontend/javascript/components/tabs.js`: `aria-selected`, roving `tabindex`, Arrow keys, Home and End, with selection following focus. Panels are `role="tabpanel"` with `aria-labelledby`. Narrowing one list or view (study level filters, the All/Saved scope, the comparison fee status) is a `role="group"` of `aria-pressed` buttons from `renderFilterTabs()`. Choosing a study level looks the same everywhere it is a tab choice.
+- A bar re-rendered on each choice wraps the render in `renderKeepingFocus()` so keyboard focus returns to the chosen control.
 - Prefer underlined tabs for primary page sections.
-- Keep tabs horizontally scrollable on mobile.
-- Active state: accent text and a 2px pill-rounded accent underline (`height: 2px`, `border-radius: var(--radius-full)`, `background: var(--accent)`, `bottom: 0`).
-- Sliding indicator: interactive tab bars use `setupSlidingIndicator` to smoothly transition the 2px pill indicator between hovered and active tabs. Fallback `::after` underlines match this exact 2px pill specification.
+- Keep tabs on one row, horizontally scrollable on mobile with faded edges; do not wrap them.
+- Active state: accent text and a 2px pill-rounded accent underline (`border-block-end: 2px solid var(--accent)`, `border-radius: var(--radius-full)`, `bottom: 0`); a border, unlike a background, survives Forced Colors Mode.
+- Sliding indicator: bars updated in place use `setupSlidingIndicator(element | selector, ".ui-tabs__tab")` to transition the 2px pill indicator between hovered and active tabs (it follows `aria-selected`/`aria-pressed`). Bars re-rendered on every choice keep the static `::after` underline, which matches this exact 2px pill specification.
 - Avoid filled pill tabs for major page navigation unless the local pattern already requires it.
 
 ### Tooltips and Floating UI
@@ -371,7 +374,7 @@ Raw numeric z-indices outside `[-1, 0, 1, 2]` are strictly forbidden and guarded
 - Elements that JS shows or hides inside a column (dependent filters, notices) use `setRevealed()` from `frontend/javascript/utils/motion-reveal.js`: height and opacity grow or shrink, collapsing content is `inert`, and restores on page load pass `{ instant: true }`. `<details>` disclosures opt into `.motion-disclosure` (`::details-content` with `interpolate-size`; other browsers open instantly).
 - View switches (catalog list ↔ map) crossfade the incoming view in place with `fadeIn()`; nothing moves. Changing counts use `setTextWithFade()`.
 - In multi-item containers move only what changed: the compare tray enters and leaves once, a new chip enters on its own, a removed chip fades before the re-render. Card grids never replay their entrance as a side effect.
-- Panel switchers (university tabs, comparison steps) use `.motion-tab-forward` / `.motion-tab-back`: a fade with an 8px offset from the side the user moved toward. Re-rendering the same panel (a choice changed) plays no motion.
+- Panel switchers (university tabs, comparison steps, catalog tour steps) use `.motion-tab-forward` / `.motion-tab-back`: a fade with an 8px offset from the side the user moved toward. Re-rendering the same panel (a choice changed) plays no motion.
 - Opening a university from a catalog card names the card photo and a stand-in in the loading cover `uni-cover` for the router View Transition (`frontend/javascript/components/cover-transition.js`); the gallery replaces the stand-in when the full photo loads. The loading skeleton cover mirrors the real cover box so the swap never changes height. Back navigation keeps the plain fade.
 - Re-rendered lists give rows a `data-row-key` and use `readRowKeys()` / `enterNewRows()` so only new or changed rows enter; a removed row collapses with `setRevealed(row, false, { onHidden })` before the data changes. The first render after load is still.
 - Content `<details>` opt into `.motion-disclosure`. Leave it off disclosures inside containers that animate their own height (program cards) and off route/context controls that code opens and reads at once.

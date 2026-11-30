@@ -12,19 +12,13 @@ const NON_TEXT_INPUT_TYPES = new Set(["hidden", "range", "radio", "checkbox", "s
 
 const STRUCTURAL_BUTTON_CLASSES = new Set([
   "ui-segmented__item",
+  "ui-tabs__tab",
   "ui-tooltip-trigger",
-  "d-tab-btn",
   "profile-section-tab",
-  "u-saved-filter__btn",
-  "programs-level-tab",
-  "admissions-level-tab",
-  "requirement-profile-tab",
   "uni-status-trigger",
   "uni-status-overflow-trigger",
   "program-card__toggle",
   "compare-picker__option",
-  "compare-picker__level",
-  "compare-reviewed__fee-option",
   "admission-program-option",
   "profile-inline-link",
   "admissions-key-facts__link",
@@ -78,7 +72,20 @@ export const RETIRED_COMPONENT_CLASSES = new Map([
   ["guide-nav-sheet__close", ".ui-dialog__close"],
   ["u-tour-close", ".ui-dialog__close"],
   ["icon-btn", ".ui-btn--ghost"],
+  // Tabs and segmented controls
+  ["programs-level-filter", ".ui-tabs"],
+  ["programs-level-tab", ".ui-tabs__tab"],
+  ["admissions-level-filter", ".ui-tabs"],
+  ["admissions-level-tab", ".ui-tabs__tab"],
+  ["requirement-profile-tab", ".ui-tabs__tab"],
+  ["u-saved-filter__btn", ".ui-tabs__tab"],
+  ["u-saved-filter__icon", ".ui-tabs__tab"],
+  ["compare-picker__level", ".ui-tabs__tab"],
+  ["compare-reviewed__fee-option", ".ui-tabs__tab"],
 ]);
+
+/** Numbered step dots (the catalog tour) are a tablist with their own round style, not an underline bar. */
+const STEPPER_TAB_CLASSES = new Set(["u-tour-steps__item"]);
 
 /** Full-viewport dialogs that are not a card surface (the dark photo viewer). */
 const FULLSCREEN_DIALOG_CLASSES = new Set(["d-photo-viewer"]);
@@ -314,6 +321,7 @@ export function inspectMarkupFile(content, relPath) {
     selects: { total: 0, adopted: 0 },
     buttons: { total: 0, adopted: 0, structuralExcluded: 0 },
     dialogs: { total: 0, adopted: 0 },
+    tabs: { total: 0, adopted: 0 },
   };
 
   for (const { tag, line, raw } of tags) {
@@ -363,6 +371,13 @@ export function inspectMarkupFile(content, relPath) {
       continue;
     }
 
+    if (tag === "button" && (readAttr(raw, "role") || "").trim().toLowerCase() === "tab"
+      && !classes.some((cls) => STEPPER_TAB_CLASSES.has(cls))) {
+      counts.tabs.total++;
+      if (classes.includes("ui-tabs__tab")) counts.tabs.adopted++;
+      else violations.push({ file: relPath, line, tag, reason: "Tab <button role=\"tab\"> must use .ui-tabs__tab", snippet: raw });
+    }
+
     if (tag === "button") {
       if (isStructuralButton(raw, classes)) {
         counts.buttons.structuralExcluded++;
@@ -389,6 +404,7 @@ export function runUiPrimitivesAudit(
     selects: { total: 0, adopted: 0 },
     buttons: { total: 0, adopted: 0, structuralExcluded: 0 },
     dialogs: { total: 0, adopted: 0 },
+    tabs: { total: 0, adopted: 0 },
   };
   const violations = [];
 
@@ -396,7 +412,7 @@ export function runUiPrimitivesAudit(
     const relPath = path.relative(rootDir, filePath).replace(/\\/g, "/");
     const content = fs.readFileSync(filePath, "utf8");
     const res = inspectMarkupFile(content, relPath);
-    for (const key of ["inputs", "switches", "selects", "dialogs"]) {
+    for (const key of ["inputs", "switches", "selects", "dialogs", "tabs"]) {
       totals[key].total += res.counts[key].total;
       totals[key].adopted += res.counts[key].adopted;
     }
@@ -430,6 +446,7 @@ function main() {
     { primitive: ".ui-select (<select>)", adopted: totals.selects.adopted, total: totals.selects.total, coverage: pct(totals.selects.adopted, totals.selects.total) },
     { primitive: ".ui-btn (action <button>, excl. structural)", adopted: totals.buttons.adopted, total: totals.buttons.total, coverage: pct(totals.buttons.adopted, totals.buttons.total) },
     { primitive: ".ui-dialog (<dialog> markup, excl. full-viewport viewer)", adopted: totals.dialogs.adopted, total: totals.dialogs.total, coverage: pct(totals.dialogs.adopted, totals.dialogs.total) },
+    { primitive: ".ui-tabs__tab (<button role=\"tab\">, excl. tour step dots)", adopted: totals.tabs.adopted, total: totals.tabs.total, coverage: pct(totals.tabs.adopted, totals.tabs.total) },
   ]);
   console.log(`Structural non-action buttons excluded: ${totals.buttons.structuralExcluded}`);
 

@@ -24,7 +24,7 @@ test("accepts compliant .ui-input, .ui-switch, .ui-select, and .ui-btn controls"
 test("excludes structural tab, segmented, and tooltip buttons without requiring .ui-btn", () => {
   const html = `
     <div role="tablist">
-      <button type="button" class="d-tab-btn" role="tab">Overview</button>
+      <button type="button" class="ui-tabs__tab d-tab-btn" role="tab">Overview</button>
       <button type="button" class="ui-segmented__item active">List</button>
       <button type="button" class="ui-tooltip-trigger" aria-label="Info">i</button>
       <button type="button" class="program-card__toggle">Program</button>
@@ -34,6 +34,22 @@ test("excludes structural tab, segmented, and tooltip buttons without requiring 
   assert.equal(result.violations.length, 0);
   assert.equal(result.counts.buttons.total, 0);
   assert.equal(result.counts.buttons.structuralExcluded, 4);
+});
+
+test("requires .ui-tabs__tab on every role=tab button except the tour step dots", () => {
+  const html = `
+    <div role="tablist">
+      <button type="button" class="ui-tabs__tab" role="tab">Overview</button>
+      <button type="button" class="u-tour-steps__item" role="tab">1</button>
+      <button type="button" class="page-tab" role="tab">Programs</button>
+    </div>
+    <div class="ui-tabs" role="group"><button type="button" class="ui-tabs__tab" aria-pressed="true">All</button></div>
+  `;
+  const result = inspectMarkupFile(html, "tabs.html");
+  assert.deepEqual(result.counts.tabs, { total: 2, adopted: 1 });
+  assert.equal(result.violations.length, 1);
+  assert.match(result.violations[0].reason, /\.ui-tabs__tab/);
+  assert.equal(result.counts.buttons.total, 0, "tab and filter-tab buttons are structural");
 });
 
 test("flags unstyled inputs, missing input types, unstyled selects, and unstyled action buttons", () => {

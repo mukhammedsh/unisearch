@@ -80,8 +80,12 @@ class MockTabNode extends global.HTMLElement {
     }
   }
 
+  get parentElement() {
+    return this.parentNode;
+  }
+
   closest(selector) {
-    if (selector === ".d-tab-btn" && this.classList.contains("d-tab-btn")) return this;
+    if (selector === '[role="tab"]' && this.attrs.role === "tab") return this;
     return null;
   }
 
@@ -93,16 +97,17 @@ class MockTabNode extends global.HTMLElement {
     if (selector === ".sliding-indicator") {
       return this.children.find((node) => node.classList.contains("sliding-indicator")) || null;
     }
-    if (selector.includes(".active")) {
-      return this.children.find((node) => node.classList.contains("active")) || null;
+    if (selector === ".d-tabs") return this.tablist || null;
+    if (selector.includes('[aria-selected="true"]')) {
+      return this.children.find((node) => node.attrs["aria-selected"] === "true") || null;
     }
     return null;
   }
 
   querySelectorAll(selector) {
-    if (selector === ".d-tab-btn") {
-      return this.children.filter((node) => node.classList.contains("d-tab-btn"));
-    }
+    if (selector === '[role="tab"]') return this.children.filter((node) => node.attrs.role === "tab");
+    if (selector === ".ui-tabs__tab") return this.children.filter((node) => node.classList.contains("ui-tabs__tab"));
+    if (selector === ".d-tab-pane") return this.panes || [];
     return [];
   }
 
@@ -121,21 +126,22 @@ class MockTabNode extends global.HTMLElement {
   }
 }
 
-test("setupTabs manages WAI-ARIA tab states, panel hidden flags, and keyboard navigation", async () => {
+test("setupUniversityTabs manages WAI-ARIA tab states, panel hidden flags, and keyboard navigation", async () => {
   const originalDocument = global.document;
   const originalElement = global.Element;
   const originalGetComputedStyle = global.getComputedStyle;
   const originalRaf = global.requestAnimationFrame;
   const originalWindowTimeout = window.setTimeout;
 
-  const tabsRoot = new MockTabNode("DIV", { classes: ["d-tabs"] });
+  const tabsRoot = new MockTabNode("DIV", { classes: ["ui-tabs", "d-tabs"] });
   const tabs = [
-    new MockTabNode("BUTTON", { id: "tab-btn-general", classes: ["d-tab-btn", "active"], attrs: { "data-tab": "tab-general", role: "tab" } }),
-    new MockTabNode("BUTTON", { id: "tab-btn-programs", classes: ["d-tab-btn"], attrs: { "data-tab": "tab-programs", role: "tab" } }),
-    new MockTabNode("BUTTON", { id: "tab-btn-finance", classes: ["d-tab-btn"], attrs: { "data-tab": "tab-finance", role: "tab" } }),
+    new MockTabNode("BUTTON", { id: "tab-btn-general", classes: ["ui-tabs__tab", "d-tab-btn", "active"], attrs: { "data-tab": "tab-general", role: "tab", "aria-selected": "true" } }),
+    new MockTabNode("BUTTON", { id: "tab-btn-programs", classes: ["ui-tabs__tab", "d-tab-btn"], attrs: { "data-tab": "tab-programs", role: "tab", "aria-selected": "false" } }),
+    new MockTabNode("BUTTON", { id: "tab-btn-finance", classes: ["ui-tabs__tab", "d-tab-btn"], attrs: { "data-tab": "tab-finance", role: "tab", "aria-selected": "false" } }),
   ];
   tabs.forEach((tab, index) => {
     tab.offsetLeft = index * 100;
+    tab.dataset.tab = tab.attrs["data-tab"];
     tabsRoot.appendChild(tab);
   });
 
@@ -152,11 +158,11 @@ test("setupTabs manages WAI-ARIA tab states, panel hidden flags, and keyboard na
     return 1;
   };
   window.setTimeout = () => 1;
+  const card = new MockTabNode("DIV");
+  card.tablist = tabsRoot;
+  card.panes = panes;
   global.document = {
     ...originalDocument,
-    querySelector: (selector) => (selector === ".d-tabs" ? tabsRoot : null),
-    querySelectorAll: (selector) => (selector === ".d-tab-pane" ? panes : []),
-    getElementById: (id) => panes.find((pane) => pane.id === id) || null,
     createElement: (tag) => {
       const node = new MockTabNode(tag.toUpperCase());
       node.setAttribute("class", "");
@@ -165,8 +171,8 @@ test("setupTabs manages WAI-ARIA tab states, panel hidden flags, and keyboard na
   };
 
   try {
-    const { setupTabs } = await import("../../frontend/javascript/components.js");
-    setupTabs();
+    const { setupUniversityTabs } = await import("../../frontend/javascript/pages/university/tabs-navigation.js");
+    setupUniversityTabs(card);
 
     assert.equal(tabs[0].getAttribute("aria-selected"), "true");
     assert.equal(tabs[0].getAttribute("tabindex"), "0");
@@ -186,6 +192,8 @@ test("setupTabs manages WAI-ARIA tab states, panel hidden flags, and keyboard na
     assert.equal(tabs[0].getAttribute("tabindex"), "-1");
     assert.equal(panes[1].hidden, false);
     assert.equal(panes[0].hidden, true);
+    assert.ok(tabs[1].classList.contains("active"), "the selected tab keeps the class the page hooks use");
+    assert.ok(!tabs[0].classList.contains("active"));
     tabs[1].click();
     assert.equal(tabs[1].scrollIntoViewCalls, 1);
 
@@ -214,5 +222,32 @@ test("setupTabs manages WAI-ARIA tab states, panel hidden flags, and keyboard na
     global.getComputedStyle = originalGetComputedStyle;
     global.requestAnimationFrame = originalRaf;
     window.setTimeout = originalWindowTimeout;
+  }
+});
+
+test("renderKeepingFocus returns focus to the re-rendered control only when focus was inside", async () => {
+  const originalDocument = global.document;
+  const { renderKeepingFocus } = await import("../../frontend/javascript/components/tabs.js");
+  const makeButton = (level) => ({ level, focused: 0, getAttribute: (name) => (name === "data-program-level" ? level : null), focus() { this.focused += 1; } });
+  let buttons = [makeButton("all"), makeButton("master")];
+  const container = {
+    contains: (node) => buttons.includes(node),
+    querySelectorAll: (selector) => (selector === "[data-program-level]" ? buttons : []),
+  };
+  try {
+    global.document = { ...originalDocument, activeElement: buttons[0] };
+    renderKeepingFocus(container, "data-program-level", "master", () => {
+      buttons = [makeButton("all"), makeButton("master")];
+    });
+    assert.equal(buttons[1].focused, 1, "the chosen level is focused in the new markup");
+    assert.equal(buttons[0].focused, 0);
+
+    global.document = { ...originalDocument, activeElement: null };
+    renderKeepingFocus(container, "data-program-level", "all", () => {
+      buttons = [makeButton("all"), makeButton("master")];
+    });
+    assert.equal(buttons[0].focused, 0, "a pointer choice in a browser that does not focus buttons stays unfocused");
+  } finally {
+    global.document = originalDocument;
   }
 });

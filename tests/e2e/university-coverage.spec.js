@@ -125,7 +125,7 @@ test("MBA study options use canonical levels for reviewed universities and retai
   const mbaTab = page.locator('#detailPrograms [data-program-level="mba"]');
   await expect(mbaTab).toBeVisible();
   await mbaTab.click();
-  await expect(mbaTab).toHaveClass(/is-active/);
+  await expect(mbaTab).toHaveAttribute("aria-pressed", "true");
   const visibleProgramTitles = await page.locator("#detailPrograms .program-card__title").allTextContents();
   expect(visibleProgramTitles.join(" ").toLowerCase()).toContain("mba");
 });

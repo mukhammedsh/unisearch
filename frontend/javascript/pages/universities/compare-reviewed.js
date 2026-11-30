@@ -15,6 +15,8 @@ import { escapeHtml, escapeHtmlAttr } from "../../utils/format.js";
 import { getCurrentLanguage, t, tFormat } from "../../i18n.js";
 import { heroIcon } from "../../icons.js";
 import { bindDialogDismiss, closeDialog, openDialog, settleDialogMotion } from "../../components/dialog.js";
+import { renderFilterTabs } from "../../components/tabs.js";
+import { setupSlidingIndicator } from "../../utils/selects.js";
 import { navigateToAppRoute, routeCompareSelection, routeUniversityDetail } from "../../routes.js";
 import { COMPARE_UNIVERSITIES_KEY, fetchUniversityDetailCached, formatUiNumber, safeUrl, shouldOpenUniversitiesInNewTab, toFiniteNumber, trFactSource, writeIdListStorage } from "../_shared.js";
 import { compareCampusHtml, compareLocationText, compareRankText, compareUniversityName, fetchCompareAdmissionContext, fetchCompareStudyOptions, soleCompatibleRoute } from "./compare-helpers.js";
@@ -248,9 +250,18 @@ function feeStatusControl(column) {
   // Only a Home/Overseas split maps onto these choices; other published categories stay in the price range and its note.
   const homeOverseas = ["home", "overseas"].every(kind => (quote?.fee_statuses || []).some(status => new RegExp(kind, "i").test(status)));
   if (!homeOverseas && current === "unknown") return "";
-  return `<div class="compare-reviewed__fee" role="group" aria-label="${escapeHtmlAttr(label("fee.label"))}">
-    <span class="compare-reviewed__fee-label">${escapeHtml(label("fee.label"))}</span>
-    ${FEE_STATUSES.map(([value, key]) => `<button type="button" class="compare-reviewed__fee-option" data-compare-fee="${escapeHtmlAttr(value)}" data-uni-id="${escapeHtmlAttr(column.id)}" aria-pressed="${current === value ? "true" : "false"}">${escapeHtml(label(key))}</button>`).join("")}
+  // A filter-tab bar (not a connected segmented control) still fits a phone-width comparison column: it scrolls.
+  const options = renderFilterTabs({
+    label: label("fee.label"),
+    attr: "data-compare-fee",
+    activeKey: current,
+    items: FEE_STATUSES.map(([value, key]) => ({ key: value, label: label(key) })),
+    itemAttrs: `data-uni-id="${escapeHtmlAttr(column.id)}"`,
+    className: "compare-reviewed__fee-options",
+  });
+  return `<div class="compare-reviewed__fee">
+    <span class="compare-reviewed__fee-label" aria-hidden="true">${escapeHtml(label("fee.label"))}</span>
+    ${options}
   </div>`;
 }
 
@@ -676,9 +687,13 @@ function openPicker({ column, trigger, onApply }) {
       ${usingShared ? heroIcon("check", "ui-icon ui-icon--16") : ""}
     </button>` : ""}
     ${pickerSearchHtml({ inputId: "comparePickerSearch", placeholder: label("picker.search"), value: picker.search })}
-    ${levels.length > 1 ? `<div class="compare-picker__levels" role="group" aria-label="${escapeHtmlAttr(catalogLabel("level_label"))}">
-      ${["", ...levels].map((level) => `<button type="button" class="compare-picker__level" data-picker-level="${escapeHtmlAttr(level)}" aria-pressed="${picker.level === level ? "true" : "false"}">${escapeHtml(level ? catalogLabel(`level.${level}`) : catalogLabel("all_levels"))}</button>`).join("")}
-    </div>` : ""}
+    ${levels.length > 1 ? renderFilterTabs({
+      label: catalogLabel("level_label"),
+      attr: "data-picker-level",
+      activeKey: picker.level,
+      items: ["", ...levels].map((level) => ({ key: level, label: level ? catalogLabel(`level.${level}`) : catalogLabel("all_levels") })),
+      className: "compare-picker__levels",
+    }) : ""}
     <p class="compare-picker__count" aria-live="polite" data-picker-count>${picker.status === "ready" ? escapeHtml(tFormat("universities.compare.reviewed.picker.count", { total: formatUiNumber(picker.total) })) : ""}</p>
     <div class="compare-picker__results" data-picker-results>${listHtml()}</div>`;
 
@@ -714,6 +729,7 @@ function openPicker({ column, trigger, onApply }) {
         },
       });
     }
+    setupSlidingIndicator(dialog.querySelector(".compare-picker__levels"), ".ui-tabs__tab");
     if (animate) replayMotion(dialog.querySelector(".compare-picker__body"), "motion-panel-enter");
     if (keepSearchFocus && searchInput) {
       searchInput.focus();

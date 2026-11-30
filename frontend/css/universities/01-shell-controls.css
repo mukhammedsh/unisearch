@@ -247,76 +247,11 @@ body[data-page="universities"] {
   margin-top: var(--space-1-5);
 }
 
+/* The shared .ui-tabs bar, split into two equal halves of the filter column. */
 .u-saved-filter {
-  --sliding-indicator-extra-width: 0px;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-4);
-  background: transparent;
-  padding: 0;
-}
-
-.u-saved-filter .sliding-indicator {
-  bottom: 0;
-  height: 2px;
-  border-radius: var(--radius-full);
-  background: var(--accent);
-}
-
-.u-saved-filter__btn {
-  position: relative;
-  min-width: 0;
-  min-height: 40px;
-  padding: var(--space-2) 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--text-muted);
-  font: inherit;
-  font-size: var(--text-base);
-  line-height: 1.2;
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  box-shadow: none;
-  transition: color var(--motion-fast) var(--motion-ease-standard);
-}
-
-.u-saved-filter__btn:focus-visible {
-  color: var(--interaction-active-text);
-}
-
-.u-saved-filter__btn.is-active {
-  background: transparent;
-  color: var(--interaction-active-text);
-  box-shadow: none;
-}
-
-.u-saved-filter__btn.is-active::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 2px;
-  border-radius: var(--radius-full);
-  background: var(--accent);
-}
-
-.u-saved-filter__icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  line-height: 0;
-}
-
-.u-saved-filter__icon .ui-icon,
-.u-saved-filter__icon [data-heroicon] {
-  width: 18px;
-  height: 18px;
 }
 
 .u-field--reviewed-only {
@@ -963,7 +898,6 @@ body[data-page="universities"] {
     color: var(--interaction-hover-text);
   }
 
-  .u-saved-filter__btn:not(.is-active):hover:not(:active),
   .u-unifit-prefs__summary:hover {
     color: var(--interaction-hover-text);
   }
@@ -1002,9 +936,5 @@ body[data-page="universities"] {
 
 .u-reviewed-toggle:has(.ui-switch:checked):active {
   background: var(--accent-active-press-surface);
-  color: var(--interaction-active-text);
-}
-
-.u-saved-filter__btn:not(.is-active):active {
   color: var(--interaction-active-text);
 }

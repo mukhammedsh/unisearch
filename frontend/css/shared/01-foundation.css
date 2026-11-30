@@ -966,6 +966,116 @@ a {
   cursor: default;
 }
 
+/* Underline tabs: section tablists ([aria-selected]) and single-choice filter bars ([aria-pressed]). */
+.ui-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--space-5);
+  min-width: 0;
+  /* A scroll container would otherwise shrink to nothing in a column flex layout such as a dialog body. */
+  min-block-size: fit-content;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.ui-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.ui-tabs__tab {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-block-size: var(--control-height-lg);
+  padding: var(--space-2) var(--space-0-5);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--leading-tight);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--motion-fast) var(--motion-ease-standard);
+}
+
+.ui-tabs--sm > .ui-tabs__tab {
+  min-block-size: var(--control-height-md);
+  font-size: var(--text-sm);
+}
+
+/* The bar clips overflow, so the focus ring is drawn inside the tab. */
+.ui-tabs__tab:focus-visible {
+  outline-offset: calc(var(--space-0-5) * -1);
+}
+
+.ui-tabs__tab:is([aria-selected="true"], [aria-pressed="true"]) {
+  color: var(--interaction-active-text);
+  cursor: default;
+}
+
+/* Static underline for bars without the sliding indicator; a border stays visible in forced colors. */
+.ui-tabs__tab:is([aria-selected="true"], [aria-pressed="true"])::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  border-block-end: 2px solid var(--accent);
+  border-radius: var(--radius-full);
+}
+
+.ui-tabs.has-sliding-indicator > .ui-tabs__tab::after {
+  content: none;
+}
+
+.ui-tabs__tab:not([aria-selected="true"], [aria-pressed="true"]):active {
+  color: var(--interaction-active-text);
+}
+
+/* Edge fades hint at more tabs beyond each side; with no overflow the scroll timeline is inactive. */
+@supports (animation-timeline: scroll()) {
+  @property --ui-tabs-fade-start {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px; /* spacing-exception: registered length must carry a unit */
+  }
+
+  @property --ui-tabs-fade-end {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px; /* spacing-exception: registered length must carry a unit */
+  }
+
+  .ui-tabs {
+    mask:
+      linear-gradient(var(--surface-solid), var(--surface-solid)) no-clip subtract,
+      linear-gradient(to right, var(--surface-solid), transparent) 0 0 / var(--ui-tabs-fade-start) 100% no-repeat no-clip,
+      linear-gradient(to right, transparent, var(--surface-solid)) 100% 0 / var(--ui-tabs-fade-end) 100% no-repeat no-clip;
+    animation-name: ui-tabs-fade-start, ui-tabs-fade-end;
+    animation-timing-function: var(--motion-ease-linear);
+    animation-fill-mode: both;
+    animation-timeline: scroll(self inline);
+    animation-range: 0 var(--space-12), calc(100% - var(--space-12)) 100%;
+  }
+
+  @keyframes ui-tabs-fade-start {
+    to {
+      --ui-tabs-fade-start: var(--space-12);
+    }
+  }
+
+  @keyframes ui-tabs-fade-end {
+    from {
+      --ui-tabs-fade-end: var(--space-12);
+    }
+  }
+}
+
 :where(a[href], button, input, select, textarea, summary, [role="button"], [role="tab"], [tabindex="0"], .custom-select-trigger):focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
@@ -1017,6 +1127,10 @@ textarea:disabled,
 
   .ui-segmented__item:not(.active, [aria-pressed="true"]):hover:not(:disabled, :active) {
     background: var(--interaction-hover-surface);
+    color: var(--interaction-hover-text);
+  }
+
+  .ui-tabs__tab:not([aria-selected="true"], [aria-pressed="true"], :active):hover {
     color: var(--interaction-hover-text);
   }
 
@@ -1099,6 +1213,7 @@ label:has(> .ui-switch:not(:disabled)):active .ui-switch:checked,
 @media (prefers-reduced-motion: reduce) {
   .ui-btn,
   .ui-segmented__item,
+  .ui-tabs__tab,
   .ui-input,
   .ui-select,
   .ui-input-composite,
@@ -1182,8 +1297,7 @@ dialog::backdrop {
     outline-offset: 1px;
   }
 
-  .d-tab-btn[aria-selected="true"],
-  .view-btn.active,
+  .ui-segmented__item:is(.active, [aria-pressed="true"]),
   .custom-option.selected,
   .custom-option.is-highlighted,
   .profile-section-tab.is-active {
@@ -1191,7 +1305,8 @@ dialog::backdrop {
     outline-offset: -2px;
   }
 
-  .sliding-indicator {
+  .sliding-indicator,
+  .ui-tabs__tab:is([aria-selected="true"], [aria-pressed="true"])::after {
     border-block-end-color: Highlight;
   }
 

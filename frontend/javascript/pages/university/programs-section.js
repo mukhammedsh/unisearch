@@ -1,4 +1,5 @@
 import { escapeHtml, escapeHtmlAttr, markMotionEnter, motionPress } from "../../utils.js";
+import { renderFilterTabs, renderKeepingFocus } from "../../components/tabs.js";
 import { t } from "../../i18n.js";
 import { applyPercentWidths } from "../../university-detail-helpers.js";
 import { translateWord } from "../../university-translations.js";
@@ -357,7 +358,9 @@ function bindProgramCardEvents({
       motionPress(btn);
       const lvl = String(btn.getAttribute("data-program-level") || "").trim() || "all";
       programStudyLevelSelectionByUniversity.set(universityKey, lvl);
-      renderProgramsSection({ admissionsData, container, university, profileMajor, coverageProgram, selectedProgram, onProgramAdmissionSelected });
+      renderKeepingFocus(container, "data-program-level", lvl, () => {
+        renderProgramsSection({ admissionsData, container, university, profileMajor, coverageProgram, selectedProgram, onProgramAdmissionSelected });
+      });
     });
   });
 }
@@ -505,14 +508,15 @@ export function renderProgramsSection({
       ? items.filter((item) => programMatchesStudyLevel(item.program, activeLevelKey))
       : items;
     const levelFilterHtml = availableLevels.length > 1
-      ? `
-        <div class="programs-level-filter" role="group" aria-label="${escapeHtmlAttr(t("university.programs.filter_by_level", "Filter programs by degree level"))}">
-          <button type="button" class="programs-level-tab${activeLevelKey === "all" ? " is-active" : ""}" data-program-level="all">${escapeHtml(t("university.programs.all_levels", "All levels"))} (${programs.length})</button>
-          ${availableLevels.map((lvl) => `
-            <button type="button" class="programs-level-tab${activeLevelKey === lvl.key ? " is-active" : ""}" data-program-level="${escapeHtmlAttr(lvl.key)}">${escapeHtml(lvl.label)} (${lvl.count})</button>
-          `).join("")}
-        </div>
-      `
+      ? renderFilterTabs({
+        label: t("university.programs.filter_by_level", "Filter programs by degree level"),
+        attr: "data-program-level",
+        activeKey: activeLevelKey,
+        items: [
+          { key: "all", label: `${t("university.programs.all_levels", "All levels")} (${programs.length})` },
+          ...availableLevels.map((lvl) => ({ key: lvl.key, label: `${lvl.label} (${lvl.count})` })),
+        ],
+      })
       : "";
 
     container.innerHTML = `

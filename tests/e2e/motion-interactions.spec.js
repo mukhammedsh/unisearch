@@ -492,7 +492,7 @@ test("tab sliding indicators use a unified 2px full-pill line across filters and
   expect(filterStyle.bottom).toBe("0px");
 
   // Hover over Favorites tab moves indicator
-  const favBtn = page.locator(".u-saved-filter__btn[data-saved-filter='favorites']");
+  const favBtn = page.locator(".u-saved-filter [data-saved-filter='favorites']");
   await favBtn.hover();
   await expect.poll(async () => {
     return filterIndicator.evaluate((el) => el.style.opacity);

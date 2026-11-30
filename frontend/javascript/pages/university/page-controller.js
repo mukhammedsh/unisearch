@@ -5,7 +5,7 @@ import {
   motionPress,
   replayMotion,
 } from "../../utils.js";
-import { renderErrorScreen, setupTabs } from "../../components.js";
+import { renderErrorScreen } from "../../components.js";
 import { classifyError } from "../../components/network-status.js";
 import { formatPrice } from "../../currency.js";
 import { t, tFormat } from "../../i18n.js";
@@ -14,7 +14,7 @@ import { initUniversityTranslations } from "../../university-translations.js";
 import { renderExtraSection, renderOverviewSection, renderProgramsSection, renderQualificationGuidance, resolveProgramByIdentifier, resolveProgramByName } from "./render-content.js";
 import { getAdmissionContextProfile, getFinanceChoicesForStudyLevel, getFinanceForChoice, renderAdmissionSection, renderDeadlinesTabSection, renderFinanceSection, selectAdmissionProgram } from "./render-sections.js";
 import { mountAdmissionsCatalog, REVIEWED_ADMISSIONS_IDS } from "./admissions-controller.js";
-import { mountTabsNavigation } from "./tabs-navigation.js";
+import { mountTabsNavigation, setupUniversityTabs } from "./tabs-navigation.js";
 import { mountOverviewSummary } from "./overview-summary.js";
 import { mountUniversityGallery } from "./gallery.js";
 import { isCoverTransitionActive, waitForCoverTransition } from "../../components/cover-transition.js";
@@ -326,7 +326,7 @@ function renderReviewedUniversityPage({ id, preserveVisibleContent, university, 
     cardEl.style.display = "block";
     cardEl.classList.add("is-mounted");
   }
-  setupTabs();
+  setupUniversityTabs(cardEl);
   detailTabsCleanup = mountTabsNavigation(cardEl);
   const initialUrl = new URL(window.location.href);
   const requestedTab = initialUrl.hash.match(/^#tab-(general|programs|admission|deadlines|finance)$/)?.[1];
@@ -490,7 +490,7 @@ async function renderLegacyUniversityPage({ id, university, universityId, cardEl
     cardEl.style.display = "block";
     cardEl.classList.add("is-mounted");
   }
-  setupTabs();
+  setupUniversityTabs(cardEl);
   detailTabsCleanup = mountTabsNavigation(cardEl);
   // A link to a tab (for example from the overview or another page) opens that tab, as on reviewed pages.
   const requestedTab = window.location.hash.match(/^#tab-(general|programs|admission|deadlines|finance)$/)?.[1];

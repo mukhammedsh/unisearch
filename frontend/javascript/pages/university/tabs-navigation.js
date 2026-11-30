@@ -1,5 +1,7 @@
+import { setupTabs } from "../../components/tabs.js";
 import { t } from "../../i18n.js";
 import { heroIcon } from "../../icons.js";
+import { replayMotion } from "../../utils/runtime.js";
 
 /** Sub-pixel slack so a tab bar resting at an edge does not count as scrollable in that direction. */
 const EDGE_TOLERANCE = 1;
@@ -38,9 +40,34 @@ function revealSectionStart(nav) {
 }
 
 /**
+ * Binds the university section tabs to their `.d-tab-pane` panels. A changed section enters from the
+ * side of the tab the user moved toward; the first selection is still.
+ * @param {ParentNode | null} card Element that contains the `.d-tabs` tab list and the panes.
+ */
+export function setupUniversityTabs(card) {
+  const panes = Array.from(card?.querySelectorAll(".d-tab-pane") || []);
+  setupTabs(card?.querySelector(".d-tabs") || null, {
+    onSelect: (tab, { previous, animate }) => {
+      const targetId = tab.dataset.tab;
+      previous?.classList.remove("active");
+      tab.classList.add("active");
+      for (const pane of panes) {
+        const isActive = pane.id === targetId;
+        pane.classList.toggle("active", isActive);
+        pane.hidden = !isActive;
+      }
+      const targetPane = panes.find((pane) => pane.id === targetId);
+      if (!animate || !targetPane || !previous) return;
+      const tabs = [...tab.parentElement.children];
+      replayMotion(targetPane, tabs.indexOf(tab) > tabs.indexOf(previous) ? "motion-tab-forward" : "motion-tab-back", { timeoutMs: 320 });
+    },
+  });
+}
+
+/**
  * Makes the university section tabs usable when they do not fit the width: the active tab is kept in view,
  * previous/next buttons appear only while the bar overflows, and the URL hash follows a user's tab choice.
- * The tab list keeps its own ARIA roles and keyboard handling from `setupTabs`.
+ * The tab list keeps its own ARIA roles and keyboard handling from `setupUniversityTabs`.
  * @param {ParentNode | null} card Element that contains the `.d-tabs` tab list.
  * @returns {() => void} Removes every listener and observer added here.
  */

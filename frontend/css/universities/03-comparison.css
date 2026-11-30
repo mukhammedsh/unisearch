@@ -757,11 +757,6 @@ body:has(.compare-tray:not([hidden])) {
 
 .compare-config-options .requirement-profile-tabs {
   gap: var(--space-2);
-  scrollbar-width: none;
-}
-
-.compare-config-options .requirement-profile-tabs::-webkit-scrollbar {
-  display: none;
 }
 
 .compare-config-options .requirement-profile-panel {

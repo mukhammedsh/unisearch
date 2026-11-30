@@ -10,6 +10,7 @@ import {
   saveSelectedAdmissionChoice,
 } from "../../utils.js";
 import { heroIcon } from "../../icons.js";
+import { renderKeepingFocus, setupTabs } from "../../components/tabs.js";
 import { t } from "../../i18n.js";
 import { formatPrice } from "../../currency.js";
 import {
@@ -398,6 +399,11 @@ function renderFundingOptions({ annualCostForTrack, category, effectiveSelectedC
   `;
 }
 
+/** Stable id of a requirement profile tab, so its panel can name it and focus survives a re-render. */
+function profileTabId(categoryKey, profile) {
+  return `requirement-profile-${categoryKey}-${profile.id || ""}`.replace(/[^\w-]/g, "_");
+}
+
 function renderAdmissionCategoryCard({
   annualCostForTrack,
   category,
@@ -471,24 +477,15 @@ function renderAdmissionCategoryCard({
       ${hasExplicitProgramSelection ? "" : renderApplicablePrograms(category, activeProfile)}
 
       ${profileRows.length > 1 ? `
-      <div class="requirement-profile-tabs" role="tablist" aria-label="${escapeHtmlAttr(t("admission.profile.tabs_label", "Requirement profiles"))}">
+      <div class="ui-tabs requirement-profile-tabs" role="tablist" aria-label="${escapeHtmlAttr(t("admission.profile.tabs_label", "Requirement profiles"))}">
         ${profileRows.map((profile) => {
           const active = profile === activeProfile;
-          return `
-            <button
-              type="button"
-              class="requirement-profile-tab${active ? " is-active" : ""}"
-              data-admission-category-key="${escapeHtmlAttr(categoryKey)}"
-              data-requirement-profile="${escapeHtmlAttr(String(profile.id || ""))}"
-              role="tab"
-              aria-selected="${active ? "true" : "false"}"
-            >${escapeHtml(translatedProfileLabel(profile))}</button>
-          `;
+          return `<button type="button" class="ui-tabs__tab" id="${escapeHtmlAttr(profileTabId(categoryKey, profile))}" data-admission-category-key="${escapeHtmlAttr(categoryKey)}" data-requirement-profile="${escapeHtmlAttr(String(profile.id || ""))}" role="tab" aria-selected="${active ? "true" : "false"}" tabindex="${active ? "0" : "-1"}">${escapeHtml(translatedProfileLabel(profile))}</button>`;
         }).join("")}
       </div>
       ` : ""}
 
-      <div class="requirement-profile-panel">
+      <div class="requirement-profile-panel"${profileRows.length > 1 ? ` role="tabpanel" aria-labelledby="${escapeHtmlAttr(profileTabId(categoryKey, activeProfile))}"` : ""}>
         ${profileRows.length > 1 ? `
         <div class="requirement-profile-head">
           <div>
@@ -540,15 +537,17 @@ function attachAdmissionSectionEventListeners({
       const lvlKey = String(button.getAttribute("data-admission-level") || "").trim() || "all";
       admissionStudyLevelSelectionByUniversity.set(universityId, lvlKey);
       updateAdmissionUrl({ level: lvlKey, route: "", cycle: "" });
-      onContextChange?.();
-      renderAdmissionSection({
-        annualCostForTrack,
-        container,
-        university,
-        onChoiceSelected,
-        effectiveSelectedChoiceKeyOverride,
-        onContextChange,
-        compactMode,
+      renderKeepingFocus(container, "data-admission-level", lvlKey, () => {
+        onContextChange?.();
+        renderAdmissionSection({
+          annualCostForTrack,
+          container,
+          university,
+          onChoiceSelected,
+          effectiveSelectedChoiceKeyOverride,
+          onContextChange,
+          compactMode,
+        });
       });
     });
   });
@@ -582,20 +581,25 @@ function attachAdmissionSectionEventListeners({
     });
   });
 
-  container.querySelectorAll("[data-requirement-profile]").forEach((button) => {
-    button.addEventListener("click", () => {
-      motionPress(button);
-      const categoryKey = String(button.getAttribute("data-admission-category-key") || "").trim();
-      const profileId = String(button.getAttribute("data-requirement-profile") || "").trim();
-      if (categoryKey && profileId) admissionProfileSelectionByCategory.set(categoryKey, profileId);
-      renderAdmissionSection({
-        annualCostForTrack,
-        container,
-        university,
-        onChoiceSelected,
-        effectiveSelectedChoiceKeyOverride,
-        compactMode,
-      });
+  // Requirement profiles are a tablist; choosing one re-renders the section and keeps focus on the chosen tab.
+  container.querySelectorAll(".requirement-profile-tabs").forEach((tablist) => {
+    setupTabs(tablist, {
+      indicator: false,
+      onSelect: (tab, { animate }) => {
+        if (!animate) return;
+        const categoryKey = String(tab.getAttribute("data-admission-category-key") || "").trim();
+        const profileId = String(tab.getAttribute("data-requirement-profile") || "").trim();
+        if (categoryKey && profileId) admissionProfileSelectionByCategory.set(categoryKey, profileId);
+        renderKeepingFocus(container, "id", tab.id, () => renderAdmissionSection({
+          annualCostForTrack,
+          container,
+          university,
+          onChoiceSelected,
+          effectiveSelectedChoiceKeyOverride,
+          onContextChange,
+          compactMode,
+        }));
+      },
     });
   });
 

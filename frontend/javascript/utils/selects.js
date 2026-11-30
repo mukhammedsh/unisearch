@@ -644,9 +644,21 @@ export function initCustomSelect(selectId) {
   return bindSelectObserverAndEvents(wrapper, select, state.syncFromNativeSelect);
 }
 
-export function setupSlidingIndicator(containerSelector, itemSelector, activeClass = "active") {
-  const container = document.querySelector(containerSelector);
+/** @type {WeakMap<Element, (target?: Element | null) => void>} */
+const slidingIndicatorUpdates = new WeakMap();
+
+/**
+ * Slides one 2px underline between the hovered or focused item and the selected one.
+ * The selected item is the one with `activeClass`, `.is-active`, `aria-selected="true"` or `aria-pressed="true"`.
+ * @param {string | Element | null} containerOrSelector The bar element, or a selector for `document.querySelector`.
+ * @param {string} itemSelector
+ * @param {string} [activeClass]
+ * @returns {((target?: Element | null) => void) | undefined} Repositions the line (to `target` when given).
+ */
+export function setupSlidingIndicator(containerOrSelector, itemSelector, activeClass = "active") {
+  const container = typeof containerOrSelector === "string" ? document.querySelector(containerOrSelector) : containerOrSelector;
   if (!container) return;
+  if (slidingIndicatorUpdates.has(container)) return slidingIndicatorUpdates.get(container);
   container.classList.add("has-sliding-indicator");
 
   let indicator = container.querySelector(".sliding-indicator");
@@ -658,7 +670,9 @@ export function setupSlidingIndicator(containerSelector, itemSelector, activeCla
   }
 
   const state = { previewTarget: null };
-  const activeSelector = `${itemSelector}.${activeClass}, ${itemSelector}.is-active`;
+  const activeSelector = [`.${activeClass}`, ".is-active", '[aria-selected="true"]', '[aria-pressed="true"]']
+    .map((suffix) => `${itemSelector}${suffix}`)
+    .join(", ");
   const getActive = () => container.querySelector(activeSelector);
   const readExtraWidth = () => {
     const raw = getComputedStyle(container).getPropertyValue("--sliding-indicator-extra-width").trim();
@@ -691,10 +705,16 @@ export function setupSlidingIndicator(containerSelector, itemSelector, activeCla
     positionTo(target || state.previewTarget || getActive());
   };
 
+  // Observing the bar and its items (not window) follows layout and font changes and lets a removed bar be collected.
+  const resizeObserver = typeof ResizeObserver === "function" ? new ResizeObserver(() => update()) : null;
+  if (resizeObserver) resizeObserver.observe(container);
+  else window.addEventListener("resize", () => update(), { passive: true });
+
   const bindItems = () => {
     container.querySelectorAll(itemSelector).forEach((item) => {
       if (item.dataset?.slidingIndicatorBound === "1") return;
       if (item.dataset) item.dataset.slidingIndicatorBound = "1";
+      resizeObserver?.observe(item);
       item.addEventListener("pointerenter", () => {
         state.previewTarget = item;
         update(item);
@@ -721,9 +741,9 @@ export function setupSlidingIndicator(containerSelector, itemSelector, activeCla
 
   bindItems();
   const observer = new MutationObserver(refresh);
-  observer.observe(container, { attributes: true, childList: true, subtree: true, attributeFilter: ["class"] });
-  window.addEventListener("resize", update, { passive: true });
-  window.addEventListener("load", refresh, { passive: true });
+  observer.observe(container, { attributes: true, childList: true, subtree: true, attributeFilter: ["class", "aria-selected", "aria-pressed"] });
+  if (document.readyState !== "complete") window.addEventListener("load", refresh, { passive: true, once: true });
   window.setTimeout(refresh, 50);
+  slidingIndicatorUpdates.set(container, update);
   return update;
 }

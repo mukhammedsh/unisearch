@@ -494,14 +494,6 @@
   box-shadow: none;
 }
 
-/* ===== Admissions & Programs Level Filter ===== */
-.programs-level-filter {
-  display: flex;
-  gap: var(--space-5);
-  margin: 0;
-  overflow-x: auto;
-}
-
 /* Overview key admission facts: four plain answers above the long overview text. */
 .overview-summary[hidden] {
   display: none;
@@ -1454,14 +1446,6 @@
 
   .d-facts-strip > .d-kv + .d-kv {
     border-block-start: 1px solid var(--line-faint);
-  }
-
-  .programs-level-filter {
-    box-sizing: border-box;
-    flex-wrap: wrap;
-    max-width: 100%;
-    min-width: 0;
-    overflow: visible;
   }
 }
 

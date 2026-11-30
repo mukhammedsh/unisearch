@@ -2,7 +2,7 @@
 
 import { aiName, escapeHtml } from "../../utils.js";
 import { bindDialogDismiss, closeDialog, openDialog } from "../../components/dialog.js";
-import { clamp } from "../../utils/runtime.js";
+import { clamp, replayMotion } from "../../utils/runtime.js";
 import { t, tFormat } from "../../i18n.js";
 import { heroIcon } from "../../icons.js";
 import { navigateToAppRoute, routeProfile } from "../../routes.js";
@@ -279,6 +279,7 @@ export function showUniversitiesTour(options = {}) {
                         type="button"
                         role="tab"
                         aria-selected="${i === idx ? "true" : "false"}"
+                        tabindex="${i === idx ? "0" : "-1"}"
                         aria-label="${escapeHtml(`${i + 1}. ${item.label}`)}"
                         title="${escapeHtml(item.label)}"
                         data-step-index="${i}"
@@ -296,11 +297,6 @@ export function showUniversitiesTour(options = {}) {
                 ? `<button class="ui-btn ui-btn--sm u-tour-inline-btn" type="button" data-action="open-profile">${heroIcon("user-circle", "ui-icon ui-icon--16")}<span>${escapeHtml(t("tour.open_profile", "Open Profile"))}</span></button>`
                 : "";
 
-            slideEl.classList.remove("is-enter-forward", "is-enter-back");
-            if (direction !== "none") {
-                void slideEl.offsetWidth;
-                slideEl.classList.add(direction === "back" ? "is-enter-back" : "is-enter-forward");
-            }
             slideEl.innerHTML = `
                 <div class="u-tour-step">
                     <p class="u-tour-kicker">${heroIcon(step.icon, "ui-icon ui-icon--16")}<span>${escapeHtml(step.label)}</span></p>
@@ -309,6 +305,7 @@ export function showUniversitiesTour(options = {}) {
                     ${actionHtml}
                 </div>
             `;
+            if (direction !== "none") replayMotion(slideEl, direction === "back" ? "motion-tab-back" : "motion-tab-forward", { timeoutMs: 320 });
 
             prevBtn.hidden = idx === 0;
             prevBtn.textContent = t("tour.back", "Back");

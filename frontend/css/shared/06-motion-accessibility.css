@@ -412,24 +412,9 @@
   to { opacity: 1; transform: translateX(0); }
 }
 
-@keyframes motion-slide-forward {
-  from { opacity: 0; transform: translateX(12px); }
-  to { opacity: 1; transform: translateX(0); }
-}
-
-@keyframes motion-slide-back {
-  from { opacity: 0; transform: translateX(-12px); }
-  to { opacity: 1; transform: translateX(0); }
-}
-
 @keyframes motion-fade-lift-soft {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes motion-underline-snap {
-  0% { transform: scaleX(0.86); opacity: 0.72; }
-  100% { transform: scaleX(1); opacity: 1; }
 }
 
 :root[data-theme-switching] *,

@@ -23,6 +23,7 @@ On a phone, Universities, Saved, and Profile are now one tap away in a tab bar a
 - Use one consistent search input across the header, university program lists, comparison pickers, and searchable dropdowns, with the same icon, clear button, keyboard handling, and matching (including abbreviations and wrong keyboard layout when swapping a university in comparison).
 - All info tooltips (catalog filters, university cards, university metrics, the profile grade scale) now share one look, size, and behavior.
 - Settings, profile confirmations, the date picker, the comparison picker, the Guide contents, and the catalog tour now share one dialog style, close button, and opening and closing motion. Each closes with Escape, its close button, or a click outside. On phones, settings and confirmations open as centered cards, while the comparison picker and Guide contents rise from the bottom.
+- University section tabs, study level filters (Programs, Admission, Dates), admission requirement profiles, the All / Saved switch, and the comparison level and fee status choices now share one tab style with a rounded underline. On phones, level filters stay on one line and scroll instead of wrapping.
 
 ### Fixed
 - Keep the list/map switch usable on an empty Saved list in map view.
@@ -33,6 +34,9 @@ On a phone, Universities, Saved, and Profile are now one tap away in a tab bar a
 - The date picker no longer closes when you select text in it and release the mouse outside.
 - The photo viewer's close button works in browsers without the newest button commands, and the recently viewed list closes with Escape or a click outside in older browsers.
 - Clicking Profile in the header while already on the profile page no longer discards unsaved edits.
+- Study level filters and admission requirement profiles keep keyboard focus after you choose an option, and screen readers announce which one is selected. Requirement profiles also support arrow keys.
+- After you change the study level on the Dates tab a second time, the Admission and Cost tabs still follow your choice.
+- In high-contrast mode, the selected list/map view button is visible again.
 
 ### Maintenance
 - Tooltip listeners are bound once for the whole app instead of once per page.

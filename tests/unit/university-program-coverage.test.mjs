@@ -798,6 +798,7 @@ test("renderProgramsSection binds card toggles, level filters, admission action 
 
   const container = {
     innerHTML: "",
+    contains: () => false,
     querySelector: (sel) => {
       if (sel === "[data-program-search]") return mockInput;
       if (sel === "[data-program-search-clear]") return mockClearBtn;
@@ -937,6 +938,7 @@ test("renderProgramsSection search filtering, toggle close, escape key, and prof
 
   const container = {
     innerHTML: "",
+    contains: () => false,
     querySelector: (sel) => {
       if (sel === "[data-program-search]") return mockInput;
       if (sel === "[data-program-search-clear]") return mockClearBtn;
@@ -1018,7 +1020,7 @@ test("renderProgramsSection selects profile study level when activeLevelStored i
       university,
     });
 
-    assert.match(container.innerHTML, /class="programs-level-tab is-active" data-program-level="master"/);
+    assert.match(container.innerHTML, /class="ui-tabs__tab" data-program-level="master" aria-pressed="true"/);
     assert.equal((container.innerHTML.match(/<article class="program-card/g) || []).length, 1);
   } finally {
     if (originalStorage === undefined) delete window.localStorage;
@@ -1138,7 +1140,7 @@ test("renderProgramsSection residual signal rows and program-level filters", () 
 
   assert.ok(container.innerHTML.includes("program-signal--residual"));
   assert.ok(container.innerHTML.includes("Unmatched Doctoral Program"));
-  assert.ok(container.innerHTML.includes("programs-level-filter"));
+  assert.ok(container.innerHTML.includes("data-program-level"));
 });
 
 test("comprehensive unit tests for renderProgramsSection extracted helpers", () => {
@@ -1214,6 +1216,7 @@ test("comprehensive unit tests for renderProgramsSection extracted helpers", () 
 
   const container = {
     innerHTML: "",
+    contains: () => false,
     querySelector: (sel) => {
       if (sel === "[data-program-search]") return mockInput;
       if (sel === "[data-program-search-clear]") return mockClearBtn;

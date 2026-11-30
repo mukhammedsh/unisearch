@@ -339,14 +339,6 @@
   line-height: var(--leading-normal);
 }
 
-/* ===== Admissions & Programs Level Filter ===== */
-.admissions-level-filter {
-  display: flex;
-  gap: var(--space-5);
-  margin: 0 0 var(--space-4);
-  overflow-x: auto;
-}
-
 .admission-category-deadline-pill {
   display: inline-flex;
   align-items: center;
@@ -727,13 +719,4 @@
     width: 100%;
     min-width: 0;
   }
-
-  .admissions-level-filter {
-    box-sizing: border-box;
-    flex-wrap: wrap;
-    max-width: 100%;
-    min-width: 0;
-    overflow: visible;
-  }
-
 }

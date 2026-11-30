@@ -2,8 +2,6 @@
 import {
   escapeHtml,
   initCustomSelect,
-  replayMotion,
-  setupSlidingIndicator,
 } from "./utils.js";
 import { applyTranslations, getCurrentLanguage, setLanguage, t } from "./i18n.js";
 import { heroIcon } from "./icons.js";
@@ -589,74 +587,6 @@ export async function loadGlobalLayout() {
     } catch (error) {
         console.error("Error loading layout:", error);
     }
-}
-export function setupTabs() {
-  const tabsRoot = document.querySelector(".d-tabs");
-  if (!tabsRoot) return;
-  if (tabsRoot.dataset.bound === "1") return;
-  tabsRoot.dataset.bound = "1";
-
-  const buttons = Array.from(tabsRoot.querySelectorAll(".d-tab-btn"));
-  const panes = Array.from(document.querySelectorAll(".d-tab-pane"));
-  let updateIndicator = null;
-
-  const activateTab = (btn, { animate = true } = {}) => {
-    if (!btn || (animate && btn.classList.contains("active"))) return;
-    const previousIndex = buttons.findIndex((b) => b.classList.contains("active"));
-    const targetId = btn.getAttribute("data-tab");
-    buttons.forEach((b) => {
-      const isSelected = b === btn;
-      b.classList.toggle("active", isSelected);
-      b.setAttribute("aria-selected", isSelected ? "true" : "false");
-      b.setAttribute("tabindex", isSelected ? "0" : "-1");
-    });
-    panes.forEach((p) => {
-      const isActive = Boolean(targetId && p.id === targetId);
-      p.classList.toggle("active", isActive);
-      p.hidden = !isActive;
-    });
-    const targetPane = targetId ? document.getElementById(targetId) : null;
-    if (animate) {
-      if (targetPane && previousIndex >= 0 && previousIndex !== buttons.indexOf(btn)) {
-        // The pane comes in from the side of the tab the user moved toward.
-        const forward = buttons.indexOf(btn) > previousIndex;
-        replayMotion(targetPane, forward ? "motion-tab-forward" : "motion-tab-back", { timeoutMs: 320 });
-      }
-      btn.scrollIntoView?.({ block: "nearest", inline: "nearest" });
-    }
-    updateIndicator?.();
-  };
-
-  const initialBtn = buttons.find((b) => b.classList.contains("active")) || buttons[0];
-  if (initialBtn) activateTab(initialBtn, { animate: false });
-
-  tabsRoot.addEventListener("click", (e) => {
-    const btn = e.target instanceof Element ? e.target.closest(".d-tab-btn") : null;
-    if (!btn || !tabsRoot.contains(btn)) return;
-    activateTab(btn);
-  });
-
-  tabsRoot.addEventListener("keydown", (e) => {
-    if (e.altKey || e.ctrlKey || e.metaKey) return;
-    const btn = e.target instanceof Element ? e.target.closest(".d-tab-btn") : null;
-    if (!btn || !tabsRoot.contains(btn) || buttons.length === 0) return;
-
-    const currentIdx = buttons.indexOf(btn);
-    let nextIdx = -1;
-    if (e.key === "ArrowRight") nextIdx = (currentIdx + 1) % buttons.length;
-    else if (e.key === "ArrowLeft") nextIdx = (currentIdx - 1 + buttons.length) % buttons.length;
-    else if (e.key === "Home") nextIdx = 0;
-    else if (e.key === "End") nextIdx = buttons.length - 1;
-    if (nextIdx === -1) return;
-
-    e.preventDefault();
-    const nextBtn = buttons[nextIdx];
-    nextBtn.focus();
-    activateTab(nextBtn);
-    if (typeof nextBtn.click === "function") nextBtn.click();
-  });
-
-  updateIndicator = setupSlidingIndicator(".d-tabs", ".d-tab-btn", "active");
 }
 /**
  * Renders an error screen based on classified error type (offline, server, generic, not_found).

@@ -35,7 +35,7 @@ nav {
   position: absolute;
   bottom: 0;
   left: 0;
-  height: 0;
+  height: 2px;
   width: 1px;
   background: transparent;
   border-block-end: 2px solid var(--accent);
@@ -47,11 +47,6 @@ nav {
   transform-origin: left bottom;
   z-index: 1;
   border-radius: var(--radius-full);
-}
-
-body .has-sliding-indicator .is-active::after,
-body .has-sliding-indicator .active::after {
-  display: none;
 }
 
 /* ===== University workspace search ===== */

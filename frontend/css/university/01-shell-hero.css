@@ -788,44 +788,16 @@ a.d-cover-credit:hover {
   text-decoration: underline;
 }
 
+/* Section tabs use the shared .ui-tabs bar; these rules only size it for the university card. */
 .d-tabs {
-  display: flex;
-  flex-wrap: nowrap;
-  --sliding-indicator-extra-width: 0px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none; /* Firefox */
-  -ms-overflow-style: none; /* IE 10+ */
   padding: 0 var(--space-5);
   gap: var(--space-4);
   background: var(--card);
 }
 
 .d-tab-btn {
-  font-size: var(--text-base);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  transition:
-  background-color var(--motion-fast) var(--motion-ease-standard),
-  color var(--motion-fast) var(--motion-ease-standard),
-  box-shadow var(--motion-fast) var(--motion-ease-standard);
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  position: relative;
-  flex: 0 0 auto; /* Prevent tabs from shrinking */
   min-height: 48px;
   padding: var(--space-4) var(--space-1);
-  border-radius: 0;
-  background: transparent;
-  color: var(--muted);
-  box-shadow: none;
-  justify-content: center;
-}
-
-/* The tab bar clips overflow, so the focus ring is drawn inside the tab instead of outside it. */
-.d-tab-btn:focus-visible {
-  outline-offset: calc(var(--space-0-5) * -1);
 }
 
 .d-tab-btn .icon {
@@ -908,17 +880,6 @@ a.d-cover-credit:hover {
   padding: var(--space-6) 0 var(--space-16);
 }
 
-.d-tabs .sliding-indicator {
-  bottom: 0;
-  height: 2px;
-  border-radius: var(--radius-full);
-  background: var(--accent);
-}
-
-.d-tabs::-webkit-scrollbar {
-  display: none; /* Chrome, Safari, Opera */
-}
-
 /* Tabs that do not fit scroll sideways; previous/next buttons overlay fading edges without reserving empty side gutters.
    The bar stays under the site header, so another section is one tap away at any depth. */
 .d-tabs-nav {
@@ -988,45 +949,6 @@ a.d-cover-credit:hover {
   }
 }
 
-/* Edge fades hint at more tabs beyond each side and fade out once that end is reached. */
-@supports (animation-timeline: scroll()) {
-  @property --d-tabs-fade-start {
-    syntax: "<length>";
-    inherits: false;
-    initial-value: 0px; /* spacing-exception: registered length must carry a unit */
-  }
-
-  @property --d-tabs-fade-end {
-    syntax: "<length>";
-    inherits: false;
-    initial-value: 0px; /* spacing-exception: registered length must carry a unit */
-  }
-
-  .d-tabs-nav[data-scrollable] > .d-tabs {
-    mask:
-      linear-gradient(var(--surface-solid), var(--surface-solid)) no-clip subtract,
-      linear-gradient(to right, var(--surface-solid), transparent) 0 0 / var(--d-tabs-fade-start) 100% no-repeat no-clip,
-      linear-gradient(to right, transparent, var(--surface-solid)) 100% 0 / var(--d-tabs-fade-end) 100% no-repeat no-clip;
-    animation-name: d-tabs-fade-start, d-tabs-fade-end;
-    animation-timing-function: var(--motion-ease-linear);
-    animation-fill-mode: both;
-    animation-timeline: scroll(self inline);
-    animation-range: 0 var(--space-12), calc(100% - var(--space-12)) 100%;
-  }
-
-  @keyframes d-tabs-fade-start {
-    to {
-      --d-tabs-fade-start: var(--space-12);
-    }
-  }
-
-  @keyframes d-tabs-fade-end {
-    from {
-      --d-tabs-fade-end: var(--space-12);
-    }
-  }
-}
-
 .d-head,
 .d-tabs,
 .d-tab-content {
@@ -1067,24 +989,6 @@ a.d-cover-credit:hover {
   background: var(--color-warning-bg);
   color: var(--color-warning);
   box-shadow: none;
-}
-
-.d-tab-btn.active {
-  background: transparent;
-  color: var(--interaction-active-text);
-  box-shadow: none;
-  cursor: default;
-}
-
-.d-tab-btn.active::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 2px;
-  border-radius: var(--radius-full);
-  background: var(--accent);
 }
 
 body[data-page="university"],
@@ -1143,12 +1047,6 @@ body[data-page="university"],
     color: var(--color-warning);
   }
 
-  .d-tab-btn:not(.active, :active):hover {
-    transform: none;
-    background: transparent;
-    color: var(--interaction-hover-text);
-  }
-
   .d-tabs-nav[data-scrollable] > button:not(:disabled, :active):hover {
     color: var(--interaction-hover-text);
   }
@@ -1168,10 +1066,6 @@ body[data-page="university"],
   color: var(--color-warning);
 }
 
-.d-tab-btn:not(.active):active {
-  color: var(--interaction-active-text);
-}
-
 .d-tabs-nav[data-scrollable] > button:not(:disabled):active {
   color: var(--interaction-active-text);
 }
@@ -1184,12 +1078,6 @@ body[data-page="university"],
   :is(.d-gallery-button, .d-cover-back, .d-cover-map-link, .d-cover-map-recenter, .d-cover-map-pin) {
     transition: background-color var(--motion-fast) var(--motion-ease-standard);
   }
-
-  .d-tab-btn.active::after {
-    animation: motion-underline-snap var(--motion-fast)
-    var(--motion-ease-emphasized) both;
-    transform-origin: left center;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1198,7 +1086,6 @@ body[data-page="university"],
     opacity: 1;
   }
 
-  .d-tab-btn,
   .d-tab-pane,
   .d-site-link {
     transition: none !important;
@@ -1217,9 +1104,6 @@ body[data-page="university"],
     padding-right: var(--mobile-safe-gutter, var(--space-4));
   }
 
-  .d-tabs {
-    -webkit-overflow-scrolling: touch;
-  }
 }
 
 @media (max-width: 768px) {

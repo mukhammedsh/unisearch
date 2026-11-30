@@ -204,7 +204,7 @@ export function initUniversitiesPage() {
     let catalogDisposed = false;
     const isCurrentCatalog = () => !catalogDisposed && el.list.isConnected && isUniversitiesListPath(window.location.pathname);
 
-    setupSlidingIndicator(".u-saved-filter", ".u-saved-filter__btn", "is-active");
+    setupSlidingIndicator(".u-saved-filter", ".ui-tabs__tab");
 
     const { state, defaultSortMode, initialCompareIds } = createInitialCatalogState({
         pageParams,
@@ -301,7 +301,6 @@ export function initUniversitiesPage() {
         const mode = state.only_saved ? "favorites" : "all";
         el.savedFilterButtons.forEach((btn) => {
             const active = String(btn.getAttribute("data-saved-filter") || "") === mode;
-            btn.classList.toggle("is-active", active);
             btn.setAttribute("aria-pressed", active ? "true" : "false");
         });
     };
