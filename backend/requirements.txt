@@ -7,6 +7,6 @@ torch @ https://download-r2.pytorch.org/whl/cpu/torch-2.14.0%2Bcpu-cp312-cp312-w
 torch @ https://download-r2.pytorch.org/whl/cpu/torch-2.14.0%2Bcpu-cp312-cp312-win_arm64.whl ; platform_system == "Windows" and platform_machine == "ARM64"
 torch==2.15.0 ; platform_system == "Darwin"
 sentence-transformers==6.3.0
-redis==8.1.0
+redis==8.2.0
 prometheus-fastapi-instrumentator==8.1.0
-sentry-sdk==2.75.0
+sentry-sdk==3.0.1
