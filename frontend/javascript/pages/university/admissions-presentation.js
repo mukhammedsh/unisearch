@@ -494,6 +494,8 @@ export function renderApplicantSection(source, domains, { checkDetails = "", cov
   const referenceIds = new Set(domains.includes("requirements") ? resolved.fact_groups?.reference || [] : []);
   for (const id of referenceIds) ids.add(id);
   // Listed dated events and dated application references belong on the dates tab even when their fact is filed elsewhere.
+  // Without date records (an older API) the tab's answer row says the dates could not be loaded; a path without that
+  // row (no route chosen yet) says it here instead.
   if (domains.includes("deadlines")) for (const row of resolved.facts || []) if (factDateRecords(resolved, row.id).some(record => ["events", "dated_reference"].includes(record.group))) ids.add(row.id);
   const rows = (resolved.facts || []).filter(row => ids.has(row.id) && row.applicability?.status !== "mismatched");
   const relevant = row => !referenceIds.has(row.id) && linked(row, resolved) && !(domains.includes("requirements") && /^(?:study_content|study_structure|degree_)/.test(row.topic));
@@ -504,7 +506,7 @@ export function renderApplicantSection(source, domains, { checkDetails = "", cov
   const tba = mode === "dates" && resolved.selected_route && !Object.values(resolved.context_applicability || {}).includes("mismatched") && (resolved.unknowns || []).find(row => row.id === "nu-b-gap-future-central-dates" && row.applicability?.status !== "mismatched" && row.scope?.option_ids?.includes(resolved.selected_option?.id));
   const tbaSource = tba && { ...tba, source_ids: tba.source_ids?.filter(id => resolved.selected_option?.levels?.includes("masters") ? id.includes("master-regular") : id.includes("doctoral-regular")) };
   const highlights = mode === "finance" ? `${courseCosts(focused, resolved)}${finance(focused, resolved)}${livingReferences(rows, resolved)}${monthlyLiving(resolved)}${sourceSummaries(rows, resolved, "costs")}${sourceSummaries(rows, resolved, "funding")}${scholarshipRounds(rows, resolved)}`
-    : mode === "dates" ? `${hasDateRecords(source) ? "" : `<section class="admissions-reading__section" data-dates-unavailable><p>${escapeHtml(label("dates_unavailable"))}</p></section>`}${tba ? `<section class="admissions-reading__section" data-dates-tba><p>${escapeHtml(label("dates_tba"))}</p><p>${escapeHtml(label("dates_tba_next"))}</p>${sourceNote(tbaSource, resolved)}</section>` : ""}${deadlines(focused, resolved)}${sourceSummaries(summaryRows.filter(relevant), resolved, "deadlines")}`
+    : mode === "dates" ? `${hasDateRecords(source) || source.selected_route ? "" : `<section class="admissions-reading__section" data-dates-unavailable><p>${escapeHtml(label("dates_unavailable"))}</p></section>`}${tba ? `<section class="admissions-reading__section" data-dates-tba><p>${escapeHtml(label("dates_tba"))}</p><p>${escapeHtml(label("dates_tba_next"))}</p>${sourceNote(tbaSource, resolved)}</section>` : ""}${deadlines(focused, resolved)}${sourceSummaries(summaryRows.filter(relevant), resolved, "deadlines")}`
       : `${requirements(focused, resolved, coveredFactIds)}${sourceSummaries(rows, resolved, "requirements")}${sourceSummaries(focused, resolved, "application")}`;
   const references = facts => renderAdmissionsContext({ ...source, facts }, {
     domains: [...domains, ...(referenceIds.size ? ["reference"] : [])], includeAssessment: false, includeUnknowns: false, includeHistory: false,

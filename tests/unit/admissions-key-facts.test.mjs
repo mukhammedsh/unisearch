@@ -625,11 +625,14 @@ test("an older response without date records says the dates are unavailable inst
   // A path without deadline facts still has nothing to report.
   const none = context();
   assert.equal(deadlineFact(none, NOW).status, "none");
-  const html = renderApplicantSection(older, ["deadlines"]);
-  // The notice opens the Dates tab, before any table or record.
+  // With a route the tab's answer row already says it, so the reading does not repeat the notice.
+  assert.doesNotMatch(renderApplicantSection(older, ["deadlines"]), /data-dates-unavailable/);
+  assert.match(renderTabAnswers(older, "deadlines", { now: NOW }), new RegExp(i18n.t("university.admissions.key_facts.deadline_unavailable").slice(0, 30)));
+  // Without a route there is no answer row, so the notice opens the Dates tab, before any table or record.
+  const html = renderApplicantSection({ ...older, selected_route: null }, ["deadlines"]);
   assert.match(html, /^<div class="admissions-reading"><section[^>]*data-dates-unavailable/);
   assert.doesNotMatch(html, /data-dates-unavailable[\s\S]*data-dates-unavailable/);
-  assert.doesNotMatch(renderApplicantSection({ ...older, date_records: [] }, ["deadlines"]), /data-dates-unavailable/);
+  assert.doesNotMatch(renderApplicantSection({ ...older, selected_route: null, date_records: [] }, ["deadlines"]), /data-dates-unavailable/);
 });
 
 test("earlier-cycle dates stay in the calendar list but never lead the countdown or the PDF", () => {
