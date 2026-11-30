@@ -1,0 +1,10 @@
+{
+ "schema_version":"admissions-structured-1.0",
+ "institution_id":"stanford-university-usa-ca",
+ "records":[
+  {"id":"undergraduate-shared-evidence:stanford-ug-tuition-and-budget-2026-27--price-1","kind":"price","fact_id":"undergraduate-shared-evidence:stanford-ug-tuition-and-budget-2026-27","fact_sha256":"6cfbfc37a472fb95b27582484d14f92e7e8a568e20a6b7b372fbc6d019a6a440","basis":"tuition","amount":67731,"currency":"USD","billing_period":"academic_year","period_label":"2026-2027"},
+  {"id":"undergraduate-shared-evidence:stanford-ug-tuition-and-budget-2026-27--price-2","kind":"price","fact_id":"undergraduate-shared-evidence:stanford-ug-tuition-and-budget-2026-27","fact_sha256":"6cfbfc37a472fb95b27582484d14f92e7e8a568e20a6b7b372fbc6d019a6a440","basis":"annual_total","amount":97545,"currency":"USD","billing_period":"academic_year","period_label":"2026-2027","exclusions":["insurance","travel","one_time_fees"]},
+  {"id":"engineering-doerr-evidence:engineering-2026-27-historical-tuition--price-1","kind":"price","fact_id":"engineering-doerr-evidence:engineering-2026-27-historical-tuition","fact_sha256":"8b08b158a02199985914b816800e3bc4049eee436e99116fd5cfe56375baeaca","basis":"tuition","amount":23239,"currency":"USD","billing_period":"term","terms_per_year":3,"terms_evidence":{"fact_id":"undergraduate-shared-evidence:stanford-grad-budget-2026-27-reference","fact_sha256":"7ed941dd06ad06c519733d88400afa4678a20a3d58fa2d8d76c1c0ac9fbf5143"},"period_label":"2026-27"},
+  {"id":"undergraduate-shared-evidence:stanford-grad-budget-2026-27-reference--living","kind":"price","fact_id":"undergraduate-shared-evidence:stanford-grad-budget-2026-27-reference","fact_sha256":"7ed941dd06ad06c519733d88400afa4678a20a3d58fa2d8d76c1c0ac9fbf5143","basis":"living","amount":49116,"currency":"USD","billing_period":"academic_year","period_label":"2026-27","exclusions":["travel"]}
+ ]
+}

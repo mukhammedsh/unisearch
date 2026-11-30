@@ -14,14 +14,9 @@ from app.core.paths import DATA_DIR
 from app.services import exams as exams_service
 from app.services import languages as languages_service
 from app.services.admissions_catalog import AdmissionsCatalogError, _cycle_axis
+from app.services.admissions_structured import fact_content_sha256
 
 ASSESSMENTS_PATH = DATA_DIR / "admissions" / "assessments.json"
-
-
-def _fact_hash(fact):
-    # Applicability and the normalized status are derived; the hash covers reviewed source content only.
-    raw = {key: value for key, value in fact.items() if key not in ("applicability", "normalized_status")}
-    return hashlib.sha256(json.dumps(raw, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
 
 
 def _annotations():
@@ -309,7 +304,7 @@ def _missing_inputs(check, profile, submissions):
 def _annotated_checks(record, fact, resolved, profile, submissions):
     base = {"factId": fact["id"], "sourceIds": fact["source_ids"], "sourceRule": _source_rule(fact),
             "evidenceOrigin": "self_reported"}
-    if _fact_hash(fact) != record["fact_sha256"]:
+    if fact_content_sha256(fact) != record["fact_sha256"]:
         return [{**base, "kind": "stale_annotation", "status": "unassessed", "reason": "source_fact_changed", "blocksNumericScore": True}]
     status = fact["normalized_status"]
     if (status["publication"] != "published" and record.get("source_publication_status") != fact.get("publication_status")) or status["review"] not in {"verified", "carried_forward"}:

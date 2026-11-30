@@ -7,6 +7,7 @@ from unittest.mock import patch
 from app.services import admissions_catalog
 from app.services.admissions_assessment import assess_resolved_context
 from app.services import admissions_assessment as assessment_service
+from app.services.admissions_structured import fact_content_sha256
 
 
 class AdmissionsAssessmentTests(unittest.TestCase):
@@ -410,7 +411,7 @@ class AdmissionsAssessmentTests(unittest.TestCase):
         source["normalized_status"] = {**source["normalized_status"], "publication": "conflicting"}
         annotations, revision = assessment_service._annotations()
         record = copy.deepcopy(annotations[("mit-usa-cambridge", source["id"])])
-        record["fact_sha256"] = assessment_service._fact_hash(source)
+        record["fact_sha256"] = fact_content_sha256(source)
         with patch.object(assessment_service, "_annotations", return_value=({("mit-usa-cambridge", source["id"]): record}, revision)):
             result = self.assessment(resolved, {"institutional_evidence": [{"kind": "enrollment", "university_id": "mit-usa-cambridge", "status": "enrolled"}]})
         check = next(row for row in self.checks(result) if row["factId"] == source["id"])

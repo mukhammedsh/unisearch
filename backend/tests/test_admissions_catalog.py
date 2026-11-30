@@ -74,6 +74,7 @@ class AdmissionsCatalogTests(unittest.TestCase):
         admissions_index.write_split_catalog(
             Path(self.temporary.name),
             self.data["institutions"],
+            structured_records={row["institution"]["id"]: [] for row in self.data["institutions"]},
             schema_version=self.data["schema_version"],
             runtime_active=self.data["runtime_active"],
             overwrite=True,

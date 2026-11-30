@@ -98,6 +98,7 @@ class AdmissionsCatalogPreparationTests(unittest.TestCase):
             path = admissions_index.write_split_catalog(
                 Path(temporary),
                 self.batch["institutions"],
+                structured_records=preparation.load_price_records(self.batch),
                 schema_version=self.batch["schema_version"],
                 runtime_active=True,
                 overwrite=True,
@@ -439,6 +440,18 @@ class AdmissionsCatalogPreparationTests(unittest.TestCase):
         with patch.object(preparation, "prepare_batch", side_effect=preparation.PreparationError("broken input")), patch("builtins.print") as output:
             self.assertEqual(preparation.main([]), 1)
             self.assertIn("broken input", output.call_args.args[0])
+
+    def test_missing_price_records_fail_check_and_output(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            repo = Path(temporary)
+            (repo / "structured").mkdir()
+            with patch.object(preparation, "prepare_batch", return_value=self.batch), \
+                 patch.object(preparation, "STRUCTURED", repo / "structured"), patch("builtins.print") as output:
+                self.assertEqual(preparation.main([]), 1)
+                self.assertIn("missing records file", output.call_args.args[0])
+                with self.assertRaisesRegex(ValueError, "missing records file"):
+                    preparation.write_output(self.batch, repo / ".tmp_test" / "prepared", repo)
+            self.assertFalse((repo / ".tmp_test" / "prepared").exists())
 
 
 if __name__ == "__main__":

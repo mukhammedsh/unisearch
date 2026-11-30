@@ -1,0 +1,10 @@
+{
+ "schema_version":"admissions-structured-1.0",
+ "institution_id":"mit-usa-cambridge",
+ "records":[
+  {"id":"undergraduate-budget-2026-27--price-1","kind":"price","fact_id":"undergraduate-budget-2026-27","fact_sha256":"1bb0c63cd959929281eaf17a9e127159f07081a260088d05337b20eb507c7e98","basis":"tuition","amount":66720,"currency":"USD","billing_period":"academic_year","period_label":"2026-2027"},
+  {"id":"undergraduate-budget-2026-27--price-2","kind":"price","fact_id":"undergraduate-budget-2026-27","fact_sha256":"1bb0c63cd959929281eaf17a9e127159f07081a260088d05337b20eb507c7e98","basis":"annual_total","amount":92760,"currency":"USD","billing_period":"academic_year","period_label":"2026-2027","exclusions":["insurance","travel"]},
+  {"id":"graduate-2026-2027-budget--price-1","kind":"price","fact_id":"graduate-2026-2027-budget","fact_sha256":"eef2f97a6f69de93ed7806cdd21a37975ac11dd05ebfcc1c3957886aa8447fbf","basis":"tuition","amount":66720,"currency":"USD","billing_period":"academic_year","period_label":"2026-2027"},
+  {"id":"graduate-2026-2027-budget--price-2","kind":"price","fact_id":"graduate-2026-2027-budget","fact_sha256":"eef2f97a6f69de93ed7806cdd21a37975ac11dd05ebfcc1c3957886aa8447fbf","basis":"annual_total","amount":109017,"currency":"USD","billing_period":"academic_year","period_label":"2026-2027"}
+ ]
+}

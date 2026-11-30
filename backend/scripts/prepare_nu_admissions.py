@@ -4,6 +4,7 @@ import copy
 import hashlib
 import json
 from pathlib import Path
+import sys
 
 
 NU_ID = "nazarbayev-university-kaz-astana"
@@ -437,6 +438,15 @@ def _residency_contexts(options, routes, facts, unknowns):
             unknown["scope"]["route_ids"] = list(identifiers.values())
 
 
+def _fact_content_sha256(row):
+    backend = str(Path(__file__).resolve().parents[1])
+    if backend not in sys.path:
+        sys.path.insert(0, backend)
+    from app.services.admissions_structured import fact_content_sha256
+
+    return fact_content_sha256(row)
+
+
 def build_nu_assessments(institution):
     """Bind supported minima to reviewed facts, retaining all manual source conditions."""
     facts = {row["id"]: row for row in institution["facts"]}
@@ -480,9 +490,8 @@ def build_nu_assessments(institution):
         row = facts[ident]
         if not checks:
             return
-        # Matches the runtime fact hash: the derived normalized status is not reviewed source content.
-        content = {key: value for key, value in row.items() if key != "normalized_status"}
-        digest = hashlib.sha256(json.dumps(content, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
+        # The same hash the runtime assessment and the price records use.
+        digest = _fact_content_sha256(row)
         cycle_labels = list(cycles)
         if "2027/28" in cycles:
             cycle_labels += ["Fall 2027", "2027 entry", "2027-2028"]

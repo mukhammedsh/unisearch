@@ -62,6 +62,7 @@ On a phone, Universities, Saved, and Profile are now one tap away in a tab bar a
 - Add a production Firebase Hosting build pipeline with code-split JavaScript bundles, minified shared and per-page stylesheets, immutable asset caching, and CI bundle-size budgets while keeping local development and browser tests running directly from source.
 - Replace the design system reference archetypes with the Academic Atlas and Admissions Handbook principles, move global layout and motion tokens into the shared foundation stylesheet, and flatten high-specificity selectors.
 - Move interface translations from three single text files to per-language JSON namespaces (common, catalog, university, compare, profile, guide, legal) loaded per route and cached per session, with plural forms chosen by the browser's built-in plural rules. The translation check now validates JSON, duplicate and cross-namespace keys, key parity per namespace, placeholders, and the plural forms each language needs.
+- Reviewed university prices and living-cost estimates now come from strict price records tied to each source fact, instead of being guessed from the shape of the source data. Catalog prices stay the same. Preparation, a new index rebuild command, and the data audit reject records that disagree with their source, and the audit catches an outdated price index.
 
 ## 10.10.4 (2026-11-29) - Faster university loading and stable source disclosures
 

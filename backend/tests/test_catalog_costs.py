@@ -5,7 +5,8 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.services import admissions_catalog, admissions_index, universities
+from app.schemas.admissions_structured import PriceRecord
+from app.services import admissions_catalog, admissions_index, admissions_structured, universities
 
 
 MIT = "mit-usa-cambridge"
@@ -13,21 +14,36 @@ IMPERIAL = "imperial-college-london-uk"
 STANFORD = "stanford-university-usa-ca"
 
 
+def _record(fact, basis, amount, **fields):
+    """A strict price record for a synthetic fact, hashed like the reviewed records."""
+    return PriceRecord.model_validate({"id": f"{fact['id']}--{basis}", "kind": "price", "fact_id": fact["id"],
+                                       "fact_sha256": admissions_structured.fact_content_sha256(fact),
+                                       "basis": basis, "amount": amount, "currency": "USD", **fields})
+
+
 class CatalogCostTests(unittest.TestCase):
     def test_program_budget_does_not_suppress_another_programs_living_reference(self):
-        def fact(fact_id, option_id, *, value=None, catalog_costs=None, topic="tuition"):
+        def fact(fact_id, option_id, value, topic="tuition"):
             return {
                 "id": fact_id, "publication_status": "published", "review_status": "verified",
                 "normalized_status": {"publication": "published", "review": "verified"},
                 "source_ids": ["official"], "scope": {"option_ids": [option_id], "route_ids": [], "levels": ["undergraduate"]},
-                "topic": topic, "value": value or {},
-                "attributes": {"catalog_costs": catalog_costs or {"quotes": []}},
+                "topic": topic, "value": {"currency": "USD", "period": "2027 entry academic year", **value}, "attributes": {},
             }
 
-        def quote(basis, amount, option_id):
-            return {"basis": basis, "amount": amount, "currency": "USD", "billing_period": "academic_year",
-                    "period_label": "2027 entry", "option_ids": [option_id]}
-
+        facts = [
+            fact("program-a-budget", "program-a", {"total": 30000}),
+            fact("program-a-tuition", "program-a", {"tuition": 20000}),
+            fact("program-b-tuition", "program-b", {"tuition": 22000}),
+            fact("program-b-living", "program-b", {"per_month": 4000, "month_label": "2026"}, topic="living"),
+        ]
+        annual = {"billing_period": "academic_year", "period_label": "2027 entry"}
+        records = [
+            _record(facts[0], "annual_total", 30000, **annual),
+            _record(facts[1], "tuition", 20000, **annual),
+            _record(facts[2], "tuition", 22000, **annual),
+            _record(facts[3], "living", 4000, billing_period="month", period_label="2026"),
+        ]
         institution = {
             "study_options": [
                 {"id": "program-a", "title": "Program A", "levels": ["undergraduate"]},
@@ -35,15 +51,9 @@ class CatalogCostTests(unittest.TestCase):
             ],
             "application_routes": [],
             "sources": [{"id": "official", "url": "https://example.edu/"}],
-            "facts": [
-                fact("program-a-budget", "program-a", catalog_costs={"quotes": [quote("annual_total", 30000, "program-a")]}),
-                fact("program-a-tuition", "program-a", catalog_costs={"quotes": [quote("tuition", 20000, "program-a")]}),
-                fact("program-b-tuition", "program-b", catalog_costs={"quotes": [quote("tuition", 22000, "program-b")]}),
-                fact("program-b-living", "program-b", topic="living",
-                     value={"period": "month", "amount": 4000, "currency": "USD", "year": 2026}),
-            ],
+            "facts": facts,
         }
-        summary = admissions_index.build_institution_summary(institution, file_relpath="", file_sha256="")
+        summary = admissions_index.build_institution_summary(institution, records, file_relpath="", file_sha256="")
         with patch.object(admissions_catalog, "get_institution_summary", return_value=summary):
             costs = admissions_catalog.catalog_costs("test-university", "undergraduate")
 
@@ -55,12 +65,14 @@ class CatalogCostTests(unittest.TestCase):
         fact = {"id": "finance-fee", "publication_status": "published", "review_status": "verified",
                 "normalized_status": {"publication": "published", "review": "verified"},
                 "source_ids": ["official"], "scope": {"option_ids": ["finance"], "route_ids": [], "levels": ["masters"]},
-                "value": {}, "attributes": {"catalog_costs": {"quotes": [{"basis": "tuition", "amount": 14000,
-                    "currency": "USD", "billing_period": "whole_program", "period_label": "Whole program"}]}}}
+                "value": {"tuition_usd": 14000, "billing": "whole program, paid by academic year"}, "attributes": {}}
         institution = {"study_options": [{"id": "finance", "title": "Master of Science in Finance", "levels": ["masters"]}],
                        "application_routes": [], "facts": [fact], "sources": [{"id": "official", "url": "https://nu.edu.kz/"}]}
+        fields = {"billing_period": "whole_program", "period_label": "Whole program"}
+
         def mock_summary(_institution_id):
-            return admissions_index.build_institution_summary(institution, file_relpath="", file_sha256="")
+            record = _record(fact, "tuition", 14000, **fields)
+            return admissions_index.build_institution_summary(institution, [record], file_relpath="", file_sha256="")
 
         with patch.object(admissions_catalog, "get_institution_summary", side_effect=mock_summary):
             costs = admissions_catalog.catalog_costs("nu", "masters", study_option_id="finance")
@@ -69,10 +81,10 @@ class CatalogCostTests(unittest.TestCase):
         self.assertEqual("whole_program", costs["tuition"]["billing_period"])
         self.assertIsNone(costs["annual_total"])
         self.assertIsNone(universities._catalog_cost_range_usd({"catalog_costs": costs}, "tuition"))
-        fact["attributes"]["catalog_costs"]["quotes"][0].update(billing_period="academic_year", period_label="Academic year")
+        fields.update(billing_period="academic_year", period_label="Academic year")
         with patch.object(admissions_catalog, "get_institution_summary", side_effect=mock_summary):
             self.assertIsNone(admissions_catalog.catalog_costs("nu", "masters", study_mode="online")["tuition"])
-            fact["attributes"]["catalog_costs"]["quotes"][0]["study_modes"] = ["online"]
+            fields["study_modes"] = ["online"]
             online = admissions_catalog.catalog_costs("nu", "masters", study_mode="online")
         self.assertTrue(online["tuition"]["annual_comparable"])
 

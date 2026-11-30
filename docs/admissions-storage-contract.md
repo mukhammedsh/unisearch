@@ -21,9 +21,39 @@ To inspect a generated catalog, choose a new directory below `.tmp_test`:
 .\backend\.venv\Scripts\python.exe -X utf8 backend/scripts/prepare_admissions_catalog.py --output-dir .tmp_test/admissions-preparation
 ```
 
-The command writes `index.json` and `institutions/<university_id>.json` only after validating the complete batch. An output outside `.tmp_test` or an existing output directory is rejected. Keep generated catalogs out of version control; the accepted drafts, preparation command, and input hashes reproduce them. Preparation never writes `universities.json`, official synchronization inputs, or application code.
+The command writes `index.json`, `institutions/<university_id>.json` and a copy of the reviewed `structured/<university_id>.json` price records only after validating the complete batch. Every prepared institution needs its records file in `backend/data/admissions/structured/` (an empty `records` list is valid); a missing or inconsistent file fails both the default check and `--output-dir`. An output outside `.tmp_test` or an existing output directory is rejected. Keep generated catalogs out of version control; the accepted drafts, preparation command, and input hashes reproduce them. Preparation never writes `universities.json`, official synchronization inputs, or application code.
 
 The [JSON Schema](../backend/data/drafts/integration/schema.json) describes the prepared representation. The backend uses compact and context-selected projections of that representation; the complete storage envelope is not a default HTTP response. See [snapshot maintenance](../backend/data/admissions/README.md) for the reviewed refresh procedure.
+
+## Price records
+
+Catalog prices and living-cost estimates in `index.json` come only from reviewed price records in `backend/data/admissions/structured/<university_id>.json` (`admissions-structured-1.0`, models in `backend/app/schemas/admissions_structured.py`). A record names one fact by `fact_id` and `fact_sha256` and adds only the typed values the index needs. It never repeats the fact's scope, cycle, status, conditions or sources; the fact stays the evidence.
+
+| Field | Meaning |
+| --- | --- |
+| `id`, `kind: "price"`, `fact_id`, `fact_sha256` | Stable record ID and the reviewed fact it reads. |
+| `basis` | `tuition`, `annual_total` (a published budget) or `living` (a living-cost estimate). |
+| `amount`, `amount_max` | The published number; integers stay integers. `amount_max` is only a living-cost upper bound. |
+| `currency`, `billing_period` | ISO currency; `academic_year`, `whole_program`, `per_credit`, `term` (with `terms_per_year` and a `terms_evidence` fact reference) or, for living costs only, `month`. |
+| `period_label`, `source_year` | The current source period label, and a year only when the source states one (`Academic year` is not a year). |
+| `fee_category` | `null` or `{code, label}`: `label` is the exact source category; `code` is `home` or `overseas` for those panels and `null` otherwise. Categories such as `full tuition` or `self-paying candidate` are kept without interpretation. |
+| `exclusions`, `study_modes`, `campus`, `study_years`, `reference_only` | Excluded costs, published modes, campus and study years; a `reference_only` price stays out of catalog prices. |
+| `option_ids` | Absent: the fact's own scope. A list (even empty) replaces it, and levels then come from those options. |
+
+The index keeps record order. A `term` price enters it as `amount × terms_per_year` per academic year, and a monthly living estimate is multiplied by nine months (`LIVING_MONTHS_PER_ACADEMIC_YEAR`); both are our calculations, not institution data. Living estimates stay out of `cost_quotes`.
+
+Preparation, the rebuild command below and `npm run audit:data` use one index builder and the same checks: the strict model (unknown fields, wrong types and non-finite or negative amounts are rejected), unique record IDs, an existing fact with an unchanged content hash, a price-capable status, the amount and currency published in the fact, a fee category, campus, period label and year supported by it, the billing period stated with the value, an explicit option list inside the fact's options, listed options or routes, terms evidence for the same academic year and levels, and no repeated or contradicting records for one variant. Allowed review states are `verified`, `verified_with_limits` and `carried_forward`; allowed publication states are `published`, `published_with_limits` and `partially_published`, because every price comes from an explicit reviewed record. Different periods, fee categories, campuses or option sets are separate variants, not conflicts.
+
+The content hash covers the fact without derived `applicability`, `normalized_status` and `attributes.catalog_costs`, and is shared with [reviewed assessments](#nu-acceptance-and-source-projections); changing a fact's value, scope or sources invalidates its records. Until the page reads records directly, `attributes.catalog_costs` remains a display projection, and preparation and the audit fail when it disagrees with the records.
+
+To add a price, add or extend the institution's records file from a reviewed fact, then rebuild and check the index. A new institution needs its own records file before preparation succeeds. Rebuild `index.json` from `institutions/*.json` and `structured/*.json` without reading drafts:
+
+```powershell
+.\backend\.venv\Scripts\python.exe -X utf8 backend/scripts/build_admissions_index.py
+.\backend\.venv\Scripts\python.exe -X utf8 backend/scripts/build_admissions_index.py --write
+```
+
+Without `--write` the command only reports whether `index.json` is current (exit code 1 when stale). `--write` replaces it atomically after the complete rebuild; any failure leaves the previous index unchanged. Request handling reads prices from `index.json` and never opens `structured/*.json`.
 
 ## Shared representation
 
@@ -90,7 +120,7 @@ The offline NU evidence gate accepts Git-equivalent LF/CRLF representations of t
 
 Original source values/statuses/dates and scope prose remain intact. Runtime scope resolution limits ALEKS to its Finance/MBA/DBA programs, financial-support minima to their own route, and graduate references to their actual levels. Unsupported source level labels remain in additional dimensions. The source's future policy-review date is a refresh step, not a prerequisite to using its currently effective policy.
 
-The preparation output includes `nu-assessments.json`, generated from the same prepared facts and their content hashes. Update only NU's records in the active assessment file after reviewing changes; keep other institutions' mappings. `attributes.catalog_costs.quotes` and `attributes.deadline_events` are bounded source projections, with billing/campus/year and date-kind limitations described in the runtime contract. These fields expose verified source structure without replacing original evidence or interpreting unsupported prose.
+The preparation output includes `nu-assessments.json`, generated from the same prepared facts and their content hashes. Update only NU's records in the active assessment file after reviewing changes; keep other institutions' mappings. `attributes.catalog_costs.quotes` and `attributes.deadline_events` are bounded source projections, with billing/campus/year and date-kind limitations described in the runtime contract. These fields expose verified source structure without replacing original evidence or interpreting unsupported prose. Catalog prices themselves come from [price records](#price-records); `catalog_costs` must match them.
 
 ## Institutional contrasts
 
@@ -104,7 +134,7 @@ These are converter fidelity cases drawn from the accepted drafts, not fresh pol
 
 Preparation checks the fixed batch, source/dossier freshness fingerprints, unique IDs, resolved references, complete evidence indexing, retained scopes/statuses/conditions, and the absence of open collection. Focused tests exercise the real datasets and rejection of broken references and unsafe output paths. These checks establish structural fidelity; they do not reread official sources or certify the application UI.
 
-Backend integration provides paginated program search, explicit option/route context, fact groups and sources, canonical selection support and [typed evidence checks](admissions-runtime-contract.md#applicant-evidence-and-test-attempts). Reviewed assessment mappings preserve source fact IDs/hashes and remaining conditions; unsupported rules stay unassessed. Canonical ranking may use a supported, explicitly labelled reference or tuition comparison through the [runtime price contract](admissions-runtime-contract.md#catalog-reference-prices); unavailable or incompatible costs do not borrow a legacy price. Such a comparison does not establish a complete personal or future-cycle budget. ROI remains unavailable without applicable scoped cost and outcome evidence. A structured `attributes.catalog_costs` projection retains the original prose fact while exposing its reviewed academic year, native tuition/total and excluded items.
+Backend integration provides paginated program search, explicit option/route context, fact groups and sources, canonical selection support and [typed evidence checks](admissions-runtime-contract.md#applicant-evidence-and-test-attempts). Reviewed assessment mappings preserve source fact IDs/hashes and remaining conditions; unsupported rules stay unassessed. Canonical ranking may use a supported, explicitly labelled reference or tuition comparison through the [runtime price contract](admissions-runtime-contract.md#catalog-reference-prices); unavailable or incompatible costs do not borrow a legacy price. Such a comparison does not establish a complete personal or future-cycle budget. ROI remains unavailable without applicable scoped cost and outcome evidence. Reviewed [price records](#price-records) carry the academic year, native tuition/total and excluded items of a priced fact, while the fact keeps its original prose.
 
 The accepted cutover connects fact groups to the detail and comparison consumers, keeps study/degree-completion facts separate from admissions, resets earlier selection pointers, and coordinates cache revisions. Saved canonical selections include their per-institution applicant/cycle/fee context instead of rewriting general profile preferences. No route is inferred from a legacy choice or a common portal.
 

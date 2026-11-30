@@ -142,19 +142,25 @@ class AdmissionsCutoverTests(unittest.TestCase):
     def _load_split_institutions(self):
         index = json.loads(admissions_catalog.CATALOG_PATH.read_text(encoding="utf-8"))
         base_dir = admissions_catalog.CATALOG_PATH.parent
+        from app.services import admissions_structured
+
+        records = admissions_structured.load_structured_records(
+            base_dir / admissions_structured.STRUCTURED_DIR_NAME, [entry["id"] for entry in index["institutions"]])
         return (
             index["schema_version"],
             index["runtime_active"],
             [json.loads((base_dir / entry["file"]).read_text(encoding="utf-8")) for entry in index["institutions"]],
+            records,
         )
 
     def test_snapshot_revision_invalidates_detail_etag_and_cached_list_lookup(self):
         from app.services import admissions_index
 
-        schema_version, runtime_active, institutions = self._load_split_institutions()
+        schema_version, runtime_active, institutions, records = self._load_split_institutions()
         with tempfile.TemporaryDirectory() as directory:
             path = admissions_index.write_split_catalog(
-                Path(directory), institutions, schema_version=schema_version, runtime_active=runtime_active, overwrite=True
+                Path(directory), institutions, structured_records=records, schema_version=schema_version,
+                runtime_active=runtime_active, overwrite=True
             )
             with patch.object(admissions_catalog, "CATALOG_PATH", path), \
                  patch.object(router, "cache_get_json", return_value=None) as cached, patch.object(router, "cache_set_json"):
@@ -164,7 +170,8 @@ class AdmissionsCutoverTests(unittest.TestCase):
                 first_key = cached.call_args.args[0]
                 institutions[0]["study_options"][0]["title"] += " reviewed"
                 admissions_index.write_split_catalog(
-                    Path(directory), institutions, schema_version=schema_version, runtime_active=runtime_active, overwrite=True
+                    Path(directory), institutions, structured_records=records, schema_version=schema_version,
+                runtime_active=runtime_active, overwrite=True
                 )
                 second = self.client.get(f"/universities/{MIT}", headers={"If-None-Match": first.headers["ETag"]})
                 self.assertEqual(second.status_code, 200)
@@ -176,11 +183,12 @@ class AdmissionsCutoverTests(unittest.TestCase):
     def test_detail_etag_keeps_the_captured_body_revision_during_snapshot_refresh(self):
         from app.services import admissions_index
 
-        schema_version, runtime_active, institutions = self._load_split_institutions()
+        schema_version, runtime_active, institutions, records = self._load_split_institutions()
         produce = universities.get_university_by_id
         with tempfile.TemporaryDirectory() as directory:
             path = admissions_index.write_split_catalog(
-                Path(directory), institutions, schema_version=schema_version, runtime_active=runtime_active, overwrite=True
+                Path(directory), institutions, structured_records=records, schema_version=schema_version,
+                runtime_active=runtime_active, overwrite=True
             )
             with patch.object(admissions_catalog, "CATALOG_PATH", path):
                 original = self.client.get(f"/universities/{MIT}")
@@ -191,7 +199,8 @@ class AdmissionsCutoverTests(unittest.TestCase):
                     institution = next(row for row in institutions if row["institution"]["id"] == MIT)
                     institution["study_options"][0]["title"] += " reviewed"
                     admissions_index.write_split_catalog(
-                        Path(directory), institutions, schema_version=schema_version, runtime_active=runtime_active, overwrite=True
+                        Path(directory), institutions, structured_records=records, schema_version=schema_version,
+                runtime_active=runtime_active, overwrite=True
                     )
                     return body
 

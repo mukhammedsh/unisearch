@@ -11,6 +11,7 @@ import sys
 
 REPO = Path(__file__).resolve().parents[2]
 DRAFTS = REPO / "backend/data/drafts"
+STRUCTURED = REPO / "backend/data/admissions/structured"
 DOSSIER_BATCH = ("mit", "imperial-college-london-uk", "stanford-university-usa-ca")
 BATCH = (*DOSSIER_BATCH, "nazarbayev-university-kaz-astana")
 VERSION = "admissions-storage-1.0"
@@ -559,18 +560,45 @@ def split_maintainer_records(prepared):
     return runtime, research
 
 
-def write_output(prepared, directory, repo=REPO):
+def _structured():
+    _admissions_index()
+    from app.services import admissions_structured
+
+    return admissions_structured
+
+
+def load_price_records(prepared, directory=None):
+    """Reviewed price records for every prepared institution; a missing records file fails preparation."""
+    ids = [row["institution"]["id"] for row in prepared["institutions"]]
+    return _structured().load_structured_records(Path(STRUCTURED if directory is None else directory), ids)
+
+
+def check_index(prepared, records):
+    """Build the runtime index in memory with the shared builder, so check-only runs validate prices too."""
+    runtime, _research = split_maintainer_records(prepared)
+    entries = []
+    for institution in runtime["institutions"]:
+        serialized = dump_records(institution, depth=3) + "\n"
+        entries.append((f"institutions/{institution['institution']['id']}.json", serialized.encode("utf-8"), institution))
+    return _admissions_index().build_index_payload(entries, records, schema_version=runtime["schema_version"],
+                                                   runtime_active=runtime["runtime_active"])
+
+
+def write_output(prepared, directory, repo=REPO, structured=None):
     destination = Path(directory).resolve()
     root = Path(repo).resolve()
     allowed = (root / ".tmp_test").resolve()
     require(allowed.is_relative_to(root), "Repository .tmp_test resolves outside the workspace")
     require(destination.is_relative_to(allowed) and destination != allowed, "Output must be a new directory below repository .tmp_test")
     require(not destination.exists(), "Output directory already exists; refusing to overwrite")
-    destination.mkdir(parents=True, exist_ok=False)
     runtime, research = split_maintainer_records(prepared)
+    records = load_price_records(prepared, structured)
+    check_index(prepared, records)
+    destination.mkdir(parents=True, exist_ok=False)
     path = _admissions_index().write_split_catalog(
         destination,
         runtime["institutions"],
+        structured_records=records,
         schema_version=runtime["schema_version"],
         runtime_active=runtime["runtime_active"],
         overwrite=False,
@@ -592,6 +620,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         prepared = prepare_batch()
+        check_index(prepared, load_price_records(prepared))
         if args.output_dir:
             print(f"Prepared inactive catalog: {write_output(prepared, args.output_dir)}")
         for institution in prepared["institutions"]:
@@ -599,7 +628,7 @@ def main(argv=None):
                   f"{len(institution['application_routes'])} routes, {len(institution['facts'])} facts, "
                   f"{len(institution['unknowns'])} separate unknowns; runtime inactive")
         return 0
-    except (PreparationError, OSError, KeyError, TypeError) as error:
+    except (PreparationError, _structured().StructuredRecordsError, OSError, KeyError, TypeError) as error:
         print(f"Admissions preparation failed: {error}", file=sys.stderr)
         return 1
 

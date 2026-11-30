@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from app.core.paths import DATA_DIR
-from app.services import admissions_index
+from app.services import admissions_index, admissions_structured
 from app.services import search as search_service
 from app.services.university_tracks import _canonical_major, _major_tags_from_text, _normalize_major_text
 
@@ -310,20 +310,29 @@ def _load_institution(institution_id: str) -> tuple[str, dict[str, Any], dict[st
 
 
 def validate_all_institutions() -> dict[str, dict[str, Any]]:
-    """Validate every split institution file and confirm index.json matches each record."""
+    """Validate every split institution file and its price records, and confirm index.json matches the rebuild.
+
+    Audit-only: this is the one place outside preparation that reads `structured/*.json`.
+    """
     cached = _load_index()
     indexes: dict[str, dict[str, Any]] = {}
+    entries = []
     for institution_id, summary in cached["summaries"].items():
         file_path = cached["file_paths"][institution_id]
         institution, entities = _validate_and_index_institution(institution_id, file_path, summary["sha256"])
-        expected_summary = admissions_index.build_institution_summary(
-            institution,
-            file_relpath=summary["file"],
-            file_sha256=summary["sha256"],
-        )
-        if summary != expected_summary:
-            raise AdmissionsCatalogError(f"Admissions index entry out of sync for {institution_id}")
+        entries.append((summary["file"], file_path.read_bytes(), institution))
         indexes[institution_id] = entities
+    try:
+        records = admissions_structured.load_structured_records(
+            cached["base_dir"] / admissions_structured.STRUCTURED_DIR_NAME, cached["summaries"])
+        expected = admissions_index.build_index_payload(entries, records, schema_version="admissions-storage-1.0", runtime_active=True)
+    except admissions_structured.StructuredRecordsError as error:
+        raise AdmissionsCatalogError(f"Admissions price records are invalid: {error}") from error
+    for summary in expected["institutions"]:
+        stored = cached["summaries"][summary["id"]]
+        if stored != summary:
+            stale = sorted(key for key in summary.keys() | stored.keys() if summary.get(key) != stored.get(key))
+            raise AdmissionsCatalogError(f"Admissions index entry out of sync for {summary['id']}: {', '.join(stale)}")
     return indexes
 
 
@@ -587,10 +596,6 @@ def selected_costs(institution_id, context):
         if isinstance(costs.get(basis), dict):
             costs[basis]["usd"] = _usd_range(costs[basis])
     return costs
-
-
-def _living_estimates(institution):
-    return admissions_index.extract_living_estimates(institution)
 
 
 def get_public_contract(institution_id):
