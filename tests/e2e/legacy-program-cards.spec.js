@@ -105,7 +105,7 @@ test("catalog program essentials are plain text below the description on desktop
   const essentials = overview.locator(".admissions-programs__essentials");
   await expect(directions).toBeVisible();
   await expect(essentials).toBeVisible();
-  await expect(essentials.locator(".program-tag, .program-pill")).toHaveCount(0);
+  await expect(essentials.locator(".ui-badge")).toHaveCount(0);
   const positions = await overview.evaluate((element) => {
     const description = element.querySelector(".program-card__description").getBoundingClientRect();
     const table = element.querySelector(".admissions-programs__essentials").getBoundingClientRect();

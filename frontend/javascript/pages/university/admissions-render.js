@@ -475,7 +475,7 @@ function factStatusBadges(row) {
 }
 
 function renderStatusBadges(values) {
-  return [...new Set(values)].map(value => `<span class="admissions-catalog__status">${escapeHtml(value)}</span>`).join("");
+  return [...new Set(values)].map(value => `<span class="ui-badge ui-badge--accent admissions-catalog__status">${escapeHtml(value)}</span>`).join("");
 }
 
 function renderQualificationTable(row, resolved) {
@@ -499,7 +499,7 @@ function renderQualificationTable(row, resolved) {
     ...(residual.length ? { labelled_qualifications: residual } : {}) };
   const remainingHtml = renderAdmissionsValue(remaining, resolved.reference_labels);
   return `<details class="admissions-catalog__fact admissions-catalog__qualification-table motion-disclosure" data-admissions-fact="${escapeHtmlAttr(row.id || "")}" open>
-    <summary class="admissions-catalog__heading"><span>${escapeHtml(label("published_qualification_table"))}</span><span class="admissions-catalog__status">${escapeHtml(label("qualification_count").replace("{count}", String(qualifications.length)))}</span>${badges}</summary>
+    <summary class="admissions-catalog__heading"><span>${escapeHtml(label("published_qualification_table"))}</span><span class="ui-badge ui-badge--accent admissions-catalog__status">${escapeHtml(label("qualification_count").replace("{count}", String(qualifications.length)))}</span>${badges}</summary>
     <div class="admissions-catalog__body">${note}${conditions ? `<div><strong>${escapeHtml(label("conditions"))}</strong>${conditions}</div>` : ""}<div class="admissions-catalog__qualification-list">${qualifications.map(item => `<details class="admissions-catalog__qualification motion-disclosure"><summary>${escapeHtml(item.qualification_or_country)}</summary>
       ${(Array.isArray(item.tables) ? item.tables.map(table => renderPublishedTable(table, item.qualification_or_country)).join("") : "")}
       ${item.published_text ? `<details class="admissions-catalog__evidence motion-disclosure"><summary>${escapeHtml(label("full_source_text"))}${heroIcon("chevron-down", "admissions-disclosure-icon")}</summary><p class="admissions-catalog__source-text">${escapeHtml(item.published_text)}</p></details>` : ""}
@@ -551,7 +551,7 @@ function renderFact(row, resolved, domain = "other", historical = false, simple 
     const inline = ["deadlines", "costs", "funding"].includes(domain);
     // Scope and period appear once: inline for dates, costs and funding, otherwise inside the source details.
     return `<details class="admissions-catalog__fact motion-disclosure" data-admissions-fact="${escapeHtmlAttr(row.id || "")}" ${inline ? "open" : ""}>
-    <summary class="admissions-catalog__heading"><span>${escapeHtml(title)}</span>${historical || !isPublished(row) ? `<span class="admissions-catalog__status">${escapeHtml(publication)}</span>` : ""}${!historical && reviewWarning && review !== publication ? `<span class="admissions-catalog__status">${escapeHtml(review)}</span>` : ""}</summary>
+    <summary class="admissions-catalog__heading"><span>${escapeHtml(title)}</span>${historical || !isPublished(row) ? `<span class="ui-badge ui-badge--accent admissions-catalog__status">${escapeHtml(publication)}</span>` : ""}${!historical && reviewWarning && review !== publication ? `<span class="ui-badge ui-badge--accent admissions-catalog__status">${escapeHtml(review)}</span>` : ""}</summary>
     <div class="admissions-catalog__body">
       ${renderAdmissionsValue(value, resolved.reference_labels)}
       ${conflictExplanation(row)}
@@ -564,7 +564,7 @@ function renderFact(row, resolved, domain = "other", historical = false, simple 
   }
   const links = sources(row, resolved);
   return `<details class="admissions-catalog__fact motion-disclosure" data-admissions-fact="${escapeHtmlAttr(row.id || "")}">
-    <summary class="admissions-catalog__heading"><span>${title ? escapeHtml(title) : topic}</span><span class="admissions-catalog__status">${escapeHtml(publicationLabel(row, historical))}</span>${!historical ? `<span class="admissions-catalog__status">${escapeHtml(label(row.applicability?.status === "matched" ? "matched" : "conditional"))}</span>` : ""}</summary>
+    <summary class="admissions-catalog__heading"><span>${title ? escapeHtml(title) : topic}</span><span class="ui-badge ui-badge--accent admissions-catalog__status">${escapeHtml(publicationLabel(row, historical))}</span>${!historical ? `<span class="ui-badge ui-badge--accent admissions-catalog__status">${escapeHtml(label(row.applicability?.status === "matched" ? "matched" : "conditional"))}</span>` : ""}</summary>
     <div class="admissions-catalog__body">
       ${!historical ? `<p class="admissions-catalog__meta">${escapeHtml(label(row.applicability?.status === "matched" ? "matched" : "conditional"))}</p>` : ""}
       <p class="admissions-catalog__meta">${escapeHtml(label("review"))}: ${escapeHtml(reviewLabel(row))}</p>
@@ -830,10 +830,10 @@ function assessmentParts(resolved, { recordDomains = [], keyFacts = false } = {}
         ${recorded ? `<p><button type="button" class="admissions-catalog__record-link" data-admissions-record-link="${escapeHtmlAttr(check.factId)}">${escapeHtml(label("record_link"))}</button></p>` : ""}
         ${sourcesBlock(sources({ ...check, checked_at: check.checked_at ?? check.sourceRule?.checked_at }, resolved))}
       </div>`;
-      return grouped ? body : `<details class="admissions-catalog__fact admissions-catalog__check motion-disclosure"><summary class="admissions-catalog__heading"><span>${escapeHtml(title)}</span><span class="admissions-catalog__status">${escapeHtml(label(status))}</span></summary>${body}</details>`;
+      return grouped ? body : `<details class="admissions-catalog__fact admissions-catalog__check motion-disclosure"><summary class="admissions-catalog__heading"><span>${escapeHtml(title)}</span><span class="ui-badge ui-badge--accent admissions-catalog__status">${escapeHtml(label(status))}</span></summary>${body}</details>`;
   };
   const guideLink = `<a class="admissions-catalog__guide-link" href="${escapeHtmlAttr(routeGuideSection("guide-unichance"))}">${escapeHtml(label("guide_link"))}</a>`;
-  const detail = `<p class="admissions-catalog__meta">${escapeHtml(label("assessment_meaning"))} ${guideLink}</p><p class="admissions-catalog__meta">${escapeHtml(label("self_reported"))}</p>${keyFacts ? (!available && nextStep ? `<p>${escapeHtml(label(`assessment_next_${nextStep}`))}</p>` : "") : assessment.reason && hasLabel(`reason.${assessment.reason}`) ? `<p>${escapeHtml(reason)}</p>` : ""}${sourceOnly && checks.some(check => check.status === "unassessed") ? `<p class="admissions-catalog__meta">${escapeHtml(label("assessment_next_unassessed"))}</p>` : ""}${["missing", "unassessed"].filter(status => checks.some(check => check.status === status)).map(status => `<p class="admissions-catalog__meta">${escapeHtml(t(`${PREFIX}check_next_${status}`))}</p>`).join("")}<div class="admissions-catalog__list">${displayChecks.map(group => group.length === 1 ? renderCheck(group[0]) : `<details class="admissions-catalog__fact admissions-catalog__check motion-disclosure"><summary class="admissions-catalog__heading"><span>${escapeHtml(group[0].title)} (${escapeHtml(tFormat(`${PREFIX}check_group_count`, { count: group.length }))})</span><span class="admissions-catalog__status">${escapeHtml(label("unassessed"))}</span></summary><div class="admissions-catalog__body">${group.map(item => renderCheck(item, true)).join("")}</div></details>`).join("")}</div>
+  const detail = `<p class="admissions-catalog__meta">${escapeHtml(label("assessment_meaning"))} ${guideLink}</p><p class="admissions-catalog__meta">${escapeHtml(label("self_reported"))}</p>${keyFacts ? (!available && nextStep ? `<p>${escapeHtml(label(`assessment_next_${nextStep}`))}</p>` : "") : assessment.reason && hasLabel(`reason.${assessment.reason}`) ? `<p>${escapeHtml(reason)}</p>` : ""}${sourceOnly && checks.some(check => check.status === "unassessed") ? `<p class="admissions-catalog__meta">${escapeHtml(label("assessment_next_unassessed"))}</p>` : ""}${["missing", "unassessed"].filter(status => checks.some(check => check.status === status)).map(status => `<p class="admissions-catalog__meta">${escapeHtml(t(`${PREFIX}check_next_${status}`))}</p>`).join("")}<div class="admissions-catalog__list">${displayChecks.map(group => group.length === 1 ? renderCheck(group[0]) : `<details class="admissions-catalog__fact admissions-catalog__check motion-disclosure"><summary class="admissions-catalog__heading"><span>${escapeHtml(group[0].title)} (${escapeHtml(tFormat(`${PREFIX}check_group_count`, { count: group.length }))})</span><span class="ui-badge ui-badge--accent admissions-catalog__status">${escapeHtml(label("unassessed"))}</span></summary><div class="admissions-catalog__body">${group.map(item => renderCheck(item, true)).join("")}</div></details>`).join("")}</div>
     ${reportedRows.length ? `<details class="admissions-catalog__fact motion-disclosure"><summary class="admissions-catalog__heading">${escapeHtml(label("provided"))}</summary><div class="admissions-catalog__body"><p class="admissions-catalog__meta">${escapeHtml(label("self_reported"))}</p>${renderEvidenceList(reportedRows, resolved)}</div></details>` : ""}`;
   return { summary, detail };
 }

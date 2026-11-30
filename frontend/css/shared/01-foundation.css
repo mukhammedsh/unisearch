@@ -153,14 +153,6 @@
   --color-info-muted: #1e40af;
   --color-info-bg: #eff6ff;
   --line-info: rgba(29, 78, 216, 0.28);
-  --uni-status-match-bg: var(--accent-soft);
-  --uni-status-match-text: var(--accent-text);
-  --uni-status-success-bg: var(--color-success-bg);
-  --uni-status-success-text: var(--color-success);
-  --uni-status-warning-bg: var(--color-warning-bg);
-  --uni-status-warning-text: var(--color-warning);
-  --uni-status-info-bg: var(--color-info-bg);
-  --uni-status-info-text: var(--color-info);
   --uni-status-overflow-bg: #111827;
   --uni-status-overflow-text: var(--text-inverse);
   --uni-status-overflow-shadow: var(--shadow-micro);
@@ -1076,6 +1068,101 @@ a {
   }
 }
 
+/* Compact, non-interactive labels: status, funding, level, and metadata.
+   The tone sets the semantic background and text pair; the words carry the meaning. */
+.ui-badge {
+  --ui-badge-bg: var(--control-bg);
+  --ui-badge-text: var(--text-muted);
+  --ui-badge-shadow: var(--control-shadow);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  min-block-size: var(--space-6);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--ui-badge-bg);
+  box-shadow: var(--ui-badge-shadow);
+  color: var(--ui-badge-text);
+  font-family: inherit;
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--leading-tight);
+  overflow-wrap: break-word;
+  vertical-align: middle;
+}
+
+.ui-badge > .ui-icon {
+  flex: 0 0 auto;
+}
+
+.ui-badge--accent {
+  --ui-badge-shadow: none;
+  --ui-badge-bg: var(--accent-panel);
+  --ui-badge-text: var(--interaction-active-text);
+}
+
+.ui-badge--success {
+  --ui-badge-shadow: none;
+  --ui-badge-bg: var(--color-success-bg);
+  --ui-badge-text: var(--color-success);
+}
+
+.ui-badge--warning {
+  --ui-badge-shadow: none;
+  --ui-badge-bg: var(--color-warning-bg);
+  --ui-badge-text: var(--color-warning);
+}
+
+.ui-badge--danger {
+  --ui-badge-shadow: none;
+  --ui-badge-bg: var(--color-danger-bg);
+  --ui-badge-text: var(--color-danger);
+}
+
+.ui-badge--info {
+  --ui-badge-shadow: none;
+  --ui-badge-bg: var(--color-info-bg);
+  --ui-badge-text: var(--color-info);
+}
+
+/* Over imagery: the translucent tone sits on an opaque surface with a soft lift. */
+.ui-badge--raised {
+  background: linear-gradient(var(--ui-badge-bg), var(--ui-badge-bg)), var(--surface-solid);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Numeric counts. Give the count context in the accessible name of its control
+   ("Saved (3)") when the number alone would be ambiguous. */
+.ui-counter {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-inline-size: var(--ui-counter-size, var(--space-5));
+  block-size: var(--ui-counter-size, var(--space-5));
+  padding-inline: var(--space-1);
+  border-radius: var(--radius-full);
+  background: var(--ui-counter-bg, var(--control-badge-bg));
+  color: var(--ui-counter-text, var(--text-muted));
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.ui-counter--accent {
+  --ui-counter-bg: var(--accent);
+  --ui-counter-text: var(--text-inverse);
+}
+
+:is(.ui-badge, .ui-counter)[hidden] {
+  display: none;
+}
+
 :where(a[href], button, input, select, textarea, summary, [role="button"], [role="tab"], [tabindex="0"], .custom-select-trigger):focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
@@ -1253,6 +1340,8 @@ dialog::backdrop {
   .ui-dialog,
   .custom-options,
   .ui-tooltip-bubble,
+  .ui-badge,
+  .ui-counter,
   .toast,
   .d-box,
   .compare-uni-card,

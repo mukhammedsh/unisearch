@@ -12,6 +12,7 @@ import {
   getGrantsFromCategories,
 } from "../../university-detail-helpers.js";
 import { heroIcon } from "../../icons.js";
+import { badgeClass } from "../../components/badge.js";
 import { getCurrentLanguage, t, tFormat } from "../../i18n.js";
 import { convert, formatMoney, getPreferredCurrency } from "../../currency.js";
 import { routeUniversityDetail } from "../../routes.js";
@@ -39,6 +40,15 @@ import {
   reviewedMissingInputs,
   unmetMinimums,
 } from "./unifit-explanation.js";
+
+/** Shared badge tone for each catalog card status; the icon and accessible label carry the meaning. */
+const STATUS_BADGE_TONES = Object.freeze({
+  match: "accent",
+  warning: "warning",
+  budget: "warning",
+  requirements: "success",
+  aid: "success",
+});
 
 const tooltipMoney = (usd) => {
   const code = getPreferredCurrency();
@@ -190,7 +200,7 @@ export function renderUniversityCard(u, myBudget, idx = 99, options = {}, ctx = 
       : `<strong class="ui-tooltip-title">${escapeHtml(cleanLabel)}</strong>`;
     statusIndicators.push(`
       <span class="ui-tooltip-wrap ui-tooltip-wrap--card">
-        <button class="ui-tooltip-trigger uni-status-trigger uni-status-trigger--${tone}${value ? " uni-status-trigger--score" : ""}" type="button"${legend ? ` data-legend="${escapeHtmlAttr(legend)}"` : ""} aria-label="${escapeHtmlAttr(ariaText)}" aria-expanded="false">
+        <button class="ui-tooltip-trigger ${badgeClass(STATUS_BADGE_TONES[tone], `ui-badge--raised uni-status-trigger${value ? " uni-status-trigger--score" : ""}`)}" type="button"${legend ? ` data-legend="${escapeHtmlAttr(legend)}"` : ""} aria-label="${escapeHtmlAttr(ariaText)}" aria-expanded="false">
           <span class="uni-status-icon-wrap" aria-hidden="true">${renderInlineIcon(iconName, 16, "uni-status-icon")}</span>${value ? `<span class="uni-status-value" aria-hidden="true">${escapeHtml(value)}</span>` : ""}
         </button>
         <span class="ui-tooltip-bubble ui-tooltip-bubble--end" role="tooltip">${tooltipHtml}</span>

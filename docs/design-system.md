@@ -248,6 +248,14 @@ Use the shared calendar stylesheet for month grids, weekday labels, day states, 
 - Sliding indicator: bars updated in place use `setupSlidingIndicator(element | selector, ".ui-tabs__tab")` to transition the 2px pill indicator between hovered and active tabs (it follows `aria-selected`/`aria-pressed`). Bars re-rendered on every choice keep the static `::after` underline, which matches this exact 2px pill specification.
 - Avoid filled pill tabs for major page navigation unless the local pattern already requires it.
 
+### Badges and counters
+
+- Every compact, non-interactive label (status, funding, study level, metadata tag) is `.ui-badge`: `--space-6` (`24px`) minimum height, `--space-1` / `--space-2` padding, `--radius-sm`, `--text-xs` at `500`, tabular numbers, and wrapping text. Render a leading Heroicon inside it with `renderInlineIcon()` / `heroIcon()` at `12-14px`.
+- Tones map to semantic tokens only: neutral (default, `--control-bg` + `--control-shadow` with `--text-muted`, so it steps up inside soft containers), `--accent` (`--accent-panel` + `--interaction-active-text`), `--success`, `--warning`, `--danger`, and `--info` (`--color-*-bg` + `--color-*`). Renderers that carry a data-driven tone use `badgeClass(tone, extraClass)` from `frontend/javascript/components/badge.js`, which also accepts the aliases `warn`, `good`, `positive`, and `muted`; never interpolate a tone into a page-specific modifier.
+- `.ui-badge--raised` puts the tone on an opaque `--surface-solid` with `--shadow-sm` for badges over imagery, such as the catalog card status triggers (`.uni-status-trigger` keeps only its round size and tooltip role).
+- Numeric counts are `.ui-counter` (a `--space-5` round pill on `--control-badge-bg`) or `.ui-counter--accent` (`--accent` with `--text-inverse`) for navigation, filter, and map cluster counts. A parent may set `--ui-counter-size` (compact toolbars) or `--ui-counter-bg` (its own hover or open surface). When the number alone is ambiguous, give its control an accessible name that includes the count, for example `Saved (3)`, and mark the visual counter `aria-hidden="true"`.
+- The words carry the meaning; color is never the only cue. Both primitives draw a `1px` outline in Forced Colors Mode. Page CSS may add placement only (gaps, margins, `width: fit-content`, absolute position), never a badge surface, radius, or type.
+
 ### Tooltips and Floating UI
 
 - Tooltips use dark neutral surfaces with compact text and `cursor: help` triggers.

@@ -704,7 +704,7 @@ test("renderProgramsSection formats program details, level filter, search filter
   assert.ok(container.innerHTML.includes("Software"));
   const essentials = container.innerHTML.match(/<dl class="program-card-rows admissions-programs__essentials">([\s\S]*?)<\/dl>/)?.[1];
   assert.ok(essentials);
-  assert.doesNotMatch(essentials, /program-tag|program-pill/);
+  assert.doesNotMatch(essentials, /ui-badge/);
   assert.match(essentials, /<dd class="program-card-value">/);
   assert.ok(container.innerHTML.includes("35 000") || container.innerHTML.includes("35,000") || container.innerHTML.includes("USD"));
   assert.ok(container.innerHTML.includes("15%"));

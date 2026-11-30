@@ -872,7 +872,7 @@ export function mountAdmissionsCatalog(institutionId) {
     const ariaLabel = title ? `${buttonText}: ${title}` : buttonText;
     const button = `<button type="button" class="ui-btn ui-btn--sm program-card__admission-action${selected ? " is-selected-program" : ""}" data-select-study-option="${escapeHtmlAttr(option.id)}" aria-label="${escapeHtmlAttr(ariaLabel)}">${escapeHtml(buttonText)}${selected ? heroIcon("chevron-right", "ui-icon ui-icon--16") : ""}</button>`;
     if (!selected) return button;
-    return `${button}<span class="program-card__selection-state" data-selected-study-option="${escapeHtmlAttr(option.id)}" role="status">${heroIcon("check", "ui-icon ui-icon--16")}${escapeHtml(label("selected_for_admission"))}</span>`;
+    return `${button}<span class="ui-badge ui-badge--accent program-card__selection-state" data-selected-study-option="${escapeHtmlAttr(option.id)}" role="status">${heroIcon("check", "ui-icon ui-icon--14")}${escapeHtml(label("selected_for_admission"))}</span>`;
   }
 
   function animateStudyHeight(body, optionId, from, to, close = false) {

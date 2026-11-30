@@ -423,41 +423,6 @@
   white-space: nowrap;
 }
 
-.uni-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-md);
-  background: var(--surface-soft);
-  color: var(--text);
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-medium);
-  margin-bottom: 0;
-  line-height: 1.2;
-  min-height: 34px;
-  width: auto;
-  max-width: 100%;
-  white-space: normal;
-  overflow-wrap: break-word;
-  text-overflow: clip;
-}
-
-.uni-pill-icon {
-  flex: 0 0 12px;
-  width: 12px;
-  height: 12px;
-}
-
-.uni-pill-text {
-  display: block;
-  min-width: 0;
-  overflow: visible;
-  text-overflow: unset;
-  white-space: normal;
-  word-break: break-word;
-}
-
 .uni-card-link-overlay {
   position: absolute;
   inset: 0;
@@ -545,24 +510,6 @@
   transition: color var(--motion-fast) var(--motion-ease-standard);
 }
 
-.u-mobile-filter-count {
-  min-width: 20px;
-  height: 20px;
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-md);
-  background: var(--surface-solid);
-  color: var(--interaction-active-text);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-medium);
-}
-
-.u-mobile-filter-count[hidden] {
-  display: none;
-}
-
 .u-mobile-recent-slot {
   display: inline-flex;
   align-items: center;
@@ -631,26 +578,13 @@
   box-shadow: var(--shadow-dropdown-trigger);
 }
 
+/* The count steps up with the trigger's own hover and open surface. */
 .u-recent-trigger__count {
-  min-width: var(--space-5);
-  height: var(--space-5);
-  padding: 0 var(--space-1-5);
-  border-radius: var(--radius-full);
-  background: var(--control-badge-bg);
-  color: var(--text);
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-semibold);
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
   text-box: trim-both cap alphabetic;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
 }
 
-.u-recent-trigger[aria-expanded="true"] .u-recent-trigger__count {
-  background: var(--control-badge-hover-bg);
-  color: var(--text);
+.u-recent-trigger[aria-expanded="true"] {
+  --ui-counter-bg: var(--control-badge-hover-bg);
 }
 
 .u-recent-trigger__chevron {
@@ -906,22 +840,12 @@
 }
 
 .uni-status-trigger {
-  display: inline-flex;
   width: 30px;
   height: 30px;
   min-height: 30px;
-  align-items: center;
   justify-content: center;
   padding: 0;
-  border: none;
   border-radius: var(--radius-circle);
-  background: var(--surface-solid);
-  color: var(--text);
-  box-shadow: var(--shadow-sm);
-  cursor: help;
-  font: inherit;
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-semibold);
   line-height: 1;
   transition:
     background-color var(--motion-fast) var(--motion-ease-standard),
@@ -939,40 +863,8 @@
 
 .uni-status-trigger--score {
   width: auto;
-  gap: var(--space-1);
   padding-inline: var(--space-2);
   border-radius: var(--radius-full);
-  font-variant-numeric: tabular-nums;
-}
-
-.uni-status-trigger > .uni-status-value {
-  width: auto;
-  height: auto;
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-semibold);
-}
-
-.uni-status-trigger--match {
-  background: linear-gradient(var(--uni-status-match-bg), var(--uni-status-match-bg)), var(--surface-solid);
-  color: var(--uni-status-match-text);
-}
-
-.uni-status-trigger--warning,
-.uni-status-trigger--budget {
-  background: linear-gradient(var(--uni-status-warning-bg), var(--uni-status-warning-bg)), var(--surface-solid);
-  color: var(--uni-status-warning-text);
-}
-
-.uni-status-trigger--grant,
-.uni-status-trigger--requirements,
-.uni-status-trigger--aid {
-  background: linear-gradient(var(--uni-status-success-bg), var(--uni-status-success-bg)), var(--surface-solid);
-  color: var(--uni-status-success-text);
-}
-
-.uni-status-trigger--finance {
-  background: linear-gradient(var(--uni-status-info-bg), var(--uni-status-info-bg)), var(--surface-solid);
-  color: var(--uni-status-info-text);
 }
 
 .uni-card:focus-within {
@@ -1210,12 +1102,9 @@
   }
 
   .u-recent-trigger:hover:not(:active) {
+    --ui-counter-bg: var(--control-badge-hover-bg);
     background: var(--interaction-hover-surface);
     color: var(--interaction-hover-text);
-  }
-
-  .u-recent-trigger:hover:not(:active) .u-recent-trigger__count {
-    background: var(--control-badge-hover-bg);
   }
 
   .u-recent__clear:hover:not(:active) {
@@ -1243,10 +1132,6 @@
   .page-btn:not(.page-btn--active, :active):hover {
     color: var(--interaction-hover-text);
     background: var(--interaction-hover-surface);
-  }
-
-  .uni-status-trigger:hover {
-    box-shadow: var(--shadow-sm);
   }
 
   .uni-details:hover,

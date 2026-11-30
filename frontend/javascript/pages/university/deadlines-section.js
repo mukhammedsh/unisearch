@@ -289,7 +289,7 @@ export function renderDeadlinesTabSection({ container, university, onContextChan
     <div class="admissions-deadlines-grid">
       ${filteredDeadlines.map((item, index) => {
         const feeStr = item.fee ? escapeHtml(String(item.fee)) : "";
-        const waiverStr = item.waiver ? `<span class="admissions-fee-waiver">${escapeHtml(t("university.admissions.fee_waiver_available", "Fee waiver available"))}</span>` : "";
+        const waiverStr = item.waiver ? `<span class="ui-badge ui-badge--success">${escapeHtml(t("university.admissions.fee_waiver_available", "Fee waiver available"))}</span>` : "";
         const conflicting = item.publicationStatus === "conflicting";
         const publicationStatus = conflicting
           ? t("university.program_coverage.deadline_conflicting", "Official deadline information conflicts")
@@ -304,7 +304,7 @@ export function renderDeadlinesTabSection({ container, university, onContextChan
         return `
           <article class="admissions-deadline-item" id="deadline-card-${index}">
             <div class="admissions-deadline-item-head">
-              <span class="admissions-deadline-level">${escapeHtml(trStudyLevel(item.level))}</span>
+              <span class="ui-badge">${escapeHtml(trStudyLevel(item.level))}</span>
               ${item.portal ? `<span class="admissions-deadline-portal" title="${escapeHtmlAttr(item.portal)}">${escapeHtml(item.portal)}</span>` : ""}
             </div>
             <h4 class="admissions-deadline-name">${escapeHtml(item.title)}</h4>

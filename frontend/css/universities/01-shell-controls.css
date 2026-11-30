@@ -418,23 +418,7 @@ body[data-page="universities"] {
 }
 
 .u-unifit-prefs__count {
-  min-width: 20px;
-  height: 20px;
-  padding: 0 var(--space-1-5);
-  border-radius: var(--radius-full);
-  background: var(--accent);
-  color: var(--text-inverse);
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-semibold);
-  line-height: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  margin-left: auto;
-}
-
-.u-unifit-prefs__count[hidden] {
-  display: none;
+  margin-inline-start: auto;
 }
 
 .u-unifit-prefs > .u-field {

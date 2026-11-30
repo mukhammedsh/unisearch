@@ -67,7 +67,7 @@ function renderTab(tab) {
   const labelAttr = `data-i18n=${JSON.stringify(tab.labelKey)}`;
   const isSaved = tab.id === "saved";
   // The badge is visual; screen readers hear the count after the label instead: "Saved (3)".
-  const badge = isSaved ? `<span class="bottom-nav__badge" data-bottom-nav-badge aria-hidden="true" hidden></span>` : "";
+  const badge = isSaved ? `<span class="ui-counter ui-counter--accent bottom-nav__badge" data-bottom-nav-badge aria-hidden="true" hidden></span>` : "";
   const srCount = isSaved ? `<span class="sr-only" data-bottom-nav-count></span>` : "";
   return `
     <li class="bottom-nav__item">

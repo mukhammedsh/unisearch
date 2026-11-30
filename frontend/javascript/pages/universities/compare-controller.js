@@ -212,7 +212,7 @@ export function createCompareController({
         el.compareTray.classList.toggle("has-note", Boolean(notice));
         el.compareTray.innerHTML = `
             ${notice ? `<p class="compare-tray__note" role="status">${escapeHtml(notice)}</p>` : ""}
-            <span class="compare-tray__badge">${ids.length}/${MAX_COMPARE_UNIVERSITIES}</span>
+            <span class="ui-badge ui-badge--accent compare-tray__badge">${ids.length}/${MAX_COMPARE_UNIVERSITIES}</span>
             <div class="compare-tray__chips" role="list" aria-label="${escapeHtmlAttr(t("universities.compare.selection", "Selected universities"))}">
                 ${chipsHtml}
             </div>

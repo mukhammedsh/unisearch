@@ -260,7 +260,7 @@ for (const scenario of cases) {
 
         const meta = option.querySelector(".admission-option-meta");
         if (meta && meta.offsetParent !== null) {
-          const tags = Array.from(meta.querySelectorAll(".tag"));
+          const tags = Array.from(meta.querySelectorAll(".ui-badge"));
           if (tags.length >= 2) {
             const pairGaps = [];
             for (let i = 0; i < tags.length - 1; i++) {

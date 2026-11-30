@@ -99,7 +99,7 @@ function renderFactSources(groups) {
     <summary class="d-facts-sources__summary">
       ${renderInlineIcon("document-check", 16, "d-facts-sources__icon")}
       <span>${escapeHtml(summaryLabel)}</span>
-      <span class="d-facts-sources__count">${totalCount}</span>
+      <span class="ui-counter">${totalCount}</span>
       ${renderInlineIcon("chevron-down", 14, "d-facts-sources__chevron")}
     </summary>
     <div class="d-facts-sources__panel">

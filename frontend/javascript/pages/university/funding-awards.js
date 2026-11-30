@@ -1,5 +1,6 @@
 import { escapeHtml, escapeHtmlAttr } from "../../utils.js";
 import { heroIcon } from "../../icons.js";
+import { badgeClass } from "../../components/badge.js";
 import { t } from "../../i18n.js";
 import { formatPrice } from "../../currency.js";
 import { translateFundingAwardField, translateWord } from "../../university-translations.js";
@@ -22,7 +23,7 @@ export function renderFundingMetaTags(fundingMeta) {
 
   return `
     <div class="admission-option-meta">
-      ${fundingMeta.map(([label, value]) => `<span class="tag" title="${escapeHtmlAttr(`${label}: ${value}`)}"><small>${escapeHtml(fundingMetaShortLabel(label))}</small> <span>${escapeHtml(value)}</span></span>`).join("")}
+      ${fundingMeta.map(([label, value]) => `<span class="ui-badge" title="${escapeHtmlAttr(`${label}: ${value}`)}"><small>${escapeHtml(fundingMetaShortLabel(label))}</small> <span>${escapeHtml(value)}</span></span>`).join("")}
     </div>
   `;
 }
@@ -217,7 +218,7 @@ export function renderFundingAwardList(finance, categories, studyLevel, programC
           <article class="finance-award-card">
             <header class="finance-award-head">
               <h4>${escapeHtml(scholarshipName)}</h4>
-              <span class="finance-award-basis">${escapeHtml(basis)}</span>
+              <span class="ui-badge">${escapeHtml(basis)}</span>
             </header>
             <p class="finance-award-scope">${escapeHtml(targetScope || unknown)} · ${escapeHtml(levels)} · ${escapeHtml(cycle)}</p>
             <dl class="finance-award-facts">
@@ -274,7 +275,6 @@ export function resolveFeeStatusAndAid({ university, profile, studyLevel }) {
   const isUsUni = country.includes("united states") || country.includes("usa") || country.includes("сша") || country === "us";
 
   let feeStatusBadge = "";
-  const feeStatusTone = "neutral";
   let feeStatusSummary = "";
 
   if (isUkUni || isUsUni) {
@@ -414,7 +414,6 @@ export function resolveFeeStatusAndAid({ university, profile, studyLevel }) {
   return {
     hasPolicyData: Boolean(feeStatusBadge || aidBadge || thresholds.length || phdFunding),
     feeStatusBadge,
-    feeStatusTone,
     feeStatusSummary,
     aidBadge,
     aidTone,
@@ -451,7 +450,7 @@ export function renderFinancePolicyOverview(policy) {
         <div class="finance-fee-status-banner">
           <div class="finance-fee-status-left">
             <span class="finance-fee-status-kicker">${escapeHtml(t("university.finance.fee_status_label", "Your Tuition Fee Status"))}</span>
-            <div class="finance-fee-status-badge finance-fee-status-badge--${escapeHtmlAttr(policy.feeStatusTone)}">
+            <div class="finance-fee-status-badge">
               <strong>${escapeHtml(policy.feeStatusBadge)}</strong>
             </div>
             ${policy.feeStatusSummary ? `<p class="finance-fee-status-desc">${escapeHtml(policy.feeStatusSummary)}</p>` : ""}
@@ -459,7 +458,7 @@ export function renderFinancePolicyOverview(policy) {
           ${policy.aidBadge ? `
             <div class="finance-aid-policy-badge-box">
               <span class="finance-fee-status-kicker">${escapeHtml(t("university.finance.aid_policy_label", "Admissions Aid Policy"))}</span>
-              <span class="finance-aid-badge finance-aid-badge--${escapeHtmlAttr(policy.aidTone)}">${escapeHtml(policy.aidBadge)}</span>
+              <span class="${badgeClass(policy.aidTone)}">${escapeHtml(policy.aidBadge)}</span>
             </div>
           ` : ""}
         </div>

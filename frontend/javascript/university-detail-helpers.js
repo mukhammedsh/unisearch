@@ -424,8 +424,7 @@ export function renderTrackFundingBadge(track) {
   const fallback = isGrant ? translateWord("filter_grant", "Grant") : translateWord("filter_paid", "Paid");
   const translatedBadge = badgeRaw ? translateAdmissionText(badgeRaw, badgeRaw) : "";
   const text = badgeRaw ? translateTrackLabel(translatedBadge, translatedBadge) : fallback;
-  const cls = isGrant ? "track-funding-badge--grant" : "track-funding-badge--paid";
-  return `<span class="track-funding-badge ${cls}">${escapeHtml(text)}</span>`;
+  return `<span class="ui-badge${isGrant ? " ui-badge--success" : ""}">${escapeHtml(text)}</span>`;
 }
 
 export function getTrackFundingType(track) {

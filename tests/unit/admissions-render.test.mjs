@@ -264,8 +264,8 @@ test("assessment checks identify their original source topics and keep their sta
     { factId: "language", kind: "academic_requirement", status: "missing", rule: { alternatives: [{ exam_id: "NUET" }, { exam_id: "A_LEVEL_CERT" }] }, sourceRule: resolved.facts[1] },
   ] } } };
   const html = renderAdmissionsAssessment(resolved, { presentation: "simple" });
-  assert.match(html, /<span>Academic qualifications<\/span><span class="admissions-catalog__status">Not assessed/);
-  assert.match(html, /<span>NUET · A-Level<\/span><span class="admissions-catalog__status">Evidence missing/);
+  assert.match(html, /<span>Academic qualifications<\/span><span class="ui-badge ui-badge--accent admissions-catalog__status">Not assessed/);
+  assert.match(html, /<span>NUET · A-Level<\/span><span class="ui-badge ui-badge--accent admissions-catalog__status">Evidence missing/);
   assert.match(html, /Language rule/);
   assert.doesNotMatch(html, /<strong>0%<\/strong>/);
 });
@@ -410,7 +410,7 @@ test("publication, evidence review, and applicability remain independent", () =>
   resolved.facts = [fact({ amounts: [100, 120], next_official_step: "Ask the admissions office." }, { review_status: "conflicting", reason: "The published values differ.", official_next_step: "Ask the admissions office.", conditions: [], conditions_and_exceptions: null, exceptions: null })];
   resolved.fact_groups = { costs: ["private-fact-id"] };
   const html = renderAdmissionsFacts(resolved, ["costs"]);
-  assert.match(html, /<span class="admissions-catalog__status">Published<\/span>/);
+  assert.match(html, /<span class="ui-badge ui-badge--accent admissions-catalog__status">Published<\/span>/);
   assert.match(html, /Evidence review: Conflicting official sources/);
   assert.match(html, /The published values differ/);
   assert.match(html, /Ask the admissions office/);
@@ -419,7 +419,7 @@ test("publication, evidence review, and applicability remain independent", () =>
   assert.doesNotMatch(html, /UnknownUnknown|<strong>Conditions and exceptions<\/strong>/);
   resolved.facts[0] = withStatus({ ...resolved.facts[0], publication_status: "unknown", review_status: "verified", normalized_status: undefined });
   const reviewedUnknown = renderAdmissionsFacts(resolved, ["costs"]);
-  assert.match(reviewedUnknown, /<span class="admissions-catalog__status">Unknown<\/span>/);
+  assert.match(reviewedUnknown, /<span class="ui-badge ui-badge--accent admissions-catalog__status">Unknown<\/span>/);
   assert.match(reviewedUnknown, /Evidence review: Verified/);
 });
 

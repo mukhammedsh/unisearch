@@ -100,7 +100,7 @@ test("hides single-profile count badge and simplifies category kicker without du
       ],
     }],
   });
-  assert.match(multi, /class="admission-category-count">2 profiles<\/div>/);
+  assert.match(multi, /class="ui-badge admission-category-count">2 profiles<\/div>/);
   assert.match(multi, /admission-category-kicker[^>]*>.*Program-specific.*Transfer/);
 });
 

@@ -993,9 +993,9 @@ test("legacy requirement profiles render funding options without legacy chance c
 
 test("funding badges infer grant or paid semantics", () => {
   assert.equal(renderTrackFundingBadge(null), "");
-  assert.match(renderTrackFundingBadge({ funding_type: "grant" }), /track-funding-badge--grant/);
-  assert.match(renderTrackFundingBadge({ track_badge: "Merit Scholarship" }), /track-funding-badge--grant/);
-  assert.match(renderTrackFundingBadge({ funding_type: "paid", track_badge: "Contract" }), /track-funding-badge--paid/);
+  assert.match(renderTrackFundingBadge({ funding_type: "grant" }), /class="ui-badge ui-badge--success"/);
+  assert.match(renderTrackFundingBadge({ track_badge: "Merit Scholarship" }), /class="ui-badge ui-badge--success"/);
+  assert.match(renderTrackFundingBadge({ funding_type: "paid", track_badge: "Contract" }), /class="ui-badge">/);
   assert.equal(getTrackFundingType({ funding_type: "grant" }), "grant");
   assert.equal(getTrackFundingType({ funding_type: "paid" }), "paid");
   assert.equal(getTrackFundingType({ track_badge: "Scholarship" }), "grant");

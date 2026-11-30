@@ -466,7 +466,7 @@ test("UniFit card renders Program Not Offered warning badge when selected profil
   const firstCard = page.locator('.uni-card[data-uni-id="mit-usa-cambridge"]');
   await expect(firstCard).toBeVisible();
 
-  const badge = firstCard.locator(".uni-status-trigger--warning");
+  const badge = firstCard.locator(".uni-status-trigger.ui-badge--warning");
   await expect(badge).toBeVisible();
   await expect(badge).toHaveAttribute("aria-label", /Program Not Offered/);
   await badge.hover();

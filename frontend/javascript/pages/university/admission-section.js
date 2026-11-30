@@ -183,7 +183,7 @@ function renderApplicablePrograms(category, profile) {
   return `
     <div class="admission-applicable-programs">
       <strong>${escapeHtml(translateWord("placeholder.field.applicable_majors", "Applicable majors"))}:</strong>
-      ${majors.map((major) => `<span class="tag">${escapeHtml(major)}</span>`).join("")}
+      ${majors.map((major) => `<span class="ui-badge">${escapeHtml(major)}</span>`).join("")}
     </div>
   `;
 }
@@ -454,7 +454,7 @@ function renderAdmissionCategoryCard({
   const firstRoundDate = catRounds[0]?.deadline || catDeadlines[0]?.application_deadline || catDeadlines[0]?.date || category.application_deadline;
   if (firstRoundDate) {
     deadlinePillHtml = `
-      <div class="admission-category-deadline-pill">
+      <div class="ui-badge admission-category-deadline-pill">
         ${heroIcon("document-check", "ui-icon ui-icon--14")}
         <span><strong>${escapeHtml(t("university.admissions.deadline_label", "Deadline"))}:</strong> ${escapeHtml(localizeDeadlineDate(firstRoundDate))}</span>
       </div>
@@ -471,7 +471,7 @@ function renderAdmissionCategoryCard({
           ${categoryDescription && categoryDescription !== trTrackDescription(university.id, activeProfile.id || category.id, activeProfile.requirements_note || category.requirements_note || "") ? `<p class="admission-category-description">${escapeHtml(categoryDescription)}</p>` : ""}
           ${deadlinePillHtml}
         </div>
-        ${profileRows.length > 1 ? `<div class="admission-category-count">${escapeHtml(t("admission.profile_count", "{count} profiles").replace("{count}", String(profileRows.length)))}</div>` : ""}
+        ${profileRows.length > 1 ? `<div class="ui-badge admission-category-count">${escapeHtml(t("admission.profile_count", "{count} profiles").replace("{count}", String(profileRows.length)))}</div>` : ""}
       </div>
 
       ${hasExplicitProgramSelection ? "" : renderApplicablePrograms(category, activeProfile)}

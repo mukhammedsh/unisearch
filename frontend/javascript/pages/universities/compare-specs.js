@@ -24,6 +24,7 @@ import {
 
 import { getTrackFundingType } from "../../university-detail-helpers.js";
 import { t, tFormat } from "../../i18n.js";
+import { badgeClass } from "../../components/badge.js";
 
 import {
   compareScopeLabel,
@@ -806,6 +807,9 @@ export const comparePublishedAdmissionsComparable = (rows) => {
     ));
 };
 
+/** Badge tone per decision status; parity and missing data stay neutral. */
+const COMPARE_DECISION_TONES = Object.freeze({ advantage: "success", tradeoff: "warning", incomparable: "accent" });
+
 const compareDecisionStatusLabel = (status) => {
     const labels = {
         advantage: t("universities.compare.status.advantage", "Comparable advantage"),
@@ -1049,7 +1053,7 @@ export const buildCompareDecisionSupportHtml = (universities, context = {}) => {
                                 <h3>${escapeHtml(theme.title)}</h3>
                                 <p>${escapeHtml(theme.summary)}</p>
                             </div>
-                            <span class="compare-decision-status compare-decision-status--${escapeHtmlAttr(theme.status)}">${escapeHtml(compareDecisionStatusLabel(theme.status))}</span>
+                            <span class="${badgeClass(COMPARE_DECISION_TONES[theme.status], "compare-decision-status")}">${escapeHtml(compareDecisionStatusLabel(theme.status))}</span>
                         </header>
                         <div class="compare-decision-pair">
                             ${theme.universities.map((row, index) => `

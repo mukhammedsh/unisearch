@@ -138,7 +138,7 @@ for (const [language, heading, action, width, theme] of [
     await expect(page.locator("body")).toHaveAttribute("data-page", "universities");
     const card = page.locator(`[data-uni-id="${MIT}"]`);
     await expect(card.locator(".uni-status-value")).toHaveText("50%");
-    const preference = card.locator(".uni-status-trigger--match");
+    const preference = card.locator(".uni-status-trigger.ui-badge--accent");
     await preference.hover();
     await expect(card.locator(".ui-tooltip-wrap--card > .ui-tooltip-bubble:visible")).not.toContainText("99/100");
     await expect(card.locator(".ui-tooltip-wrap--card > .ui-tooltip-bubble:visible")).not.toContainText("UniFit penalty");

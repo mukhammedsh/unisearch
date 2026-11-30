@@ -7,6 +7,7 @@ import { getReviewedDeadlineEvents, MONTHS } from "./deadline-calendar.js";
 import { isEvidenceReviewed, isPublishedReference, isReviewedPublished } from "./admissions-status.js";
 import { translateAdmissionText } from "../../university-translations.js";
 import { heroIcon } from "../../icons.js";
+import { badgeClass } from "../../components/badge.js";
 import { getExamDisplayName } from "../../utils/config.js";
 import { originalPriceDisclosure, safeUrl } from "../_shared.js";
 import { glossaryTerms, renderTermList, routeWording, termsForRoute } from "./admissions-glossary.js";
@@ -435,7 +436,7 @@ export function fundingFact(resolved, { onCostsTab = false } = {}) {
 }
 
 function row(key, fact, action = "", shownTerms = null, extra = "") {
-  const flag = fact.flag ? `<p class="admissions-key-facts__flag" data-tone="${fact.flag.tone}">${escapeHtml(fact.flag.text)}</p>` : "";
+  const flag = fact.flag ? `<p class="${badgeClass(fact.flag.tone, "admissions-key-facts__flag")}">${escapeHtml(fact.flag.text)}</p>` : "";
   const notes = flag + (fact.notes || (fact.note ? [fact.note] : [])).map(note => `<p class="admissions-reading__note">${escapeHtml(note)}</p>`).join("");
   const links = (fact.links || []).map(link => `<a class="admissions-key-facts__source" href="${escapeHtmlAttr(link.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(link.label)}${heroIcon("arrow-top-right-on-square", "ui-icon ui-icon--16")}</a>`).join("");
   const lines = fact.lines?.length ? `<ul class="admissions-key-facts__lines">${fact.lines.map(line => `<li>${escapeHtml(line)}</li>`).join("")}</ul>` : "";

@@ -83,7 +83,7 @@ export function createRecentlyViewedController({
       >
         ${renderInlineIcon("clock", 16, "u-recent-trigger__icon")}
         <span class="u-recent-trigger__label">${escapeHtml(titleText)}</span>
-        <span class="u-recent-trigger__count" aria-hidden="true">${rows.length}</span>
+        <span class="ui-counter u-recent-trigger__count" aria-hidden="true">${rows.length}</span>
         ${renderInlineIcon("chevron-down", 14, "u-recent-trigger__chevron")}
       </button>
       <div

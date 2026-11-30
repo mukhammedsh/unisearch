@@ -852,7 +852,7 @@ export function createUniversitiesMapController(ctx) {
           const label = mapClusterLabel(cluster);
           return L.divIcon({
             html: label
-              ? `<span class="map-cluster-pill" aria-hidden="true"><span class="map-cluster-pill__place">${escapeHtml(label.text)}</span><span class="map-cluster-pill__count">${escapeHtml(label.count)}</span></span>`
+              ? `<span class="map-cluster-pill" aria-hidden="true"><span class="map-cluster-pill__place">${escapeHtml(label.text)}</span><span class="ui-counter ui-counter--accent">${escapeHtml(label.count)}</span></span>`
               : `<span class="map-cluster-count" aria-hidden="true">${cluster.getChildCount()}</span>`,
             className: "cluster-icon-container",
             iconSize: null,

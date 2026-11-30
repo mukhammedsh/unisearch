@@ -13,6 +13,7 @@ import {
 } from "../university-detail-helpers.js";
 
 import { heroIcon, stripLeadingDecorations } from "../icons.js";
+import { badgeClass } from "../components/badge.js";
 import { getCurrentLanguage, t, tFormat } from "../i18n.js";
 import { normalizeTranslationKey } from "../utils/text.js";
 import {
@@ -143,11 +144,6 @@ export function renderInlineIcon(name, size = 14, extraClass = "") {
   const classes = ["ui-icon", `ui-icon--${size}`];
   if (extraClass) classes.push(extraClass);
   return heroIcon(name, classes.join(" "));
-}
-
-export function renderUniPill(iconName, toneClass, text) {
-  const safeText = escapeHtml(cleanDecoratedText(text));
-  return `<span class="uni-pill ${toneClass}" title="${safeText}">${renderInlineIcon(iconName, 14, "uni-pill-icon")}<span class="uni-pill-text">${safeText}</span></span>`;
 }
 
 export function renderScholarshipLine(iconName, toneClass, text) {
@@ -715,7 +711,7 @@ export function renderAdmissionsChipRow(chips) {
   return `
     <div class="admissions-chip-row">
       ${items.map((chip) => `
-        <span class="admissions-chip admissions-chip--${escapeHtml(String(chip.tone || "neutral"))}">${escapeHtml(String(chip.text || ""))}</span>
+        <span class="${badgeClass(chip.tone)}">${escapeHtml(String(chip.text || ""))}</span>
       `).join("")}
     </div>
   `;
@@ -808,7 +804,7 @@ export function renderAdmissionsOverview(admissions) {
         <article class="admissions-summary-card">
           <div class="admissions-summary-top">
             <div class="admissions-summary-eyebrow">${escapeHtml(t("university.admissions.university_wide", "University-wide"))}</div>
-            <span class="admissions-chip admissions-chip--${escapeHtml(admissionsStatusTone(universityWide?.status))}">${escapeHtml(admissionsStatusLabel(universityWide?.status))}</span>
+            <span class="${badgeClass(admissionsStatusTone(universityWide?.status))}">${escapeHtml(admissionsStatusLabel(universityWide?.status))}</span>
           </div>
           ${universityRate !== null ? `<div class="admissions-summary-value">${escapeHtml(universityValue)}</div>` : ""}
           <div class="admissions-summary-sub">${escapeHtml(universitySub)}</div>
@@ -819,7 +815,7 @@ export function renderAdmissionsOverview(admissions) {
         <article class="admissions-summary-card">
           <div class="admissions-summary-top">
             <div class="admissions-summary-eyebrow">${escapeHtml(t("university.admissions.program_level", "Program-level"))}</div>
-            <span class="admissions-chip admissions-chip--${escapeHtml(admissionsStatusTone(programLevel?.status))}">${escapeHtml(admissionsStatusLabel(programLevel?.status))}</span>
+            <span class="${badgeClass(admissionsStatusTone(programLevel?.status))}">${escapeHtml(admissionsStatusLabel(programLevel?.status))}</span>
           </div>
           ${hasProgramMetrics ? `<div class="admissions-summary-value">${escapeHtml(programValue)}</div>` : ""}
           <div class="admissions-summary-sub">${escapeHtml(programSub)}</div>
@@ -849,7 +845,7 @@ export function renderProgramAdmissionsSignals(admissions) {
           return `
             <article class="admissions-program-card">
               <div class="admissions-program-head">
-                <span class="admissions-chip admissions-chip--${escapeHtml(typeKey === "verified-null" ? "muted" : "accent")}">${escapeHtml(admissionsDataTypeLabel(typeKey))}</span>
+                <span class="${badgeClass(typeKey === "verified-null" ? "muted" : "accent")}">${escapeHtml(admissionsDataTypeLabel(typeKey))}</span>
               </div>
               <div class="admissions-program-title">${escapeHtml(trProgramName(row?.program_name || "") || t("placeholder.field.program_name", "Program name"))}</div>
               ${renderAdmissionsChipRow(admissionsFactChips(row))}

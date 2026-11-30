@@ -173,7 +173,7 @@ function renderValueCell(label, key, rawValue, formattedValue, universityId = ""
     }
     return `
       <div class="program-card-tags">
-        ${translatedItems.map((item) => `<span class="program-tag">${escapeHtml(String(item))}</span>`).join("")}
+        ${translatedItems.map((item) => `<span class="ui-badge">${escapeHtml(String(item))}</span>`).join("")}
       </div>
     `;
   }
@@ -185,7 +185,7 @@ function renderValueCell(label, key, rawValue, formattedValue, universityId = ""
       return `
         <div class="program-acceptance">
           <div class="program-acceptance-head">
-            <span class="program-pill program-pill--accent">${escapeHtml(`${Math.round(pct * 100) / 100}%`)}</span>
+            <span class="ui-badge ui-badge--accent">${escapeHtml(`${Math.round(pct * 100) / 100}%`)}</span>
           </div>
           <div class="program-acceptance-track" aria-hidden="true">
             <div class="program-acceptance-fill" data-width-pct="${pct}"></div>
@@ -653,7 +653,7 @@ export function renderProgramsSection({
                 </div>
               </div>
               <div class="program-card__select-actions"><button type="button" class="ui-btn ui-btn--sm program-card__admission-action${item.isSelected ? " is-selected-program" : ""}" data-program-admission="${escapeHtmlAttr(selectionToken)}" aria-label="${escapeHtmlAttr(admissionActionAria)}">${escapeHtml(admissionActionLabel)}${item.isSelected ? renderInlineIcon("chevron-right", 16) : ""}</button>${item.isSelected
-                ? `<span class="program-card__selection-state" data-selected-program role="status">${renderInlineIcon("check", 16)}${escapeHtml(t("university.admissions.catalog.selected_for_admission", "Selected for admission"))}</span>`
+                ? `<span class="ui-badge ui-badge--accent program-card__selection-state" data-selected-program role="status">${renderInlineIcon("check", 14)}${escapeHtml(t("university.admissions.catalog.selected_for_admission", "Selected for admission"))}</span>`
                 : ""}</div>
             </article>
           `;
@@ -705,7 +705,7 @@ export function renderProgramsSection({
       ? university.academics.majors.map((major) => String(major || "").trim()).filter(Boolean)
       : [];
     const majorsHtml = majors.length
-      ? majors.map((major) => `<span class="program-major-chip">${escapeHtml(trProgramName(major))}</span>`).join(" ")
+      ? majors.map((major) => `<span class="ui-badge program-major-chip">${escapeHtml(trProgramName(major))}</span>`).join(" ")
       : `<div class="program-empty">${escapeHtml(unknownFieldText("placeholder.field.programs", "Programs"))}</div>`;
     container.innerHTML = `${majorsHtml}${renderSignalRows(signalRows, admissionsData, institutionWideOnly)}<div data-program-coverage-host>${renderProgramCoverage(university?.coverage_by_program, coverageProgram)}</div>`;
   }

@@ -115,13 +115,6 @@
 
 .admission-category-count {
   flex: 0 0 auto;
-  border-radius: var(--radius-md);
-  background: var(--control-bg);
-  box-shadow: var(--control-shadow);
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-medium);
-  padding: var(--space-2) var(--space-2);
 }
 
 .admission-applicable-programs {
@@ -139,31 +132,14 @@
   gap: var(--space-2);
 }
 
-.admission-applicable-programs .tag,
-.admission-option-meta .tag {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-1-5);
-  border-radius: var(--radius-md);
-  background: var(--control-bg);
-  box-shadow: var(--control-shadow);
-  color: var(--text);
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-medium);
-  line-height: var(--leading-tight);
-  padding: var(--space-1) var(--space-2);
-}
-
-.admission-option-meta .tag small {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-medium);
+.admission-option-meta .ui-badge > small {
   flex: 0 0 auto;
+  font-size: inherit;
 }
 
-.admission-option-meta .tag span {
+.admission-option-meta .ui-badge > span {
   min-width: 0;
+  color: var(--text);
   overflow-wrap: anywhere;
 }
 

@@ -14,7 +14,6 @@ const heroiconsDir = path.join(rootDir, "node_modules", "@heroicons", "react", "
 const SOURCE_ICON_PATTERNS = [
   /heroIcon\("([^"]+)"/g,
   /renderInlineIcon\("([^"]+)"/g,
-  /renderUniPill\("([^"]+)"/g,
   /renderScholarshipLine\("([^"]+)"/g,
   /data-heroicon="([^"]+)"/g,
 ];

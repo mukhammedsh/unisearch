@@ -338,20 +338,18 @@ a.admissions-key-facts__checklist-note:active {
 }
 
 .admissions-key-facts__flag {
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-medium);
-  line-height: var(--leading-normal);
+  width: fit-content;
 }
 
-:is(.admissions-key-facts__value, .admissions-key-facts__flag)[data-tone="success"] {
+.admissions-key-facts__value[data-tone="success"] {
   color: var(--color-success);
 }
 
-:is(.admissions-key-facts__value, .admissions-key-facts__flag)[data-tone="warning"] {
+.admissions-key-facts__value[data-tone="warning"] {
   color: var(--color-warning);
 }
 
-:is(.admissions-key-facts__value, .admissions-key-facts__flag)[data-tone="danger"] {
+.admissions-key-facts__value[data-tone="danger"] {
   color: var(--color-danger);
 }
 
@@ -755,21 +753,6 @@ details[open] > summary > .admissions-disclosure-icon {
 
 .admissions-context__field .custom-select-trigger {
   box-shadow: var(--shadow-micro);
-}
-
-.admissions-catalog__status {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  max-width: 100%;
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-sm);
-  background: var(--accent-panel);
-  color: var(--text);
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-medium);
-  line-height: var(--leading-normal);
-  overflow-wrap: break-word;
 }
 
 .admissions-context__actions,

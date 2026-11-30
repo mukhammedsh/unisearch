@@ -28,7 +28,6 @@ test("presentation helpers render escaped text, icons, and location fallbacks", 
   const icon = shared.renderInlineIcon("map-pin", 18, "custom");
   assert.match(icon, /ui-icon--18/);
   assert.match(icon, /custom/);
-  assert.match(shared.renderUniPill("check", "success", "🔥 Safe <label>"), /Safe &lt;label&gt;/);
   assert.match(shared.renderScholarshipLine("academic-cap", "grant", "• Merit & need"), /Merit &amp; need/);
 
   const location = shared.renderLocationMarkup({
@@ -189,7 +188,12 @@ test("admissions fact chips preserve rates, official counts, ranges, and require
   assert.match(text, /Cycle: 2025/);
   assert.match(text, /Approx\. range 20-30%/);
   assert.match(text, /Supplementary required/);
-  assert.match(shared.renderAdmissionsChipRow(chips), /admissions-chip--warn/);
+  // Every tone the chips use must resolve to a styled shared badge modifier.
+  const row = shared.renderAdmissionsChipRow(chips);
+  assert.match(row, /class="ui-badge ui-badge--warning"/);
+  assert.match(row, /class="ui-badge ui-badge--accent"/);
+  assert.match(row, /class="ui-badge"/);
+  assert.doesNotMatch(row, /admissions-chip(?!-row)|ui-badge--(?:warn|muted|good)"/);
   assert.equal(shared.renderAdmissionsChipRow([null, { text: "" }]), "");
 });
 

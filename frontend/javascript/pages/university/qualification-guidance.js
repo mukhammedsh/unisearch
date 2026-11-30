@@ -1,5 +1,6 @@
 import { escapeHtml, escapeHtmlAttr } from "../../utils.js";
 import { t } from "../../i18n.js";
+import { badgeClass } from "../../components/badge.js";
 import { trProgramName, trStudyLevel } from "../_shared.js";
 
 function normalizeQualificationLevel(value) {
@@ -89,7 +90,7 @@ function renderQualificationEntry(entry, { programUrl }) {
     not_accepted: "university.qualification_guidance.status.not_accepted",
     needs_review: "university.qualification_guidance.status.needs_review",
   };
-  const statusClass = entry.status === "accepted" ? "accepted" : (entry.status === "not_accepted" ? "not-accepted" : "review");
+  const statusTone = entry.status === "accepted" ? "success" : (entry.status === "not_accepted" ? "danger" : "warning");
   const statusLabel = t(statusKeys[entry.status] || statusKeys.needs_review, entry.status === "accepted" ? "Accepted qualification" : (entry.status === "not_accepted" ? "Explicitly not accepted" : "Needs official review"));
   const meta = (key, fallback, value, escape = escapeHtml) => `<p class="qualification-guidance__meta"><strong>${escapeHtml(t(key, fallback))}:</strong> ${escape(value)}</p>`;
   const programSource = entry.requiresProgramPage && programUrl
@@ -108,7 +109,7 @@ function renderQualificationEntry(entry, { programUrl }) {
     : "";
   return `
     <div class="qualification-guidance__result" data-qualification-entry>
-      <span class="qualification-guidance__status qualification-guidance__status--${statusClass}">${escapeHtml(statusLabel)}</span>
+      <span class="${badgeClass(statusTone, "qualification-guidance__status")}">${escapeHtml(statusLabel)}</span>
       <p class="qualification-guidance__text">${escapeHtml(t(entry.reasonKey, entry.reason))}</p>
       ${levelText}
       ${scope}

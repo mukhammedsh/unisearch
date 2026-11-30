@@ -334,11 +334,6 @@
     color: var(--interaction-active-text);
   }
 
-  .u-mobile-filter-btn:has(.u-mobile-filter-count:not([hidden])) .u-mobile-filter-count {
-    background: var(--accent);
-    color: var(--text-inverse);
-  }
-
   .u-mobile-filter-btn:not(.is-active):active {
     background: var(--interaction-press-surface);
     color: var(--text);
@@ -748,6 +743,7 @@
 @container catalog-toolbar (max-width: 340px) {
   .u-section-meta {
     --u-toolbar-height: 36px;
+    --ui-counter-size: var(--space-4);
   }
 
   .u-section-actions {
@@ -759,12 +755,6 @@
     gap: var(--space-1);
   }
 
-  .u-recent-trigger__count {
-    min-width: var(--space-4);
-    height: var(--space-4);
-    padding: 0 var(--space-1);
-  }
-
   .u-mobile-filter-btn {
     padding: 0 var(--space-2);
     gap: var(--space-1);
@@ -774,12 +764,6 @@
   .u-mobile-filter-btn .ui-icon {
     width: var(--space-4);
     height: var(--space-4);
-  }
-
-  .u-mobile-filter-count {
-    min-width: var(--space-4);
-    height: var(--space-4);
-    padding: 0 var(--space-1);
   }
 
   .view-btn,

@@ -172,7 +172,7 @@ export function generateSuggestionsHtml(items, highlightedIdx = -1, query = "") 
       const lowerQ = trimmedQ.toLowerCase();
       const foundAlias = abbreviations.find((a) => String(a || "").toLowerCase() === lowerQ);
       if (foundAlias) {
-        matchedAliasBadge = ` <span class="navbar-search-suggestion__badge">${escapeHtml(foundAlias.toUpperCase())}</span>`;
+        matchedAliasBadge = ` <span class="ui-badge ui-badge--accent navbar-search-suggestion__badge">${escapeHtml(foundAlias.toUpperCase())}</span>`;
       }
     }
 

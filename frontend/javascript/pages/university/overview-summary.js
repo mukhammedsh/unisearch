@@ -333,7 +333,7 @@ function renderPeopleSources(items) {
     <summary class="overview-summary__sources-summary">
       ${heroIcon("document-check", "ui-icon ui-icon--16")}
       <span>${escapeHtml(summaryLabel)}</span>
-      <span class="overview-summary__sources-count">${entries.length}</span>
+      <span class="ui-counter">${entries.length}</span>
       ${heroIcon("chevron-down", "ui-icon ui-icon--14 overview-summary__sources-chevron")}
     </summary>
     <ul class="overview-summary__sources-list">${rows.join("")}</ul>

@@ -521,17 +521,6 @@
   padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
 }
 
-.map-cluster-pill__count {
-  display: grid;
-  place-items: center;
-  min-width: var(--space-6);
-  height: var(--space-6);
-  padding-inline: var(--space-1);
-  border-radius: var(--radius-full);
-  background: var(--accent);
-  color: var(--text-inverse);
-}
-
 /* A group with no label to show: a plain count. */
 .map-cluster-count {
   justify-content: center;

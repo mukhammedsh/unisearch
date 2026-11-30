@@ -390,7 +390,7 @@ async function runGeometryAudit(page, stepLabel, viewportWidth) {
     }
 
     // 3. Clipped text inside headings, buttons, tabs, badges, labels
-    const clipCandidates = document.querySelectorAll("h1, h2, h3, h4, button, a[href], [role='tab'], .uni-title, .uni-pill, .d-tab-btn, .u-label, .profile-field-label, .badge");
+    const clipCandidates = document.querySelectorAll("h1, h2, h3, h4, button, a[href], [role='tab'], .uni-title, .ui-badge, .d-tab-btn, .u-label, .profile-field-label, .badge");
     let clipCount = 0;
     for (const el of clipCandidates) {
       if (clipCount >= 12) break;

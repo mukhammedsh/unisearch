@@ -304,12 +304,16 @@
 
 .ui-tooltip-trigger {
   cursor: help;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* A badge that opens a tooltip keeps its own surface and type. */
+.ui-tooltip-trigger:where(:not(.ui-badge)) {
   background: none;
   padding: 0;
   font: inherit;
   color: inherit;
-  display: inline-flex;
-  align-items: center;
 }
 
 .ui-tooltip-bubble {
