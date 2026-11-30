@@ -81,3 +81,40 @@ test("Escape and close buttons go through onDismiss when a dialog guards its clo
   assert.equal(dismissed, 2);
   assert.equal(dialog.open, true, "the guard decides whether to close");
 });
+
+test("the light-dismiss fallback also closes on an outside tap that never sends a click", async () => {
+  const nativeDialog = global.HTMLDialogElement;
+  global.HTMLDialogElement = class {};
+  try {
+    const dialog = fakeDialog();
+    let dismissed = 0;
+    const dispose = bindDialogDismiss(dialog, { onDismiss: () => { dismissed += 1; } });
+    const release = (end) => {
+      dialog.emit("pointerdown", { clientX: 20, clientY: 20 });
+      dialog.emit("pointerup", end);
+    };
+    const wait = () => new Promise((resolve) => { setTimeout(resolve, 160); });
+    openDialog(dialog);
+
+    release({ clientX: 60, clientY: 20 });
+    await wait();
+    assert.equal(dismissed, 0, "a swipe keeps the dialog open");
+
+    release({ clientX: 21, clientY: 20 });
+    assert.equal(dismissed, 0, "the release waits for a click first");
+    await wait();
+    assert.equal(dismissed, 1);
+
+    release({ clientX: 21, clientY: 20 });
+    dialog.emit("click", { clientX: 21, clientY: 20 });
+    await wait();
+    assert.equal(dismissed, 2, "a tap with a click dismisses once");
+
+    release({ clientX: 21, clientY: 20 });
+    dispose();
+    await wait();
+    assert.equal(dismissed, 2, "disposing cancels a pending dismissal");
+  } finally {
+    global.HTMLDialogElement = nativeDialog;
+  }
+});

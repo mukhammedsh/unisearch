@@ -8,6 +8,7 @@
 
 const MOTION_SETTLE_LIMIT_MS = 2000;
 const DISMISS_MOVE_TOLERANCE_PX = 8;
+const MISSING_CLICK_DELAY_MS = 100;
 
 /**
  * Native top-layer exits need `overlay`; every engine that supports it also transitions `display`
@@ -99,17 +100,37 @@ export function bindDialogDismiss(dialog, { isOutside, onDismiss } = {}) {
   });
   /** @type {{ x: number, y: number } | null} */
   let press = null;
-  dialog.addEventListener("pointerdown", (event) => {
-    press = event.isPrimary && event.button === 0 && outside(event) ? { x: event.clientX, y: event.clientY } : null;
-  }, { signal });
-  dialog.addEventListener("pointercancel", () => { press = null; }, { signal });
-  // Dismiss on the click that ends the press, so a drag (text selection, pan, swipe) never counts
-  // and the release cannot click through to the page underneath.
-  dialog.addEventListener("click", (event) => {
-    const start = press;
+  let missingClickTimer = 0;
+  const endsOutside = (event) => Boolean(press)
+    && Math.hypot(event.clientX - press.x, event.clientY - press.y) <= DISMISS_MOVE_TOLERANCE_PX
+    && outside(event);
+  const reset = () => {
+    window.clearTimeout(missingClickTimer);
     press = null;
-    if (!start || Math.hypot(event.clientX - start.x, event.clientY - start.y) > DISMISS_MOVE_TOLERANCE_PX) return;
-    if (outside(event)) dismiss();
+  };
+  dialog.addEventListener("pointerdown", (event) => {
+    reset();
+    if (event.isPrimary && event.button === 0 && outside(event)) press = { x: event.clientX, y: event.clientY };
   }, { signal });
-  return () => listeners.abort();
+  dialog.addEventListener("pointercancel", reset, { signal });
+  dialog.addEventListener("close", reset, { signal });
+  // A tap right after a swipe can end without a click, so dismiss shortly after the release if none comes.
+  dialog.addEventListener("pointerup", (event) => {
+    if (!endsOutside(event)) return;
+    missingClickTimer = window.setTimeout(() => {
+      reset();
+      dismiss();
+    }, MISSING_CLICK_DELAY_MS);
+  }, { signal });
+  // Otherwise dismiss on the click that ends the press, so a drag (text selection, pan, swipe) never
+  // counts and the release cannot click through to the page underneath.
+  dialog.addEventListener("click", (event) => {
+    const shouldDismiss = endsOutside(event);
+    reset();
+    if (shouldDismiss) dismiss();
+  }, { signal });
+  return () => {
+    reset();
+    listeners.abort();
+  };
 }
