@@ -534,7 +534,7 @@ body[data-page="profile"] {
 .profile-field--gpa:has(.ui-tooltip-wrap:is(.is-open, .is-closed, :hover, :focus-within)),
 .profile-card-block:has(.ui-tooltip-wrap:is(.is-open, .is-closed, :hover, :focus-within)) {
   position: relative;
-  z-index: var(--z-dropdown);
+  z-index: var(--z-tooltip);
   transition-delay: 0s;
 }
 

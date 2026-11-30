@@ -775,7 +775,7 @@ a.d-cover-credit:hover {
 
 :is(.d-kv-label, .d-kv):has(.ui-tooltip-wrap:is(:hover, :focus-within, .is-open, .is-closed)) {
   position: relative;
-  z-index: var(--z-dropdown);
+  z-index: var(--z-tooltip);
 }
 
 .d-kv .ui-tooltip-bubble {

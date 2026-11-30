@@ -298,7 +298,7 @@
 }
 
 .ui-tooltip-wrap:is(:not(.is-closed):hover, :not(.is-closed):focus-within, .is-open, .is-closed) {
-  z-index: calc(var(--z-dropdown) + 1);
+  z-index: var(--z-tooltip);
   transition-delay: 0s;
 }
 
@@ -332,7 +332,7 @@
   line-height: 1.35;
   font-weight: var(--font-weight-medium);
   box-shadow: var(--shadow-sm);
-  z-index: var(--z-dropdown);
+  z-index: var(--z-tooltip);
   opacity: 0;
   visibility: hidden;
   translate: var(--tooltip-shift-x, 0px) 0;
@@ -343,7 +343,8 @@
     opacity var(--motion-snappy) var(--motion-ease-exit),
     visibility var(--motion-snappy) allow-discrete,
     display var(--motion-snappy) allow-discrete,
-    transform var(--motion-snappy) var(--motion-ease-exit);
+    transform var(--motion-snappy) var(--motion-ease-exit),
+    overlay var(--motion-snappy) allow-discrete;
   overflow-wrap: anywhere;
 }
 
@@ -387,6 +388,29 @@
   }
 }
 
+/* Top-layer tooltips escape ancestor overflow/mask clipping (filter sidebar, drawers, map lists)
+   and paint above sticky headers, trays, and open <dialog> modals. */
+.ui-tooltip-bubble[popover] {
+  position: fixed;
+  top: var(--tooltip-top);
+  left: var(--tooltip-left);
+  right: auto;
+  bottom: auto;
+  margin: 0;
+  border: none;
+  overflow: visible;
+  translate: none;
+}
+
+.ui-tooltip-bubble--top {
+  transform: translateY(var(--motion-offset-sm));
+}
+
+.ui-tooltip-bubble--top::before {
+  top: auto;
+  bottom: calc(-1 * var(--space-2));
+}
+
 .ui-tooltip-wrap:not(.is-closed):focus-within > .ui-tooltip-bubble,
 .ui-tooltip-wrap.is-open > .ui-tooltip-bubble {
   display: var(--tooltip-display, block);
@@ -398,15 +422,16 @@
     opacity var(--motion-fast) var(--motion-ease-enter),
     visibility var(--motion-fast) allow-discrete,
     display var(--motion-fast) allow-discrete,
-    transform var(--motion-fast) var(--motion-ease-enter);
+    transform var(--motion-fast) var(--motion-ease-enter),
+    overlay var(--motion-fast) allow-discrete;
 }
 
 /* Hover waits briefly so a pointer passing over a trigger does not flash a tooltip. Keyboard focus,
    touch taps and a pointer arriving from a neighbouring tooltip (`.tooltips-warm`) open at once. */
 .ui-tooltip-wrap:not(.is-open, .is-closed, :focus-within):hover > .ui-tooltip-bubble {
-  /* Order follows the hover rule's transition-property list: opacity, visibility, display, transform.
-     `display` flips at once so viewport clamping can measure the bubble during the delay. */
-  transition-delay: var(--motion-tooltip-delay), var(--motion-tooltip-delay), 0s, var(--motion-tooltip-delay);
+  /* Order follows the hover rule's transition-property list: opacity, visibility, display, transform, overlay.
+     `display` and `overlay` flip at once so viewport positioning can measure the bubble during the delay. */
+  transition-delay: var(--motion-tooltip-delay), var(--motion-tooltip-delay), 0s, var(--motion-tooltip-delay), 0s;
 }
 
 :root.tooltips-warm .ui-tooltip-wrap:hover > .ui-tooltip-bubble {
@@ -420,13 +445,17 @@
     opacity: 0;
     transform: translateY(calc(-1 * var(--motion-offset-sm)));
   }
+
+  :root .ui-tooltip-wrap:not(.is-closed):is(:hover, :focus-within, .is-open) > .ui-tooltip-bubble--top {
+    transform: translateY(var(--motion-offset-sm));
+  }
 }
 
 .ui-tooltip-wrap.is-closed > .ui-tooltip-bubble {
   display: none;
   opacity: 0;
   visibility: hidden;
-  transform: translateY(-4px);
+  transform: translateY(calc(-1 * var(--motion-offset-sm)));
   pointer-events: none;
   transition: none;
 }
@@ -452,10 +481,10 @@
   margin-top: var(--space-1);
 }
 
-/* Elevation of parent containers when an open tooltip is inside */
+/* Elevation of parent containers when an open tooltip is inside (non-popover fallback). */
 .d-kv:has(.ui-tooltip-wrap:is(.is-open, .is-closed, :not(.is-closed):hover, :not(.is-closed):focus-within)) {
   position: relative;
-  z-index: var(--z-dropdown);
+  z-index: var(--z-tooltip);
 }
 
 /* Info-icon trigger: the round "i" button that opens a tooltip. */
@@ -1422,7 +1451,7 @@ p.ui-dialog__body {
     transform: translateY(0);
     pointer-events: auto;
     /* Longhands on purpose: the shorthand would reset the hover intent delay set above. */
-    transition-property: opacity, visibility, display, transform;
+    transition-property: opacity, visibility, display, transform, overlay;
     transition-duration: var(--motion-fast);
     transition-timing-function: var(--motion-ease-enter);
     transition-behavior: allow-discrete;

@@ -189,6 +189,7 @@
   --z-modal: 8000;
   --z-modal-raised: 8200;
   --z-toast: 9000;
+  --z-tooltip: 9200;
   --z-loading-bar: 9400;
   --z-initial-loader: 10000;
   --scrollbar-thumb: color-mix(in oklab, var(--text-muted) 38%, transparent);
@@ -204,6 +205,8 @@
   --photo-fit-height: 100%;
   --tooltip-display: block;
   --tooltip-shift-x: 0px;
+  --tooltip-top: 0px;
+  --tooltip-left: 0px;
   color-scheme: light;
 }
 

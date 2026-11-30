@@ -43,6 +43,7 @@ On a phone, Universities, Saved, and Profile are now one tap away in a tab bar a
 - The connection status banner stays visible above open dialogs.
 - Opening catalog filters on a phone or tablet moves keyboard focus into them; before, it stayed on the page behind.
 - In comparison, choosing a fee status from the keyboard keeps focus on your choice after the prices reload.
+- Info tooltips in catalog filters and scrollable panels are no longer clipped by the filter sidebar or drawer and stay above surrounding layers.
 
 ### Maintenance
 - Tooltip listeners are bound once for the whole app instead of once per page.

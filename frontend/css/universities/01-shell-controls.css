@@ -11,7 +11,7 @@
 }
 
 .uni-card .ui-tooltip-wrap:is(.is-open, .is-closed, :not(.is-closed):hover, :not(.is-closed):focus-within) {
-  z-index: calc(var(--z-dropdown) + 1);
+  z-index: var(--z-tooltip);
   transition-delay: 0s;
 }
 
@@ -97,7 +97,7 @@ body[data-page="universities"] {
 
 .u-section-bar:has(.ui-tooltip-wrap:is(.is-open, .is-closed, :not(.is-closed):hover, :not(.is-closed):focus-within)) {
   position: relative;
-  z-index: var(--z-dropdown);
+  z-index: var(--z-tooltip);
 }
 
 /* Result count and optional inline UniFit context sit on the left; recent, view, and compare actions sit on the right. */
@@ -308,7 +308,11 @@ body[data-page="universities"] {
   flex-shrink: 0;
 }
 
-:is(.u-label-with-help, .u-field, .tradeoff-field):has(.ui-tooltip-wrap:is(:hover, :focus-within, .is-open, .is-closed)),
+:is(.u-label-with-help, .u-field, .tradeoff-field):has(.ui-tooltip-wrap:is(:hover, :focus-within, .is-open, .is-closed)) {
+  position: relative;
+  z-index: var(--z-tooltip);
+}
+
 .u-field:has(.custom-select-wrapper.open) {
   position: relative;
   z-index: var(--z-dropdown);

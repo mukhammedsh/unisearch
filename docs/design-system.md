@@ -278,6 +278,7 @@ Use the shared calendar stylesheet for month grids, weekday labels, day states, 
 ### Tooltips and Floating UI
 
 - Tooltips use dark neutral surfaces with compact text and `cursor: help` triggers.
+- Open tooltip bubbles enter the browser top layer as `popover="manual"` (with `--z-tooltip` as the non-popover fallback) and position against the viewport, flipping above their trigger when space below is tight so scroll containers, masks, sticky headers, and open `<dialog>` modals never clip them.
 - On mouse pointers (`pointerType === "mouse"`), tooltips open transiently via `:hover` (and `:focus-within` for keyboard navigation) without pinning `.is-open` or pressing on click, and clicking a tooltip trigger on a catalog or map-list university card passes through to open or focus that university; touch and stylus taps (`pointerType === "touch" | "pen"`) toggle `.is-open` without navigating and dismiss on outside tap or `Escape`.
 - Modals and drawers are floating layers: they may use stronger shadows and backdrop blur.
 
@@ -364,12 +365,13 @@ To eliminate the "Z-Index escalation race" (`z-index: 15`, `60`, `80`, `100`, `4
 2. **Local Layers:** Within an isolated context, only micro-layers (`-1`, `0`, `1`, `2`) are permitted for pseudo-elements and sticky columns/headers.
 3. **Global Semantic Layers:** Cross-component layering must use the standard tokens declared in `frontend/css/shared/01-foundation.css`:
    - `--z-nav` (`1000`): Sticky page header and primary navigation bar.
-   - `--z-dropdown` (`1200`): Search suggestions, autocomplete popups, custom select menus, and tooltips (`calc(var(--z-dropdown) + 1)` for active tooltip wrappers).
+   - `--z-dropdown` (`1200`): Search suggestions, autocomplete popups, and custom select menus.
    - `--z-docked-control` (`1300`): Floating action buttons, docked bottom comparison bar.
    - `--z-tray` (`1400`): Sticky bottom sheet notifications.
    - `--z-modal` (`8000`): Modal dialogs and dark backdrops.
    - `--z-modal-raised` (`8200`): Secondary nested dialogs or confirm prompts.
    - `--z-toast` (`9000`): Global toast alerts and notification banners.
+   - `--z-tooltip` (`9200`): Info tooltips fallback layer (top-layer `popover="manual"` where supported).
    - `--z-loading-bar` (`9400`): Top progress bar during page navigation.
    - `--z-initial-loader` (`10000`): First-paint loading splash screen.
 
