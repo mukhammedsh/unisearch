@@ -65,8 +65,8 @@ test("applicant-visible admissions text has no raw snake_case codes or Python di
   for (const institution of catalog.institutions) {
     for (const collection of ["facts", "unknowns"]) {
       for (const row of institution[collection] || []) {
-        // Research notes superseded by completed research are dropped from applicant history by the backend.
-        if (row.review_status === "superseded_by_completed_research") continue;
+        // Superseded unknowns are dropped from applicant history by the backend.
+        if (collection === "unknowns" && row.normalized_status?.review === "superseded") continue;
         for (const [field, html] of applicantTexts(row)) {
           const text = visibleText(html);
           const where = `${institution.institution.id} ${collection}:${row.id}:${field}`;

@@ -8,7 +8,7 @@ import { monthlyLivingEstimates } from "./admissions-living.js";
 import { trStudyMode } from "../_shared.js";
 import { translateAdmissionSummary, translateFactSource } from "../../university-translations.js";
 import { glossaryTerms, renderTermList } from "./admissions-glossary.js";
-import { isEvidenceReviewed as evidenceReviewed, isPublishedReference, isReviewedPublished as reviewed, needsResolution, reviewNeedsResolution, reviewState } from "./admissions-status.js";
+import { isEvidenceReviewed as evidenceReviewed, isPublishedReference, isReviewedPublished as reviewed, needsResolution, publicationState, reviewNeedsResolution, reviewState } from "./admissions-status.js";
 
 const label = key => t(`university.admissions.reading.${key}`);
 const period = row => typeof row.period === "object" ? row.period?.label || "" : row.period || "";
@@ -292,7 +292,9 @@ function deadlines(rows, resolved) {
       const entries = [[escapeHtml(t("university.deadlines.kind.application")), shown(application), ...(timed ? [localTime(application)] : [])]];
       if (start) entries.push([escapeHtml(t("university.admissions.catalog.field.start_date")), shown(start), ...(timed ? [localTime(start)] : [])]);
       const past = reference.find(record => record.past_cycle);
-      const note = past ? datedReferenceLabel(past.cycle) : row.publication_status.includes("_past") ? t("university.deadlines.dated_reference") : "";
+      const pastDateRef = publicationState(row) === "partially_published" && application?.date
+        && application.date < (row.checked_at || new Date().toISOString().slice(0, 10));
+      const note = past ? datedReferenceLabel(past.cycle) : pastDateRef ? t("university.deadlines.dated_reference") : "";
       return `<section class="admissions-reading__section" data-dated-source-reference>${note ? `<p class="admissions-reading__note">${escapeHtml(note)}</p>` : ""}${table(label("application_dates"), [label("window"), label("date"), ...(timed ? [label("local_time")] : [])], entries)}${sourceNote(row, resolved)}</section>`;
     }
     if (group(row, "events").length) {

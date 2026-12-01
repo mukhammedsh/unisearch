@@ -512,7 +512,7 @@ class AdmissionsCatalogTests(unittest.TestCase):
                     self.assertEqual(fee["publication_status"], "published")
                     self.assertEqual(fee["review_status"], "reviewed")
                     self.assertIn("USD 100", fee["value"])
-                    self.assertIn("undergraduate-shared-evidence:stanford-transfer-application-fee-conflict", result["history"]["unknown_ids"])
+                    self.assertNotIn("undergraduate-shared-evidence:stanford-transfer-application-fee-conflict", result["history"]["unknown_ids"])
             cs = service.resolve_context("stanford-university-usa-ca", context={
                 "study_option_id": "stanford-option-cs-ms",
                 "application_route_id": "directory-evidence:stanford-graduate-cs-ms",
@@ -684,13 +684,13 @@ class SharedRouteProductionTests(unittest.TestCase):
                 self.assertTrue(all(not fact["scope"]["option_ids"] for fact in result["history"]["facts"]))
         self.assertEqual([], service.list_study_options("imperial-college-london-uk")["shared_routes"])
 
-    def test_superseded_research_notes_never_reach_applicant_history(self):
+    def test_superseded_unknowns_never_reach_applicant_history(self):
         institution_id = "stanford-university-usa-ca"
         with patch.object(service, "CATALOG_PATH", PRODUCTION_PATH):
             service.clear_cache()
-            research_ids = {row["id"] for row in service.get_institution(institution_id)["unknowns"]
-                            if row["review_status"] == "superseded_by_completed_research"}
-            self.assertEqual(7, len(research_ids))
+            superseded_ids = {row["id"] for row in service.get_institution(institution_id)["unknowns"]
+                              if row["normalized_status"]["review"] == "superseded"}
+            self.assertEqual(9, len(superseded_ids))
             contexts = [{"application_route_id": route["id"]} for route in service.get_institution(institution_id)["application_routes"]]
             page = 1
             while True:
@@ -703,9 +703,7 @@ class SharedRouteProductionTests(unittest.TestCase):
             for context in contexts:
                 result = service.resolve_context(institution_id, context=context)
                 history_unknowns.update(row["id"] for row in result["history"]["unknowns"])
-        self.assertFalse(research_ids & history_unknowns)
-        # Superseded records with a published source update stay visible as dated history.
-        self.assertIn("undergraduate-shared-evidence:stanford-transfer-application-fee-conflict", history_unknowns)
+        self.assertFalse(superseded_ids & history_unknowns)
 
     def test_cs_policy_layers_attach_to_real_routes_and_special_paths_survive(self):
         institution_id = "stanford-university-usa-ca"
