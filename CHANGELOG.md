@@ -75,6 +75,9 @@ On a phone, Universities, Saved, and Profile are now one tap away in a tab bar a
 - A university page opened from a link to another program no longer takes the application route, level and entry year of the program saved in your profile, so the price of the linked program shows (for example Nazarbayev University's Doctor of Medicine). If the link itself names a route or level that does not fit the program, the page says so instead of "no price is published".
 
 ### Maintenance
+- Use the active admissions catalog to recognize reviewed universities throughout browsing, comparison, and saved-choice migration. The data audit checks the same membership and flags missing ownership references.
+- Remove obsolete admissions display rules and share application document labels across the university page.
+- Update the admissions maintenance guide for structured facts and per-university translations.
 - Tooltip listeners are bound once for the whole app instead of once per page.
 - Repository checks now fail when a retired component style is used again, and the design-lint and UI primitive checks run in CI.
 - Remove unused translation entries, icon definitions, and stylesheet variables, and tighten repository checks to catch stale entries automatically.

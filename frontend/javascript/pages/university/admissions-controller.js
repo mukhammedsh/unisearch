@@ -1,7 +1,6 @@
 import { API_BASE, loadProfileForApi } from "../../utils.js";
 import { programProfileSuggestions } from "./program-filters.js";
 import {
-  REVIEWED_ADMISSIONS_IDS,
   admissionContextFields,
   admissionContextIsSaved,
   admissionContextUrl,
@@ -28,7 +27,6 @@ import {
 import { mountAdmissionsProgramsPanel } from "./admissions-programs-panel.js";
 
 export {
-  REVIEWED_ADMISSIONS_IDS,
   admissionContextFields,
   admissionContextIsSaved,
   admissionContextUrl,

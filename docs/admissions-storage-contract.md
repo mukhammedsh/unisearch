@@ -2,7 +2,7 @@
 
 This contract defines the active `admissions-storage-1.0` representation for the accepted Massachusetts Institute of Technology, Imperial College London, Stanford University, and Nazarbayev University datasets. Offline preparation still emits inactive candidates for review; [snapshot maintenance](../backend/data/admissions/README.md) documents activation, and the [runtime contract](admissions-runtime-contract.md) documents the live APIs. This contract follows [the product model](admissions-product-model.md).
 
-Preparation does not activate a catalog or migrate a saved selection. The accepted four-institution runtime reads the activated split snapshot in `backend/data/admissions/index.json` and `backend/data/admissions/institutions/<university_id>.json`, through the APIs and consumers documented in [the runtime contract](admissions-runtime-contract.md). The coordinated cutover removes their earlier policy fields from `universities.json`, preserves retired records outside runtime, and deliberately resets earlier selections with a visible explanation. Track remaining verification and later batches in [todo.md](../todo.md).
+Preparation does not activate a catalog or migrate a saved selection. The runtime derives reviewed membership from the active index and reads the split snapshot in `backend/data/admissions/index.json` and `backend/data/admissions/institutions/<university_id>.json`, through the APIs and consumers documented in [the runtime contract](admissions-runtime-contract.md). The coordinated cutover removes their earlier policy fields from `universities.json`, preserves retired records outside runtime, and deliberately resets earlier selections with a visible explanation. Track remaining verification and later batches in [todo.md](../todo.md).
 
 ## Prepare and check the accepted batch
 
@@ -50,7 +50,7 @@ A fee printed without a period takes its billing period only from a rule the uni
 
 Price checks: the strict model (unknown fields, wrong types and non-finite or negative amounts are rejected), a price-capable status, the amount published in the fact's `value` (a number found only in an ID, a source, provenance, a hash or the scope does not count), the currency named in the fact, a fee category, campus, period label and year supported by it, the billing period stated with the value, an explicit option list inside the fact's options, listed options or routes, terms evidence for the same academic year and levels, no contradicting records for one variant, and no option with its own tuition that a general price also covers. Different periods, fee categories, campuses or option sets are separate variants, not conflicts.
 
-Open-option price completeness is checked separately in `npm run audit:data` (never at backend runtime) against `backend/data/admissions/price_coverage_exceptions.json` (`admissions-price-coverage-exceptions-1.0`). Every active open study option (`entry` in `external` or `external_restricted`) of the four reviewed institutions must either match at least one active price quote in `index.json` or appear in `price_coverage_exceptions.json` with a note and one closed reason (`funded`, `not_published`, `past_intake`, `period_not_published`, `several_variants`, `load_dependent`, `ambiguous`, `outside_scope`). The audit fails in both directions when an open option loses coverage or an exception becomes stale because a price was added or the option became non-open/removed.
+Open-option price completeness is checked separately in `npm run audit:data` (never at backend runtime) against `backend/data/admissions/price_coverage_exceptions.json` (`admissions-price-coverage-exceptions-1.0`). Every active open study option (`entry` in `external` or `external_restricted`) in the active index must either match at least one active price quote in `index.json` or appear in `price_coverage_exceptions.json` with a note and one closed reason (`funded`, `not_published`, `past_intake`, `period_not_published`, `several_variants`, `load_dependent`, `ambiguous`, `outside_scope`). The audit fails in both directions when an open option loses coverage or an exception becomes stale because a price was added or the option became non-open/removed.
 
 ### Date records
 
@@ -129,7 +129,7 @@ Runtime packing (`GET /universities/{university_id}/admissions-translations?lang
 
 ## Shared representation
 
-The envelope identifies the contract version and contains four institution records. Preparation explicitly emits `runtime_active: false`; the production loader requires `runtime_active: true` after the coordinated review and activation. The shared shape supports both states without changing evidence records. Each institution retains its catalog snapshot and an input manifest with repository-relative paths and SHA-256 hashes. The blocks only maintainers use (`organization`, `dossier_metadata`, `collection_tasks`, `supporting_records`, `historical_provenance`) are stored per institution in `backend/data/admissions/research.json` (`admissions-research-1.0`) instead of the runtime snapshot; the backend does not read that file. Hashes identify the exact input bytes; they do not establish source freshness or research completeness.
+The index identifies the storage version and lists the active institution IDs and their files. The current batch contains four institutions. Preparation explicitly emits `runtime_active: false`; the production loader requires `runtime_active: true` after the coordinated review and activation. The shared shape supports both states without changing evidence records. Each institution retains its catalog snapshot and an input manifest with repository-relative paths and SHA-256 hashes. The blocks only maintainers use (`organization`, `dossier_metadata`, `collection_tasks`, `supporting_records`, `historical_provenance`) are stored per institution in `backend/data/admissions/research.json` (`admissions-research-1.0`) instead of the runtime snapshot; the backend does not read that file. Hashes identify the exact input bytes; they do not establish source freshness or research completeness.
 
 | Entity | Shared fields and meaning |
 | --- | --- |
@@ -165,6 +165,8 @@ Cycles and periods remain source-labelled. Do not extract an entry year from a r
 Publication state, content review, HTTP access, and applicant assessment are separate concepts. Preparation preserves the source status vocabulary verbatim in `publication_status` and `review_status`, including specific reviewed-selector states, partial publication, conflicting evidence, and not-yet-published values. It does not collapse them into a verified/unverified boolean.
 
 ### Closed vocabulary
+
+`normalized_status` is the status gate for structured records. The common eligible publication states are `published`, `published_with_limits`, and `partially_published`. The common eligible review states are `verified`, `verified_with_limits`, and `carried_forward`. A record from a source published with limits carries only the explicit value in its reviewed record. The per-kind rules above further constrain exact calendar entries and allow selected conflicting or superseded minimum annotations to preserve evidence without making them assessable. Applicant applicability, calendar inclusion and comparable cost still depend on their separate typed fields.
 
 Research labels are descriptive and differ by institution. Preparation maps each one through [`vocabulary.json`](../backend/data/drafts/integration/vocabulary.json) into closed values that consumers use instead of parsing labels:
 
@@ -202,7 +204,7 @@ Reviewed minimum checks live in `structured/nazarbayev-university-kaz-astana.jso
 
 These are converter fidelity cases drawn from the accepted drafts, not fresh policy verification or applicant eligibility decisions.
 
-## Validation and the next integration boundary
+## Validation and activation
 
 Preparation checks the fixed batch, source/dossier freshness fingerprints, unique IDs, resolved references, complete evidence indexing, retained scopes/statuses/conditions, and the absence of open collection. Focused tests exercise the real datasets and rejection of broken references and unsafe output paths. These checks establish structural fidelity; they do not reread official sources or certify the application UI.
 
@@ -210,6 +212,6 @@ Backend integration provides paginated program search, explicit option/route con
 
 The accepted cutover connects fact groups to the detail and comparison consumers, keeps study/degree-completion facts separate from admissions, resets earlier selection pointers, and coordinates cache revisions. Saved canonical selections include their per-institution applicant/cycle/fee context instead of rewriting general profile preferences. No route is inferred from a legacy choice or a common portal.
 
-Remaining verification must cover the product model's UniFit and minimum requirements match meaning, unknown-versus-zero behavior, scoped costs/funding, and representative journeys before Stage 3. Add an annual-cost or outcome projection only when the reviewed period, cycle and applicant scope establish a comparable value; source price panels remain available without an invented total.
+After a reviewed refresh, follow [snapshot maintenance](../backend/data/admissions/README.md) and verify the affected discovery, detail, calendar, and comparison journeys. Annual cost and outcome projections require reviewed periods, cycles, and applicant scopes that establish comparable values.
 
 The other 46 institutions are not reviewed new-format datasets by virtue of this preparation. Paused drafts remain outside runtime. No permanent second runtime reader is introduced by this offline command.

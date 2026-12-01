@@ -41,7 +41,7 @@ const QUALIFICATION_CYCLE_SCOPE_KEYS = new Map([
 function qualificationReasonKey(item) {
   const id = String(item?.id || "");
   if (id.includes("oxford-kazakhstan-attestat")) return "university.qualification_guidance.reason.oxford_attestat";
-  if (id.includes("international-baccalaureate") || id.includes("imperial-ib")) return "university.qualification_guidance.reason.accepted_ib";
+  if (id.includes("international-baccalaureate")) return "university.qualification_guidance.reason.accepted_ib";
   if (id.includes("us-high-school-context")) return "university.qualification_guidance.reason.contextual_review";
   return item?.requires_program_page ? "university.qualification_guidance.reason.graduate_review" : "university.qualification_guidance.reason.unknown";
 }

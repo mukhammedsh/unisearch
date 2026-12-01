@@ -131,7 +131,12 @@ test("comparison context keeps explicit empty overrides and reports HTTP failure
   await assert.rejects(fetchCompareAdmissionContext("reviewed", context, profile, { fetchImpl: async () => response({}, false, 503) }), /HTTP 503/);
 });
 
+const { rememberAdmissionsMembership } = await import("../../frontend/javascript/utils/admissions-membership.js");
+
 test("comparison storage removes old accepted choices including strings while retaining legacy choices", () => {
+  for (const id of ["mit-usa-cambridge", "stanford-university-usa-ca"]) {
+    rememberAdmissionsMembership({ id, admissions_catalog: { availability: "reviewed" } });
+  }
   const original = globalThis.localStorage;
   const originalWindowStorage = window.localStorage;
   const originalDispatch = window.dispatchEvent;
@@ -152,6 +157,7 @@ test("comparison storage removes old accepted choices including strings while re
 });
 
 test("blocked comparison reset persistence still discards old choices and exposes the notice for this session", () => {
+  rememberAdmissionsMembership({ id: "imperial-college-london-uk", admissions_catalog: { availability: "reviewed" } });
   const original = { storage: globalThis.localStorage, windowStorage: window.localStorage, dispatch: window.dispatchEvent, warn: console.warn };
   const warnings = [];
   window.dispatchEvent = () => {};

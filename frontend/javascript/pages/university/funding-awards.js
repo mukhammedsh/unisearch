@@ -419,13 +419,6 @@ export function resolveFeeStatusAndAid({ university, profile, studyLevel }) {
     aidTone,
     aidDescription,
     thresholds,
-    thresholdsNote: thresholds.length
-      ? [
-          university?.id === "stanford-university-usa-ca" && aid.income_thresholds_note
-            ? t("university.finance.income_thresholds_note.stanford", "Stanford's income guidelines assume typical assets and US cost-of-living assumptions and may not apply to families living outside the United States.")
-            : "",
-        ].filter(Boolean).join(" ")
-      : "",
     phdFunding,
   };
 }
@@ -482,7 +475,6 @@ export function renderFinancePolicyOverview(policy) {
               </div>
             `).join("")}
           </div>
-          ${policy.thresholdsNote ? `<p class="finance-threshold-note">${escapeHtml(policy.thresholdsNote)}</p>` : ""}
         </div>
       ` : ""}
 

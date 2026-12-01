@@ -80,7 +80,6 @@ export function publishedDateText(record) {
  * @param {DateRecord} record
  * @returns {string|string[]|undefined}
  */
-export const publishedCategories = record => (record.applicant_categories?.length === 1 ? record.applicant_categories[0] : record.applicant_categories);
 
 // A time taken from another fact is shown only while that fact is part of the path and reviewed.
 function timeSourceFact(resolved, record) {

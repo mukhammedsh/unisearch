@@ -13,7 +13,7 @@ import { extractUniversityIdFromLocation, routeUniversities } from "../../routes
 import { initUniversityTranslations, loadAdmissionsTranslationsForUniversity } from "../../university-translations.js";
 import { renderExtraSection, renderOverviewSection, renderProgramsSection, renderQualificationGuidance, resolveProgramByIdentifier, resolveProgramByName } from "./render-content.js";
 import { getAdmissionContextProfile, getFinanceChoicesForStudyLevel, getFinanceForChoice, renderAdmissionSection, renderDeadlinesTabSection, renderFinanceSection, selectAdmissionProgram } from "./render-sections.js";
-import { mountAdmissionsCatalog, REVIEWED_ADMISSIONS_IDS } from "./admissions-controller.js";
+import { mountAdmissionsCatalog } from "./admissions-controller.js";
 import { mountTabsNavigation, setupUniversityTabs } from "./tabs-navigation.js";
 import { mountOverviewSummary } from "./overview-summary.js";
 import { mountUniversityGallery } from "./gallery.js";
@@ -532,25 +532,25 @@ export async function initUniversityPage(options = {}) {
     if (stateEl) stateEl.textContent = "";
 
     const [university] = await Promise.all([
-      fetchUniversityDetailCached(id, { requireReviewedCatalog: REVIEWED_ADMISSIONS_IDS.has(id) }),
+      fetchUniversityDetailCached(id),
       initUniversityTranslations().catch(() => null),
-      ...(REVIEWED_ADMISSIONS_IDS.has(id) ? [loadAdmissionsTranslationsForUniversity(id).catch(() => null)] : []),
     ]);
     if (pageVersion !== detailPageVersion) return;
+    const universityId = String(university.id || id);
+    const reviewed = university.admissions_catalog?.availability === "reviewed";
+    if (reviewed) {
+      await loadAdmissionsTranslationsForUniversity(universityId).catch(() => null);
+      if (pageVersion !== detailPageVersion) return;
+    }
     if (!skipLoadingSkeleton && isCoverTransitionActive()) {
       await waitForCoverTransition();
       if (pageVersion !== detailPageVersion) return;
       cardEl?.classList.add("has-cover-handoff");
     }
-    const universityId = String(university.id || id);
-    document.body.classList.toggle("university--reviewed", REVIEWED_ADMISSIONS_IDS.has(universityId));
+    document.body.classList.toggle("university--reviewed", reviewed);
     rememberRecentUniversity(universityId);
 
-    if (REVIEWED_ADMISSIONS_IDS.has(universityId)) {
-      if (universityId !== id) {
-        await loadAdmissionsTranslationsForUniversity(universityId).catch(() => null);
-        if (pageVersion !== detailPageVersion) return;
-      }
+    if (reviewed) {
       renderReviewedUniversityPage({ id, preserveVisibleContent, university, universityId, cardEl });
       return;
     }

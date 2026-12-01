@@ -14,6 +14,7 @@ import { formatUiNumber, originalPriceDisclosure, safeUrl, toFiniteNumber, trFac
 import { admissionsRequest, firstYearSharedRoute, readAdmissionContext } from "./admissions-controller.js";
 import { readForSinglePublishedCycle } from "./admissions-cycle.js";
 import { englishRequirementItems } from "./admissions-english.js";
+import { DOCUMENT_LABEL_KEYS, TEST_ONLY_DOCUMENT } from "./admissions-documents.js";
 import { admissionsCycleLabel, admissionsProgramLabel, admissionsRouteName } from "./admissions-render.js";
 import { costFact, deadlineFact, englishRecommendationItem, fundingPolicyStatement, MARK_ICONS, minimumChecklist, requirementRecordsByFact } from "./admissions-key-facts.js";
 import { isReviewedPublished } from "./admissions-status.js";
@@ -25,13 +26,6 @@ const MAX_CHECKLIST_ITEMS = 5;
 const MAX_LEGACY_EXTRAS = 4;
 const TEST_TOPICS = new Set(["academic_tests", "standardized_tests"]);
 const DOCUMENT_TOPICS = new Set(["documents", "application_documents", "application_process"]);
-// Documents the prepared records name verbatim; any other published item keeps its own wording.
-const DOCUMENT_LABEL_KEYS = {
-  "MIT application including essays/activities/academics": "document_application",
-  "Secondary School Report with transcript": "document_school",
-  "Two teacher recommendations": "document_references",
-};
-const TEST_ONLY_DOCUMENT = /^(?:SAT|ACT)(?: or (?:SAT|ACT))*$/i;
 const SALARY_FACTS = [
   ["early_career_salary", "early_career_salary_usd", "salary"],
   ["median_earnings_10yr", "median_earnings_10yr_usd", "earnings"],

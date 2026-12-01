@@ -1,13 +1,6 @@
 import { safeUrl } from "../_shared.js";
 import { normalizeProgramFilterLevel } from "./program-filters.js";
 
-export const REVIEWED_ADMISSIONS_IDS = new Set([
-  "mit-usa-cambridge",
-  "imperial-college-london-uk",
-  "stanford-university-usa-ca",
-  "nazarbayev-university-kaz-astana",
-]);
-
 export const ADMISSIONS_TARGETS = {
   detailRequirements: ["requirements", "application", "offer_enrollment"],
   detailDeadlines: ["deadlines"],

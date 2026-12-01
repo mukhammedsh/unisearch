@@ -1,3 +1,4 @@
+import { rememberAdmissionsMembership } from "../../utils/admissions-membership.js";
 /* frontend/javascript/pages/universities/catalog-data-flow.js */
 
 import {
@@ -108,6 +109,7 @@ export function createCatalogDataFlow({
         });
         const { items, total } = filtered;
         lastRenderedItems = filtered.lastRenderedItems;
+        lastRenderedItems.forEach(rememberAdmissionsMembership);
 
         // Tray chips rendered before the list arrived pick up the short labels from the loaded cards.
         compareController.renderCompareTray();

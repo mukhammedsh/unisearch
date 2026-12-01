@@ -1,4 +1,5 @@
 // @ts-check
+import { isReviewedAdmissionsId } from "./admissions-membership.js";
 import {
   FALLBACK_LANG_LIMITS,
   canonicalizeExamId,
@@ -115,12 +116,6 @@ import { convert } from "../currency.js";
 
 const PROFILE_STORAGE_KEY = "unisearch_profile";
 const FILTERS_KEY = "unisearch_filters";
-const ADMISSIONS_CHOICE_MIGRATION_INSTITUTIONS = new Set([
-  "mit-usa-cambridge",
-  "imperial-college-london-uk",
-  "stanford-university-usa-ca",
-  "nazarbayev-university-kaz-astana",
-]);
 
 /** @type {NormalizedProfile | null} */
 let profileMemoryFallback = null;
@@ -526,7 +521,7 @@ export function isLegacyProfile(rawInput) {
     : raw.selected_admission_choices;
   if (choices && typeof choices === "object" && !Array.isArray(choices)) {
     for (const [institutionId, choice] of Object.entries(choices)) {
-      if (ADMISSIONS_CHOICE_MIGRATION_INSTITUTIONS.has(institutionId)
+      if (isReviewedAdmissionsId(institutionId)
         && (isLegacyAdmissionChoice(choice) || (hasCanonicalAdmissionChoiceId(choice) && hasLegacyAdmissionChoiceFields(choice)))) return true;
     }
   }
@@ -570,9 +565,9 @@ function hasLegacyAdmissionChoiceFields(choice) {
  * @returns {AdmissionChoiceSelection | null}
  */
 function normalizeAdmissionChoiceForInstitution(institutionId, selection) {
-  if (ADMISSIONS_CHOICE_MIGRATION_INSTITUTIONS.has(institutionId) && !hasCanonicalAdmissionChoiceId(selection)) return null;
+  if (isReviewedAdmissionsId(institutionId) && !hasCanonicalAdmissionChoiceId(selection)) return null;
   const normalized = normalizeAdmissionChoiceSelection(selection);
-  if (ADMISSIONS_CHOICE_MIGRATION_INSTITUTIONS.has(institutionId) && normalized) {
+  if (isReviewedAdmissionsId(institutionId) && normalized) {
     for (const key of ["programId", "programName", "categoryId", "requirementProfileId", "fundingOptionId", "choiceKey"]) delete normalized[key];
   }
   return normalized;
@@ -638,7 +633,7 @@ export function normalizeProfileData(profile) {
         : {}
   );
   const admissionChoiceResetNotices = Array.isArray(raw.admissionChoiceResetNotices)
-    ? raw.admissionChoiceResetNotices.filter((id) => typeof id === "string" && ADMISSIONS_CHOICE_MIGRATION_INSTITUTIONS.has(id))
+    ? raw.admissionChoiceResetNotices.filter((id) => typeof id === "string" && Boolean(id.trim()))
     : [];
   /** @type {Set<string>} */
   const resetNotices = new Set(admissionChoiceResetNotices);
@@ -647,11 +642,11 @@ export function normalizeProfileData(profile) {
   for (const [universityId, selection] of Object.entries(rawChoices)) {
     const institutionId = String(universityId || "").trim();
     if (!institutionId) continue;
-    if (!isFutureProfile(raw) && ADMISSIONS_CHOICE_MIGRATION_INSTITUTIONS.has(institutionId) && isLegacyAdmissionChoice(selection)) {
+    if (!isFutureProfile(raw) && isReviewedAdmissionsId(institutionId) && isLegacyAdmissionChoice(selection)) {
       resetNotices.add(institutionId);
       continue;
     }
-    const normalizedChoice = ADMISSIONS_CHOICE_MIGRATION_INSTITUTIONS.has(institutionId) && isFutureProfile(raw)
+    const normalizedChoice = isReviewedAdmissionsId(institutionId) && isFutureProfile(raw)
       ? normalizeAdmissionChoiceSelection(selection)
       : normalizeAdmissionChoiceForInstitution(institutionId, selection);
     if (normalizedChoice) selectedAdmissionChoices[institutionId] = normalizedChoice;

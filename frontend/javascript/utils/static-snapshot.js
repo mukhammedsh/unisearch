@@ -132,6 +132,12 @@ export async function loadStaticSnapshotManifest() {
   return manifestPromise;
 }
 
+/** @param {string} universityId */
+export function hasStaticReviewedAdmissions(universityId) {
+  const reviewedIds = manifestData?.reviewed_ids;
+  return Array.isArray(reviewedIds) && reviewedIds.includes(universityId);
+}
+
 /**
  * Synchronous check: true once the static snapshot manifest has loaded cleanly.
  * @returns {boolean}

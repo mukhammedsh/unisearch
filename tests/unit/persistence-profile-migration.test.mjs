@@ -1087,7 +1087,23 @@ describe('persistence-profile-migration.test.mjs - Profile Normalization & Safe 
       assert.strictEqual(payload.selectedAdmissionChoices['stanford-university-usa-ca'].applicationRouteId, 'directory-evidence:stanford-graduate-cs-ms');
     });
 
-    test('resets only legacy choices for the accepted institutions and persists visible notices', () => {
+    test('defers a legacy reset until the catalog confirms membership', async () => {
+      const { rememberAdmissionsMembership } = await import('../../frontend/javascript/utils/admissions-membership.js');
+      const id = 'newly-reviewed-university';
+      const raw = { _v: 2, selectedAdmissionChoices: { [id]: { choiceKey: 'old-choice' } } };
+      mockStore.unisearch_profile = JSON.stringify(raw);
+      assert.strictEqual(loadProfile().selectedAdmissionChoices[id].choiceKey, 'old-choice');
+
+      rememberAdmissionsMembership({ id, admissions_catalog: { availability: 'reviewed' } });
+      assert.deepStrictEqual(loadProfile().admissionChoiceResetNotices, [id]);
+      assert.strictEqual(loadProfile().selectedAdmissionChoices[id], undefined);
+    });
+
+    test('resets only legacy choices for the accepted institutions and persists visible notices', async () => {
+      const { rememberAdmissionsMembership } = await import('../../frontend/javascript/utils/admissions-membership.js');
+      for (const id of ['mit-usa-cambridge', 'imperial-college-london-uk', 'stanford-university-usa-ca', 'nazarbayev-university-kaz-astana']) {
+        rememberAdmissionsMembership({ id, admissions_catalog: { availability: 'reviewed' } });
+      }
       const rawProfile = {
         _v: 2,
         budget: 12500,

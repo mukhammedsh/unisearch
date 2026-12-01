@@ -1,3 +1,4 @@
+import { DOCUMENT_LABEL_KEYS, TEST_ONLY_DOCUMENT } from "./admissions-documents.js";
 import { escapeHtml, escapeHtmlAttr } from "../../utils/format.js";
 import { formatPrice, formatPriceRange } from "../../currency.js";
 import { getCurrentLanguage, t, tFormat } from "../../i18n.js";
@@ -12,7 +13,6 @@ import { isEvidenceReviewed as evidenceReviewed, isPublishedReference, isReviewe
 
 const label = key => t(`university.admissions.reading.${key}`);
 const period = row => typeof row.period === "object" ? row.period?.label || "" : row.period || "";
-const TEST_ONLY_DOCUMENT = /^(?:SAT|ACT)(?: or (?:SAT|ACT))*$/i;
 
 export function formatPublishedDate(value) {
   const text = String(value || "");
@@ -173,7 +173,7 @@ function sourceNote(row, resolved, { omitPeriod = false } = {}) {
 
 function sourceSummaries(rows, resolved, section) {
   const seen = resolved.readingSeen || new Set();
-  // The CS MS policy includes the central English minima and exemptions; retain the shared record in full references.
+  // Stanford CS MS restates the shared English policy. There is no replacement link for these prose summaries.
   const csEnglish = section === "requirements" && rows.some(row => row.id === "engineering-doerr-evidence:cs-ms-tests-and-english-policy"
     && reviewed(row) && row.scope?.option_ids?.includes(resolved.selected_option?.id));
   const sourceUrls = row => (row.source_ids || []).map(id => safeSourceUrl((resolved.sources || []).find(item => item.id === id)?.url) || `id:${id}`).sort();
@@ -281,17 +281,11 @@ function requirements(rows, resolved, coveredFactIds = null) {
     const value = row.value;
     if (!value || typeof value !== "object") return "";
     if (Array.isArray(value.required) && value.required.every(item => typeof item === "string") && ["documents", "application_process"].includes(row.topic)) {
-      const documentLabels = {
-        "MIT application including essays/activities/academics": "document_application",
-        "Secondary School Report with transcript": "document_school",
-        "Two teacher recommendations": "document_references",
-        "SAT or ACT": "document_tests",
-      };
       const items = value.required
         .map((item, index) => ({ item, index }))
         .filter(({ item }) => !(hasAcademicTests || coveredFactIds?.size) || !TEST_ONLY_DOCUMENT.test(item));
       if (!items.length) return "";
-      return `<section class="admissions-reading__section"><h3>${escapeHtml(label("documents"))}</h3>${renderAdmissionsValue(items.map(({ item, index }) => documentLabels[item] ? label(documentLabels[item]) : translateAdmissionEntry(`${row.id}#/value/required/${index}`, item)))}${sourceNote(row, resolved)}</section>`;
+      return `<section class="admissions-reading__section"><h3>${escapeHtml(label("documents"))}</h3>${renderAdmissionsValue(items.map(({ item, index }) => DOCUMENT_LABEL_KEYS[item] ? label(DOCUMENT_LABEL_KEYS[item]) : translateAdmissionEntry(`${row.id}#/value/required/${index}`, item)))}${sourceNote(row, resolved)}</section>`;
     }
     return "";
   }).join("");
@@ -551,6 +545,7 @@ export function renderApplicantSection(source, domains, { checkDetails = "", cov
   const general = rows.filter(row => !relevant(row));
   const mode = domains.includes("costs") ? "finance" : domains.includes("deadlines") ? "dates" : "requirements";
   const summaryRows = (resolved.facts || []).filter(row => row.applicability?.status !== "mismatched");
+  // This gap carries two source links without level-specific metadata; other unpublished dates use their own guidance.
   const tba = mode === "dates" && resolved.selected_route && !Object.values(resolved.context_applicability || {}).includes("mismatched") && (resolved.unknowns || []).find(row => row.id === "nu-b-gap-future-central-dates" && row.applicability?.status !== "mismatched" && row.scope?.option_ids?.includes(resolved.selected_option?.id));
   const tbaSource = tba && { ...tba, source_ids: tba.source_ids?.filter(id => resolved.selected_option?.levels?.includes("masters") ? id.includes("master-regular") : id.includes("doctoral-regular")) };
   const highlights = mode === "finance" ? `${courseCosts(focused, resolved)}${finance(focused, resolved)}${livingReferences(rows, resolved)}${monthlyLiving(resolved)}${sourceSummaries(rows, resolved, "costs")}${sourceSummaries(rows, resolved, "funding")}${scholarshipRounds(rows, resolved)}`

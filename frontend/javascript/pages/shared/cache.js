@@ -1,3 +1,4 @@
+import { isReviewedAdmissionsId, rememberAdmissionsMembership } from "../../utils/admissions-membership.js";
 import { API_BASE, createSafeStorage } from "../../utils.js";
 import { getCurrentLanguage } from "../../i18n.js";
 import { shouldOpenUniversitiesInNewTab, shouldStoreRecentUniversities } from "../../settings.js";
@@ -215,7 +216,7 @@ export function hasInstantUniversityDetail(universityId, lang = getCurrentLangua
  * @param {{ requireReviewedCatalog?: boolean }} [options]
  * @returns {Promise<Record<string, any>>}
  */
-export async function fetchUniversityDetailCached(universityId, { requireReviewedCatalog = false } = {}) {
+export async function fetchUniversityDetailCached(universityId, { requireReviewedCatalog = isReviewedAdmissionsId(universityId) } = {}) {
   const key = String(universityId || "").trim();
   const lang = String(getCurrentLanguage() || "eng").trim().toLowerCase() || "eng";
   if (!key) throw new Error("University ID is required");
@@ -223,6 +224,7 @@ export async function fetchUniversityDetailCached(universityId, { requireReviewe
   const staticDetail = await loadStaticUniversityDetail(key, lang);
   if (staticDetail) {
     if (!requireReviewedCatalog || staticDetail?.admissions_catalog?.availability === "reviewed") {
+      rememberAdmissionsMembership(staticDetail);
       return staticDetail;
     }
   }
@@ -249,6 +251,7 @@ export async function fetchUniversityDetailCached(universityId, { requireReviewe
         const response = await fetch(url, { headers });
         if (response.status === 304 && cached?.data && (!requireReviewedCatalog || reviewed)) {
           touchDetailCacheEntry(key, lang);
+          rememberAdmissionsMembership(cached.data);
           return cached.data;
         }
         if (response.ok) {
@@ -257,6 +260,7 @@ export async function fetchUniversityDetailCached(universityId, { requireReviewe
           if (requireReviewedCatalog && data?.admissions_catalog?.availability !== "reviewed") {
             throw new Error("Reviewed university catalog contract is unavailable");
           }
+          rememberAdmissionsMembership(data);
           setDetailCacheEntry(key, data, response.headers.get("ETag") || "", lang);
           return data;
         }

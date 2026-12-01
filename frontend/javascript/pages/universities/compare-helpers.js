@@ -61,6 +61,7 @@ export async function loadCompareUniversities(ids, options = {}) {
     }
   }));
 
+  universities.forEach(rememberAdmissionsMembership);
   return universities.filter(Boolean);
 }
 
@@ -168,10 +169,12 @@ import {
   renderTrackFundingBadge, 
 } from "../../university-detail-helpers.js";
 import { getFinanceForChoice } from "../university/render-sections.js";
-import { admissionsRequest, REVIEWED_ADMISSIONS_IDS } from "../university/admissions-controller.js";
+import { isReviewedAdmissionsId, rememberAdmissionsMembership } from "../../utils/admissions-membership.js";
+import { admissionsRequest } from "../university/admissions-controller.js";
 
 export function hasReviewedAdmissions(u) {
-  return u?.admissions_catalog?.availability === "reviewed" || REVIEWED_ADMISSIONS_IDS.has(String(u?.id || ""));
+  const availability = u?.admissions_catalog?.availability;
+  return availability ? availability === "reviewed" : isReviewedAdmissionsId(String(u?.id || ""));
 }
 
 export async function fetchCompareStudyOptions(id, query = {}, options = {}) {
@@ -454,8 +457,8 @@ export function compareAdmissionSelectionFromEntry(entry) {
 export function readCompareAdmissionChoices() {
   const raw = safeLocalStorage.getJson(COMPARE_ADMISSION_CHOICES_KEY, null);
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return new Map();
-  const retained = Object.fromEntries(Object.entries(raw).filter(([id]) => !REVIEWED_ADMISSIONS_IDS.has(id)));
-  const resetIds = Object.keys(raw).filter(id => REVIEWED_ADMISSIONS_IDS.has(id));
+  const retained = Object.fromEntries(Object.entries(raw).filter(([id]) => !isReviewedAdmissionsId(id)));
+  const resetIds = Object.keys(raw).filter(id => isReviewedAdmissionsId(id));
   if (resetIds.length) {
     if (!safeLocalStorage.setJson(COMPARE_ADMISSION_CHOICES_KEY, retained)) {
       console.warn("Failed to persist the comparison selection reset; obsolete choices are ignored for this session.");

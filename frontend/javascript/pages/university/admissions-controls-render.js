@@ -190,6 +190,7 @@ function renderSharedEntriesBlockHtml({ option, sharedEntries, preparationEntrie
 
 function renderProgramRoutesBlockHtml({ option, route, routes, context, loading }) {
   if (!option || route || routes.length <= 1) return raw("");
+  // Published routes lack a shared marker for these four CS-specific situations.
   const specialRoutes = option.id === "stanford-option-cs-ms" || option.id === "stanford-option-cs-phd"
     ? routes.filter((item) => item.id.startsWith("engineering-doerr-evidence:cs-"))
     : [];
