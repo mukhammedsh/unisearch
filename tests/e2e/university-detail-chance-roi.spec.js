@@ -25,7 +25,7 @@ function contextResponse(response) {
     && response.request().method() === "POST";
 }
 
-test("MIT Sloan stays unscored after a profile update and keeps its current annual total unresolved", async ({ page }) => {
+test("MIT Sloan stays unscored after a profile update and shows tuition with the fee included", async ({ page }) => {
   await seedProfile(page, {
     ...personas.enResearch.profile,
     studyLevel: "Master",
@@ -66,13 +66,13 @@ test("MIT Sloan stays unscored after a profile update and keeps its current annu
   const finance = page.locator("#detailFinance");
   await expect(finance.locator('[data-tab-answers="finance"] [data-key-fact="cost"]')).toBeVisible();
   await expect(finance).not.toContainText(/No comparable budget is confirmed/i);
-  const feeConflict = finance.locator('[data-admissions-domain="costs"] [data-admissions-fact="mba-tuition-fee-conflict"]');
-  await openDisclosureParents(feeConflict);
-  await expect(feeConflict).toBeVisible();
-  await feeConflict.locator(":scope > summary").click();
-  await expect(feeConflict).toContainText(/2026[-\u2011\u2013]2027/);
-  await expect(feeConflict).toContainText(/91,?892/);
-  await expect(feeConflict).toContainText("Confirm current billed tuition");
+  const tuition = finance.locator('[data-admissions-domain="costs"] [data-admissions-fact="mba-tuition-fee-conflict"]');
+  await openDisclosureParents(tuition);
+  await expect(tuition).toBeVisible();
+  await tuition.locator(":scope > summary").click();
+  await expect(tuition).toContainText(/2026[-\u2011\u2013]2027/);
+  await expect(tuition).toContainText(/91,?892/);
+  await expect(tuition).toContainText("including the mandatory $2,200 annual MBA program fee");
   await expect(finance).not.toContainText(/\$\s?0(?:\.00)?\b/);
   await expect(page.locator(".roi-box")).toHaveCount(0);
 });
