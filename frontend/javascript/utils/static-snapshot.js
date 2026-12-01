@@ -24,6 +24,8 @@ const detailByKey = new Map();
 /** @type {Map<string, SnapshotPayload | Promise<SnapshotPayload | null>>} */
 const translationsByLang = new Map();
 /** @type {Map<string, SnapshotPayload | Promise<SnapshotPayload | null>>} */
+const admissionsTranslationsByKey = new Map();
+/** @type {Map<string, SnapshotPayload | Promise<SnapshotPayload | null>>} */
 const studyOptionsById = new Map();
 /** @type {Map<string, SnapshotPayload | Promise<SnapshotPayload | null>>} */
 const configByName = new Map();
@@ -269,6 +271,40 @@ export async function loadStaticTranslations(language = "eng") {
 }
 
 /**
+ * Load the static reviewed admissions translation pack for one institution and language.
+ * @param {string} universityId
+ * @param {string} [language="eng"]
+ * @returns {Promise<SnapshotPayload | null>}
+ */
+export async function loadStaticAdmissionsTranslations(universityId, language = "eng") {
+  const manifest = await loadStaticSnapshotManifest();
+  if (!manifest) return null;
+  const id = String(universityId || "").trim();
+  const reviewed = Array.isArray(manifest.reviewed_ids) ? manifest.reviewed_ids : [];
+  if (!id || !reviewed.includes(id)) return null;
+  const lang = normalizeSnapshotLang(language);
+  const key = `${lang}:${id}`;
+  if (admissionsTranslationsByKey.has(key)) return admissionsTranslationsByKey.get(key) ?? null;
+
+  const request = fetchSnapshotJson(`admissions/${encodeURIComponent(id)}/translations/${lang}.json`)
+    .then((data) => {
+      if (data && typeof data === "object" && data.data && typeof data.data === "object") {
+        admissionsTranslationsByKey.set(key, data);
+        return data;
+      }
+      admissionsTranslationsByKey.delete(key);
+      return null;
+    })
+    .catch(() => {
+      admissionsTranslationsByKey.delete(key);
+      return null;
+    });
+
+  admissionsTranslationsByKey.set(key, request);
+  return request;
+}
+
+/**
  * Load the static study-options catalog for a reviewed institution.
  * @param {string} universityId
  * @param {{ signal?: AbortSignal }} [options]
@@ -341,6 +377,7 @@ export function resetStaticSnapshotCache() {
   catalogByLang.clear();
   detailByKey.clear();
   translationsByLang.clear();
+  admissionsTranslationsByKey.clear();
   studyOptionsById.clear();
   configByName.clear();
 }

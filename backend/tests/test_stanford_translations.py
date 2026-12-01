@@ -87,7 +87,7 @@ def journey_entries(context):
 class StanfordTranslationTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.packs = {lang: university_service.get_university_translation_bundle(lang)["data"]["admissions_entries"] for lang in ("rus", "kaz")}
+        cls.packs = {lang: admissions_translations.build_institution_runtime_pack(STANFORD, lang)["admissions_entries"] for lang in ("rus", "kaz")}
 
     def test_cs_journeys_are_translated_into_russian_and_kazakh(self):
         for name, context in JOURNEYS.items():

@@ -90,7 +90,7 @@ def is_prose(text):
 class ImperialTranslationTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.bundles = {lang: university_service.get_university_translation_bundle(lang)["data"]["admissions_entries"] for lang in ("rus", "kaz")}
+        cls.bundles = {lang: admissions_translations.build_institution_runtime_pack(IMPERIAL, lang)["admissions_entries"] for lang in ("rus", "kaz")}
         resolved = admissions_catalog.resolve_context(IMPERIAL, profile={}, context=dict(CONTEXT))
         resolved["assessment"] = admissions_assessment.assess_resolved_context(resolved, {})
         cls.resolved = admissions_editorial.strip_applicant_payload(resolved)

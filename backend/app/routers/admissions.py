@@ -7,7 +7,7 @@ from typing import Annotated, Literal
 from app.core.http_cache import apply_etag_or_not_modified, resolve_search_lang
 from app.routers._params import LangQuery, UniversityIdPath
 from app.schemas.admissions import AdmissionsContextRequest
-from app.services import admissions_assessment, admissions_catalog, admissions_editorial
+from app.services import admissions_assessment, admissions_catalog, admissions_editorial, admissions_translations
 from app.services import universities as university_service
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 
@@ -97,3 +97,48 @@ def resolve_admissions_context(
         raise HTTPException(status_code=404, detail="Admissions catalog not found") from error
     except admissions_catalog.AdmissionsCatalogError as error:
         raise HTTPException(status_code=503, detail="Admissions catalog is unavailable") from error
+
+
+@router.get(
+    "/universities/{university_id}/admissions-translations",
+    summary="Reviewed admissions translation bundle",
+    description="Returns verified ID-indexed admissions translations for one reviewed university and language.",
+)
+def get_admissions_translations(
+    university_id: UniversityIdPath,
+    request: Request,
+    response: Response,
+    lang: LangQuery = None,
+):
+    try:
+        language = resolve_search_lang(lang, request)
+        revision = admissions_translations.get_institution_translation_revision(university_id, language)
+        etag = (
+            '"'
+            + hashlib.sha256(
+                json.dumps(
+                    [admissions_translations.SCHEMA_VERSION, revision, university_id, language],
+                    ensure_ascii=True,
+                    separators=(",", ":"),
+                ).encode("utf-8")
+            ).hexdigest()
+            + '"'
+        )
+        not_modified = apply_etag_or_not_modified(
+            request,
+            response,
+            etag=etag,
+            cache_control="public, max-age=300, stale-while-revalidate=60",
+        )
+        if not_modified is not None:
+            return not_modified
+        return {
+            "lang": language,
+            "institution_id": university_id,
+            "schema_version": admissions_translations.SCHEMA_VERSION,
+            "data": admissions_translations.build_institution_runtime_pack(university_id, language),
+        }
+    except HTTPException:
+        raise
+    except admissions_catalog.AdmissionsCatalogError as error:
+        raise _catalog_error(error) from error

@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 
 from app.core.paths import DATA_DIR
 from app.main import app
-from app.services import admissions_editorial, admissions_translations, universities as university_service
+from app.services import admissions_catalog, admissions_editorial, admissions_translations, universities as university_service
 
 NU = "nazarbayev-university-kaz-astana"
 NOTES = json.loads(admissions_editorial.EDITORIAL_NOTES_PATH.read_text(encoding="utf-8"))
@@ -61,17 +61,18 @@ def json_strings(value):
 
 def pack_strings(language):
     legacy = json.loads((DATA_DIR / "universities_translations.json").read_text(encoding="utf-8"))["languages"][language]
-    raw = json.loads((DATA_DIR / "admissions" / "translations" / f"{language}.json").read_text(encoding="utf-8"))
     out = set((legacy.get("admission_exact") or {}).values())
-    for item in (raw.get("shared") or {}).values():
-        if isinstance(item, dict) and isinstance(item.get("text"), str):
-            out.add(item["text"])
-    for item in (raw.get("entries") or {}).values():
-        if isinstance(item, dict) and isinstance(item.get("text"), str):
-            out.add(item["text"])
-    for item in (raw.get("summaries") or {}).values():
-        if isinstance(item, dict) and isinstance(item.get("sections"), dict):
-            out.update(text for text in item["sections"].values() if isinstance(text, str))
+    for uid in sorted(admissions_catalog.INSTITUTION_IDS):
+        raw = admissions_translations.load_raw_translations(uid, language)
+        for item in (raw.get("shared") or {}).values():
+            if isinstance(item, dict) and isinstance(item.get("text"), str):
+                out.add(item["text"])
+        for item in (raw.get("entries") or {}).values():
+            if isinstance(item, dict) and isinstance(item.get("text"), str):
+                out.add(item["text"])
+        for item in (raw.get("summaries") or {}).values():
+            if isinstance(item, dict) and isinstance(item.get("sections"), dict):
+                out.update(text for text in item["sections"].values() if isinstance(text, str))
     return out
 
 
@@ -276,8 +277,8 @@ class AdmissionsEditorialEndpointTests(unittest.TestCase):
         self.assertIn("120/50/50", response.text)
 
     def test_translation_bundle_follows_the_shortened_source_text(self):
-        sources = admissions_translations.collect_current_sources()
-        raw_rus = admissions_translations.load_raw_translations("rus")
+        sources = admissions_translations.collect_institution_sources(NU)
+        raw_rus = admissions_translations.load_raw_translations(NU, "rus")
         shared = raw_rus.get("shared") or {}
         matching_addrs = [
             addr for addr, item in (raw_rus.get("entries") or {}).items()
@@ -285,25 +286,29 @@ class AdmissionsEditorialEndpointTests(unittest.TestCase):
             in (item.get("text") or shared.get(item.get("ref") or "", {}).get("text", ""))
         ]
         self.assertTrue(matching_addrs)
-        entries = self.client.get("/universities/translations", params={"lang": "rus"}).json()["data"]["admissions_entries"]
+        entries = self.client.get(f"/universities/{NU}/admissions-translations", params={"lang": "rus"}).json()["data"]["admissions_entries"]
         for addr in matching_addrs:
             self.assertIn(addr, entries)
             self.assertIn(addr, sources.entry_texts)
             self.assertNotIn("Не переносите эти суммы на 2027/28 год без нового источника", entries[addr])
 
     def test_structured_value_summaries_follow_the_cleaned_value(self):
-        sources = admissions_translations.collect_current_sources()
-        raw_rus = admissions_translations.load_raw_translations("rus")
-        bundle = self.client.get("/universities/translations", params={"lang": "rus"}).json()["data"]["admissions_summaries"]
-        self.assertEqual(set(bundle), set(raw_rus["summaries"]) & set(sources.summaries))
         notes = set(NOTES["clauses"]["rus"])
-        leaked = {
-            admissions_editorial.clause_core(piece)
-            for sections in bundle.values()
-            for text in sections.values()
-            for piece in admissions_editorial.CLAUSE_SPLIT.split(text)
-        } & notes
-        self.assertEqual(leaked, set())
+        total_summaries = 0
+        for uid in sorted(admissions_catalog.INSTITUTION_IDS):
+            sources = admissions_translations.collect_institution_sources(uid)
+            raw_rus = admissions_translations.load_raw_translations(uid, "rus")
+            bundle = self.client.get(f"/universities/{uid}/admissions-translations", params={"lang": "rus"}).json()["data"]["admissions_summaries"]
+            self.assertEqual(set(bundle), set(raw_rus["summaries"]) & set(sources.summaries))
+            total_summaries += len(bundle)
+            leaked = {
+                admissions_editorial.clause_core(piece)
+                for sections in bundle.values()
+                for text in sections.values()
+                for piece in admissions_editorial.CLAUSE_SPLIT.split(text)
+            } & notes
+            self.assertEqual(leaked, set(), uid)
+        self.assertGreater(total_summaries, 1000)
 
     def test_applicant_context_states_research_findings_as_guidance(self):
         response = self.client.post("/universities/imperial-college-london-uk/admissions-context", json={"profile": {}, "context": {
@@ -339,17 +344,17 @@ class AdmissionsEditorialEndpointTests(unittest.TestCase):
                       context(NU, "nu-a-study-bachelor-of-science-in-computer-science", "undergraduate", "nu-a-route-regular-foundation-undergraduate"))
 
     def test_translated_nu_findings_read_like_the_edited_english(self):
-        sources = admissions_translations.collect_current_sources()
+        sources = admissions_translations.collect_institution_sources(NU)
         addr = next(k for k, v in sources.entry_texts.items() if "Award types/Abay coverage" in v and "are now documented. Current-year quotas" in v)
         for language, described, stale in (("rus", "Описаны виды наград", "Подтверждены виды наград"),
                                            ("kaz", "қызмет өтеу міндеті сипатталған", "дереккөздермен расталған")):
-            entries = self.client.get("/universities/translations", params={"lang": language}).json()["data"]["admissions_entries"]
+            entries = self.client.get(f"/universities/{NU}/admissions-translations", params={"lang": language}).json()["data"]["admissions_entries"]
             self.assertIn(described, entries[addr], language)
             self.assertNotIn(stale, entries[addr], language)
 
     def test_translation_bundle_rewrites_the_english_key_and_the_translation_together(self):
         rewrites = admissions_editorial.load_rewrites()
-        sources = admissions_translations.collect_current_sources()
+        sources = admissions_translations.collect_institution_sources(NU)
         original_en = "ETS-equivalent TOEFL, exact current conversion not specified in reviewed NU page"
         rewritten_en = "ETS-equivalent TOEFL, exact current conversion not specified in the NU page"
         self.assertEqual(admissions_editorial.rewrite_text(original_en, rewrites["eng"]), rewritten_en)
@@ -359,12 +364,12 @@ class AdmissionsEditorialEndpointTests(unittest.TestCase):
             "kaz": "ETS бойынша баламалы TOEFL; NU бетінде ағымдағы нақты сәйкестендіру көрсетілмеген.",
         }
         for language, translation in expected.items():
-            entries = self.client.get("/universities/translations", params={"lang": language}).json()["data"]["admissions_entries"]
+            entries = self.client.get(f"/universities/{NU}/admissions-translations", params={"lang": language}).json()["data"]["admissions_entries"]
             self.assertEqual(entries[eto_addr], translation, language)
         # A fully rewritten sentence is reachable by its edited address with a natural translation, not a word-by-word one.
         md_en = "MD-equivalence, English waiver and clinical suitability remain committee decisions. The language shown on the page is not proof that teaching is trilingual."
         md_addr = next(k for k, v in sources.entry_texts.items() if v == md_en)
-        entries = self.client.get("/universities/translations", params={"lang": "rus"}).json()["data"]["admissions_entries"]
+        entries = self.client.get(f"/universities/{NU}/admissions-translations", params={"lang": "rus"}).json()["data"]["admissions_entries"]
         self.assertTrue(entries[md_addr].endswith("Язык, указанный на странице, не доказывает, что обучение ведётся на трёх языках."))
 
     def test_study_option_etag_changes_with_the_editorial_notes(self):

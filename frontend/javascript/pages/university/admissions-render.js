@@ -92,7 +92,7 @@ const ENUM_LABELS = {
   first_year: "applicant.first_year", transfer: "applicant.transfer", graduate: "applicant.graduate",
   self_reported_home_domestic: "fee.home", self_reported_international_overseas: "fee.overseas",
   required: "enum.required", not_required: "enum.not_required", recommended: "enum.recommended",
-  unknown: "unknown", not_published: "not_published", needs_review: "needs_review",
+  unknown: "unknown", published: "published", unassessed: "unassessed", not_published: "not_published", needs_review: "needs_review",
   enrolled: "enum.enrolled", completed: "enum.completed", in_progress: "enum.in_progress", not_started: "enum.not_started",
   overall: "enum.overall", technical: "enum.technical", major: "enum.major",
   required_coursework: "enum.required_coursework", study_period_or_pathway: "enum.study_period_or_pathway",

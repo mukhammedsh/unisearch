@@ -1,11 +1,14 @@
 import { getCurrentLanguage, t } from "./i18n.js";
 import { API_BASE } from "./utils.js";
 import { normalizeTranslationKey } from "./utils/text.js";
-import { loadStaticTranslations } from "./utils/static-snapshot.js";
+import { loadStaticAdmissionsTranslations, loadStaticTranslations } from "./utils/static-snapshot.js";
 
 const CACHE = {
   byLang: new Map(),
   inFlightByLang: new Map(),
+  admissionsByKey: new Map(),
+  inFlightAdmissionsByKey: new Map(),
+  mergedAdmissionsByLang: new Map(),
 };
 
 function normalizeLang(value) {
@@ -17,6 +20,45 @@ function normalizeLang(value) {
 
 function getPack(lang = getCurrentLanguage()) {
   return CACHE.byLang.get(normalizeLang(lang)) || null;
+}
+
+function getMergedAdmissions(lang = getCurrentLanguage()) {
+  const norm = normalizeLang(lang);
+  return CACHE.mergedAdmissionsByLang.get(norm) || null;
+}
+
+function mergeInstitutionAdmissions(lang, data) {
+  let merged = CACHE.mergedAdmissionsByLang.get(lang);
+  if (!merged) {
+    merged = {
+      admissions_entries: Object.create(null),
+      admissions_fields: Object.create(null),
+      admissions_summaries: Object.create(null),
+    };
+    CACHE.mergedAdmissionsByLang.set(lang, merged);
+  }
+  if (data?.admissions_entries && typeof data.admissions_entries === "object") {
+    Object.assign(merged.admissions_entries, data.admissions_entries);
+  }
+  if (data?.admissions_fields && typeof data.admissions_fields === "object") {
+    Object.assign(merged.admissions_fields, data.admissions_fields);
+  }
+  if (data?.admissions_summaries && typeof data.admissions_summaries === "object") {
+    Object.assign(merged.admissions_summaries, data.admissions_summaries);
+  }
+}
+
+function lookupAdmissionsValue(bucket, key, lang = getCurrentLanguage()) {
+  const norm = normalizeLang(lang);
+  const merged = getMergedAdmissions(norm)?.[bucket];
+  if (merged && typeof merged === "object" && Object.hasOwn(merged, key)) {
+    return merged[key];
+  }
+  const fallback = getPack(norm)?.[bucket];
+  if (fallback && typeof fallback === "object" && Object.hasOwn(fallback, key)) {
+    return fallback[key];
+  }
+  return undefined;
 }
 
 function getGroup(group, lang = getCurrentLanguage()) {
@@ -116,6 +158,90 @@ export async function initUniversityTranslations(force = false) {
  */
 export function hasLoadedUniversityTranslations(language = getCurrentLanguage()) {
   return CACHE.byLang.has(normalizeLang(language));
+}
+
+/**
+ * Lazily load verified ID-indexed admissions translations for one reviewed university and language.
+ * Caches by (institution_id, lang) and degrades safely to null on network or server errors.
+ * @param {string} universityId
+ * @param {string} [language]
+ * @param {boolean} [force=false]
+ * @returns {Promise<Record<string, unknown> | null>}
+ */
+export async function loadAdmissionsTranslationsForUniversity(
+  universityId,
+  language = getCurrentLanguage(),
+  force = false,
+) {
+  const id = String(universityId || "").trim();
+  if (!id) return null;
+  const lang = normalizeLang(language);
+  const key = `${lang}:${id}`;
+
+  if (!force && CACHE.admissionsByKey.has(key)) {
+    return CACHE.admissionsByKey.get(key);
+  }
+  if (!force && CACHE.inFlightAdmissionsByKey.has(key)) {
+    return CACHE.inFlightAdmissionsByKey.get(key);
+  }
+
+  const qs = new URLSearchParams({ lang }).toString();
+  const inFlight = loadStaticAdmissionsTranslations(id, lang)
+    .then((staticPayload) => {
+      if (staticPayload) return staticPayload;
+      return fetch(`${API_BASE}/universities/${encodeURIComponent(id)}/admissions-translations?${qs}`, {
+        cache: "no-cache",
+      }).then((res) => {
+        if (!res.ok) throw new Error(`admissions-translations http ${res.status}`);
+        return res.json();
+      });
+    })
+    .then((payload) => {
+      const payloadLang = normalizeLang(payload?.lang || lang);
+      const data = payload?.data && typeof payload.data === "object" ? payload.data : null;
+      if (payloadLang !== lang || !data) {
+        throw new Error(`admissions-translations returned ${payloadLang} for ${id}/${lang}`);
+      }
+      CACHE.admissionsByKey.set(key, data);
+      mergeInstitutionAdmissions(payloadLang, data);
+      return data;
+    })
+    .catch((error) => {
+      console.warn(`Admissions translation data for ${id} (${lang}) is unavailable`, error);
+      return null;
+    })
+    .finally(() => {
+      CACHE.inFlightAdmissionsByKey.delete(key);
+    });
+
+  CACHE.inFlightAdmissionsByKey.set(key, inFlight);
+  return inFlight;
+}
+
+/**
+ * Lazily load reviewed admissions translations for multiple institutions in parallel.
+ * @param {Iterable<string>} universityIds
+ * @param {string} [language]
+ * @param {boolean} [force=false]
+ * @returns {Promise<Array<Record<string, unknown> | null>>}
+ */
+export async function loadAdmissionsTranslationsForUniversities(
+  universityIds,
+  language = getCurrentLanguage(),
+  force = false,
+) {
+  const uniqueIds = [...new Set(Array.from(universityIds || [], (id) => String(id || "").trim()).filter(Boolean))];
+  if (!uniqueIds.length) return [];
+  return Promise.all(uniqueIds.map((id) => loadAdmissionsTranslationsForUniversity(id, language, force)));
+}
+
+/**
+ * Clear per-university admissions translation caches (intended for unit tests).
+ */
+export function resetAdmissionsTranslationsCache() {
+  CACHE.admissionsByKey.clear();
+  CACHE.inFlightAdmissionsByKey.clear();
+  CACHE.mergedAdmissionsByLang.clear();
 }
 
 export function translateDataValue(group, value, fallback = "") {
@@ -220,9 +346,11 @@ export function translateAdmissionEntry(id, fallback = "") {
   const key = String(id || "").trim();
   if (!key && !raw) return "";
   if (normalizeLang(getCurrentLanguage()) === "eng") return raw;
+  if (key) {
+    const hit = lookupAdmissionsValue("admissions_entries", key);
+    if (hit !== undefined) return String(hit);
+  }
   const pack = getPack();
-  const entries = pack && typeof pack.admissions_entries === "object" ? pack.admissions_entries : null;
-  if (entries && key && Object.hasOwn(entries, key)) return String(entries[key]);
   return raw ? (translateStandaloneLabel(raw, pack?.admission_replace) || raw) : "";
 }
 
@@ -236,10 +364,8 @@ export function translateAdmissionField(fieldKey, fallback = "") {
   const key = String(fieldKey || "").trim();
   if (!key) return String(fallback || "");
   if (normalizeLang(getCurrentLanguage()) === "eng") return String(fallback || "");
-  const fields = getPack()?.admissions_fields;
-  if (fields && typeof fields === "object" && Object.hasOwn(fields, key)) {
-    return String(fields[key]);
-  }
+  const hit = lookupAdmissionsValue("admissions_fields", key);
+  if (hit !== undefined) return String(hit);
   return String(fallback || "");
 }
 
@@ -253,10 +379,8 @@ export function translateAdmissionSummary(id, { section = "" } = {}) {
   const key = String(id || "").trim();
   const sec = String(section || "").trim();
   if (!key || !sec) return "";
-  const sums = getPack()?.admissions_summaries;
-  return sums && typeof sums === "object" && Object.hasOwn(sums, key)
-    ? String(sums[key]?.[sec] || "")
-    : "";
+  const hit = lookupAdmissionsValue("admissions_summaries", key);
+  return hit && typeof hit === "object" ? String(hit[sec] || "") : "";
 }
 
 export function translateFundingAwardField(award, field, value) {
@@ -292,19 +416,18 @@ export function translateProgramName(value, fallback = "", { optionId = "", pref
   if (!raw && !id) return String(fallback || "");
   if (normalizeLang(getCurrentLanguage()) === "eng") return raw || String(fallback || "");
 
-  const pack = getPack();
   if (id) {
-    const entries = pack && typeof pack.admissions_entries === "object" ? pack.admissions_entries : null;
-    if (entries) {
-      const addr = preferBase ? `${id}#/program_name` : `${id}#/title`;
-      if (Object.hasOwn(entries, addr)) return String(entries[addr]);
-      if (!preferBase && Object.hasOwn(entries, `${id}#/program_name`) && !raw.includes("(")) {
-        return String(entries[`${id}#/program_name`]);
-      }
+    const addr = preferBase ? `${id}#/program_name` : `${id}#/title`;
+    const exactHit = lookupAdmissionsValue("admissions_entries", addr);
+    if (exactHit !== undefined) return String(exactHit);
+    if (!preferBase && !raw.includes("(")) {
+      const baseHit = lookupAdmissionsValue("admissions_entries", `${id}#/program_name`);
+      if (baseHit !== undefined) return String(baseHit);
     }
     return raw || String(fallback || "");
   }
 
+  const pack = getPack();
   const map = pack && typeof pack.program_names === "object" ? pack.program_names : null;
   if (map) {
     const k = normalizeTranslationKey(raw);
@@ -321,12 +444,12 @@ export function translateFactSource(value, fallback = "", { sourceId = "" } = {}
   if (!raw && !id) return String(fallback || "");
   if (normalizeLang(getCurrentLanguage()) === "eng") return raw || String(fallback || "");
 
-  const pack = getPack();
   if (id) {
-    const entries = pack && typeof pack.admissions_entries === "object" ? pack.admissions_entries : null;
-    return entries && Object.hasOwn(entries, id) ? String(entries[id]) : (raw || String(fallback || ""));
+    const hit = lookupAdmissionsValue("admissions_entries", id);
+    return hit !== undefined ? String(hit) : (raw || String(fallback || ""));
   }
 
+  const pack = getPack();
   const map = pack && typeof pack.fact_sources === "object" ? pack.fact_sources : null;
   if (map && map[raw]) return String(map[raw]);
 

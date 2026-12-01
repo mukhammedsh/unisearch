@@ -108,48 +108,57 @@ export const readRequirementRecords = (institutionId) => readStructuredRecords(i
  * @returns {Array<object>}
  */
 /**
- * Loads the merged translation bundle shape served by `/universities/translations?lang=...`
- * (combining legacy `universities_translations.json` with resolved `admissions/translations/<lang>.json`).
+ * Loads the merged translation bundle shape used by unit tests
+ * (combining legacy `universities_translations.json` with resolved per-institution `admissions/translations/<id>/<lang>.json`).
  * @param {"eng"|"rus"|"kaz"} language
  * @returns {Promise<Record<string, any>>}
  */
 export async function readMergedTranslationBundle(language) {
   const legacyAll = JSON.parse(await readFile(new URL("../universities_translations.json", ADMISSIONS_DIR), "utf8"));
   const legacyPack = { ...(legacyAll?.languages?.[language] || {}) };
-  let admPack = {};
-  try {
-    admPack = JSON.parse(await readFile(new URL(`translations/${language}.json`, ADMISSIONS_DIR), "utf8"));
-  } catch {
-    return legacyPack;
-  }
-  const shared = admPack.shared && typeof admPack.shared === "object" ? admPack.shared : {};
-  const resolveText = (item) => {
-    if (!item || typeof item !== "object") return null;
-    if (typeof item.text === "string") return item.text;
-    if (typeof item.ref === "string" && typeof shared[item.ref]?.text === "string") return shared[item.ref].text;
-    return null;
-  };
+  const index = JSON.parse(await readFile(new URL("index.json", ADMISSIONS_DIR), "utf8"));
   const admissions_entries = {};
-  for (const [addr, item] of Object.entries(admPack.entries || {})) {
-    const text = resolveText(item);
-    if (typeof text === "string") admissions_entries[addr] = text;
-  }
   const admissions_fields = {};
-  for (const [skey, item] of Object.entries(shared)) {
-    if (skey.startsWith("field:") && typeof item?.text === "string") {
-      admissions_fields[skey.slice(6)] = item.text;
-    }
-  }
   const admissions_summaries = {};
-  for (const [addr, item] of Object.entries(admPack.summaries || {})) {
-    const secs = item?.sections;
-    if (!secs || typeof secs !== "object") continue;
-    const out = {};
-    for (const [sec, val] of Object.entries(secs)) {
-      const text = typeof val === "string" ? val : resolveText(val);
-      if (typeof text === "string") out[sec] = text;
+  for (const entry of index.institutions || []) {
+    const uid = entry.id;
+    let admPack = {};
+    try {
+      admPack = JSON.parse(await readFile(new URL(`translations/${uid}/${language}.json`, ADMISSIONS_DIR), "utf8"));
+    } catch {
+      continue;
     }
-    if (Object.keys(out).length) admissions_summaries[addr] = out;
+    const shared = admPack.shared && typeof admPack.shared === "object" ? admPack.shared : {};
+    const resolveText = (item, expectedHash) => {
+      if (!item || typeof item !== "object") return null;
+      if (typeof item.text === "string") return item.text;
+      if (typeof item.ref === "string") {
+        const sitem = shared[item.ref];
+        if (typeof sitem?.text === "string" && (!expectedHash || sitem.source_sha256 === expectedHash)) {
+          return sitem.text;
+        }
+      }
+      return null;
+    };
+    for (const [addr, item] of Object.entries(admPack.entries || {})) {
+      const text = resolveText(item, item?.source_sha256);
+      if (typeof text === "string") admissions_entries[addr] = text;
+    }
+    for (const [skey, item] of Object.entries(shared)) {
+      if (skey.startsWith("field:") && typeof item?.text === "string") {
+        admissions_fields[skey.slice(6)] = item.text;
+      }
+    }
+    for (const [addr, item] of Object.entries(admPack.summaries || {})) {
+      const secs = item?.sections;
+      if (!secs || typeof secs !== "object") continue;
+      const out = {};
+      for (const [sec, val] of Object.entries(secs)) {
+        const text = typeof val === "string" ? val : resolveText(val, item?.source_sha256);
+        if (typeof text === "string") out[sec] = text;
+      }
+      if (Object.keys(out).length) admissions_summaries[addr] = out;
+    }
   }
   return { ...legacyPack, admissions_entries, admissions_fields, admissions_summaries };
 }

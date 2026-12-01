@@ -1,4 +1,4 @@
-"""ID-indexed admissions translations storage, SHA-256 staleness verification, and runtime packing."""
+"""Per-institution ID-indexed admissions translations storage, strict SHA-256 verification, and runtime packing."""
 
 from __future__ import annotations
 
@@ -13,8 +13,9 @@ from typing import Any
 
 from app.core.files import file_mtime
 from app.core.paths import DATA_DIR
-from app.services import admissions_catalog, admissions_editorial
+from app.services import admissions_catalog, admissions_editorial, admissions_index
 
+SCHEMA_VERSION: int = 2
 ADMISSIONS_TRANSLATIONS_DIR: Path = DATA_DIR / "admissions" / "translations"
 TRANSLATION_LANGS: tuple[str, ...] = ("eng", "rus", "kaz")
 FIELD_PREFIX: str = "field:"
@@ -25,8 +26,8 @@ SUMMARY_FACT_FIELDS: tuple[str, ...] = (
     "conditions_and_exceptions",
     "exceptions",
     "period",
-    "publication_status",
 )
+# Recursive non-prose keys skipped across all entity trees.
 SKIP_RECORD_KEYS: frozenset[str] = frozenset({
     "id",
     "kind",
@@ -51,7 +52,50 @@ SKIP_RECORD_KEYS: frozenset[str] = frozenset({
     "start_date",
     "end_date",
     "kind_code",
+    "levels",
+    "panel_status",
 })
+# Top-level closed-vocabulary / machine-code keys skipped only on their owning entity type
+# so narrative prose fields inside fact.value (e.g. value/basis, value/entry, value/time) stay translated.
+_OPTION_SKIP_KEYS: frozenset[str] = frozenset({"entry", "catalog_classification", "course_url"})
+_ROUTE_SKIP_KEYS: frozenset[str] = frozenset({"entry", "applicant_route", "application_url"})
+_PRICE_SKIP_KEYS: frozenset[str] = frozenset({"basis", "billing_period"})
+_DATE_SKIP_KEYS: frozenset[str] = frozenset({
+    "event",
+    "group",
+    "timezone",
+    "timezone_label",
+    "time",
+    "month_day",
+    "exam_id",
+    "source_url",
+    "application_category",
+})
+ENUM_PUBLICATION_CODES: frozenset[str] = frozenset({
+    "published",
+    "not_published",
+    "unassessed",
+    "unknown",
+    "published_with_limits",
+    "partially_published",
+    "not_yet_published",
+    "not_found",
+    "conflicting",
+    "historical",
+    "prior_cycle_only",
+    "published_current_page_cycle",
+})
+ENUM_STUDY_LEVELS: frozenset[str] = frozenset({
+    "preparation",
+    "undergraduate",
+    "masters",
+    "doctoral",
+    "professional",
+    "residency",
+    "non_degree",
+    "postgraduate_taught",
+})
+CANONICAL_LANGUAGE_NAMES: frozenset[str] = frozenset({"English", "Kazakh", "Russian"})
 _CAMEL_BOUNDARY_RE = re.compile(r"([a-z])([A-Z])")
 _AWARD_SUFFIX_RE = re.compile(r" \(([^()]+)\)$")
 
@@ -101,6 +145,11 @@ def base_program_name(option: dict[str, Any]) -> str:
     return title[: match.start()].strip() if (is_mit_course or is_award) else title
 
 
+def dump_translation_pack(payload: dict[str, Any]) -> str:
+    """Serialize an admissions translation file with one compact line per record."""
+    return admissions_index.dump_records(payload, depth=2) + "\n"
+
+
 def _canonical_json(value: Any) -> str:
     """Serialize structured JSON with compact separators matching JS JSON.stringify."""
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
@@ -128,6 +177,15 @@ def _register_summary(sources: CurrentSources, addr: str, canonical: str) -> Non
     sources.summary_texts[addr] = stripped
 
 
+def _is_skipped_enum_leaf(key: str, value: Any) -> bool:
+    if not isinstance(value, str):
+        return False
+    stripped = value.strip()
+    if key == "publication_status" and stripped in ENUM_PUBLICATION_CODES:
+        return True
+    return key == "study_level" and stripped in ENUM_STUDY_LEVELS
+
+
 def _walk_scalar_strings(
     node: Any,
     pointer: str,
@@ -146,9 +204,10 @@ def _walk_scalar_strings(
         return
     if isinstance(node, dict):
         for key, value in node.items():
-            if key in SKIP_RECORD_KEYS:
+            key_str = str(key)
+            if key_str in SKIP_RECORD_KEYS or _is_skipped_enum_leaf(key_str, value):
                 continue
-            next_ptr = f"{pointer}/{escape_pointer(str(key))}"
+            next_ptr = f"{pointer}/{escape_pointer(key_str)}"
             _walk_scalar_strings(value, next_ptr, entity_id, entity_kind, sources)
 
 
@@ -235,9 +294,21 @@ def _collect_study_option_sources(
     for opt in stripped_options:
         opt_id = str(opt["id"])
         for key, value in opt.items():
-            if key in SKIP_RECORD_KEYS:
+            key_str = str(key)
+            if key_str in SKIP_RECORD_KEYS or key_str in _OPTION_SKIP_KEYS or _is_skipped_enum_leaf(key_str, value):
                 continue
-            _walk_scalar_strings(value, f"/{escape_pointer(str(key))}", opt_id, "study_option", sources)
+            if key_str == "format" and isinstance(value, dict):
+                # Canonical language lists (English/Kazakh/Russian) translate via trProgramLanguage.
+                filtered_fmt: dict[str, Any] = {}
+                for fkey, fval in value.items():
+                    if fkey == "language" and isinstance(fval, list) and all(
+                        isinstance(item, str) and item.strip() in CANONICAL_LANGUAGE_NAMES for item in fval
+                    ):
+                        continue
+                    filtered_fmt[fkey] = fval
+                _walk_scalar_strings(filtered_fmt, "/format", opt_id, "study_option", sources)
+                continue
+            _walk_scalar_strings(value, f"/{escape_pointer(key_str)}", opt_id, "study_option", sources)
         prog_name = base_program_name(opt)
         if prog_name:
             _register_entry(sources, f"{opt_id}#/program_name", prog_name, "study_option")
@@ -283,17 +354,24 @@ def _collect_structured_record_sources(
             if not rid:
                 continue
             for key, value in rec.items():
-                if key in SKIP_RECORD_KEYS or key == "billing_period":
+                key_str = str(key)
+                if key_str in SKIP_RECORD_KEYS or key_str in _PRICE_SKIP_KEYS:
                     continue
-                _walk_scalar_strings(value, f"/{escape_pointer(str(key))}", rid, "price", sources)
+                if key_str == "fee_category" and isinstance(value, dict):
+                    label = value.get("label")
+                    if isinstance(label, str) and label.strip():
+                        _register_entry(sources, f"{rid}#/fee_category/label", label, "price")
+                    continue
+                _walk_scalar_strings(value, f"/{escape_pointer(key_str)}", rid, "price", sources)
         elif kind == "date":
             rid = str(rec.get("id") or "")
             if not rid:
                 continue
             for key, value in rec.items():
-                if key in SKIP_RECORD_KEYS:
+                key_str = str(key)
+                if key_str in SKIP_RECORD_KEYS or key_str in _DATE_SKIP_KEYS:
                     continue
-                _walk_scalar_strings(value, f"/{escape_pointer(str(key))}", rid, "date", sources)
+                _walk_scalar_strings(value, f"/{escape_pointer(key_str)}", rid, "date", sources)
             cats = rec.get("applicant_categories")
             if isinstance(cats, list) and cats:
                 joined = "; ".join(c.strip() for c in cats if isinstance(c, str) and c.strip())
@@ -308,12 +386,74 @@ _SOURCES_LOCK = threading.Lock()
 _FACT_EXTRACT_KEYS = ("id", *SUMMARY_FACT_FIELDS)
 
 
-@lru_cache(maxsize=4)
-def _collect_current_sources_cached(_cache_key: str) -> CurrentSources:
-    notes = admissions_editorial._load()
-    eng_clauses = notes["clauses"]["eng"]
-    eng_rewrites = notes["rewrites"]["eng"]
-    sources = CurrentSources(
+def _collect_institution_sources_into(
+    uid: str,
+    sources: CurrentSources,
+    eng_clauses: frozenset[str],
+    eng_rewrites: tuple[Any, ...],
+) -> None:
+    inst = admissions_catalog.get_institution(uid)
+    if inst is None:
+        return
+    _, _, indexed = admissions_catalog._load_institution(uid)
+
+    raw_facts = [
+        {k: fact[k] for k in _FACT_EXTRACT_KEYS if k in fact}
+        for fact in inst.get("facts", [])
+    ]
+    for fact in admissions_editorial.strip_payload(raw_facts, eng_clauses, eng_rewrites):
+        _collect_fact_sources(fact, sources)
+
+    raw_unks = [
+        {k: v for k, v in unk.items() if k == "id" or (k not in SKIP_RECORD_KEYS and k != "publication_status")}
+        for unk in inst.get("unknowns", [])
+    ]
+    for unk in admissions_editorial.strip_payload(raw_unks, eng_clauses, eng_rewrites):
+        unk_id = str(unk["id"])
+        if "scope" in unk:
+            _walk_field_keys(unk["scope"], sources)
+        for key, value in unk.items():
+            key_str = str(key)
+            if key_str in SKIP_RECORD_KEYS or key_str == "publication_status":
+                continue
+            _walk_scalar_strings(value, f"/{escape_pointer(key_str)}", unk_id, "unknown", sources)
+
+    raw_srcs = [{"id": s["id"], "title": s.get("title")} for s in inst.get("sources", [])]
+    for src in admissions_editorial.strip_payload(raw_srcs, eng_clauses, eng_rewrites):
+        title = str(src.get("title") or "").strip()
+        if title:
+            _register_entry(sources, str(src["id"]), title, "source")
+
+    stripped_options = admissions_editorial.strip_payload(
+        [admissions_catalog._option_summary(o) for o in inst.get("study_options", [])],
+        eng_clauses,
+        eng_rewrites,
+    )
+    _collect_study_option_sources(inst, stripped_options, sources, eng_clauses, eng_rewrites)
+
+    stripped_routes = admissions_editorial.strip_payload(
+        [admissions_catalog._route_summary(r) for r in inst.get("application_routes", [])],
+        eng_clauses,
+        eng_rewrites,
+    )
+    for route in stripped_routes:
+        route_id = str(route["id"])
+        for key, value in route.items():
+            key_str = str(key)
+            if key_str in SKIP_RECORD_KEYS or key_str in _ROUTE_SKIP_KEYS:
+                continue
+            _walk_scalar_strings(value, f"/{escape_pointer(key_str)}", route_id, "route", sources)
+
+    _collect_structured_record_sources(
+        indexed.get("structured_records", []),
+        sources,
+        eng_clauses,
+        eng_rewrites,
+    )
+
+
+def _empty_sources() -> CurrentSources:
+    return CurrentSources(
         entries={},
         entry_texts={},
         fields={},
@@ -322,105 +462,87 @@ def _collect_current_sources_cached(_cache_key: str) -> CurrentSources:
         summary_texts={},
         entity_kinds={},
     )
-    for uid in sorted(admissions_catalog.INSTITUTION_IDS):
-        inst = admissions_catalog.get_institution(uid)
-        if inst is None:
-            continue
-        _, _, indexed = admissions_catalog._load_institution(uid)
 
-        raw_facts = [
-            {k: fact[k] for k in _FACT_EXTRACT_KEYS if k in fact}
-            for fact in inst.get("facts", [])
-        ]
-        for fact in admissions_editorial.strip_payload(raw_facts, eng_clauses, eng_rewrites):
-            _collect_fact_sources(fact, sources)
 
-        raw_unks = [
-            {k: v for k, v in unk.items() if k == "id" or k not in SKIP_RECORD_KEYS}
-            for unk in inst.get("unknowns", [])
-        ]
-        for unk in admissions_editorial.strip_payload(raw_unks, eng_clauses, eng_rewrites):
-            unk_id = str(unk["id"])
-            if "scope" in unk:
-                _walk_field_keys(unk["scope"], sources)
-            for key, value in unk.items():
-                if key in SKIP_RECORD_KEYS:
-                    continue
-                _walk_scalar_strings(value, f"/{escape_pointer(str(key))}", unk_id, "unknown", sources)
-
-        raw_srcs = [{"id": s["id"], "title": s.get("title")} for s in inst.get("sources", [])]
-        for src in admissions_editorial.strip_payload(raw_srcs, eng_clauses, eng_rewrites):
-            title = str(src.get("title") or "").strip()
-            if title:
-                _register_entry(sources, str(src["id"]), title, "source")
-
-        stripped_options = admissions_editorial.strip_payload(
-            [admissions_catalog._option_summary(o) for o in inst.get("study_options", [])],
-            eng_clauses,
-            eng_rewrites,
-        )
-        _collect_study_option_sources(inst, stripped_options, sources, eng_clauses, eng_rewrites)
-
-        stripped_routes = admissions_editorial.strip_payload(
-            [admissions_catalog._route_summary(r) for r in inst.get("application_routes", [])],
-            eng_clauses,
-            eng_rewrites,
-        )
-        for route in stripped_routes:
-            route_id = str(route["id"])
-            for key, value in route.items():
-                if key in SKIP_RECORD_KEYS:
-                    continue
-                _walk_scalar_strings(value, f"/{escape_pointer(str(key))}", route_id, "route", sources)
-
-        _collect_structured_record_sources(
-            indexed.get("structured_records", []),
-            sources,
-            eng_clauses,
-            eng_rewrites,
-        )
-
+@lru_cache(maxsize=16)
+def _collect_institution_sources_cached(institution_id: str, _cache_key: str) -> CurrentSources:
+    notes = admissions_editorial._load()
+    eng_clauses = notes["clauses"]["eng"]
+    eng_rewrites = notes["rewrites"]["eng"]
+    sources = _empty_sources()
+    _collect_institution_sources_into(institution_id, sources, eng_clauses, eng_rewrites)
     return sources
+
+
+@lru_cache(maxsize=4)
+def _collect_current_sources_cached(cache_key: str) -> CurrentSources:
+    sources = _empty_sources()
+    for uid in sorted(admissions_catalog.INSTITUTION_IDS):
+        inst_sources = _collect_institution_sources_cached(uid, cache_key)
+        sources.entries.update(inst_sources.entries)
+        sources.entry_texts.update(inst_sources.entry_texts)
+        sources.fields.update(inst_sources.fields)
+        sources.field_texts.update(inst_sources.field_texts)
+        sources.summaries.update(inst_sources.summaries)
+        sources.summary_texts.update(inst_sources.summary_texts)
+        sources.entity_kinds.update(inst_sources.entity_kinds)
+    return sources
+
+
+def _sources_cache_key() -> str:
+    idx = admissions_catalog._load_index_unlocked()
+    notes_rev = admissions_editorial.revision()
+    return f"{idx['revision']}|{idx['structured_revision']}|{notes_rev}"
+
+
+def collect_institution_sources(institution_id: str) -> CurrentSources:
+    """Return active cleaned English originals and hashes for one reviewed university."""
+    if institution_id not in admissions_catalog.INSTITUTION_IDS:
+        raise admissions_catalog.InstitutionNotFoundError(institution_id)
+    cache_key = _sources_cache_key()
+    with _SOURCES_LOCK:
+        return _collect_institution_sources_cached(institution_id, cache_key)
 
 
 def collect_current_sources() -> CurrentSources:
     """Return all currently active English originals and hashes across the 4 reviewed universities."""
-    idx = admissions_catalog._load_index_unlocked()
-    notes_rev = admissions_editorial.revision()
-    cache_key = f"{idx['revision']}|{idx['structured_revision']}|{notes_rev}"
+    cache_key = _sources_cache_key()
     with _SOURCES_LOCK:
         return _collect_current_sources_cached(cache_key)
 
 
-def translation_file_path(lang: str) -> Path:
-    """Return the path to the admissions translation file for a language code."""
-    return ADMISSIONS_TRANSLATIONS_DIR / f"{lang}.json"
+def translation_file_path(institution_id: str, lang: str) -> Path:
+    """Return the path to the admissions translation file for one reviewed university and language."""
+    return ADMISSIONS_TRANSLATIONS_DIR / institution_id / f"{lang}.json"
 
 
 def _read_json(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-@lru_cache(maxsize=8)
+@lru_cache(maxsize=24)
 def _load_pack_cached(path_str: str, mtime: float | None) -> dict[str, Any]:
     path = Path(path_str)
     if mtime is None or not path.exists():
-        return {"schema_version": 1, "shared": {}, "entries": {}, "summaries": {}}
+        return {"schema_version": SCHEMA_VERSION, "shared": {}, "entries": {}, "summaries": {}}
     data = _read_json(path)
     if not isinstance(data, dict):
         raise ValueError(f"Admissions translations file must be a JSON object: {path}")
     return data
 
 
-def load_raw_translations(lang: str) -> dict[str, Any]:
-    """Load the raw admissions translation JSON for a language code."""
-    path = translation_file_path(lang)
+def load_raw_translations(institution_id: str, lang: str) -> dict[str, Any]:
+    """Load the raw admissions translation JSON for one reviewed university and language code."""
+    if institution_id not in admissions_catalog.INSTITUTION_IDS:
+        raise admissions_catalog.InstitutionNotFoundError(institution_id)
+    path = translation_file_path(institution_id, lang)
     return _load_pack_cached(str(path), file_mtime(str(path)))
 
 
 def _resolve_entry_text(
     item: Any,
     shared: dict[str, Any],
+    expected_hash: str,
 ) -> str | None:
     if not isinstance(item, dict):
         return None
@@ -429,7 +551,11 @@ def _resolve_entry_text(
     ref = item.get("ref")
     if isinstance(ref, str):
         shared_item = shared.get(ref)
-        if isinstance(shared_item, dict) and isinstance(shared_item.get("text"), str):
+        if (
+            isinstance(shared_item, dict)
+            and isinstance(shared_item.get("text"), str)
+            and shared_item.get("source_sha256") == expected_hash
+        ):
             return shared_item["text"]
     return None
 
@@ -442,15 +568,16 @@ def _clean_for_lang(
     return admissions_editorial.clean_text(text, clauses, rewrites)
 
 
-@lru_cache(maxsize=8)
-def _build_runtime_pack_cached(
+@lru_cache(maxsize=24)
+def _build_institution_runtime_pack_cached(
+    institution_id: str,
     lang: str,
     path_str: str,
     mtime: float | None,
     cache_key: str,
 ) -> dict[str, Any]:
     raw = _load_pack_cached(path_str, mtime)
-    sources = _collect_current_sources_cached(cache_key)
+    sources = _collect_institution_sources_cached(institution_id, cache_key)
     notes = admissions_editorial._load()
     clauses = notes["clauses"].get(lang, frozenset())
     rewrites = notes["rewrites"].get(lang, ())
@@ -469,7 +596,7 @@ def _build_runtime_pack_cached(
         expected_hash = sources.entries.get(addr)
         if not expected_hash or item.get("source_sha256") != expected_hash:
             continue
-        text = _resolve_entry_text(item, shared)
+        text = _resolve_entry_text(item, shared, expected_hash)
         if isinstance(text, str):
             admissions_entries[addr] = _clean_for_lang(text, clauses, rewrites)
 
@@ -497,7 +624,11 @@ def _build_runtime_pack_cached(
             continue
         cleaned_sections: dict[str, str] = {}
         for section, sec_item in raw_sections.items():
-            text = sec_item if isinstance(sec_item, str) else _resolve_entry_text(sec_item, shared)
+            text = (
+                sec_item
+                if isinstance(sec_item, str)
+                else _resolve_entry_text(sec_item, shared, expected_hash)
+            )
             if isinstance(text, str):
                 cleaned_sections[str(section)] = _clean_for_lang(text, clauses, rewrites)
         if cleaned_sections:
@@ -513,87 +644,134 @@ def _build_runtime_pack_cached(
 _PACK_LOCK = threading.Lock()
 
 
-def build_runtime_pack(lang: str) -> dict[str, Any]:
-    """Verify source_sha256 against current English sources and return compact browser data."""
-    idx = admissions_catalog._load_index_unlocked()
-    notes_rev = admissions_editorial.revision()
-    cache_key = f"{idx['revision']}|{idx['structured_revision']}|{notes_rev}"
-    path = translation_file_path(lang)
+def get_institution_translation_revision(institution_id: str, lang: str) -> str:
+    """Return a revision string that changes whenever catalog, editorial, or translation files change."""
+    if institution_id not in admissions_catalog.INSTITUTION_IDS:
+        raise admissions_catalog.InstitutionNotFoundError(institution_id)
+    path = translation_file_path(institution_id, lang)
+    return f"{_sources_cache_key()}|{file_mtime(str(path))}"
+
+
+def build_institution_runtime_pack(institution_id: str, lang: str) -> dict[str, Any]:
+    """Verify source_sha256 against current English sources and return compact browser data for one university."""
+    if institution_id not in admissions_catalog.INSTITUTION_IDS:
+        raise admissions_catalog.InstitutionNotFoundError(institution_id)
+    cache_key = _sources_cache_key()
+    path = translation_file_path(institution_id, lang)
     with _PACK_LOCK:
-        return _build_runtime_pack_cached(lang, str(path), file_mtime(str(path)), cache_key)
+        return _build_institution_runtime_pack_cached(
+            institution_id, lang, str(path), file_mtime(str(path)), cache_key
+        )
 
 
-def _validate_language_pack(
+def build_runtime_pack(lang: str) -> dict[str, Any]:
+    """Aggregate verified runtime packs across all 4 reviewed universities (test and tooling helper)."""
+    entries: dict[str, str] = {}
+    fields: dict[str, str] = {}
+    summaries: dict[str, dict[str, str]] = {}
+    for uid in sorted(admissions_catalog.INSTITUTION_IDS):
+        pack = build_institution_runtime_pack(uid, lang)
+        entries.update(pack["admissions_entries"])
+        fields.update(pack["admissions_fields"])
+        summaries.update(pack["admissions_summaries"])
+    return {
+        "admissions_entries": entries,
+        "admissions_fields": fields,
+        "admissions_summaries": summaries,
+    }
+
+
+def clear_cache() -> None:
+    """Clear all in-memory source, raw file, and runtime pack caches."""
+    _collect_institution_sources_cached.cache_clear()
+    _collect_current_sources_cached.cache_clear()
+    _load_pack_cached.cache_clear()
+    _build_institution_runtime_pack_cached.cache_clear()
+
+
+def _validate_institution_pack(
+    institution_id: str,
     lang: str,
     sources: CurrentSources,
-) -> tuple[list[str], list[str], dict[str, Any]]:
+) -> tuple[list[str], list[str], dict[str, Any], set[str], set[str], set[str]]:
     errors: list[str] = []
     warnings: list[str] = []
-    path = translation_file_path(lang)
+    label = f"{institution_id}/{lang}.json"
+    path = translation_file_path(institution_id, lang)
     if not path.exists():
-        errors.append(f"admissions/translations/{lang}.json is missing")
-        return errors, warnings, {}
+        errors.append(f"admissions/translations/{label} is missing")
+        return errors, warnings, {}, set(), set(), set()
 
     raw = _read_json(path)
-    if not isinstance(raw, dict) or raw.get("schema_version") != 1:
-        errors.append(f"admissions/translations/{lang}.json must have schema_version=1")
-        return errors, warnings, {}
+    if not isinstance(raw, dict) or raw.get("schema_version") != SCHEMA_VERSION:
+        errors.append(f"admissions/translations/{label} must have schema_version={SCHEMA_VERSION}")
+        return errors, warnings, {}, set(), set(), set()
+    if raw.get("institution_id") != institution_id or raw.get("lang") != lang:
+        errors.append(f"admissions/translations/{label} institution_id/lang metadata mismatch")
 
     shared = raw.get("shared")
     entries = raw.get("entries")
     summaries = raw.get("summaries")
     if not isinstance(shared, dict) or not isinstance(entries, dict) or not isinstance(summaries, dict):
-        errors.append(f"admissions/translations/{lang}.json must define shared, entries, and summaries objects")
-        return errors, warnings, {}
+        errors.append(f"admissions/translations/{label} must define shared, entries, and summaries objects")
+        return errors, warnings, {}, set(), set(), set()
 
     referenced_shared: set[str] = set()
 
     for skey, sitem in shared.items():
         if not isinstance(sitem, dict) or not isinstance(sitem.get("text"), str):
-            errors.append(f"{lang}.json shared[{skey!r}] must define string 'text'")
+            errors.append(f"{label} shared[{skey!r}] must define string 'text'")
             continue
         shash = sitem.get("source_sha256")
         if not isinstance(shash, str) or len(shash) != 64:
-            errors.append(f"{lang}.json shared[{skey!r}] must define 64-char source_sha256")
+            errors.append(f"{label} shared[{skey!r}] must define 64-char source_sha256")
             continue
         if skey.startswith(FIELD_PREFIX):
             fkey = skey[len(FIELD_PREFIX) :]
             expected = sources.fields.get(fkey)
             if expected is None:
-                errors.append(f"{lang}.json field[{fkey!r}] does not match any active admissions field key")
+                errors.append(f"{label} field[{fkey!r}] does not match any active admissions field key")
             elif shash != expected:
-                errors.append(f"{lang}.json field[{fkey!r}] source_sha256 mismatch (stale label translation)")
+                errors.append(f"{label} field[{fkey!r}] source_sha256 mismatch (stale label translation)")
 
     for addr, item in entries.items():
         if addr not in sources.entries:
-            errors.append(f"{lang}.json entries[{addr!r}] broken address (not found in active 4-university data)")
+            errors.append(f"{label} entries[{addr!r}] broken address (not found in active institution data)")
             continue
         if not isinstance(item, dict):
-            errors.append(f"{lang}.json entries[{addr!r}] must be an object")
+            errors.append(f"{label} entries[{addr!r}] must be an object")
             continue
-        if item.get("source_sha256") != sources.entries[addr]:
-            errors.append(f"{lang}.json entries[{addr!r}] stale source_sha256 (English source changed)")
+        item_hash = item.get("source_sha256")
+        if item_hash != sources.entries[addr]:
+            errors.append(f"{label} entries[{addr!r}] stale source_sha256 (English source changed)")
         ref = item.get("ref")
         if ref is not None:
             if not isinstance(ref, str) or ref not in shared:
-                errors.append(f"{lang}.json entries[{addr!r}] references missing shared key {ref!r}")
+                errors.append(f"{label} entries[{addr!r}] references missing shared key {ref!r}")
             else:
                 referenced_shared.add(ref)
+                shared_item = shared[ref]
+                if isinstance(shared_item, dict) and shared_item.get("source_sha256") != item_hash:
+                    errors.append(
+                        f"{label} entries[{addr!r}] shared ref {ref!r} source_sha256 mismatch "
+                        f"(shared phrase hash does not match entry source_sha256)"
+                    )
         elif not isinstance(item.get("text"), str):
-            errors.append(f"{lang}.json entries[{addr!r}] must define either 'text' or 'ref'")
+            errors.append(f"{label} entries[{addr!r}] must define either 'text' or 'ref'")
 
     for addr, sitem in summaries.items():
         if addr not in sources.summaries:
-            errors.append(f"{lang}.json summaries[{addr!r}] broken address (not found in active 4-university data)")
+            errors.append(f"{label} summaries[{addr!r}] broken address (not found in active institution data)")
             continue
         if not isinstance(sitem, dict):
-            errors.append(f"{lang}.json summaries[{addr!r}] must be an object")
+            errors.append(f"{label} summaries[{addr!r}] must be an object")
             continue
-        if sitem.get("source_sha256") != sources.summaries[addr]:
-            errors.append(f"{lang}.json summaries[{addr!r}] stale source_sha256 (English source changed)")
+        sum_hash = sitem.get("source_sha256")
+        if sum_hash != sources.summaries[addr]:
+            errors.append(f"{label} summaries[{addr!r}] stale source_sha256 (English source changed)")
         secs = sitem.get("sections")
         if not isinstance(secs, dict) or not secs:
-            errors.append(f"{lang}.json summaries[{addr!r}] must define non-empty 'sections'")
+            errors.append(f"{label} summaries[{addr!r}] must define non-empty 'sections'")
             continue
         for sec, sec_val in secs.items():
             if isinstance(sec_val, str):
@@ -601,15 +779,21 @@ def _validate_language_pack(
             if isinstance(sec_val, dict) and isinstance(sec_val.get("ref"), str):
                 ref = sec_val["ref"]
                 if ref not in shared:
-                    errors.append(f"{lang}.json summaries[{addr!r}].sections[{sec!r}] missing shared ref {ref!r}")
+                    errors.append(f"{label} summaries[{addr!r}].sections[{sec!r}] missing shared ref {ref!r}")
                 else:
                     referenced_shared.add(ref)
+                    shared_item = shared[ref]
+                    if isinstance(shared_item, dict) and shared_item.get("source_sha256") != sum_hash:
+                        errors.append(
+                            f"{label} summaries[{addr!r}].sections[{sec!r}] shared ref {ref!r} source_sha256 mismatch "
+                            f"(shared phrase hash does not match summary source_sha256)"
+                        )
             else:
-                errors.append(f"{lang}.json summaries[{addr!r}].sections[{sec!r}] must be string or ref object")
+                errors.append(f"{label} summaries[{addr!r}].sections[{sec!r}] must be string or ref object")
 
     unused_shared = [k for k in shared if not k.startswith(FIELD_PREFIX) and k not in referenced_shared]
     if unused_shared:
-        warnings.append(f"{lang}.json has {len(unused_shared)} unreferenced shared phrases")
+        warnings.append(f"{label} has {len(unused_shared)} unreferenced shared phrases")
 
     by_kind_total: dict[str, int] = {}
     by_kind_hit: dict[str, int] = {}
@@ -618,51 +802,96 @@ def _validate_language_pack(
         if addr in entries:
             by_kind_hit[kind] = by_kind_hit.get(kind, 0) + 1
 
-    fields_hit = sum(1 for fk in sources.fields if f"{FIELD_PREFIX}{fk}" in shared)
+    field_keys = {k[len(FIELD_PREFIX) :] for k in shared if k.startswith(FIELD_PREFIX) and k[len(FIELD_PREFIX) :] in sources.fields}
     stats = {
         "entries_translated": len(entries),
         "entries_total": len(sources.entries),
-        "fields_translated": fields_hit,
+        "fields_translated": len(field_keys),
         "fields_total": len(sources.fields),
         "summaries_translated": len(summaries),
         "summaries_total": len(sources.summaries),
-        "shared_phrases": len(shared) - fields_hit,
+        "shared_phrases": len(shared) - len(field_keys),
         "by_kind": {
             kind: {"translated": by_kind_hit.get(kind, 0), "total": total}
             for kind, total in sorted(by_kind_total.items())
         },
     }
-    return errors, warnings, stats
+    return errors, warnings, stats, set(entries.keys()), field_keys, set(summaries.keys())
 
 
 def validate_translations() -> dict[str, Any]:
-    """Validate all admissions translation files against active English originals and compute coverage."""
-    sources = collect_current_sources()
+    """Validate all per-institution admissions translation files against active English originals."""
     all_errors: list[str] = []
     all_warnings: list[str] = []
     stats_by_lang: dict[str, Any] = {}
-    for lang in TRANSLATION_LANGS:
-        errs, warns, st = _validate_language_pack(lang, sources)
-        all_errors.extend(errs)
-        all_warnings.extend(warns)
-        stats_by_lang[lang] = st
 
-    if "rus" in stats_by_lang and "kaz" in stats_by_lang:
-        rus_raw = _read_json(translation_file_path("rus"))
-        kaz_raw = _read_json(translation_file_path("kaz"))
-        rus_entries = set((rus_raw.get("entries") or {}).keys())
-        kaz_entries = set((kaz_raw.get("entries") or {}).keys())
-        rus_fields = {k[len(FIELD_PREFIX) :] for k in (rus_raw.get("shared") or {}) if k.startswith(FIELD_PREFIX)}
-        kaz_fields = {k[len(FIELD_PREFIX) :] for k in (kaz_raw.get("shared") or {}) if k.startswith(FIELD_PREFIX)}
-        rus_sums = set((rus_raw.get("summaries") or {}).keys())
-        kaz_sums = set((kaz_raw.get("summaries") or {}).keys())
+    for legacy_lang in TRANSLATION_LANGS:
+        legacy_path = ADMISSIONS_TRANSLATIONS_DIR / f"{legacy_lang}.json"
+        if legacy_path.exists():
+            all_errors.append(
+                f"Legacy monolithic admissions/translations/{legacy_lang}.json must be removed "
+                f"(split per-institution layout is active)"
+            )
+
+    sources_by_inst = {
+        uid: collect_institution_sources(uid)
+        for uid in sorted(admissions_catalog.INSTITUTION_IDS)
+    }
+    all_fields_total = len({fk for s in sources_by_inst.values() for fk in s.fields})
+    lang_keys: dict[str, tuple[set[str], set[str], set[str]]] = {}
+
+    for lang in TRANSLATION_LANGS:
+        by_inst_stats: dict[str, Any] = {}
+        entries_set: set[str] = set()
+        fields_set: set[str] = set()
+        summaries_set: set[str] = set()
+        entries_total = 0
+        summaries_total = 0
+        shared_phrases = 0
+        by_kind_total: dict[str, int] = {}
+        by_kind_hit: dict[str, int] = {}
+
+        for uid, sources in sources_by_inst.items():
+            errs, warns, st, e_keys, f_keys, s_keys = _validate_institution_pack(uid, lang, sources)
+            all_errors.extend(errs)
+            all_warnings.extend(warns)
+            by_inst_stats[uid] = st
+            entries_set |= e_keys
+            fields_set |= f_keys
+            summaries_set |= s_keys
+            entries_total += len(sources.entries)
+            summaries_total += len(sources.summaries)
+            shared_phrases += int(st.get("shared_phrases", 0))
+            for kind, counts in (st.get("by_kind") or {}).items():
+                by_kind_total[kind] = by_kind_total.get(kind, 0) + counts["total"]
+                by_kind_hit[kind] = by_kind_hit.get(kind, 0) + counts["translated"]
+
+        lang_keys[lang] = (entries_set, fields_set, summaries_set)
+        stats_by_lang[lang] = {
+            "entries_translated": len(entries_set),
+            "entries_total": entries_total,
+            "fields_translated": len(fields_set),
+            "fields_total": all_fields_total,
+            "summaries_translated": len(summaries_set),
+            "summaries_total": summaries_total,
+            "shared_phrases": shared_phrases,
+            "by_kind": {
+                kind: {"translated": by_kind_hit.get(kind, 0), "total": total}
+                for kind, total in sorted(by_kind_total.items())
+            },
+            "by_institution": by_inst_stats,
+        }
+
+    if "rus" in lang_keys and "kaz" in lang_keys:
+        rus_e, rus_f, rus_s = lang_keys["rus"]
+        kaz_e, kaz_f, kaz_s = lang_keys["kaz"]
         stats_by_lang["parity"] = {
-            "entries_rus_only": len(rus_entries - kaz_entries),
-            "entries_kaz_only": len(kaz_entries - rus_entries),
-            "fields_rus_only": len(rus_fields - kaz_fields),
-            "fields_kaz_only": len(kaz_fields - rus_fields),
-            "summaries_rus_only": len(rus_sums - kaz_sums),
-            "summaries_kaz_only": len(kaz_sums - rus_sums),
+            "entries_rus_only": len(rus_e - kaz_e),
+            "entries_kaz_only": len(kaz_e - rus_e),
+            "fields_rus_only": len(rus_f - kaz_f),
+            "fields_kaz_only": len(kaz_f - rus_f),
+            "summaries_rus_only": len(rus_s - kaz_s),
+            "summaries_kaz_only": len(kaz_s - rus_s),
         }
 
     return {"errors": all_errors, "warnings": all_warnings, "stats": stats_by_lang}

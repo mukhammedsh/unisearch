@@ -78,7 +78,7 @@ def build_static_snapshot(output_dir: Path = DEFAULT_OUTPUT_DIR, *, include_asse
 
     from app.core.paths import UNIVERSITY_ASSETS_DIR
     from app.core.version import APP_VERSION
-    from app.services import admissions_catalog, admissions_editorial
+    from app.services import admissions_catalog, admissions_editorial, admissions_translations
     from app.services import exams as exams_service
     from app.services import languages as languages_service
     from app.services import universities as uni_service
@@ -166,6 +166,16 @@ def build_static_snapshot(output_dir: Path = DEFAULT_OUTPUT_DIR, *, include_asse
             title = str(option.get("title") or "")
             option["major_tags"] = sorted(admissions_catalog._title_major_tags(title))
         emit(f"admissions/{uid}/study-options.json", public_options)
+        for lang in LANGUAGES:
+            emit(
+                f"admissions/{uid}/translations/{lang}.json",
+                {
+                    "lang": lang,
+                    "institution_id": uid,
+                    "schema_version": admissions_translations.SCHEMA_VERSION,
+                    "data": admissions_translations.build_institution_runtime_pack(uid, lang),
+                },
+            )
 
     assets_included = False
     if include_assets and UNIVERSITY_ASSETS_DIR.is_dir():

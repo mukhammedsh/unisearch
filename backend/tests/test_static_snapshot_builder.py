@@ -66,11 +66,28 @@ class StaticSnapshotBuilderTests(unittest.TestCase):
                 universities.get_university_by_id("mit-usa-cambridge", search_lang="eng", localized=True),
             )
 
-            # Translations exist for every supported language.
+            # Translations exist for every supported language and omit heavy admissions bundles.
             for lang in ("eng", "rus", "kaz"):
-                pack = json.loads((out_dir / "translations" / f"{lang}.json").read_text(encoding="utf-8"))
+                pack_path = out_dir / "translations" / f"{lang}.json"
+                pack = json.loads(pack_path.read_text(encoding="utf-8"))
                 self.assertEqual(pack["lang"], lang)
                 self.assertIsInstance(pack["data"], dict)
+                self.assertNotIn("admissions_entries", pack["data"])
+                self.assertNotIn("admissions_fields", pack["data"])
+                self.assertNotIn("admissions_summaries", pack["data"])
+                self.assertLess(pack_path.stat().st_size, 1_000_000)
+
+            # Per-institution admissions translations exist for all reviewed universities and languages.
+            for uid in sorted(admissions_catalog.INSTITUTION_IDS):
+                for lang in ("eng", "rus", "kaz"):
+                    inst_pack = json.loads(
+                        (out_dir / "admissions" / uid / "translations" / f"{lang}.json").read_text(encoding="utf-8")
+                    )
+                    self.assertEqual(inst_pack["lang"], lang)
+                    self.assertEqual(inst_pack["institution_id"], uid)
+                    self.assertIn("admissions_entries", inst_pack["data"])
+                    self.assertIn("admissions_fields", inst_pack["data"])
+                    self.assertIn("admissions_summaries", inst_pack["data"])
 
 
 if __name__ == "__main__":

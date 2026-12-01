@@ -545,7 +545,7 @@ export async function initComparePage() {
     const refresh = (async () => {
       await initUniversityTranslations();
       if (loadRun !== compareLoadRun || !container.isConnected || document.body.dataset.page !== "compare") return;
-      if (reviewedView) reviewedView.rerender();
+      if (reviewedView) await reviewedView.rerender();
       else if (container.querySelector("[data-compare-mixed]")) renderMixedState(container, activeUniversities);
       else if (activeUniversities.length === COMPARE_PAIR_SIZE) {
         await (currentStage === "configure" ? renderCompareConfigure(container) : renderCompareResults(container));

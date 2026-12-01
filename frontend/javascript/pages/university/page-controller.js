@@ -10,7 +10,7 @@ import { classifyError } from "../../components/network-status.js";
 import { formatPrice } from "../../currency.js";
 import { t, tFormat } from "../../i18n.js";
 import { extractUniversityIdFromLocation, routeUniversities } from "../../routes.js";
-import { initUniversityTranslations } from "../../university-translations.js";
+import { initUniversityTranslations, loadAdmissionsTranslationsForUniversity } from "../../university-translations.js";
 import { renderExtraSection, renderOverviewSection, renderProgramsSection, renderQualificationGuidance, resolveProgramByIdentifier, resolveProgramByName } from "./render-content.js";
 import { getAdmissionContextProfile, getFinanceChoicesForStudyLevel, getFinanceForChoice, renderAdmissionSection, renderDeadlinesTabSection, renderFinanceSection, selectAdmissionProgram } from "./render-sections.js";
 import { mountAdmissionsCatalog, REVIEWED_ADMISSIONS_IDS } from "./admissions-controller.js";
@@ -534,6 +534,7 @@ export async function initUniversityPage(options = {}) {
     const [university] = await Promise.all([
       fetchUniversityDetailCached(id, { requireReviewedCatalog: REVIEWED_ADMISSIONS_IDS.has(id) }),
       initUniversityTranslations().catch(() => null),
+      ...(REVIEWED_ADMISSIONS_IDS.has(id) ? [loadAdmissionsTranslationsForUniversity(id).catch(() => null)] : []),
     ]);
     if (pageVersion !== detailPageVersion) return;
     if (!skipLoadingSkeleton && isCoverTransitionActive()) {
@@ -546,6 +547,10 @@ export async function initUniversityPage(options = {}) {
     rememberRecentUniversity(universityId);
 
     if (REVIEWED_ADMISSIONS_IDS.has(universityId)) {
+      if (universityId !== id) {
+        await loadAdmissionsTranslationsForUniversity(universityId).catch(() => null);
+        if (pageVersion !== detailPageVersion) return;
+      }
       renderReviewedUniversityPage({ id, preserveVisibleContent, university, universityId, cardEl });
       return;
     }

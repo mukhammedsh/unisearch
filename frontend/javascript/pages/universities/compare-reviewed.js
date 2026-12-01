@@ -26,7 +26,11 @@ import { admissionsCycleLabel, admissionsProgramLabel, admissionsRouteName, stud
 import { costFact, deadlineFact, fundingFact, MARK_ICONS } from "../university/admissions-key-facts.js";
 import { isEvidenceReviewed, isPublished } from "../university/admissions-status.js";
 import { billingPeriodLabel } from "../university/admissions-presentation.js";
-import { translateAdmissionEntry } from "../../university-translations.js";
+import {
+  loadAdmissionsTranslationsForUniversities,
+  loadAdmissionsTranslationsForUniversity,
+  translateAdmissionEntry,
+} from "../../university-translations.js";
 import { checklistItems, costCard, deadlineCard, firstYearSharedRoute, peopleItems } from "../university/overview-summary.js";
 import { comparisonPdfButton, pdfDeadlineItems, printComparisonPdf } from "./compare-pdf.js";
 
@@ -889,13 +893,17 @@ export function mountReviewedComparison(container, universities, photos) {
     const request = column.request = new AbortController();
     column.status = "loading";
     try {
+      const translationsPromise = loadAdmissionsTranslationsForUniversity(column.id).catch(() => null);
       if (!column.routesLoaded) {
         const data = await fetchCompareStudyOptions(column.id, { page: 1 }, { apiBase: API_BASE, signal: request.signal });
         column.sharedRoute = firstYearSharedRoute(data.shared_routes);
         column.routesLoaded = true;
       }
       const context = readableContext(column);
-      const resolved = context ? await readColumnContext(column.id, context, request.signal) : null;
+      const [resolved] = await Promise.all([
+        context ? readColumnContext(column.id, context, request.signal) : Promise.resolve(null),
+        translationsPromise,
+      ]);
       if (request !== column.request || disposed) return;
       column.resolved = resolved;
       column.status = "ready";
@@ -1055,7 +1063,10 @@ export function mountReviewedComparison(container, universities, photos) {
 
   return {
     ready,
-    rerender: render,
+    async rerender() {
+      await loadAdmissionsTranslationsForUniversities(columns.map((column) => column.id)).catch(() => null);
+      render();
+    },
     // Saved choices, budget or exam results changed elsewhere: read them again unless this page made the change.
     onProfileUpdated() {
       if (saving || disposed) return;
