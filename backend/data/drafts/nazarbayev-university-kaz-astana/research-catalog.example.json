@@ -13,7 +13,7 @@
     {
       "packet_id": "a",
       "path": "backend/data/drafts/nazarbayev-university-kaz-astana/packet-a/research.json",
-      "sha256": "4b31251a72128574a22ad7bfdf923a27ba06f72f5f8e6c46bb98244edbea35b9",
+      "sha256": "1c003ed77e1edee4c2a5a456849a4495ab6fb02905222ba28b1e6a5fe0b71e93",
       "handoff_status": "ready_for_review",
       "handoff_path": "backend/data/drafts/nazarbayev-university-kaz-astana/packet-a/handoff.md",
       "handoff_sha256": "15687b1f18dde3d20b15a71556552d7a5519d76e4d55d21d31f1b92ca6b60952"

@@ -1161,6 +1161,13 @@
       "checked_at": "2026-10-03",
       "content_review_status": "current official page reviewed",
       "title": "Full Recheck Inpol Bulletin"
+    },
+    {
+      "id": "graduate-tuition-2026-27",
+      "url": "https://studentservices.stanford.edu/tuition-rates/2026-2027-graduate-and-professional-tuition-rates",
+      "title": "2026-27 graduate and professional tuition rates",
+      "checked_at": "2026-12-01",
+      "content_review_status": "Reviewed official page on 2026-12-01"
     }
   ],
   "study_options": [
@@ -11395,6 +11402,50 @@
       "review_status": "restricted_population_source_content_reviewed",
       "conditions": [
         "These completion and examination conditions are for the restricted existing-student award; they do not reopen external admission. Exact subplan exceptions follow the retained Bulletin."
+      ],
+      "exceptions": []
+    },
+    {
+      "id": "graduate-school-tuition-11-18-2026-27",
+      "topic": "tuition",
+      "value": "USD 21,815 per quarter for 11-18 units in the Graduate School (Master's / Doctorate) rate, academic year 2026-27. Coterminal students may remain in the undergraduate tuition group until graduate transition; part-time, 8-10 unit full-time, four-quarter, and joint-degree programs follow their own billing rules.",
+      "scope": {
+        "option_ids": [
+          "APLPH-MS",
+          "ARTP-MFA",
+          "COMMU-MA",
+          "EASST-MA",
+          "ED-MA-POLS",
+          "ENGL-MA",
+          "FILM-MFA",
+          "FRENC-MA",
+          "GERST-MA",
+          "HSTRY-MA",
+          "ILAC-MA",
+          "INPOL-MA",
+          "LAMER-MA",
+          "PHILO-MA",
+          "PUBPO-MA",
+          "PUBPO-MPP",
+          "REES-MA",
+          "SLAV-MA"
+        ],
+        "procedure_ids": [],
+        "levels": [
+          "masters"
+        ],
+        "applicant_categories": [],
+        "cycle": "2026-27 charges",
+        "fee_status": []
+      },
+      "source_ids": [
+        "graduate-tuition-2026-27"
+      ],
+      "checked_at": "2026-12-01",
+      "publication_status": "published",
+      "review_status": "verified_official",
+      "conditions": [
+        "Rate depends on actual billing classification and enrolled units; this is tuition, not total cost of attendance."
       ],
       "exceptions": []
     }

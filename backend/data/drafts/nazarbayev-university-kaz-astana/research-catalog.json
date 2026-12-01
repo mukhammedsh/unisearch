@@ -20,7 +20,7 @@
     {
       "packet_id": "a",
       "path": "backend/data/drafts/nazarbayev-university-kaz-astana/packet-a/research.json",
-      "sha256": "4b31251a72128574a22ad7bfdf923a27ba06f72f5f8e6c46bb98244edbea35b9",
+      "sha256": "1c003ed77e1edee4c2a5a456849a4495ab6fb02905222ba28b1e6a5fe0b71e93",
       "handoff_status": "ready_for_review",
       "handoff_path": "backend/data/drafts/nazarbayev-university-kaz-astana/packet-a/handoff.md",
       "handoff_sha256": "15687b1f18dde3d20b15a71556552d7a5519d76e4d55d21d31f1b92ca6b60952"
@@ -3709,6 +3709,7 @@
         "nu-a-fact-nursing-entry",
         "nu-a-fact-nursing-process",
         "nu-a-fact-nursing-study",
+        "nu-a-fact-nursing-tuition",
         "nu-a-fact-regular-exclusions"
       ],
       "attributes": {
@@ -17874,6 +17875,80 @@
           "nu-a-src-midyear-indexed-page",
           "nu-a-src-ug-regular",
           "nu-a-src-ug-policy"
+        ]
+      }
+    },
+    {
+      "id": "nu-a-fact-nursing-tuition",
+      "owner_packet": "a",
+      "topic": "tuition",
+      "topic_field": "kind",
+      "value": {
+        "amount": 6000,
+        "currency": "USD",
+        "billing_period": "academic year",
+        "fee_year": "not stated",
+        "resident_settlement": "Settlements with residents of Kazakhstan are conducted in KZT at the exchange rate determined by the University.",
+        "exclusions": "living, travel, application and guarantee fees"
+      },
+      "scope": {
+        "option_ids": [
+          "nu-a-study-bachelor-in-nursing"
+        ],
+        "route_ids": [
+          "nu-a-route-nursing"
+        ],
+        "study_levels": [
+          "undergraduate"
+        ],
+        "applicant_categories": null,
+        "cycle": null,
+        "fee_status": null,
+        "additional_dimensions": {},
+        "original_scope": {
+          "route_ids": [
+            "nu-a-route-nursing"
+          ],
+          "study_option_ids": [
+            "nu-a-study-bachelor-in-nursing"
+          ],
+          "study_levels": [
+            "undergraduate"
+          ]
+        }
+      },
+      "conditions": [
+        "The NU School of Medicine tuition table lists USD 6,000 per academic year for Bachelor in Nursing without specifying an academic year. Living expenses, travel, application fee, and guarantee fee are not included."
+      ],
+      "conditions_and_exceptions": null,
+      "exceptions": null,
+      "period": null,
+      "related_fact_ids": null,
+      "source_ids": [
+        "nu-a-src-nusom-admissions-education"
+      ],
+      "publication_status": "published_but_source_year_unspecified",
+      "review_status": "verified",
+      "review_status_field": "review_status",
+      "checked_at": "2026-12-01",
+      "attributes": {},
+      "provenance": {
+        "packet_id": "a",
+        "evidence_file": "packet-a/research.json",
+        "original_id": "nu-a-fact-nursing-tuition",
+        "original_scope": {
+          "route_ids": [
+            "nu-a-route-nursing"
+          ],
+          "study_option_ids": [
+            "nu-a-study-bachelor-in-nursing"
+          ],
+          "study_levels": [
+            "undergraduate"
+          ]
+        },
+        "original_source_ids": [
+          "nu-a-src-nusom-admissions-education"
         ]
       }
     },
@@ -38131,6 +38206,28 @@
       }
     },
     {
+      "id": "nu-a-src-nusom-admissions-education",
+      "owner_packet": "a",
+      "url": "https://nusom.nu.edu.kz/admissions-and-education",
+      "title": "Admissions and Education | NU School of Medicine",
+      "checked_at": "2026-12-01",
+      "content_reviewed_at": "2026-12-01",
+      "access_status": "accessible",
+      "review_status": "reviewed",
+      "review_status_field": "content_review_status",
+      "publication_status": "current_school_admissions_and_tuition_page_year_unspecified",
+      "attributes": {
+        "scope": "NU School of Medicine tuition table listing Bachelor in Nursing at USD 6,000 per academic year without specifying an academic year, and Kazakhstani resident settlement in KZT."
+      },
+      "provenance": {
+        "packet_id": "a",
+        "evidence_file": "packet-a/research.json",
+        "original_id": "nu-a-src-nusom-admissions-education",
+        "original_scope": "NU School of Medicine tuition table listing Bachelor in Nursing at USD 6,000 per academic year without specifying an academic year, and Kazakhstani resident settlement in KZT.",
+        "original_source_ids": null
+      }
+    },
+    {
       "id": "nu-b-src-master-of-science-in-biomedicine",
       "owner_packet": "b",
       "url": "https://nusom.nu.edu.kz/msbm",
@@ -44351,15 +44448,15 @@
   "coverage": {
     "assigned_inventory_count": 93,
     "study_option_count": 93,
-    "fact_count": 333,
-    "study_option_fact_link_count": 1012,
+    "fact_count": 334,
+    "study_option_fact_link_count": 1013,
     "study_options_with_facts": 93,
-    "source_count": 164,
+    "source_count": 165,
     "unknown_count": 29,
     "resolved_gap_history_count": 3,
     "additional_offering_count": 3,
     "source_review_status_counts": {
-      "reviewed": 119,
+      "reviewed": 120,
       "not_provided": 1,
       "reviewed_wrong_program_content": 1,
       "reviewed_historical_content": 2,
@@ -44378,8 +44475,8 @@
         "inventory_count": 31,
         "study_option_count": 31,
         "route_count": 11,
-        "fact_count": 81,
-        "source_count": 56,
+        "fact_count": 82,
+        "source_count": 57,
         "unknown_count": 14,
         "resolved_gap_history_count": 1,
         "additional_offering_count": 3

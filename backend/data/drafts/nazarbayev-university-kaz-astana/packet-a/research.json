@@ -5361,6 +5361,38 @@
         "No explicit portal-versus-policy certificate-year contradiction was reproduced in the available indexed content. Keep final-only/two-year rule as policy and do not infer specific diploma issue years; a direct portal refresh is the official next step if the route returns."
       ],
       "review_status": "verified"
+    },
+    {
+      "id": "nu-a-fact-nursing-tuition",
+      "kind": "tuition",
+      "value": {
+        "amount": 6000,
+        "currency": "USD",
+        "billing_period": "academic year",
+        "fee_year": "not stated",
+        "resident_settlement": "Settlements with residents of Kazakhstan are conducted in KZT at the exchange rate determined by the University.",
+        "exclusions": "living, travel, application and guarantee fees"
+      },
+      "source_ids": [
+        "nu-a-src-nusom-admissions-education"
+      ],
+      "checked_date": "2026-12-01",
+      "publication_status": "published_but_source_year_unspecified",
+      "review_status": "verified",
+      "scope": {
+        "route_ids": [
+          "nu-a-route-nursing"
+        ],
+        "study_option_ids": [
+          "nu-a-study-bachelor-in-nursing"
+        ],
+        "study_levels": [
+          "undergraduate"
+        ]
+      },
+      "conditions": [
+        "The NU School of Medicine tuition table lists USD 6,000 per academic year for Bachelor in Nursing without specifying an academic year. Living expenses, travel, application fee, and guarantee fee are not included."
+      ]
     }
   ],
   "sources": [
@@ -5977,6 +6009,17 @@
       "access_status": "accessible",
       "publication_status": "current_official_name_and_former_acronym",
       "scope": "The Registrar identifies the Zero Year of Graduate Programs as ZYGP, formerly NUZYP; the page does not announce a current applicant cycle.",
+      "content_review_status": "reviewed"
+    },
+    {
+      "id": "nu-a-src-nusom-admissions-education",
+      "title": "Admissions and Education | NU School of Medicine",
+      "url": "https://nusom.nu.edu.kz/admissions-and-education",
+      "access_checked": "2026-12-01",
+      "content_reviewed": "2026-12-01",
+      "access_status": "accessible",
+      "publication_status": "current_school_admissions_and_tuition_page_year_unspecified",
+      "scope": "NU School of Medicine tuition table listing Bachelor in Nursing at USD 6,000 per academic year without specifying an academic year, and Kazakhstani resident settlement in KZT.",
       "content_review_status": "reviewed"
     }
   ],

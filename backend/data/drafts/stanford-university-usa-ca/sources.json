@@ -7046,6 +7046,15 @@
       "content_review_status": "original_2026_27_catalog_payload; relevant study/progression fields reread2026-10-03",
       "original_id": "recheck-bulletin-sustsci-ms",
       "evidence_file": "doerr-completion-evidence.json"
+    },
+    {
+      "id": "humanities-education-medicine-evidence:graduate-tuition-2026-27",
+      "url": "https://studentservices.stanford.edu/tuition-rates/2026-2027-graduate-and-professional-tuition-rates",
+      "title": "2026-27 graduate and professional tuition rates",
+      "checked_at": "2026-12-01",
+      "content_review_status": "Reviewed official page on 2026-12-01",
+      "original_id": "graduate-tuition-2026-27",
+      "evidence_file": "humanities-education-medicine-evidence.json"
     }
   ]
 }

@@ -15610,7 +15610,11 @@
         "The £68,500 Weekend MBA fee is the cost of the whole 23-month part-time programme, the same for UK and international students: \"The non-refundable confirmation deposit counts towards the cost of the programme\" (Weekend MBA programme page, read 2026-12-01).": "Плата £68,500 за Weekend MBA — стоимость всей 23-месячной программы с частичной занятостью, одинаковая для студентов из Великобритании и других стран: «The non-refundable confirmation deposit counts towards the cost of the programme» (страница программы Weekend MBA, проверено 2026-12-01).",
         "Tuition fees | Postgraduate taught | Imperial College London": "Стоимость обучения | Магистратура | Imperial College London",
         "Tuition fees | Undergraduate | Imperial College London": "Стоимость обучения | Бакалавриат | Imperial College London",
-        "Weekend MBA | Imperial Business School | Imperial College London": "Weekend MBA | Бизнес-школа Imperial | Imperial College London"
+        "Weekend MBA | Imperial Business School | Imperial College London": "Weekend MBA | Бизнес-школа Imperial | Imperial College London",
+        "USD 21,815 per quarter for 11-18 units in the Graduate School (Master's / Doctorate) rate, academic year 2026-27. Coterminal students may remain in the undergraduate tuition group until graduate transition; part-time, 8-10 unit full-time, four-quarter, and joint-degree programs follow their own billing rules.": "21 815 USD за квартал при нагрузке 11–18 единиц по общей ставке Graduate School (магистратура / докторантура) на 2026–27 учебный год. Студенты coterm могут оставаться в группе оплаты бакалавриата до перехода в магистратуру; для заочных, очных программ на 8–10 единиц, четырёхквартальных и совместных программ действуют отдельные правила расчёта.",
+        "Settlements with residents of Kazakhstan are conducted in KZT at the exchange rate determined by the University.": "Взаиморасчёты с резидентами Казахстана проводятся в тенге по курсу, установленному университетом.",
+        "The NU School of Medicine tuition table lists USD 6,000 per academic year for Bachelor in Nursing without specifying an academic year. Living expenses, travel, application fee, and guarantee fee are not included.": "В таблице оплаты Школы медицины NU для программы Bachelor in Nursing указана стоимость 6 000 USD за академический год без указания конкретного учебного года. Проживание, проезд, регистрационный и гарантийный взносы не включены.",
+        "living, travel, application and guarantee fees": "проживание, проезд, регистрационный и гарантийный взносы"
       },
       "university_names": {
         "mit-usa-cambridge": "Массачусетский технологический институт",
@@ -15890,7 +15894,8 @@
         "NUFYP and ZYGP | Registrar": "NUFYP и ZYGP | Офис Регистратора",
         "Zero Year of Graduate Programs application instructions": "Инструкция по подаче заявки на Zero Year of Graduate Programs",
         "Online application for the NU Master's Programs and Doctor of Medicine program for the 2026-2027 academic year is open!": "Открыт онлайн-приём заявлений на магистерские программы NU и программу Doctor of Medicine на 2026-2027 учебный год",
-        "The second round for submitting online applications to the Master's Programs for international applicants is now open!": "Открыт второй раунд онлайн-приёма заявлений на магистерские программы для иностранных кандидатов"
+        "The second round for submitting online applications to the Master's Programs for international applicants is now open!": "Открыт второй раунд онлайн-приёма заявлений на магистерские программы для иностранных кандидатов",
+        "Admissions and Education | NU School of Medicine": "Поступление и обучение | Школа медицины NU"
       },
       "admission_summaries": {
         "Undergraduate admission uses UCAS, Imperial code I50; select the actual course code and check course-specific processes. UCAS application and reference must be completed; this is course selection, unlike MIT university-wide major selection.": {
@@ -31425,7 +31430,11 @@
         "The £68,500 Weekend MBA fee is the cost of the whole 23-month part-time programme, the same for UK and international students: \"The non-refundable confirmation deposit counts towards the cost of the programme\" (Weekend MBA programme page, read 2026-12-01).": "Weekend MBA үшін £68,500 ақы — 23 айлық сырттай (толық емес) бағдарламаның толық құны, Ұлыбритания мен басқа елдердің студенттері үшін бірдей: «The non-refundable confirmation deposit counts towards the cost of the programme» (Weekend MBA бағдарламасының беті, 2026-12-01 тексерілді).",
         "Tuition fees | Postgraduate taught | Imperial College London": "Оқу ақысы | Магистратура | Imperial College London",
         "Tuition fees | Undergraduate | Imperial College London": "Оқу ақысы | Бакалавриат | Imperial College London",
-        "Weekend MBA | Imperial Business School | Imperial College London": "Weekend MBA | Imperial бизнес мектебі | Imperial College London"
+        "Weekend MBA | Imperial Business School | Imperial College London": "Weekend MBA | Imperial бизнес мектебі | Imperial College London",
+        "USD 21,815 per quarter for 11-18 units in the Graduate School (Master's / Doctorate) rate, academic year 2026-27. Coterminal students may remain in the undergraduate tuition group until graduate transition; part-time, 8-10 unit full-time, four-quarter, and joint-degree programs follow their own billing rules.": "2026–27 оқу жылына Graduate School (магистратура / докторантура) жалпы мөлшерлемесі бойынша 11–18 кредит кезінде тоқсанына 21 815 USD. Coterm студенттері магистратураға ауысқанға дейін бакалавриат төлем тобында қалуы мүмкін; сырттай, 8–10 кредиттік күндізгі, төрт тоқсандық және бірлескен бағдарламалар үшін бөлек төлем ережелері қолданылады.",
+        "Settlements with residents of Kazakhstan are conducted in KZT at the exchange rate determined by the University.": "Қазақстан резиденттерімен есеп айырысу университет белгілеген бағам бойынша теңгемен жүргізіледі.",
+        "The NU School of Medicine tuition table lists USD 6,000 per academic year for Bachelor in Nursing without specifying an academic year. Living expenses, travel, application fee, and guarantee fee are not included.": "NU Медицина мектебінің оқу ақысы кестесінде Bachelor in Nursing бағдарламасы үшін оқу жылы нақтыланбай, бір академиялық жылға 6 000 USD көрсетілген. Тұру, жолақы, өтінім және кепілдік жарналары кірмейді.",
+        "living, travel, application and guarantee fees": "тұру, жолақы, өтінім және кепілдік жарналары"
       },
       "university_names": {
         "mit-usa-cambridge": "Массачусетс технологиялық институты",
@@ -31769,7 +31778,8 @@
         "NUFYP and ZYGP | Registrar": "NUFYP және ZYGP | Тіркеуші кеңсесі",
         "Zero Year of Graduate Programs application instructions": "Zero Year of Graduate Programs бағдарламасына өтініш беру нұсқаулығы",
         "Online application for the NU Master's Programs and Doctor of Medicine program for the 2026-2027 academic year is open!": "NU магистратура бағдарламаларына және Doctor of Medicine бағдарламасына 2026-2027 оқу жылына онлайн өтініш қабылдау ашылды",
-        "The second round for submitting online applications to the Master's Programs for international applicants is now open!": "Шетелдік үміткерлер үшін магистратура бағдарламаларына онлайн өтініш берудің екінші кезеңі ашылды"
+        "The second round for submitting online applications to the Master's Programs for international applicants is now open!": "Шетелдік үміткерлер үшін магистратура бағдарламаларына онлайн өтініш берудің екінші кезеңі ашылды",
+        "Admissions and Education | NU School of Medicine": "Оқуға түсу және білім беру | NU Медицина мектебі"
       },
       "admission_summaries": {
         "Undergraduate admission uses UCAS, Imperial code I50; select the actual course code and check course-specific processes. UCAS application and reference must be completed; this is course selection, unlike MIT university-wide major selection.": {

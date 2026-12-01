@@ -430,3 +430,40 @@ class ProgramPriceScopeTests(unittest.TestCase):
         fact = next(row for row in institution["facts"] if row["id"] == "imperial-mathematics-finance-course-profile")
         self.assertIn("We charge tuition fees for every year that your course lasts", fact["value"]["fee_period_rule"])
         self.assertIn("imperial-pgt-tuition-fees-page", fact["source_ids"])
+
+    def test_stanford_general_graduate_and_nu_nursing_prices_and_exclusions(self):
+        def tuition(institution_id, option_id):
+            costs = admissions_catalog.selected_costs(
+                institution_id,
+                {"study_option_id": option_id, "fee_status_context": "unknown", "intended_entry_cycle": "2027"},
+            )
+            quote = costs["tuition"]
+            return quote and (quote["amounts"], quote["billing_period"], quote["period"], [row["tuition"] for row in quote["term_calculations"]])
+
+        stanford_general_options = (
+            "stanford-option-aplph-ms", "stanford-option-artp-mfa", "stanford-option-commu-ma",
+            "stanford-option-easst-ma", "stanford-option-ed-ma-pols", "stanford-option-engl-ma",
+            "stanford-option-film-mfa", "stanford-option-frenc-ma", "stanford-option-gerst-ma",
+            "stanford-option-hstry-ma", "stanford-option-ilac-ma", "stanford-option-inpol-ma",
+            "stanford-option-lamer-ma", "stanford-option-philo-ma", "stanford-option-pubpo-ma",
+            "stanford-option-pubpo-mpp", "stanford-option-rees-ma", "stanford-option-slav-ma",
+        )
+        for option_id in stanford_general_options:
+            with self.subTest(option_id=option_id):
+                self.assertEqual(([65445], "academic_year", "2026-27", [65445]), tuition(STANFORD, option_id))
+
+        for excluded_id in (
+            "stanford-option-ed-ms-eds",
+            "stanford-option-ed-ma-gce",
+            "stanford-option-ed-ms-ldt",
+            "stanford-option-epidm-ms",
+            "stanford-option-mla-mla",
+            "stanford-option-stats-ms",
+            "stanford-option-anthr-phd",
+        ):
+            with self.subTest(excluded_id=excluded_id):
+                self.assertIsNone(tuition(STANFORD, excluded_id))
+
+        nu_id = "nazarbayev-university-kaz-astana"
+        self.assertEqual(([6000], "academic_year", "Academic year", []), tuition(nu_id, "nu-a-study-bachelor-in-nursing"))
+        self.assertEqual(([15000], "academic_year", "2026-2027", []), tuition(nu_id, "nu-a-study-bachelor-of-science-in-computer-science"))
