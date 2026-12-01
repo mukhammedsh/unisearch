@@ -202,16 +202,18 @@ class TopFiveUniversityAuditTests(unittest.TestCase):
             if "Bachelor" in program.get("study_levels", [])
         }
         self.assertEqual(52, len(undergraduate_ids))
-        translations = json.loads((DEFAULT_DATA_PATH.parent / "universities_translations.json").read_text(encoding="utf-8"))
-        translated_descriptions = translations["languages"]["rus"]["admission_exact"]
-        for program in mit["academics"]["programs"]:
-            if program.get("department"):
-                self.assertIn(program["department"], translated_descriptions, program["id"])
+        from app.services import admissions_catalog, admissions_translations
+
+        mit_active = admissions_catalog.get_institution("mit-usa-cambridge")
+        rus_entries = admissions_translations.build_runtime_pack("rus")["admissions_entries"]
+        for option in mit_active["study_options"]:
+            oid = option["id"]
+            if "Bachelor" in option.get("levels", []) or "undergraduate" in option.get("levels", []):
+                self.assertIn(f"{oid}#/program_name", rus_entries, oid)
         for program in mit["academics"]["programs"]:
             if program["id"] not in undergraduate_ids:
                 continue
             self.assertTrue(program.get("description"), program["id"])
-            self.assertIn(program["description"], translated_descriptions, program["id"])
             self.assertTrue(program.get("source_url", "").startswith("https://catalog.mit.edu/degree-charts/"), program["id"])
             self.assertNotEqual("https://catalog.mit.edu/degree-charts/", program["source_url"], program["id"])
         self.assertIn("mit-bs-6-5", undergraduate_ids)
@@ -241,22 +243,17 @@ class TopFiveUniversityAuditTests(unittest.TestCase):
             [(row["minimum"], row["scale"]) for row in bcs_profile["unassessed_published_minimums"]],
         )
         self.assertIn("not guaranteed", " ".join(bcs_profile["extra_requirements"]))
-        for translated in [course_69p["name"], course_69p["description"], course_69p["entry_requirements"], bcs_profile["requirements_note"], *bcs_profile["extra_requirements"]]:
-            self.assertIn(translated, translated_descriptions)
         for program in mit["academics"]["programs"]:
             if program["id"] not in {"mit-course-6-7p-meng", "mit-course-6-14p-meng"}:
                 continue
             self.assertEqual("mit_eecs_meng_admissions", program["admission_route_id"])
             self.assertEqual(["Master"], program["study_levels"])
-            self.assertIn(program["description"], translated_descriptions)
-            self.assertIn(program["entry_requirements"], translated_descriptions)
             self.assertTrue(program["source_url"].startswith("https://catalog.mit.edu/degree-charts/"))
         msms = next(program for program in mit["academics"]["programs"] if program["id"] == "mit-sloan-msms")
         msms_route = categories["mit_sloan_msms_admissions"]
         self.assertEqual("mit_sloan_msms_admissions", msms["admission_route_id"])
         self.assertEqual(["mit-sloan-msms"], msms_route["program_ids"])
         self.assertIn("partner or affiliate", msms["entry_requirements"])
-        self.assertIn(msms["entry_requirements"], translated_descriptions)
         self.assertEqual("2027-02-18", msms_route["deadlines"][0]["date"])
         self.assertEqual("partner_or_affiliate_school_student_or_graduate", msms_route["deadlines"][0]["applicant_category"])
         self.assertEqual("tuition_and_mandatory_fee", msms["price_facts"][0]["kind"])

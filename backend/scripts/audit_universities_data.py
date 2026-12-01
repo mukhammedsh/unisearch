@@ -795,7 +795,20 @@ def _audit_top_five_pilot(errors: List[str], uid: str, university: Dict[str, Any
     _audit_scoped_fact_contract(errors, uid, university)
 
 
-def _audit_active_admissions_catalog(errors: List[str]) -> None:
+def _audit_admissions_translations(errors: List[str], warnings: List[str]) -> Dict[str, Any]:
+    """Validate 4-university ID-indexed translations against active English hashes and report coverage."""
+    backend_path = str(ROOT / "backend")
+    if backend_path not in sys.path:
+        sys.path.insert(0, backend_path)
+    from app.services import admissions_translations
+
+    result = admissions_translations.validate_translations()
+    errors.extend(result["errors"])
+    warnings.extend(result["warnings"])
+    return result["stats"]
+
+
+def _audit_active_admissions_catalog(errors: List[str], warnings: List[str] | None = None) -> Dict[str, Any]:
     """Reuse the runtime loader so active membership and scoped references stay in sync."""
     backend_path = str(ROOT / "backend")
     if backend_path not in sys.path:
@@ -808,7 +821,7 @@ def _audit_active_admissions_catalog(errors: List[str]) -> None:
         indexes = admissions_catalog.validate_all_institutions()
     except Exception as exc:
         errors.append(f"Admissions catalog failed runtime validation: {exc}")
-        return
+        return {}
 
     totals = {
         key: sum(len(institution[key]) for institution in indexes.values())
@@ -817,6 +830,7 @@ def _audit_active_admissions_catalog(errors: List[str]) -> None:
     if totals != EXPECTED_ADMISSIONS_TOTALS:
         errors.append(f"Admissions catalog counts do not match the accepted snapshot: {totals}")
     _audit_price_coverage(errors)
+    return _audit_admissions_translations(errors, warnings if warnings is not None else [])
 
 
 def _priced_option_ids(
@@ -1229,7 +1243,7 @@ def audit_dataset(
     if not payload:
         return ["Dataset is empty"], warnings
 
-    _audit_active_admissions_catalog(errors)
+    _audit_active_admissions_catalog(errors, warnings)
     _audit_admissions_cutover(errors, payload)
 
     ids = Counter(str(row.get("id") or "").strip() for row in payload if isinstance(row, dict))
@@ -1686,6 +1700,32 @@ def main() -> None:
     print(f"Dataset: {data_path}")
     print(f"Errors: {len(errors)}")
     print(f"Warnings: {len(warnings)}")
+    backend_path = str(ROOT / "backend")
+    if backend_path not in sys.path:
+        sys.path.insert(0, backend_path)
+    from app.services import admissions_translations
+
+    tr_stats = admissions_translations.validate_translations().get("stats", {})
+    for lang in ("rus", "kaz"):
+        st = tr_stats.get(lang)
+        if not st:
+            continue
+        epct = 100.0 * st["entries_translated"] / max(1, st["entries_total"])
+        fpct = 100.0 * st["fields_translated"] / max(1, st["fields_total"])
+        spct = 100.0 * st["summaries_translated"] / max(1, st["summaries_total"])
+        print(
+            f"Admissions translations [{lang}]: entries {st['entries_translated']}/{st['entries_total']} ({epct:.1f}%), "
+            f"fields {st['fields_translated']}/{st['fields_total']} ({fpct:.1f}%), "
+            f"summaries {st['summaries_translated']}/{st['summaries_total']} ({spct:.1f}%)"
+        )
+    parity = tr_stats.get("parity")
+    if parity:
+        print(
+            f"Admissions translations parity diff: "
+            f"entries(rus-only={parity['entries_rus_only']}, kaz-only={parity['entries_kaz_only']}), "
+            f"fields(rus-only={parity['fields_rus_only']}, kaz-only={parity['fields_kaz_only']}), "
+            f"summaries(rus-only={parity['summaries_rus_only']}, kaz-only={parity['summaries_kaz_only']})"
+        )
     if errors:
         print("\nERROR LIST")
         for line in errors:

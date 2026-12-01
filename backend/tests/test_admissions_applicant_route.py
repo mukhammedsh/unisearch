@@ -67,14 +67,18 @@ class ApplicantRouteImpliedByRouteTests(unittest.TestCase):
                 "study_level": "undergraduate", "intended_entry_cycle": "Fall 2027"})
 
         def transfer_ids(resolved):
-            # Dated history keeps its own entries, so count current and historical records together.
+            # Dated history keeps its own entries; superseded unknowns leave applicant responses.
             rows = [row for key in ("facts", "unknowns") for row in (*resolved[key], *resolved["history"][key])]
             return {row["id"] for row in rows if row["scope"]["applicant_categories"] == ["transfer"]}
 
         first_year, transfer = resolve(STANFORD_FIRST_YEAR), resolve(STANFORD_TRANSFER)
         self.assertEqual(("first_year", "transfer"), (first_year["context"]["applicant_route"], transfer["context"]["applicant_route"]))
         self.assertEqual(set(), transfer_ids(first_year))
-        self.assertEqual(11, len(transfer_ids(transfer)))
+        self.assertEqual(10, len(transfer_ids(transfer)))
+        self.assertIn(
+            "undergraduate-shared-evidence:stanford-transfer-application-fee-conflict",
+            {row["id"] for row in transfer["excluded"]["unknowns"]},
+        )
         self.assertIn("applicant", {key for key, value in first_year["context_applicability"].items() if value == "matched"})
 
     def test_stanford_first_year_spellings_use_the_closed_category_values(self):

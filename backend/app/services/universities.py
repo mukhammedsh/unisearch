@@ -3,6 +3,7 @@
 import hashlib
 import json
 import logging
+import threading
 from typing import Any
 
 from app.core.files import RequiredDataUnavailable, file_mtime
@@ -19,7 +20,7 @@ from app.core.utils import (
 from app.core.utils import (
     safe_lower as _safe_lower,
 )
-from app.services import admissions_catalog, admissions_editorial
+from app.services import admissions_catalog, admissions_editorial, admissions_translations
 from app.services import search as search_service
 from app.services.finance_modes import normalize_study_mode as _normalize_study_mode
 from app.services.university_costs import (
@@ -120,9 +121,11 @@ __all__ = [
 UNIVERSITY_DETAIL_REPR_VERSION = 7
 
 _UNI_CACHE: dict[str, Any] = {"mtime": None, "data": [], "by_id": {}, "meta": []}
+_UNI_LOCK = threading.Lock()
 _LOGGER = logging.getLogger("unisearch.translations")
 # language -> (source pack, editorial clauses, cleaned pack); identity checks follow the loaders' own caches.
 _CLEAN_TRANSLATION_CACHE: dict[str, tuple[Any, Any, dict[str, Any]]] = {}
+_CLEAN_TRANSLATION_LOCK = threading.Lock()
 _LOC_CACHE: dict[str, Any] = {"mtime": None, "data": {}}
 
 
@@ -406,50 +409,51 @@ def _load_universities_cached() -> list[dict[str, Any]]:
     if mtime is None:
         raise RequiredDataUnavailable("University data is unavailable")
 
-    if mtime != _UNI_CACHE["mtime"] or admissions_revision != _UNI_CACHE.get("admissions_revision"):
-        try:
-            with open(DATA_PATH, encoding="utf-8") as f:
-                data = json.load(f)
-            if not isinstance(data, list) or not data or any(not isinstance(row, dict) for row in data):
-                raise ValueError("universities.json must contain university records")
-            data = _sanitize_public_source_urls(data)
-        except (OSError, UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
-            raise RequiredDataUnavailable("University data is unavailable") from exc
+    with _UNI_LOCK:
+        if mtime != _UNI_CACHE["mtime"] or admissions_revision != _UNI_CACHE.get("admissions_revision"):
+            try:
+                with open(DATA_PATH, encoding="utf-8") as f:
+                    data = json.load(f)
+                if not isinstance(data, list) or not data or any(not isinstance(row, dict) for row in data):
+                    raise ValueError("universities.json must contain university records")
+                data = _sanitize_public_source_urls(data)
+            except (OSError, UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
+                raise RequiredDataUnavailable("University data is unavailable") from exc
 
-        out: list[dict[str, Any]] = []
-        meta_list: list[dict[str, Any]] = []
-        by_id: dict[str, dict[str, Any]] = {}
-        rus_names = _load_localized_university_names(SEARCH_LANG_RUS)
-        kaz_names = _load_localized_university_names(SEARCH_LANG_KAZ)
-        for row in data:
-            if not isinstance(row, dict):
-                continue
-            norm = _normalize_university_schema(row)
-            out.append(norm)
-            meta_row = _build_university_meta(
-                norm, rus_names=rus_names, kaz_names=kaz_names
-            )
-            uid = str(norm.get("id", "")).strip()
-            if uid:
-                by_id[uid] = norm
-                # Pre-build search meta for all supported search languages.
-                pm_eng = search_service.prepare_search_meta(meta_row)
-                meta_rus = _meta_for_search_lang(meta_row, SEARCH_LANG_RUS)
-                pm_rus = search_service.prepare_search_meta(meta_rus)
-                meta_kaz = _meta_for_search_lang(meta_row, SEARCH_LANG_KAZ)
-                pm_kaz = search_service.prepare_search_meta(meta_kaz)
-                meta_row["prepared_search_meta_eng"] = pm_eng
-                meta_row["prepared_search_meta_rus"] = pm_rus
-                meta_row["prepared_search_meta_kaz"] = pm_kaz
-            meta_list.append(meta_row)
+            out: list[dict[str, Any]] = []
+            meta_list: list[dict[str, Any]] = []
+            by_id: dict[str, dict[str, Any]] = {}
+            rus_names = _load_localized_university_names(SEARCH_LANG_RUS)
+            kaz_names = _load_localized_university_names(SEARCH_LANG_KAZ)
+            for row in data:
+                if not isinstance(row, dict):
+                    continue
+                norm = _normalize_university_schema(row)
+                out.append(norm)
+                meta_row = _build_university_meta(
+                    norm, rus_names=rus_names, kaz_names=kaz_names
+                )
+                uid = str(norm.get("id", "")).strip()
+                if uid:
+                    by_id[uid] = norm
+                    # Pre-build search meta for all supported search languages.
+                    pm_eng = search_service.prepare_search_meta(meta_row)
+                    meta_rus = _meta_for_search_lang(meta_row, SEARCH_LANG_RUS)
+                    pm_rus = search_service.prepare_search_meta(meta_rus)
+                    meta_kaz = _meta_for_search_lang(meta_row, SEARCH_LANG_KAZ)
+                    pm_kaz = search_service.prepare_search_meta(meta_kaz)
+                    meta_row["prepared_search_meta_eng"] = pm_eng
+                    meta_row["prepared_search_meta_rus"] = pm_rus
+                    meta_row["prepared_search_meta_kaz"] = pm_kaz
+                meta_list.append(meta_row)
 
-        _UNI_CACHE["mtime"] = mtime
-        _UNI_CACHE["admissions_revision"] = admissions_revision
-        _UNI_CACHE["data"] = out
-        _UNI_CACHE["by_id"] = by_id
-        _UNI_CACHE["meta"] = meta_list
+            _UNI_CACHE["mtime"] = mtime
+            _UNI_CACHE["admissions_revision"] = admissions_revision
+            _UNI_CACHE["data"] = out
+            _UNI_CACHE["by_id"] = by_id
+            _UNI_CACHE["meta"] = meta_list
 
-    return _UNI_CACHE["data"]
+        return _UNI_CACHE["data"]
 
 
 def load_universities() -> list[dict[str, Any]]:
@@ -509,11 +513,12 @@ def get_university_translation_bundle(
     pack: dict[str, Any] = raw_pack if isinstance(raw_pack, dict) else {}
     try:
         clauses = admissions_editorial.load_clauses()
-        cached = _CLEAN_TRANSLATION_CACHE.get(lang)
-        if not cached or cached[0] is not pack or cached[1] is not clauses:
-            cached = (pack, clauses, admissions_editorial.clean_translation_pack(pack, lang))
-            _CLEAN_TRANSLATION_CACHE[lang] = cached
-        pack = cached[2]
+        with _CLEAN_TRANSLATION_LOCK:
+            cached = _CLEAN_TRANSLATION_CACHE.get(lang)
+            if not cached or cached[0] is not pack or cached[1] is not clauses:
+                cached = (pack, clauses, admissions_editorial.clean_translation_pack(pack, lang))
+                _CLEAN_TRANSLATION_CACHE[lang] = cached
+        pack = {**cached[2], **admissions_translations.build_runtime_pack(lang)}
     except admissions_catalog.AdmissionsCatalogError:
         # The admissions endpoints fail explicitly in this state; general translations stay available.
         _LOGGER.warning("Admissions editorial notes are unavailable; translations are served unfiltered")
