@@ -6243,8 +6243,8 @@
           {
             "amount_gbp": "£84,500",
             "fee_status_panel": "Home and overseas",
-            "period_or_condition": "course fee; period not stated",
-            "published_context": "Fees and funding Home and overseas Home and overseas Tuition fee January 2027 start £84,500 Tuition fee payment terms The fee for this course is fixed based on the ye"
+            "period_or_condition": "whole programme: tuition fees cover the length of the programme (January 2027 start, 23 months); same for UK and international students",
+            "published_context": "Fees for both UK and international students are the same. *The non-refundable confirmation deposit counts towards the cost of the programme. At a glance £84,500 Fee £8,450* Deposit. To secure your place, a deposit of 10% of the tuition fee is required. This is part of the full tuition fee and not an additional cost. Tuition fees cover: the length of the programme core reading and study materials Fees do not cover: accommodation and expenses in London costs incurred as part of optional internships or exchanges supplementary texts and study materials Careers Club membership (£10 per club for the year)"
           }
         ],
         "career_outcomes": "How will studying at Imperial help my career? Designed specifically for future leaders, Imperial's Executive MBA program offers the first blended MBA in the UK. MBA graduates at Imperial are highly sought after in a variety of employment sectors. Alumni can be found working across sectors as varied as transportation, banking, education and finance. Other potential career paths include communications, social media, design, and defence.",
@@ -6783,7 +6783,7 @@
           "For details of the minimum grades required to achieve this requirement, please see the English language requirements ."
         ],
         "application_route": "Imperial online application",
-        "application_deadline_and_schedule": "Application deadlines – Round 2 closes on Tuesday 12 January 2027 Application rounds We operate a staged admissions process with several application rounds throughout the year. Apply by midnight (UK time) on the relevant application round deadline to ensure that you receive the outcome of your application by the decision date. We recommend applying as early as you can – we cannot guarantee that places will be available, or that courses will remain open, in later rounds. Application round dates – Full-time MBA Round 1 Apply by: 22 September 2026 Decision by: 13 November 2026 Round 2 Apply by: 12 January 2027 Decision by: 12 March 2027 Round 3 Apply by: 16 March 2027 Decision by: 30 April 2027 Round 4 Closing date: 11 May 2027 Decision by: 25 June 2027 Learn more about application rounds for Master's courses .",
+        "application_deadline_and_schedule": "Key dates and deadlines Our Full-Time MBA has one intake each year in September. Applications are open to join the Full-Time MBA in September 2027. As the programme is highly competitive we recommend that you apply as early as possible. Deadlines for September 2027 entry Admissions round 1 for September 2027 entry Closed Application submission 22 September 2026 Closed Interview dates 12 - 23 October 2026 Application decision 13 November 2026 Scholarship decision 13 November 2026 Admissions round 2 for September 2027 entry Open Application submission 12 January 2027 Interview dates 1 - 19 February 2027 Application decision 12 March 2027 Scholarship decision 12 March 2027 Admissions round 3 for September 2027 entry Application submission 16 March 2027 Interview dates 29 March - 16 April 2027 Application decision 30 April 2027 Scholarship decision 30 April 2027 Admissions round 4 for September 2027 entry Application submission 11 May 2027 Interview dates 31 May - 11 June 2027 Application decision 25 June 2027 Scholarship decision 25 June 2027",
         "application_fee_terms": "Application fee If you are applying for a taught Master’s course, you will need to pay an application fee before submitting your application. The fee applies per application and not per course: For courses starting in 2026-27: £125 for all MSc applications to Imperial Business School £150 for MBA applications to Imperial Business School For courses starting in 2027-28: Application fees are still to be confirmed for 2027-28 entry. There is no application fee for Postgraduate Certificates, Postgraduate Diplomas or research courses, such as PhDs and EngDs. If you are facing financial hardship and are unable to pay the application fee, we encourage you to apply for our application fee waiver. Find out more about the application fee and waiver .",
         "ATAS_rule": "ATAS certificate is not required for students applying for this course.",
         "tuition_and_additional_course_fee_panels": [
@@ -6847,7 +6847,7 @@
       ],
       "publication_status": "published",
       "review_status": "verified_course_page_sections",
-      "checked_at": "2026-10-01",
+      "checked_at": "2026-12-01",
       "conditions": [
         "Values summarize the individual course page; common Imperial tables are conditionally linked by fact ID and must still be evaluated for the applicant category and fee status.",
         "The course page is not a determination of international equivalency; where the official mapping or offer condition depends on an individual credential, use the cited Imperial admissions route."
@@ -25511,7 +25511,7 @@
       "id": "imperial_page_full_time_mba",
       "url": "https://www.imperial.ac.uk/study/courses/postgraduate-taught/2027/full-time-mba/",
       "title": "Full-Time MBA | Study | Imperial College London",
-      "checked_at": "2026-10-01",
+      "checked_at": "2026-12-01",
       "access_status": "official_course_content_parsed",
       "review_note": "Official individual course page reviewed in cached visible content: entry qualifications/exceptions, English level, tests and selection, application route/materials/dates, ATAS, fee status/amounts, award levels/progression, funding panel and career statement. Shared institutional rules are separately referenced conditionally."
     },

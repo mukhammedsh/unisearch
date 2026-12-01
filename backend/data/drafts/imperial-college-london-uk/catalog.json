@@ -22,7 +22,7 @@
   "evidence_fingerprints": {
     "shared-evidence.json": "277cf41f91e6042a09e72c936c00572b0c6d45aa98e3f612c40763e9981ef3de",
     "engineering-sciences-evidence.json": "018acb91cbc1a137ce5a21a9d1d1c5ac30c6d3b6aafce7c1646eca076cbbeba7",
-    "medicine-business-evidence.json": "08b784315ecc8ca61c48a32478e472bf5b0694cc78e217f2fdda37197568dfc3",
+    "medicine-business-evidence.json": "8b8c88d91823ede751c0f530af2769d4045b658857808a13896159143130adc2",
     "doctoral-evidence.json": "0a993d08831ccb3538ca7f3554f874c866d8b3b9badce765d6e9dc26be0c3633",
     "course-qualification-panels.json": "5a768a9e14341f765ed2a7578411e4358efa1d168e7439b24205f4d87d712a9c",
     "programme-overviews-evidence.json": "55b8dce133adc8df6c76aedb0fb3daf540092e505d793e6a504c880810109903",
@@ -58370,7 +58370,7 @@
         "imperial_full_time_mba_admissions",
         "imperial_business_full_time_mba_overview"
       ],
-      "content_reviewed_at": "2026-10-01",
+      "content_reviewed_at": "2026-12-01",
       "publication_status": "published",
       "review_status": "verified_course_page_sections"
     },

@@ -12,6 +12,7 @@ from pydantic import ValidationError
 from app.main import app
 from app.schemas.admissions_structured import DateRecord, PriceRecord, StructuredFile
 from app.services import admissions_catalog, admissions_index, admissions_structured as structured
+from app.services import admissions_structured_dates as structured_dates
 
 import importlib.util
 
@@ -266,6 +267,16 @@ class PriceRecordContextTests(unittest.TestCase):
         admissions_catalog.context_price_records(STANFORD, resolved)[0]["amount"] = 0
         self.assertEqual(before, admissions_catalog._load_institution(STANFORD)[2]["structured_records"])
 
+    def test_executive_mba_price_is_one_whole_programme_fee_for_every_fee_status(self):
+        for fee in ("unknown", "self_reported_home_domestic", "self_reported_international_overseas"):
+            body = self.context("imperial-college-london-uk", study_option_id="imperial-option-executive-mba",
+                                application_route_id="procedure-executive-mba", fee_status_context=fee)
+            tuition = body["selected_costs"]["tuition"]
+            self.assertEqual((84500, 84500, "GBP", "whole_program", False, "not_required"),
+                             (tuition["min"], tuition["max"], tuition["currency"], tuition["billing_period"], tuition["annual_comparable"],
+                              tuition["fee_status_match"]), fee)
+            self.assertEqual(["living"], tuition["exclusions"])
+
     def test_context_returns_the_date_records_of_its_facts_and_option(self):
         medicine = self.context("imperial-college-london-uk", study_option_id="imperial-option-medicine")
         other = self.context("imperial-college-london-uk", study_option_id="imperial-option-aeronautical-engineering")
@@ -476,7 +487,7 @@ class DateRecordTests(unittest.TestCase):
             counts[entry["id"]] = len(dates)
             facts = read(DATA / entry["file"])["facts"]
             self.assertEqual([], [row["id"] for row in facts if "deadline_events" in (row.get("attributes") or {})])
-        self.assertEqual({"mit-usa-cambridge": 48, "imperial-college-london-uk": 1348, STANFORD: 73, NU: 46}, counts)
+        self.assertEqual({"mit-usa-cambridge": 48, "imperial-college-london-uk": 1340, STANFORD: 73, NU: 46}, counts)
         nu = [record for record in records(NU) if isinstance(record, DateRecord)]
         past = [record for record in nu if record.past_cycle and record.fact_id in {
             "nu-b-msbm-dates", "nu-b-mph-dates", "nu-b-msn-process-dates", "nu-b-md-process-dates"}]
@@ -495,12 +506,22 @@ class DateRecordTests(unittest.TestCase):
             return DateRecord.model_validate({"id": f"forms--{len(fields)}", "kind": "date", "fact_id": "forms",
                                               "fact_sha256": structured.fact_content_sha256(row), "event": "application", **fields})
         for passing in (record(month_day="12-15"), record(date="2027-06-01", time="14:00", timezone="Asia/Almaty", timezone_label="Asia/Almaty"),
-                        record(date="2026-12-01", time="23:59", timezone="Etc/GMT+8", timezone_label="PST")):
+                        record(date="2026-12-01", time="23:59", timezone="America/Los_Angeles", timezone_label="PST")):
             self.assertEqual([], structured.validate_records(synthetic(row), [passing]) or [], passing)
         for failing in (record(month_day="12-02"), record(date="2027-06-01", time="02:00", timezone="Asia/Almaty", timezone_label="Asia/Almaty"),
-                        record(date="2026-12-01", time="23:59", timezone="America/Los_Angeles", timezone_label="PST")):
+                        record(date="2026-12-01", time="23:59", timezone="Etc/GMT+8", timezone_label="PST")):
             with self.assertRaises(structured.StructuredRecordsError, msg=failing):
                 structured.validate_records(synthetic(row), [failing])
+
+    def test_local_zone_labels_follow_daylight_saving(self):
+        self.assertEqual({"EST": "America/New_York", "PST": "America/Los_Angeles", "GMT": "Europe/London", "BST": "Europe/London"},
+                         {label: structured_dates.ZONE_LABELS[label] for label in ("EST", "PST", "GMT", "BST")})
+        row = fact("zones", {"due": "April 15, 2027 (5 p.m. EST)"}, scope={"option_ids": ["program"], "route_ids": [], "levels": ["masters"]})
+        local = DateRecord.model_validate({"id": "zones--1", "kind": "date", "fact_id": "zones", "fact_sha256": structured.fact_content_sha256(row),
+                                           "event": "reply", "date": "2027-04-15", "time": "17:00", "timezone": "America/New_York", "timezone_label": "EST"})
+        self.assertEqual([], structured.validate_records(synthetic(row), [local]) or [])
+        with self.assertRaisesRegex(structured.StructuredRecordsError, "does not match its label"):
+            structured.validate_records(synthetic(row), [local.model_copy(update={"timezone": "Etc/GMT+5"})])
 
     def test_stage_3b_dates_follow_their_official_pages(self):
         by_fact = {}
@@ -513,8 +534,20 @@ class DateRecordTests(unittest.TestCase):
         self.assertEqual([f"Round {number}" for number in range(1, 8)], [record.name for record in emba if record.event == "application"])
         self.assertTrue(all(record.time == "23:59" and record.timezone == "Europe/London" for record in emba if record.event == "application"))
         self.assertNotIn("fact_executive_mba_application_2027", by_fact, "no second, never-shown copy of the rounds")
-        self.assertEqual(["Round 1", "Round 2", "Round 3", "Round 4"],
-                         [record.name for record in by_fact["fact_full_time_mba_application_2027"] if record.event == "application"])
+        # Full-Time MBA: the course-page records take 23:59 UK time from the application fact (central PGT page), decisions stay
+        # without a time, and the application fact keeps no hidden copy of the rounds.
+        ft = by_fact["fact_imperial_full_time_mba_course_admission_dates_fees_awards"]
+        self.assertTrue(all(record.time == "23:59" and record.timezone == "Europe/London" and record.time_source
+                            and record.time_source.fact_id == "fact_full_time_mba_application_2027" for record in ft if record.event == "application"))
+        self.assertTrue(all(record.time is None for record in ft if record.event == "decision"))
+        self.assertNotIn("fact_full_time_mba_application_2027", by_fact)
+        # Unconfirmed NU dates stay hidden: MPA March 3 and 5, MPP February 24, MSN June 19; the rest of MPA and MPP stays.
+        hidden = {record.date for fact_id in ("nu-b-mpa-dates", "nu-b-mpp-dates", "nu-b-msn-process-dates") for record in by_fact[fact_id] if not record.calendar}
+        self.assertEqual({"2026-03-03", "2026-03-05", "2026-02-24", "2026-06-19"}, hidden)
+        self.assertEqual(5, sum(record.calendar for record in by_fact["nu-b-mpa-dates"] + by_fact["nu-b-mpp-dates"]))
+        # Labels a university writes for its local time follow that zone all year.
+        zones = {(record.timezone_label, record.timezone) for records_ in by_fact.values() for record in records_ if record.timezone_label in ("EST", "PST", "GMT", "BST")}
+        self.assertEqual({("EST", "America/New_York"), ("PST", "America/Los_Angeles"), ("GMT", "Europe/London")}, zones)
         mfc = by_fact["imperial-mfc-current-application-process"]
         self.assertTrue(all(record.month_day and not record.annual and record.date is None for record in mfc), "MFC publishes no year")
         hst, linguistics = by_fact["hst-bioastronautics-preparation"][0], by_fact["linguistics-shared-application-window-and-fee"][0]
