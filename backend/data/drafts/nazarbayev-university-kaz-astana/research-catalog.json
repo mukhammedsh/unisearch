@@ -20,7 +20,7 @@
     {
       "packet_id": "a",
       "path": "backend/data/drafts/nazarbayev-university-kaz-astana/packet-a/research.json",
-      "sha256": "88ccf684ab927f42850c3d77564c9669317c6873e913c3957959de430bc8a67d",
+      "sha256": "1c003ed77e1edee4c2a5a456849a4495ab6fb02905222ba28b1e6a5fe0b71e93",
       "handoff_status": "ready_for_review",
       "handoff_path": "backend/data/drafts/nazarbayev-university-kaz-astana/packet-a/handoff.md",
       "handoff_sha256": "15687b1f18dde3d20b15a71556552d7a5519d76e4d55d21d31f1b92ca6b60952"
@@ -28,7 +28,7 @@
     {
       "packet_id": "b",
       "path": "backend/data/drafts/nazarbayev-university-kaz-astana/packet-b/research.json",
-      "sha256": "c97eb72894235d2203647bee9ebe292c23a0a8768b4dabc073578418b89a02de",
+      "sha256": "9c87d867a7542800c7110c7a2f6260569313f9c602f52dc2551425a19d071a1e",
       "handoff_status": "ready_for_review",
       "handoff_path": "backend/data/drafts/nazarbayev-university-kaz-astana/packet-b/handoff.md",
       "handoff_sha256": "87a479b404a2b20403e1217699355a851c75bfff234f80078568a76c00cebc82"
@@ -3709,6 +3709,7 @@
         "nu-a-fact-nursing-entry",
         "nu-a-fact-nursing-process",
         "nu-a-fact-nursing-study",
+        "nu-a-fact-nursing-tuition",
         "nu-a-fact-regular-exclusions"
       ],
       "attributes": {
@@ -11014,7 +11015,7 @@
         "eligible_scope": "Kazakhstan citizens and international applicants eligible for visa issuance on arrival",
         "submission": "rolling basis",
         "other_international_applicants": "to be announced later",
-        "English_test_deadline": "to be announced later"
+        "English_test_deadline": "IELTS/TOEFL results: June 1, 2027 (until 2 p.m Astana time)"
       },
       "scope": {
         "option_ids": [
@@ -11100,7 +11101,7 @@
       "publication_status": "published_window_with_TBA_deadlines",
       "review_status": "verified",
       "review_status_field": "review_status",
-      "checked_at": "2026-10-24",
+      "checked_at": "2026-12-01",
       "attributes": {},
       "provenance": {
         "packet_id": "a",
@@ -11207,7 +11208,7 @@
       "publication_status": "published_date",
       "review_status": "verified",
       "review_status_field": "review_status",
-      "checked_at": "2026-10-23",
+      "checked_at": "2026-12-01",
       "attributes": {},
       "provenance": {
         "packet_id": "a",
@@ -17054,7 +17055,7 @@
       "publication_status": "published_2026_intake_deadline_past_fee_currency_code_unspecified",
       "review_status": "verified",
       "review_status_field": "review_status",
-      "checked_at": "2026-10-24",
+      "checked_at": "2026-12-01",
       "attributes": {},
       "provenance": {
         "packet_id": "a",
@@ -17874,6 +17875,80 @@
           "nu-a-src-midyear-indexed-page",
           "nu-a-src-ug-regular",
           "nu-a-src-ug-policy"
+        ]
+      }
+    },
+    {
+      "id": "nu-a-fact-nursing-tuition",
+      "owner_packet": "a",
+      "topic": "tuition",
+      "topic_field": "kind",
+      "value": {
+        "amount": 6000,
+        "currency": "USD",
+        "billing_period": "academic year",
+        "fee_year": "not stated",
+        "resident_settlement": "Settlements with residents of Kazakhstan are conducted in KZT at the exchange rate determined by the University.",
+        "exclusions": "living, travel, application and guarantee fees"
+      },
+      "scope": {
+        "option_ids": [
+          "nu-a-study-bachelor-in-nursing"
+        ],
+        "route_ids": [
+          "nu-a-route-nursing"
+        ],
+        "study_levels": [
+          "undergraduate"
+        ],
+        "applicant_categories": null,
+        "cycle": null,
+        "fee_status": null,
+        "additional_dimensions": {},
+        "original_scope": {
+          "route_ids": [
+            "nu-a-route-nursing"
+          ],
+          "study_option_ids": [
+            "nu-a-study-bachelor-in-nursing"
+          ],
+          "study_levels": [
+            "undergraduate"
+          ]
+        }
+      },
+      "conditions": [
+        "The NU School of Medicine tuition table lists USD 6,000 per academic year for Bachelor in Nursing without specifying an academic year. Living expenses, travel, application fee, and guarantee fee are not included."
+      ],
+      "conditions_and_exceptions": null,
+      "exceptions": null,
+      "period": null,
+      "related_fact_ids": null,
+      "source_ids": [
+        "nu-a-src-nusom-admissions-education"
+      ],
+      "publication_status": "published_but_source_year_unspecified",
+      "review_status": "verified",
+      "review_status_field": "review_status",
+      "checked_at": "2026-12-01",
+      "attributes": {},
+      "provenance": {
+        "packet_id": "a",
+        "evidence_file": "packet-a/research.json",
+        "original_id": "nu-a-fact-nursing-tuition",
+        "original_scope": {
+          "route_ids": [
+            "nu-a-route-nursing"
+          ],
+          "study_option_ids": [
+            "nu-a-study-bachelor-in-nursing"
+          ],
+          "study_levels": [
+            "undergraduate"
+          ]
+        },
+        "original_source_ids": [
+          "nu-a-src-nusom-admissions-education"
         ]
       }
     },
@@ -23908,7 +23983,7 @@
       "publication_status": "published",
       "review_status": "verified",
       "review_status_field": "review_status",
-      "checked_at": "2026-10-24",
+      "checked_at": "2026-12-01",
       "attributes": {},
       "provenance": {
         "packet_id": "b",
@@ -28925,19 +29000,23 @@
           ]
         }
       },
-      "conditions": [],
+      "conditions": [
+        "Rechecked 2026-12-01: the school page no longer lists 2026-2027 dates. NU's central 2026-2027 announcements confirm the grant deadline (February 13, 2026), the second-round international grant deadline and test results (March 17, 2026, 14:00 and 23:59) and the fee-paying deadlines (June 1 and July 24, 2026, 14:00); the other school-specific dates are no longer confirmed."
+      ],
       "conditions_and_exceptions": null,
       "exceptions": null,
       "period": null,
       "related_fact_ids": null,
       "source_ids": [
         "nu-b-src-master-of-science-in-biomedicine",
-        "nu-b-src-master-regular"
+        "nu-b-src-master-regular",
+        "nu-b-src-announcement-masters-md-2026-27",
+        "nu-b-src-announcement-masters-second-round-2026"
       ],
       "publication_status": "partially_published",
       "review_status": "verified",
       "review_status_field": "review_status",
-      "checked_at": "2026-10-24",
+      "checked_at": "2026-12-01",
       "attributes": {},
       "provenance": {
         "packet_id": "b",
@@ -28953,7 +29032,9 @@
         },
         "original_source_ids": [
           "nu-b-src-master-of-science-in-biomedicine",
-          "nu-b-src-master-regular"
+          "nu-b-src-master-regular",
+          "nu-b-src-announcement-masters-md-2026-27",
+          "nu-b-src-announcement-masters-second-round-2026"
         ]
       }
     },
@@ -29344,19 +29425,23 @@
           ]
         }
       },
-      "conditions": [],
+      "conditions": [
+        "Rechecked 2026-12-01: the school page no longer lists 2026-2027 dates. NU's central 2026-2027 announcements confirm the grant deadline (February 13, 2026), the second-round international grant deadline and test results (March 17, 2026, 14:00 and 23:59) and the fee-paying deadlines (June 1 and July 24, 2026, 14:00); the other school-specific dates are no longer confirmed."
+      ],
       "conditions_and_exceptions": null,
       "exceptions": null,
       "period": null,
       "related_fact_ids": null,
       "source_ids": [
         "nu-b-src-master-of-public-health",
-        "nu-b-src-master-regular"
+        "nu-b-src-master-regular",
+        "nu-b-src-announcement-masters-md-2026-27",
+        "nu-b-src-announcement-masters-second-round-2026"
       ],
       "publication_status": "partially_published",
       "review_status": "verified",
       "review_status_field": "review_status",
-      "checked_at": "2026-10-24",
+      "checked_at": "2026-12-01",
       "attributes": {},
       "provenance": {
         "packet_id": "b",
@@ -29372,7 +29457,9 @@
         },
         "original_source_ids": [
           "nu-b-src-master-of-public-health",
-          "nu-b-src-master-regular"
+          "nu-b-src-master-regular",
+          "nu-b-src-announcement-masters-md-2026-27",
+          "nu-b-src-announcement-masters-second-round-2026"
         ]
       }
     },
@@ -29961,18 +30048,21 @@
           ]
         }
       },
-      "conditions": [],
+      "conditions": [
+        "Rechecked 2026-12-01: the school page no longer lists 2026-2027 dates. NU's central 2026-2027 announcements confirm the grant deadline (February 13, 2026), the second-round international grant deadline and test results (March 17, 2026, 14:00 and 23:59) and the fee-paying deadlines (June 1 and July 24, 2026, 14:00); the other school-specific dates are no longer confirmed."
+      ],
       "conditions_and_exceptions": null,
       "exceptions": null,
       "period": null,
       "related_fact_ids": null,
       "source_ids": [
-        "nu-b-src-doctor-of-medicine"
+        "nu-b-src-doctor-of-medicine",
+        "nu-b-src-announcement-masters-md-2026-27"
       ],
       "publication_status": "partially_published",
       "review_status": "verified",
       "review_status_field": "review_status",
-      "checked_at": "2026-10-24",
+      "checked_at": "2026-12-01",
       "attributes": {},
       "provenance": {
         "packet_id": "b",
@@ -29987,7 +30077,8 @@
           ]
         },
         "original_source_ids": [
-          "nu-b-src-doctor-of-medicine"
+          "nu-b-src-doctor-of-medicine",
+          "nu-b-src-announcement-masters-md-2026-27"
         ]
       }
     },
@@ -31401,8 +31492,8 @@
       "topic": "course_specific_admission_dates_fees_funding_awards",
       "topic_field": "kind",
       "value": {
-        "programme_start": "September; NU page specifically namesSeptember2026 launch",
-        "deadline": "31July, year not stated on course page",
+        "programme_start": "September; the NU page now names a September 2027 start",
+        "deadline": "31July, year not stated on the SOAS course page; the NU page gives no deadline",
         "general_taught_master_window": "SOAS general guidance saysSeptember2027 applications open shortly; joint programme-specific cycle confirmation not explicit",
         "tuition": {
           "amount": 15000,
@@ -31454,7 +31545,7 @@
       "publication_status": "partially_published",
       "review_status": "verified",
       "review_status_field": "review_status",
-      "checked_at": "2026-10-24",
+      "checked_at": "2026-12-01",
       "attributes": {},
       "provenance": {
         "packet_id": "b",
@@ -36909,8 +37000,8 @@
       "owner_packet": "a",
       "url": "https://nu.edu.kz/admissions/how-to-apply/foundation-undergraduate/regular-admissions/",
       "title": "Regular Admissions — Foundation & Undergraduate",
-      "checked_at": "2026-10-24",
-      "content_reviewed_at": "2026-10-24",
+      "checked_at": "2026-12-01",
+      "content_reviewed_at": "2026-12-01",
       "access_status": "accessible",
       "review_status": "reviewed",
       "review_status_field": "content_review_status",
@@ -38031,8 +38122,8 @@
       "owner_packet": "a",
       "url": "https://soe.nu.edu.kz/mc_me",
       "title": "Micro-Credential in Fundamentals of Mining Engineering for Industry Professionals",
-      "checked_at": "2026-10-24",
-      "content_reviewed_at": "2026-10-24",
+      "checked_at": "2026-12-01",
+      "content_reviewed_at": "2026-12-01",
       "access_status": "accessible",
       "review_status": "reviewed",
       "review_status_field": "content_review_status",
@@ -38111,6 +38202,28 @@
         "evidence_file": "packet-a/research.json",
         "original_id": "nu-a-src-zygp-registrar",
         "original_scope": "The Registrar identifies the Zero Year of Graduate Programs as ZYGP, formerly NUZYP; the page does not announce a current applicant cycle.",
+        "original_source_ids": null
+      }
+    },
+    {
+      "id": "nu-a-src-nusom-admissions-education",
+      "owner_packet": "a",
+      "url": "https://nusom.nu.edu.kz/admissions-and-education",
+      "title": "Admissions and Education | NU School of Medicine",
+      "checked_at": "2026-12-01",
+      "content_reviewed_at": "2026-12-01",
+      "access_status": "accessible",
+      "review_status": "reviewed",
+      "review_status_field": "content_review_status",
+      "publication_status": "current_school_admissions_and_tuition_page_year_unspecified",
+      "attributes": {
+        "scope": "NU School of Medicine tuition table listing Bachelor in Nursing at USD 6,000 per academic year without specifying an academic year, and Kazakhstani resident settlement in KZT."
+      },
+      "provenance": {
+        "packet_id": "a",
+        "evidence_file": "packet-a/research.json",
+        "original_id": "nu-a-src-nusom-admissions-education",
+        "original_scope": "NU School of Medicine tuition table listing Bachelor in Nursing at USD 6,000 per academic year without specifying an academic year, and Kazakhstani resident settlement in KZT.",
         "original_source_ids": null
       }
     },
@@ -38199,7 +38312,7 @@
       "url": "https://ssh.nu.edu.kz/nusoas",
       "title": "Master of Arts in Global Affairs and Eurasian Studies (Joint Degree with SOAS)",
       "checked_at": "2026-10-23",
-      "content_reviewed_at": "2026-10-24",
+      "content_reviewed_at": "2026-12-01",
       "access_status": "retrieved",
       "review_status": "reviewed",
       "review_status_field": "content_review_status",
@@ -38208,7 +38321,7 @@
         "source_type": "program",
         "institution_hosted": true,
         "original_content_reviewed_at": "2026-10-23",
-        "rechecked_at": "2026-10-24",
+        "rechecked_at": "2026-12-01",
         "review_note": "Joint degree, campus sequence, internship/module alternative, own entry score/formats and direct SOAS application CTA reviewed",
         "latest_access_check": {
           "checked_at": "2026-10-25",
@@ -39334,7 +39447,7 @@
       "url": "https://nu.edu.kz/admissions/how-to-apply/masters/regular-admissions-masters/",
       "title": "Regular Admissions - Master’s Programs",
       "checked_at": "2026-10-23",
-      "content_reviewed_at": "2026-10-24",
+      "content_reviewed_at": "2026-12-01",
       "access_status": "retrieved",
       "review_status": "reviewed",
       "review_status_field": "content_review_status",
@@ -39343,7 +39456,7 @@
         "source_type": "policy",
         "institution_hosted": true,
         "original_content_reviewed_at": "2026-10-23",
-        "rechecked_at": "2026-10-24",
+        "rechecked_at": "2026-12-01",
         "review_note": "NU SOM public profiles and2027-28 TBA checked; MD/MSN own policies remain distinct",
         "latest_access_check": {
           "checked_at": "2026-10-25",
@@ -39807,7 +39920,7 @@
       "url": "https://gsb.nu.edu.kz/dba-admissions",
       "title": "DBA / Admissions",
       "checked_at": "2026-10-23",
-      "content_reviewed_at": "2026-10-24",
+      "content_reviewed_at": "2026-12-01",
       "access_status": "retrieved",
       "review_status": "reviewed",
       "review_status_field": "content_review_status",
@@ -39816,7 +39929,7 @@
         "source_type": "program_admissions",
         "institution_hosted": true,
         "original_content_reviewed_at": "2026-10-23",
-        "rechecked_at": "2026-10-24",
+        "rechecked_at": "2026-12-01",
         "review_note": "Relevant program, entry, process, date and fee sections reviewed",
         "latest_access_check": {
           "checked_at": "2026-10-25",
@@ -39839,7 +39952,7 @@
       "url": "https://www.soas.ac.uk/study/find-course/ma-global-affairs-and-eurasian-studies-joint-degree-nazarbayev-university",
       "title": "MA Global Affairs and Eurasian Studies (Joint Degree with Nazarbayev University)",
       "checked_at": "2026-10-23",
-      "content_reviewed_at": "2026-10-24",
+      "content_reviewed_at": "2026-12-01",
       "access_status": "retrieved",
       "review_status": "reviewed",
       "review_status_field": "content_review_status",
@@ -39848,7 +39961,7 @@
         "source_type": "partner_program_admissions",
         "institution_hosted": true,
         "original_content_reviewed_at": "2026-10-23",
-        "rechecked_at": "2026-10-24",
+        "rechecked_at": "2026-12-01",
         "review_note": "PGTF0354, one-year course, GBP15000, yearlessJuly31, English and mandatory mobility reviewed",
         "latest_access_check": {
           "checked_at": "2026-10-25",
@@ -40381,6 +40494,54 @@
         "packet_id": "b",
         "evidence_file": "packet-b/research.json",
         "original_id": "nu-b-src-soas-apply",
+        "original_scope": null,
+        "original_source_ids": null
+      }
+    },
+    {
+      "id": "nu-b-src-announcement-masters-md-2026-27",
+      "owner_packet": "b",
+      "url": "https://nu.edu.kz/announcement/online-application-for-the-nu-masters-programs-and-doctor-of-medicine-program-for-the-2026-2027-academic-year-is-open/",
+      "title": "Online application for the NU Master's Programs and Doctor of Medicine program for the 2026-2027 academic year is open!",
+      "checked_at": "2026-12-01",
+      "content_reviewed_at": "2026-12-01",
+      "access_status": "retrieved",
+      "review_status": "reviewed",
+      "review_status_field": "content_review_status",
+      "publication_status": "2026-2027 cycle announcement dated 2025-11-07; past cycle",
+      "attributes": {
+        "source_type": "announcement",
+        "institution_hosted": true,
+        "review_note": "Central 2026-2027 deadlines: all grant types February 13, 2026, 2 pm (Astana time) for international applicants and citizens of Kazakhstan; fee-paying international applicants with visa required prior to arrival June 1, 2026, 2 pm; all other fee-paying applicants July 24, 2026, 2 pm."
+      },
+      "provenance": {
+        "packet_id": "b",
+        "evidence_file": "packet-b/research.json",
+        "original_id": "nu-b-src-announcement-masters-md-2026-27",
+        "original_scope": null,
+        "original_source_ids": null
+      }
+    },
+    {
+      "id": "nu-b-src-announcement-masters-second-round-2026",
+      "owner_packet": "b",
+      "url": "https://nu.edu.kz/announcement/44946/",
+      "title": "The second round for submitting online applications to the Master's Programs for international applicants is now open!",
+      "checked_at": "2026-12-01",
+      "content_reviewed_at": "2026-12-01",
+      "access_status": "retrieved",
+      "review_status": "reviewed",
+      "review_status_field": "content_review_status",
+      "publication_status": "2026-2027 cycle announcement dated 2026-03-03; past cycle",
+      "attributes": {
+        "source_type": "announcement",
+        "institution_hosted": true,
+        "review_note": "Second round for all grant types for international applicants: March 17, 2026, 2 pm (Astana time); IELTS/TOEFL/GRE/GMAT results by March 17, 2026, 11.59 pm (Astana time)."
+      },
+      "provenance": {
+        "packet_id": "b",
+        "evidence_file": "packet-b/research.json",
+        "original_id": "nu-b-src-announcement-masters-second-round-2026",
         "original_scope": null,
         "original_source_ids": null
       }
@@ -44287,15 +44448,15 @@
   "coverage": {
     "assigned_inventory_count": 93,
     "study_option_count": 93,
-    "fact_count": 333,
-    "study_option_fact_link_count": 1012,
+    "fact_count": 334,
+    "study_option_fact_link_count": 1013,
     "study_options_with_facts": 93,
-    "source_count": 162,
+    "source_count": 165,
     "unknown_count": 29,
     "resolved_gap_history_count": 3,
     "additional_offering_count": 3,
     "source_review_status_counts": {
-      "reviewed": 117,
+      "reviewed": 120,
       "not_provided": 1,
       "reviewed_wrong_program_content": 1,
       "reviewed_historical_content": 2,
@@ -44314,8 +44475,8 @@
         "inventory_count": 31,
         "study_option_count": 31,
         "route_count": 11,
-        "fact_count": 81,
-        "source_count": 56,
+        "fact_count": 82,
+        "source_count": 57,
         "unknown_count": 14,
         "resolved_gap_history_count": 1,
         "additional_offering_count": 3
@@ -44327,7 +44488,7 @@
         "study_option_count": 31,
         "route_count": 31,
         "fact_count": 192,
-        "source_count": 63,
+        "source_count": 65,
         "unknown_count": 10,
         "resolved_gap_history_count": 0,
         "additional_offering_count": 0

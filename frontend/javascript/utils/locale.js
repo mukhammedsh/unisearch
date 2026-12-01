@@ -1,5 +1,9 @@
+// @ts-check
 import { TIME_ZONE_COUNTRY } from "../data/region-currency.js";
 import { safeLocalStorage } from "./safe-storage.js";
+
+/** @type {Record<string, string>} */
+const TIME_ZONE_COUNTRY_MAP = TIME_ZONE_COUNTRY;
 
 export const I18N_STORAGE_KEY = "unisearch_ui_language_v1";
 export const API_LANG_DEFAULT = "eng";
@@ -67,7 +71,7 @@ export function detectInitialUiLanguage({ timeZone = "", languages = [] } = {}) 
     .map((item) => String(item || "").trim())
     .filter(Boolean);
 
-  const tzCountry = TIME_ZONE_COUNTRY[String(timeZone || "").trim()] || "";
+  const tzCountry = TIME_ZONE_COUNTRY_MAP[String(timeZone || "").trim()] || "";
   const primaryRegion = extractLocaleRegion(candidates[0]);
   if (tzCountry === "KZ" || primaryRegion === "KZ") {
     return "kaz";
@@ -94,7 +98,7 @@ export function detectInitialUiLanguage({ timeZone = "", languages = [] } = {}) 
  * @returns {string} an ISO 3166-1 alpha-2 code, or "" when nothing points to a country
  */
 export function detectRegionCountry({ timeZone = "", languages = [] } = {}) {
-  const tzCountry = TIME_ZONE_COUNTRY[String(timeZone || "").trim()] || "";
+  const tzCountry = TIME_ZONE_COUNTRY_MAP[String(timeZone || "").trim()] || "";
   if (tzCountry) return tzCountry;
   return (Array.isArray(languages) ? languages : []).map(extractLocaleRegion).find(Boolean) || "";
 }
@@ -107,6 +111,10 @@ export function detectDeviceCountry() {
   return detectRegionCountry(readDeviceSignals());
 }
 
+/**
+ * @param {unknown} error
+ * @returns {boolean}
+ */
 function isStorageAccessError(error) {
   return error instanceof Error && (
     error.name === "SecurityError"

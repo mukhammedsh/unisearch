@@ -2,25 +2,42 @@ import "./setup.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { readAdmissionsCatalog } from "./admissions-catalog-fixture.mjs";
+import { contextDateRecords, readAdmissionsCatalog, readDateRecords, readMergedTranslationBundle, readPriceRecords, stripEditorialPayload } from "./admissions-catalog-fixture.mjs";
+import { initTestI18n } from "./helpers/i18n-test-loader.mjs";
 
 const catalog = await readAdmissionsCatalog();
-const packs = JSON.parse(await readFile(new URL("../../backend/data/universities_translations.json", import.meta.url), "utf8"));
-global.fetch = async url => {
-  if (String(url).includes("/universities/translations?")) {
-    const language = new URL(url, "https://example.test").searchParams.get("lang");
-    return { ok: true, json: async () => ({ lang: language, data: packs.languages[language] }) };
-  }
-  return { ok: true, text: () => readFile(new URL(`../../frontend/${String(url).split("?")[0]}`, import.meta.url), "utf8") };
+const bundlesByLang = {
+  eng: await readMergedTranslationBundle("eng"),
+  rus: await readMergedTranslationBundle("rus"),
+  kaz: await readMergedTranslationBundle("kaz"),
 };
-const { initI18n, setLanguage } = await import("../../frontend/javascript/i18n.js");
-const { initUniversityTranslations } = await import("../../frontend/javascript/university-translations.js");
+const i18n = await import("../../frontend/javascript/i18n.js");
+const { setLanguage } = i18n;
+const { initUniversityTranslations, translateAdmissionEntry, translateAdmissionSummary, translateFactSource } = await import("../../frontend/javascript/university-translations.js");
 const { admissionsProgramLabel, admissionsRouteName, renderAdmissionsContext, renderAdmissionsValue, renderStudyOptionOverview, studyOptionEssentials } = await import("../../frontend/javascript/pages/university/admissions-render.js");
-const { translateAdmissionSummary, translateFactSource } = await import("../../frontend/javascript/university-translations.js");
 const { publishedTuitionQuotes, renderApplicantSection } = await import("../../frontend/javascript/pages/university/admissions-presentation.js");
-const { getReviewedDeadlineEvents, createDeadlineIcs } = await import("../../frontend/javascript/pages/university/deadline-calendar.js");
+const { createDeadlineIcs } = await import("../../frontend/javascript/pages/university/deadline-calendar.js");
+const { getReviewedDeadlineEvents } = await import("../../frontend/javascript/pages/university/reviewed-dates.js");
+const dateRecordsByInstitution = Object.fromEntries(await Promise.all(["imperial-college-london-uk", "mit-usa-cambridge"]
+  .map(async id => [id, await readDateRecords(id)])));
+/**
+ * The resolved context with the date records the admissions-context response would carry for it.
+ * @param {string} institutionId
+ * @param {object} resolved
+ * @returns {object}
+ */
+const withDateRecords = (institutionId, resolved) => ({ ...resolved, date_records: contextDateRecords(dateRecordsByInstitution[institutionId], resolved) });
 const { admissionDeadlineTitle } = await import("../../frontend/javascript/pages/university/admissions-render.js");
-await initI18n();
+await initTestI18n(i18n, {
+  namespaces: ["common", "university", "compare"],
+  fallbackFetch: async (url) => {
+    if (String(url).includes("/universities/translations?")) {
+      const language = new URL(url, "https://example.test").searchParams.get("lang");
+      return { ok: true, json: async () => ({ lang: language, data: bundlesByLang[language] }) };
+    }
+    return { ok: false, status: 404, text: async () => "", json: async () => ({}) };
+  },
+});
 
 test("MIT titles explain catalog codes separately from localized program names", async () => {
   const option = catalog.institutions[0].study_options.find(option => option.id === "mit-course-6-3-bachelor");
@@ -60,54 +77,57 @@ test("NU application routes have localized UI labels without changing their publ
   setLanguage("eng", { emit: false });
 });
 
-test("NU program overviews have Kazakh translations in both university bundles", async () => {
+test("NU program overviews have Kazakh translations in the university translation pack", async () => {
   const nu = catalog.institutions.find(row => row.institution.id === "nazarbayev-university-kaz-astana");
-  const fallback = JSON.parse(await readFile(new URL("../../frontend/Localization/universities-kaz.json", import.meta.url), "utf8"));
+  const kazPack = bundlesByLang.kaz;
   setLanguage("kaz", { emit: false });
   await initUniversityTranslations();
-  const descriptions = nu.study_options.flatMap(option => option.evidence_profiles
-    .map(profile => profile.attributes.description?.text).filter(Boolean));
-  descriptions.push(nu.facts.find(row => row.id === "nu-a-fact-nursing-study").value.content);
-  assert.equal(descriptions.length, 94);
-  for (const source of descriptions) {
-    const translation = translateAdmissionSummary(source);
-    assert.match(translation, /[әғқңөұүһі]/iu, source);
-    assert.equal(fallback.admission_exact[source], translation);
+  const entries = nu.study_options.flatMap(option => option.evidence_profiles
+    .filter(profile => profile.attributes.description?.text)
+    .map((profile, idx) => [`${option.id}#/overviews/${idx}/text`, profile.attributes.description.text]));
+  entries.push(["nu-a-fact-nursing-study#/value/content", nu.facts.find(row => row.id === "nu-a-fact-nursing-study").value.content]);
+  assert.equal(entries.length, 94);
+  for (const [addr] of entries) {
+    const translation = translateAdmissionEntry(addr);
+    assert.match(translation, /[әғқңөұүһі]/iu, addr);
+    assert.equal(kazPack.admissions_entries[addr], translation);
   }
   const option = nu.study_options.find(row => row.title === "NU Foundation Year Program");
   const source = option.evidence_profiles[0].attributes.description.text;
   const html = renderStudyOptionOverview({ selected_option: { ...option, overviews: [{ text: source }] }, facts: [], fact_groups: {} });
-  assert.ok(html.includes(translateAdmissionSummary(source)));
+  assert.ok(html.includes(translateAdmissionEntry(`${option.id}#/overviews/0/text`)));
   assert.doesNotMatch(html, /lang="en"/);
 });
 
 test("NU source gaps and official next steps have Kazakh translations", async () => {
   const nu = catalog.institutions.find(row => row.institution.id === "nazarbayev-university-kaz-astana");
-  const fallback = JSON.parse(await readFile(new URL("../../frontend/Localization/universities-kaz.json", import.meta.url), "utf8"));
+  const kazPack = bundlesByLang.kaz;
   setLanguage("kaz", { emit: false });
   await initUniversityTranslations();
   assert.equal(nu.unknowns.length, 29);
-  for (const row of nu.unknowns) for (const text of [row.reason, row.official_next_step]) {
-    const translated = translateAdmissionSummary(text);
-    assert.match(translated, /[әғқңөұүһі]/iu, row.id);
-    assert.equal(fallback.admission_exact[text], translated);
+  for (const row of stripEditorialPayload(nu.unknowns)) for (const field of ["reason", "official_next_step"]) {
+    if (!row[field]) continue;
+    const addr = `${row.id}#/${field}`;
+    const translated = translateAdmissionEntry(addr);
+    assert.match(translated, /[әғқңөұүһі]/iu, addr);
+    assert.equal(kazPack.admissions_entries[addr], translated);
   }
   const gap = nu.unknowns.find(row => row.id === "nu-a-gap-nuzyp-activity");
   const html = renderAdmissionsContext({ selected_option: { id: "nu-a-study-nuzyp" }, facts: [], fact_groups: {}, unknowns: [gap], sources: nu.sources }, { domains: [], includeAssessment: false, programOnly: true });
-  assert.ok(html.includes(translateAdmissionSummary(gap.reason)));
-  assert.ok(html.includes(translateAdmissionSummary(gap.official_next_step)));
+  assert.ok(html.includes(translateAdmissionEntry(`${gap.id}#/reason`)));
+  assert.ok(html.includes(translateAdmissionEntry(`${gap.id}#/official_next_step`)));
 });
 
 test("Kazakh residency requirements preserve separate language and conditional rules", async () => {
   const nu = catalog.institutions.find(row => row.institution.id === "nazarbayev-university-kaz-astana");
-  const value = nu.facts.find(row => row.id === "nu-c-residency-conditional").value;
+  const fact = nu.facts.find(row => row.id === "nu-c-residency-conditional");
   setLanguage("kaz", { emit: false });
   await initUniversityTranslations();
-  const html = renderAdmissionsValue(value);
+  const html = renderAdmissionsValue(fact.value, {}, `${fact.id}#/value`);
   assert.match(html, /IFOM BSE немесе USMLE Step 1/);
   assert.match(html, /босату берілмесе, ағылшын тілі тесті/);
-  assert.match(translateAdmissionSummary("overall 6.0; every subscore at least 5.5"), /әр бөлімнен кемінде 5,5/);
-  assert.match(translateAdmissionSummary("overall 6.0; no more than one subscore at 5.5"), /біреуден артық емес/);
+  assert.match(translateAdmissionEntry("nu-c-program-review-residency-in-anatomic-pathology#/value/ielts_rule"), /әр бөлімнен кемінде 5,5/);
+  assert.match(translateAdmissionEntry("nu-c-program-review-residency-in-general-surgery#/value/ielts_rule"), /біреуден артық емес/);
   const details = renderAdmissionsValue({ specialty_extra_admission_criteria: "Not stated", source_year: "2025/26" });
   assert.match(details, /Мамандық бойынша қосымша қабылдау талаптары/);
   assert.match(details, /Дереккөз жылы/);
@@ -119,7 +139,7 @@ test("Kazakh Finance admission keeps ALEKS exemption and committee discretion", 
   const row = nu.facts.find(fact => fact.id === "nu-b-finance-requirements");
   setLanguage("kaz", { emit: false });
   await initUniversityTranslations();
-  const html = renderAdmissionsValue(row.value);
+  const html = renderAdmissionsValue(row.value, {}, `${row.id}#/value`);
   assert.match(html, /GRE\/GMAT нәтижесін ұсыну ALEKS-тен босатады/);
   assert.match(html, /Комиссия сандық тест нәтижелерін бәрібір сұрауы мүмкін/);
   assert.match(html, /3,0\/4,0/);
@@ -130,36 +150,38 @@ test("Kazakh joint BBA costs keep the two campuses distinct", async () => {
   const row = nu.facts.find(fact => fact.id === "nu-a-fact-joint-bba-costs");
   setLanguage("kaz", { emit: false });
   await initUniversityTranslations();
-  const campuses = publishedTuitionQuotes(row, "nu-a-study-bachelor-of-business-administration-in-eurasian-business-joint-degree-with-hkust").map(quote => quote.campus);
+  const records = await readPriceRecords("nazarbayev-university-kaz-astana");
+  const campuses = publishedTuitionQuotes(row, "nu-a-study-bachelor-of-business-administration-in-eurasian-business-joint-degree-with-hkust", records).map(quote => quote.campus);
   assert.ok(campuses.includes("Назарбаев университеті"));
   assert.ok(campuses.includes("HKUST"));
   assert.ok(campuses.includes("Назарбаев университеті және HKUST"));
   const mba = nu.facts.find(fact => fact.id === "nu-b-mba-tuition");
-  const quotes = publishedTuitionQuotes(mba, "nu-b-study-master-of-business-administration");
+  const quotes = publishedTuitionQuotes(mba, "nu-b-study-master-of-business-administration", records);
   assert.deepEqual(quotes.map(quote => quote.feeStatus), ["Жеке төлеуші", "Компания төлеуші"]);
   assert.deepEqual(quotes.map(quote => quote.amounts[0]), ["$13,000 толық бағдарлама үшін", "$16,000 толық бағдарлама үшін"]);
 });
 
 test("NU long fact text has source-bound Kazakh translations", async () => {
   const nu = catalog.institutions.find(row => row.institution.id === "nazarbayev-university-kaz-astana");
-  const fallback = JSON.parse(await readFile(new URL("../../frontend/Localization/universities-kaz.json", import.meta.url), "utf8"));
+  const kazPack = bundlesByLang.kaz;
   setLanguage("kaz", { emit: false });
   await initUniversityTranslations();
-  const texts = new Set();
-  function collect(value) {
+  const entries = new Map();
+  const esc = s => String(s).replace(/~/g, "~0").replace(/\//g, "~1");
+  function collect(value, addr) {
     if (typeof value === "string" && value.length > 35 && /[A-Za-z]{4}/.test(value)
-      && !/^(?:https?:|nu-)/.test(value) && value !== "source_conflict_requires_confirmation") texts.add(value);
-    else if (Array.isArray(value)) value.forEach(collect);
+      && !/^(?:https?:|nu-)/.test(value) && value !== "source_conflict_requires_confirmation") entries.set(addr, value);
+    else if (Array.isArray(value)) value.forEach((item, idx) => collect(item, `${addr}/${idx}`));
     else if (value && typeof value === "object") for (const [key, entry] of Object.entries(value)) {
-      if (!["id", "option_ids", "route_ids", "source_ids"].includes(key)) collect(entry);
+      if (!["id", "option_ids", "route_ids", "source_ids"].includes(key)) collect(entry, `${addr}/${esc(key)}`);
     }
   }
-  for (const row of nu.facts) for (const key of ["value", "conditions", "exceptions", "conditions_and_exceptions"]) collect(row[key]);
-  assert.ok(texts.size > 600);
-  for (const text of texts) {
-    const translated = translateAdmissionSummary(text);
-    assert.ok(translated, text);
-    assert.equal(fallback.admission_exact[text], translated, text);
+  for (const row of stripEditorialPayload(nu.facts)) for (const key of ["value", "conditions", "exceptions", "conditions_and_exceptions"]) collect(row[key], `${row.id}#/${key}`);
+  assert.ok(entries.size > 600);
+  for (const [addr] of entries) {
+    const translated = translateAdmissionEntry(addr);
+    assert.ok(translated, addr);
+    assert.equal(kazPack.admissions_entries[addr], translated, addr);
   }
 });
 
@@ -167,7 +189,7 @@ test("NU source titles and structured field labels are readable in Kazakh", asyn
   const nu = catalog.institutions.find(row => row.institution.id === "nazarbayev-university-kaz-astana");
   setLanguage("kaz", { emit: false });
   await initUniversityTranslations();
-  for (const source of nu.sources) assert.match(translateFactSource(source.title), /[а-яәғқңөұүһі]/iu, source.title);
+  for (const source of nu.sources) assert.match(translateFactSource(source.title, source.title, { sourceId: source.id }), /[а-яәғқңөұүһі]/iu, source.title);
   const names = new Set(["IELTS Academic", "ECTS", "TOEFL", "GRE General Test", "CGPA", "GPA", "GRE/GMAT", "KZT", "ACT", "NUFYP", "NUET", "A-level/NIS", "IELTS WRITING", "IELTS READING", "IELTS LISTENING", "IELTS SPEAKING", "MCAT", "SAT/ACT", "SAT/AP", "ACT/AP", "SAT", "Digital SAT", "ALEKS", "Abay", "TOEFL iBT 0–120", "SCAI", "SSH", "SOE", "PhD", "NAT", "NUZYP", "HKUST", "TOEFL iBT", "toefl ibT", "GMAT (10th Edition, 200–800)", "MAR", "CBT", "PBT", "URL"]);
   for (const row of nu.facts) for (const value of [row.value, row.conditions, row.exceptions, row.conditions_and_exceptions, row.scope.additional_dimensions]) {
     const html = renderAdmissionsValue(value);
@@ -195,14 +217,14 @@ test("accepted program application explanations have Russian summaries while sou
   await initUniversityTranslations();
   const acceptedIds = new Set(["mit-usa-cambridge", "imperial-college-london-uk", "stanford-university-usa-ca"]);
   for (const institution of catalog.institutions.filter(row => acceptedIds.has(row.institution.id))) {
-    const explanations = new Set(institution.study_options.flatMap(option => [
-      option.attributes?.application?.reason,
-      option.attributes?.application_relationship,
-      option.application_relationship,
-    ].filter(Boolean)));
-    for (const source of explanations) {
-      const translation = translateAdmissionSummary(source);
-      assert.match(translation, /[\u0400-\u04ff]/u, `${institution.institution.id}: ${source}`);
+    const entries = institution.study_options.flatMap(option => [
+      option.attributes?.application?.reason ? [`${option.id}#/application/reason`, option.attributes.application.reason] : null,
+      option.attributes?.application_relationship ? [`${option.id}#/application_relationship`, option.attributes.application_relationship] : null,
+      option.application_relationship ? [`${option.id}#/application_relationship`, option.application_relationship] : null,
+    ].filter(Boolean));
+    for (const [addr, source] of entries) {
+      const translation = translateAdmissionEntry(addr);
+      assert.match(translation, /[\u0400-\u04ff]/u, `${institution.institution.id}: ${addr}: ${source}`);
     }
   }
 });
@@ -232,40 +254,52 @@ test("program essentials use existing localized value formatters and keep offici
 
 test("all available MIT overview descriptions have complete Russian and Kazakh translations", async () => {
   const mit = catalog.institutions[0];
-  const descriptions = new Set();
+  const addrs = [];
   for (const option of mit.study_options) {
     const rows = mit.facts.filter(row => row.publication_status === "published" && /verified|reviewed|rechecked|carried_forward/.test(row.review_status) && row.scope.option_ids.includes(option.id) && !row.scope.route_ids.length);
-    const description = rows.flatMap(row => [row.value?.description, row.value?.course_page_programme_summary, row.value?.A3i6E, row.topic === "study_content" ? row.value?.source_content : undefined]).find(value => typeof value === "string" && value.trim());
-    if (description) descriptions.add(description);
+    for (const row of rows) {
+      const key = ["description", "course_page_programme_summary", "A3i6E", ...(row.topic === "study_content" ? ["source_content"] : [])]
+        .find(k => typeof row.value?.[k] === "string" && row.value[k].trim());
+      if (key) { addrs.push(`${row.id}#/value/${key}`); break; }
+    }
   }
-  assert.ok(descriptions.size > 150);
+  assert.ok(addrs.length > 150);
   for (const language of ["rus", "kaz"]) {
     setLanguage(language, { emit: false });
     await initUniversityTranslations();
-    for (const description of descriptions) assert.match(translateAdmissionSummary(description), /[\u0400-\u04ff]/u, `${language}: ${description}`);
+    for (const addr of addrs) assert.match(translateAdmissionEntry(addr), /[\u0400-\u04ff]/u, `${language}: ${addr}`);
   }
 });
 
 test("Stanford collected study overviews have source-bound summaries and honest missing states", async () => {
   const stanford = catalog.institutions.find(row => row.institution.id === "stanford-university-usa-ca");
+  const descAddrs = [];
   const descriptions = new Set();
   let covered = 0;
   for (const option of stanford.study_options) {
     const facts = stanford.facts.filter(row => row.publication_status === "published" && row.scope.option_ids.includes(option.id) && !row.scope.route_ids.length);
-    const description = facts.flatMap(row => [row.value?.description, row.value?.course_page_programme_summary, row.value?.A3i6E, row.topic === "study_content" ? row.value?.source_content : undefined]).find(value => typeof value === "string" && value.trim());
-    if (description) { descriptions.add(description); covered += 1; }
+    for (const row of facts) {
+      const key = ["description", "course_page_programme_summary", "A3i6E", ...(row.topic === "study_content" ? ["source_content"] : [])]
+        .find(k => typeof row.value?.[k] === "string" && row.value[k].trim());
+      if (key) {
+        descAddrs.push(`${row.id}#/value/${key}`);
+        descriptions.add(row.value[key]);
+        covered += 1;
+        break;
+      }
+    }
   }
   assert.equal(covered, 151);
   assert.equal(descriptions.size, 149);
-  const fallback = JSON.parse(await readFile(new URL("../../frontend/Localization/universities-kaz.json", import.meta.url), "utf8"));
+  const kazPack = bundlesByLang.kaz;
   for (const language of ["eng", "rus", "kaz"]) {
     setLanguage(language, { emit: false });
     await initUniversityTranslations();
-    for (const description of descriptions) {
-      const summary = translateAdmissionSummary(description, { section: "study" });
-      assert.ok(summary, `${language}: ${description}`);
+    for (const addr of descAddrs) {
+      const summary = translateAdmissionSummary(addr, { section: "study" });
+      assert.ok(summary, `${language}: ${addr}`);
       if (language !== "eng") assert.match(summary, /[\u0400-\u04ff]/u);
-      if (language === "kaz") assert.equal(fallback.admission_summaries[description].study, summary);
+      if (language === "kaz") assert.equal(kazPack.admissions_summaries[addr].study, summary);
     }
     const option = stanford.study_options.find(row => row.id === "stanford-option-cs-ms");
     const row = stanford.facts.find(row => row.id === "engineering-doerr-evidence:recheck-cs-ms-degree-completion-context");
@@ -285,7 +319,7 @@ test("Stanford summaries retain international aid consequences, route-specific d
     await initUniversityTranslations();
     for (const suffix of ["stanford-ug-international-financial-aid-admission", "cs-phd-funding", "gsb_mba_aid_process", "med_md_aid"]) {
       const row = stanford.facts.find(row => row.id.split(":").at(-1) === suffix);
-      assert.ok(translateAdmissionSummary(row.value, { section: "funding" }));
+      assert.ok(translateAdmissionSummary(row.id, { section: "funding" }));
     }
     const english = stanford.facts.find(row => row.id.endsWith(":cs-ms-tests-and-english-policy"));
     const entry = stanford.facts.find(row => row.id.endsWith(":cs-ms-entry-and-hcp"));
@@ -298,7 +332,7 @@ test("Stanford summaries retain international aid consequences, route-specific d
     for (const suffix of ["stanford-transfer-fee", "stanford-ug-firstyear-domestic-aid-2027-28", "stanford-ug-transfer-domestic-aid-2027-28"]) {
       const row = stanford.facts.find(row => row.id.split(":").at(-1) === suffix);
       const section = suffix === "stanford-transfer-fee" ? "costs" : "funding";
-      const summary = translateAdmissionSummary(row.value, { section });
+      const summary = translateAdmissionSummary(row.id, { section });
       assert.ok(summary, `${language}: ${suffix}`);
       assert.match(summary, suffix === "stanford-transfer-fee" ? /100/ : /2025/);
       if (language !== "eng") assert.match(summary, /[\u0400-\u04ff]/u);
@@ -340,21 +374,24 @@ test("all sixteen completed Stanford overviews retain their exact official sourc
   const stanford = catalog.institutions.find(row => row.institution.id === "stanford-university-usa-ca");
   const completed = stanford.study_options.filter(option => option.evidence_profiles.some(profile => profile.attributes.catalog_access_description));
   assert.equal(completed.length, 16);
-  const fallback = JSON.parse(await readFile(new URL("../../frontend/Localization/universities-kaz.json", import.meta.url), "utf8"));
+  const kazPack = bundlesByLang.kaz;
   for (const language of ["eng", "rus", "kaz"]) {
     setLanguage(language, { emit: false });
     await initUniversityTranslations();
     for (const original of completed) {
-      const profile = original.evidence_profiles.find(profile => profile.attributes.catalog_access_description);
+      const profileIndex = original.evidence_profiles.findIndex(profile => profile.attributes.catalog_access_description);
+      const profile = original.evidence_profiles[profileIndex];
       const description = profile.attributes.description.text;
+      const addr = `${original.id}#/overviews/${profileIndex}/text`;
       const source = stanford.sources.find(source => profile.source_ids.includes(source.id) && source.checked_at === "2026-10-19" && source.url.startsWith("https://bulletin.stanford.edu/programs/"));
       assert.ok(source, original.id);
       assert.equal(decodeURIComponent(source.url).split("/").at(-1), original.catalog_code || original.attributes.catalog_code);
-      const summary = translateAdmissionSummary(description, { section: "study" });
+      const summary = translateAdmissionSummary(addr, { section: "study" });
       assert.ok(summary, `${language}: ${original.id}`);
       if (language !== "eng") assert.match(summary, /[\u0400-\u04ff]/u);
-      if (language === "kaz") assert.equal(fallback.admission_summaries[description].study, summary);
-      const html = renderStudyOptionOverview({ selected_option: { ...original, overviews: [{ text: description, source_ids: profile.source_ids }] }, facts: [], fact_groups: {}, sources: stanford.sources });
+      if (language === "kaz") assert.equal(kazPack.admissions_summaries[addr].study, summary);
+      const overviews = original.evidence_profiles.map(p => ({ text: p.attributes.description?.text || p.attributes.description || "", source_ids: p.source_ids }));
+      const html = renderStudyOptionOverview({ selected_option: { ...original, overviews }, facts: [], fact_groups: {}, sources: stanford.sources });
       assert.match(html, /data-program-overview-sources/);
       assert.match(html, /source_and_date|Source and date|Источник и дата|Дереккөз және күні/);
       assert.doesNotMatch(html, /data-program-original/);
@@ -362,8 +399,9 @@ test("all sixteen completed Stanford overviews retain their exact official sourc
       assert.ok(html.includes(source.url));
     }
     const structural = completed.find(option => option.id === "stanford-option-sbio-phd");
-    const profile = structural.evidence_profiles.find(profile => profile.attributes.catalog_access_description);
-    const summary = translateAdmissionSummary(profile.attributes.description.text, { section: "study" });
+    const sIdx = structural.evidence_profiles.findIndex(profile => profile.attributes.catalog_access_description);
+    const profile = structural.evidence_profiles[sIdx];
+    const summary = translateAdmissionSummary(`${structural.id}#/overviews/${sIdx}/text`, { section: "study" });
     assert.match(summary, /2026/);
     assert.match(summary, /23:59:59|11:59:59/);
     assert.match(summary, /GRE/);
@@ -372,17 +410,18 @@ test("all sixteen completed Stanford overviews retain their exact official sourc
   }
 });
 
-test("every available Imperial overview is translated in both packs and the Kazakh fallback", async () => {
+test("every available Imperial overview is translated in Russian and Kazakh packs", async () => {
   const imperial = catalog.institutions.find(row => row.institution.id === "imperial-college-london-uk");
-  const fallback = JSON.parse(await readFile(new URL("../../frontend/Localization/universities-kaz.json", import.meta.url), "utf8"));
-  const descriptions = new Set(imperial.facts.map(row => row.value?.course_page_programme_summary).filter(Boolean));
-  assert.equal(descriptions.size, 168);
+  const kazPack = bundlesByLang.kaz;
+  const rows = imperial.facts.filter(row => row.value?.course_page_programme_summary);
+  assert.ok(rows.length >= 168);
   for (const language of ["rus", "kaz"]) {
     setLanguage(language, { emit: false });
     await initUniversityTranslations();
-    for (const description of descriptions) {
-      assert.match(translateAdmissionSummary(description), /[\u0400-\u04ff]/u, `${language}: ${description}`);
-      if (language === "kaz") assert.equal(fallback.admission_exact[description], translateAdmissionSummary(description));
+    for (const row of rows) {
+      const addr = `${row.id}#/value/course_page_programme_summary`;
+      assert.match(translateAdmissionEntry(addr), /[\u0400-\u04ff]/u, `${language}: ${addr}`);
+      if (language === "kaz") assert.equal(kazPack.admissions_entries[addr], translateAdmissionEntry(addr));
     }
   }
 });
@@ -438,9 +477,9 @@ test("Imperial summaries keep course requirements, costs, dates and aid tied to 
   const imperial = catalog.institutions.find(row => row.institution.id === "imperial-college-london-uk");
   const ids = ["imperial-computing-meng-admission", "imperial-computing-meng-course-profile", "imperial-ucas-process", "imperial-ucas-2027-window", "imperial-london-living-2026", "imperial-bursary-conditions", "imperial-inspires-2027-contract"];
   const facts = imperial.facts.filter(row => ids.includes(row.id));
-  const resolved = { selected_option: imperial.study_options.find(row => row.id === "imperial-option-computing-meng"),
+  const resolved = withDateRecords("imperial-college-london-uk", { selected_option: imperial.study_options.find(row => row.id === "imperial-option-computing-meng"),
     selected_route: imperial.application_routes.find(row => row.id === "procedure-computing-meng"), facts, sources: imperial.sources,
-    fact_groups: { requirements: [ids[0]], application: [ids[2]], deadlines: [ids[3]], costs: [ids[1], ids[4]], funding: ids.slice(5) } };
+    fact_groups: { requirements: [ids[0]], application: [ids[2]], deadlines: [ids[3]], costs: [ids[1], ids[4]], funding: ids.slice(5) } });
   for (const language of ["eng", "rus", "kaz"]) {
     setLanguage(language, { emit: false });
     await initUniversityTranslations();
@@ -462,7 +501,7 @@ test("Imperial summaries keep course requirements, costs, dates and aid tied to 
     assert.match(dates, /2027/);
     assert.match(dates, /TMUA/);
     const admission = facts.find(row => row.id === ids[0]);
-    assert.ok(translateAdmissionSummary(admission.value.course_specific_test_blocks[0], { section: "requirements" }));
+    assert.ok(translateAdmissionSummary(`${admission.id}#/value/course_specific_test_blocks/0`, { section: "requirements" }));
     assert.equal(translateAdmissionSummary("Changed official evidence", { section: "requirements" }), "");
   }
 });
@@ -471,9 +510,9 @@ test("Computing PhD reading does not borrow MSc rounds and keeps yearless fundin
   const imperial = catalog.institutions.find(row => row.institution.id === "imperial-college-london-uk");
   const ids = ["imperial-computing-phd-admission", "imperial-computing-funding-exceptions", "imperial-president-phd-funding"];
   const facts = imperial.facts.filter(row => ids.includes(row.id));
-  const resolved = { selected_option: imperial.study_options.find(row => row.id === "imperial-computing-phd"),
+  const resolved = withDateRecords("imperial-college-london-uk", { selected_option: imperial.study_options.find(row => row.id === "imperial-computing-phd"),
     selected_route: imperial.application_routes.find(row => row.id === "procedure-computing-phd"), facts, sources: imperial.sources,
-    fact_groups: { requirements: [ids[0]], application: [ids[0]], deadlines: [], funding: ids.slice(1) } };
+    fact_groups: { requirements: [ids[0]], application: [ids[0]], deadlines: [], funding: ids.slice(1) } });
   for (const language of ["eng", "rus", "kaz"]) {
     setLanguage(language, { emit: false });
     await initUniversityTranslations();
@@ -485,7 +524,7 @@ test("Computing PhD reading does not borrow MSc rounds and keeps yearless fundin
     assert.match(finance, /data-scholarship-rounds/);
     assert.match(finance, /2027/);
     assert.match(finance, /i?360|27,036|27 036/);
-    const undergraduate = renderApplicantSection({ ...resolved, selected_option: { id: "undergraduate", levels: ["undergraduate"] } }, ["costs", "funding"]);
+    const undergraduate = renderApplicantSection(withDateRecords("imperial-college-london-uk", { ...resolved, selected_option: { id: "undergraduate", levels: ["undergraduate"] } }), ["costs", "funding"]);
     assert.doesNotMatch(undergraduate, /data-scholarship-rounds|data-source-summary="funding"/);
   }
 });
@@ -497,8 +536,8 @@ test("MIT aid documents are readable without disclosures and keep first-year and
     setLanguage(language, { emit: false });
     await initUniversityTranslations();
     for (const route of ["mit-first-year", "mit-transfer", "mit_eecs_doctoral_admissions"]) {
-      const resolved = { selected_option: mit.study_options[0], selected_route: { id: route }, facts, sources: mit.sources, unknowns: [],
-        fact_groups: { funding: facts.map(row => row.id) } };
+      const resolved = withDateRecords("mit-usa-cambridge", { selected_option: mit.study_options[0], selected_route: { id: route }, facts, sources: mit.sources, unknowns: [],
+        fact_groups: { funding: facts.map(row => row.id) } });
       const html = renderApplicantSection(resolved, ["costs", "funding"]);
       const highlights = html.split('<details class="admissions-reading__references motion-disclosure"')[0];
       if (route === "mit_eecs_doctoral_admissions") { assert.doesNotMatch(highlights, /data-aid-summary/); continue; }
@@ -540,7 +579,7 @@ test("MIT transfer dates and graduate summaries preserve applicant and funding b
       const option = mit.study_options.find(row => row.id === optionId) || mit.study_options.find(row => row.route_ids.includes(routeId));
       const facts = mit.facts.filter(row => row.scope.route_ids.includes(routeId));
       const ids = facts.map(row => row.id);
-      const resolved = { selected_option: option, selected_route: route, facts, sources: mit.sources, fact_groups: { requirements: ids, application: ids, deadlines: ids, costs: ids, funding: ids } };
+      const resolved = withDateRecords("mit-usa-cambridge", { selected_option: option, selected_route: route, facts, sources: mit.sources, fact_groups: { requirements: ids, application: ids, deadlines: ids, costs: ids, funding: ids } });
       const html = renderApplicantSection(resolved, routeId === "mit-transfer" ? ["deadlines"] : ["requirements", "application"]);
       assert.match(html, routeId === "mit-transfer" ? /data-transfer-windows/ : /data-source-summary="requirements"/);
       if (routeId === "mit-transfer") {
@@ -598,26 +637,27 @@ test("all MIT application procedures have source-bound application guidance in t
 test("Sloan's regular rounds stay distinct from deferred MBA Early and export the actual Eastern deadline", async () => {
   const mit = catalog.institutions.find(row => row.institution.id === "mit-usa-cambridge");
   const facts = mit.facts.filter(row => ["mit_sloan_mba_admissions-deadlines", "mba-early-2027-window-and-fee"].includes(row.id));
-  const resolved = { selected_option: mit.study_options.find(row => row.id === "mit-sloan-mba-full-time"),
+  const resolved = withDateRecords("mit-usa-cambridge", { selected_option: mit.study_options.find(row => row.id === "mit-sloan-mba-full-time"),
     selected_route: mit.application_routes.find(row => row.id === "mit_sloan_mba_admissions"), facts, sources: mit.sources,
-    fact_groups: { deadlines: facts.map(row => row.id) } };
+    fact_groups: { deadlines: facts.map(row => row.id) } });
   const events = getReviewedDeadlineEvents(resolved);
   assert.deepEqual(events.map(event => [event.deadline, event.name]), [["2026-09-29", "Round 1"], ["2027-01-12", "Round 2"]]);
   assert.equal(events[1].time, "15:00");
   assert.equal(events[1].cycle, "2027 entry");
   assert.match(createDeadlineIcs(events[1]).replace(/\r\n /g, ""), /DTSTART:20270112T200000Z/);
-  const deferred = { ...resolved, selected_route: mit.application_routes.find(row => row.id === "mit_sloan_mba_early_deferred") };
+  const deferred = withDateRecords("mit-usa-cambridge", { ...resolved, selected_route: mit.application_routes.find(row => row.id === "mit_sloan_mba_early_deferred") });
   const deferredEvents = getReviewedDeadlineEvents(deferred);
   assert.deepEqual(deferredEvents.map(event => [event.deadline, event.name]), [["2027-04-13", "MBA Early"]]);
   assert.equal(deferredEvents[0].time, "15:00");
   assert.match(createDeadlineIcs(deferredEvents[0]).replace(/\r\n /g, ""), /DTSTART:20270413T190000Z/);
   assert.match(deferredEvents[0].applicantCategoryLabel, /deferred/);
+  // Entries added to the fact value without reviewed date records publish no dates.
   const exclusions = structuredClone(resolved);
   exclusions.facts[0].value.push(
     { date: "2027-02-01", publication_status: "unknown", program_ids: ["mit-sloan-mba-full-time"] },
     { date: "2027-02-02", publication_status: "published", program_ids: ["another-program"] },
   );
-  assert.deepEqual(getReviewedDeadlineEvents(exclusions).map(event => event.deadline), events.map(event => event.deadline));
+  assert.deepEqual(getReviewedDeadlineEvents(withDateRecords("mit-usa-cambridge", exclusions)).map(event => event.deadline), events.map(event => event.deadline));
   for (const language of ["eng", "rus", "kaz"]) {
     setLanguage(language, { emit: false });
     await initUniversityTranslations();

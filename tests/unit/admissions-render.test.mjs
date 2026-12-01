@@ -1,4 +1,5 @@
 import "./setup.mjs";
+import { initTestI18n } from "./helpers/i18n-test-loader.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
@@ -6,8 +7,9 @@ import { EXAM_CONFIG } from "../../frontend/javascript/utils/config.js";
 
 // Admissions labels come only from the language packs, so the English pack is loaded as in the app.
 global.fetch = async url => ({ ok: true, text: () => readFile(new URL(`../../frontend/${String(url).split("?")[0]}`, import.meta.url), "utf8") });
-const { initI18n, setLanguage } = await import("../../frontend/javascript/i18n.js");
-await initI18n();
+const i18n = await import("../../frontend/javascript/i18n.js");
+const { setLanguage } = i18n;
+await initTestI18n(i18n);
 setLanguage("eng", { emit: false });
 import { admissionsProgramLabel, admissionsRouteName, renderAdmissionsContext, renderAdmissionsFacts, renderAdmissionsAssessment, renderAdmissionsValue, renderStudyOptionOverview } from "../../frontend/javascript/pages/university/admissions-render.js";
 
@@ -264,8 +266,8 @@ test("assessment checks identify their original source topics and keep their sta
     { factId: "language", kind: "academic_requirement", status: "missing", rule: { alternatives: [{ exam_id: "NUET" }, { exam_id: "A_LEVEL_CERT" }] }, sourceRule: resolved.facts[1] },
   ] } } };
   const html = renderAdmissionsAssessment(resolved, { presentation: "simple" });
-  assert.match(html, /<span>Academic qualifications<\/span><span class="admissions-catalog__status">Not assessed/);
-  assert.match(html, /<span>NUET · A-Level<\/span><span class="admissions-catalog__status">Evidence missing/);
+  assert.match(html, /<span>Academic qualifications<\/span><span class="ui-badge ui-badge--accent admissions-catalog__status">Not assessed/);
+  assert.match(html, /<span>NUET · A-Level<\/span><span class="ui-badge ui-badge--accent admissions-catalog__status">Evidence missing/);
   assert.match(html, /Language rule/);
   assert.doesNotMatch(html, /<strong>0%<\/strong>/);
 });
@@ -410,7 +412,7 @@ test("publication, evidence review, and applicability remain independent", () =>
   resolved.facts = [fact({ amounts: [100, 120], next_official_step: "Ask the admissions office." }, { review_status: "conflicting", reason: "The published values differ.", official_next_step: "Ask the admissions office.", conditions: [], conditions_and_exceptions: null, exceptions: null })];
   resolved.fact_groups = { costs: ["private-fact-id"] };
   const html = renderAdmissionsFacts(resolved, ["costs"]);
-  assert.match(html, /<span class="admissions-catalog__status">Published<\/span>/);
+  assert.match(html, /<span class="ui-badge ui-badge--accent admissions-catalog__status">Published<\/span>/);
   assert.match(html, /Evidence review: Conflicting official sources/);
   assert.match(html, /The published values differ/);
   assert.match(html, /Ask the admissions office/);
@@ -419,7 +421,7 @@ test("publication, evidence review, and applicability remain independent", () =>
   assert.doesNotMatch(html, /UnknownUnknown|<strong>Conditions and exceptions<\/strong>/);
   resolved.facts[0] = withStatus({ ...resolved.facts[0], publication_status: "unknown", review_status: "verified", normalized_status: undefined });
   const reviewedUnknown = renderAdmissionsFacts(resolved, ["costs"]);
-  assert.match(reviewedUnknown, /<span class="admissions-catalog__status">Unknown<\/span>/);
+  assert.match(reviewedUnknown, /<span class="ui-badge ui-badge--accent admissions-catalog__status">Unknown<\/span>/);
   assert.match(reviewedUnknown, /Evidence review: Verified/);
 });
 

@@ -17,7 +17,7 @@ OPEN_ROUTES_WITHOUT_CATEGORY = {"procedure-medicine-graduate-entry", "procedure-
 
 class ApplicantRouteImpliedByRouteTests(unittest.TestCase):
     def test_every_reviewed_route_implies_a_category_or_is_not_applicable(self):
-        for institution_id in sorted(admissions_catalog.INSTITUTION_IDS):
+        for institution_id in sorted(admissions_catalog.institution_ids()):
             institution = admissions_catalog.get_institution(institution_id)
             levels = {option["id"]: set(option["levels"]) for option in institution["study_options"]}
             for route in institution["application_routes"]:
@@ -41,8 +41,8 @@ class ApplicantRouteImpliedByRouteTests(unittest.TestCase):
         self.assertIsNone(next(route for route in ucas if route["id"] == "procedure-medicine-graduate-entry")["applicant_route"])
 
     def test_imperial_first_year_mappings_run_with_only_option_and_route_selected(self):
-        records = [row for (institution_id, _), row in admissions_assessment._annotations()[0].items()
-                   if institution_id == IMPERIAL and row["scope"]["applicant_routes"] == ["first_year"]]
+        records = [row for row in admissions_catalog.get_minimum_records(IMPERIAL).values()
+                   if (row.get("scope") or {}).get("applicant_routes") == ["first_year"]]
         self.assertEqual(5, len(records))
         institution = admissions_catalog.get_institution(IMPERIAL)
         options = {option["id"]: option for option in institution["study_options"]}
@@ -67,14 +67,18 @@ class ApplicantRouteImpliedByRouteTests(unittest.TestCase):
                 "study_level": "undergraduate", "intended_entry_cycle": "Fall 2027"})
 
         def transfer_ids(resolved):
-            # Dated history keeps its own entries, so count current and historical records together.
+            # Dated history keeps its own entries; superseded unknowns leave applicant responses.
             rows = [row for key in ("facts", "unknowns") for row in (*resolved[key], *resolved["history"][key])]
             return {row["id"] for row in rows if row["scope"]["applicant_categories"] == ["transfer"]}
 
         first_year, transfer = resolve(STANFORD_FIRST_YEAR), resolve(STANFORD_TRANSFER)
         self.assertEqual(("first_year", "transfer"), (first_year["context"]["applicant_route"], transfer["context"]["applicant_route"]))
         self.assertEqual(set(), transfer_ids(first_year))
-        self.assertEqual(11, len(transfer_ids(transfer)))
+        self.assertEqual(10, len(transfer_ids(transfer)))
+        self.assertIn(
+            "undergraduate-shared-evidence:stanford-transfer-application-fee-conflict",
+            {row["id"] for row in transfer["excluded"]["unknowns"]},
+        )
         self.assertIn("applicant", {key for key, value in first_year["context_applicability"].items() if value == "matched"})
 
     def test_stanford_first_year_spellings_use_the_closed_category_values(self):

@@ -1,6 +1,26 @@
+// @ts-check
 import { escapeHtml, getFlagImg } from "./format.js";
 import { safeFocus } from "./runtime.js";
 import { heroIcon } from "../icons.js";
+import { t } from "../i18n.js";
+import {
+  bindSearchFieldControls,
+  createSearchFieldElement,
+  isImeComposingEnter,
+  syncSearchClearButton,
+} from "./search-field.js";
+import { matchesSearchQuery } from "./search-match.js";
+
+/**
+ * @typedef {HTMLElement & {
+ *   __customSelectLanguageBound?: boolean,
+ *   __customSelectLanguageHandler?: (() => void) | null,
+ *   __customSelectObserver?: MutationObserver | null,
+ * }} CustomSelectWrapper
+ */
+
+/** @type {Record<string, string>} */
+const LANGUAGE_SHORT_LABELS = { eng: "EN", rus: "RU", kaz: "KZ" };
 
 let customSelectGlobalClickBound = false;
 
@@ -28,6 +48,10 @@ function bindCustomSelectGlobalClick() {
   });
 }
 
+/**
+ * @param {HTMLSelectElement} select
+ * @returns {string}
+ */
 function getSelectLabel(select) {
   const associatedLabel = Array.from(select.labels || [])
     .map((label) => label.querySelector("[data-i18n]")?.textContent?.trim() || label.textContent?.trim())
@@ -35,13 +59,21 @@ function getSelectLabel(select) {
   return select.getAttribute("aria-label") || select.getAttribute("title") || associatedLabel || select.name || "";
 }
 
+/**
+ * @param {HTMLSelectElement} select
+ * @returns {CustomSelectWrapper}
+ */
 function ensureSelectWrapper(select) {
-  let wrapper = select.parentNode;
-  const alreadyWrapped = wrapper && wrapper.classList.contains("custom-select-wrapper");
-  if (!alreadyWrapped) {
+  const parent = /** @type {CustomSelectWrapper | null} */ (select.parentNode);
+  const alreadyWrapped = Boolean(parent && parent.classList && parent.classList.contains("custom-select-wrapper"));
+  /** @type {CustomSelectWrapper} */
+  let wrapper;
+  if (alreadyWrapped && parent) {
+    wrapper = parent;
+  } else {
     wrapper = document.createElement("div");
     wrapper.classList.add("custom-select-wrapper");
-    select.parentNode.insertBefore(wrapper, select.nextSibling);
+    parent?.insertBefore(wrapper, select.nextSibling);
     wrapper.appendChild(select);
   }
   wrapper.classList.toggle("custom-select-wrapper--sm", select.classList.contains("ui-select--sm"));
@@ -52,13 +84,29 @@ function ensureSelectWrapper(select) {
   return wrapper;
 }
 
+/**
+ * @param {HTMLSelectElement} select
+ * @param {CustomSelectWrapper} wrapper
+ * @param {string} selectId
+ * @param {boolean} isLanguageSelect
+ * @returns {{
+ *   trigger: HTMLElement,
+ *   customOptions: HTMLElement,
+ *   optionList: HTMLElement | null,
+ *   searchField: HTMLElement | null,
+ *   searchInput: HTMLInputElement | null,
+ *   searchClearBtn: HTMLButtonElement | null,
+ *   listboxId: string,
+ * }}
+ */
 function setupCustomSelectElements(select, wrapper, selectId, isLanguageSelect) {
-  let trigger = wrapper.querySelector(".custom-select-trigger");
+  let trigger = /** @type {HTMLElement | null} */ (wrapper.querySelector(".custom-select-trigger"));
   if (!trigger) {
-    trigger = document.createElement("button");
-    trigger.type = "button";
-    trigger.classList.add("custom-select-trigger");
-    wrapper.appendChild(trigger);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.classList.add("custom-select-trigger");
+    wrapper.appendChild(button);
+    trigger = button;
   } else if (trigger.tagName === "BUTTON" && !trigger.getAttribute("type")) {
     trigger.setAttribute("type", "button");
   }
@@ -67,7 +115,7 @@ function setupCustomSelectElements(select, wrapper, selectId, isLanguageSelect) 
     trigger.classList.add("custom-select-trigger--language");
   }
 
-  let customOptions = wrapper.querySelector(".custom-options");
+  let customOptions = /** @type {HTMLElement | null} */ (wrapper.querySelector(".custom-options"));
   if (!customOptions) {
     customOptions = document.createElement("div");
     customOptions.classList.add("custom-options");
@@ -78,7 +126,7 @@ function setupCustomSelectElements(select, wrapper, selectId, isLanguageSelect) 
   customOptions.id = popupId;
 
   const searchable = select.dataset.searchable === "true";
-  let optionList = searchable ? customOptions.querySelector(".custom-select-option-list") : null;
+  let optionList = /** @type {HTMLElement | null} */ (searchable ? customOptions.querySelector(".custom-select-option-list") : null);
   if (searchable && !optionList) {
     optionList = document.createElement("div");
     optionList.className = "custom-select-option-list";
@@ -92,15 +140,22 @@ function setupCustomSelectElements(select, wrapper, selectId, isLanguageSelect) 
     customOptions.setAttribute("role", "listbox");
   }
 
-  let searchInput = searchable ? customOptions.querySelector(".custom-select-search") : null;
-  if (searchable && !searchInput) {
-    searchInput = document.createElement("input");
-    searchInput.type = "search";
-    searchInput.className = "ui-input ui-input--sm custom-select-search";
-    searchInput.autocomplete = "off";
+  let searchField = /** @type {HTMLElement | null} */ (searchable ? customOptions.querySelector(".custom-select-search-field") : null);
+  let searchInput = /** @type {HTMLInputElement | null} */ (searchable ? customOptions.querySelector(".custom-select-search") : null);
+  let searchClearBtn = /** @type {HTMLButtonElement | null} */ (searchable ? searchField?.querySelector(".ui-search__clear") || null : null);
+  if (searchable && (!searchField || !searchInput)) {
+    const created = createSearchFieldElement({
+      size: "sm",
+      wrapperClass: "custom-select-search-field",
+      inputClass: "custom-select-search",
+      clearLabel: t("universities.search_clear", "Clear search"),
+    });
+    searchField = created.wrapper;
+    searchInput = created.input;
+    searchClearBtn = created.clearBtn;
   }
 
-  return { trigger, customOptions, optionList, searchInput, listboxId };
+  return { trigger, customOptions, optionList, searchField, searchInput, searchClearBtn, listboxId };
 }
 
 /**
@@ -144,6 +199,13 @@ function openAndPositionSelectPanel(trigger, wrapper, panel) {
   return openUp;
 }
 
+/**
+ * @param {HTMLOptionElement} option
+ * @param {number} index
+ * @param {string} listboxId
+ * @param {boolean} showFlags
+ * @returns {HTMLDivElement}
+ */
 function createOptionNode(option, index, listboxId, showFlags) {
   const node = document.createElement("div");
   node.classList.add("custom-option");
@@ -162,9 +224,17 @@ function createOptionNode(option, index, listboxId, showFlags) {
   return node;
 }
 
-function rebuildCustomOptions(select, customOptions, optionList, searchInput, listboxId, showFlags) {
+/**
+ * @param {HTMLSelectElement} select
+ * @param {HTMLElement} customOptions
+ * @param {HTMLElement | null} optionList
+ * @param {HTMLElement | null} searchField
+ * @param {string} listboxId
+ * @param {boolean} showFlags
+ */
+function rebuildCustomOptions(select, customOptions, optionList, searchField, listboxId, showFlags) {
   customOptions.replaceChildren();
-  if (searchInput) customOptions.appendChild(searchInput);
+  if (searchField) customOptions.appendChild(searchField);
   if (optionList) {
     optionList.replaceChildren();
     customOptions.appendChild(optionList);
@@ -183,17 +253,23 @@ function rebuildCustomOptions(select, customOptions, optionList, searchInput, li
 
       Array.from(child.children).forEach((subChild) => {
         if (subChild.tagName === "OPTION") {
-          fragment.appendChild(createOptionNode(subChild, optIndex++, listboxId, showFlags));
+          fragment.appendChild(createOptionNode(/** @type {HTMLOptionElement} */ (subChild), optIndex++, listboxId, showFlags));
         }
       });
     } else if (child.tagName === "OPTION") {
-      fragment.appendChild(createOptionNode(child, optIndex++, listboxId, showFlags));
+      fragment.appendChild(createOptionNode(/** @type {HTMLOptionElement} */ (child), optIndex++, listboxId, showFlags));
     }
   });
 
   (optionList || customOptions).appendChild(fragment);
 }
 
+/**
+ * @param {HTMLElement} trigger
+ * @param {HTMLSelectElement} select
+ * @param {boolean} isLanguageSelect
+ * @param {boolean} showFlags
+ */
 function updateTriggerContent(trigger, select, isLanguageSelect, showFlags) {
   trigger.setAttribute("tabindex", select.disabled ? "-1" : "0");
   trigger.classList.toggle("is-disabled", !!select.disabled);
@@ -204,7 +280,7 @@ function updateTriggerContent(trigger, select, isLanguageSelect, showFlags) {
 
   const flag = showFlags ? getFlagImg(selectedOption.value) : "";
   if (isLanguageSelect) {
-    const shortLabel = ({ eng: "EN", rus: "RU", kaz: "KZ" }[String(selectedOption.value || "").toLowerCase()] || String(selectedOption.value || "").toUpperCase() || selectedOption.text);
+    const shortLabel = (LANGUAGE_SHORT_LABELS[String(selectedOption.value || "").toLowerCase()] || String(selectedOption.value || "").toUpperCase() || selectedOption.text);
     trigger.innerHTML = `<div class="custom-select-trigger-content custom-select-trigger-content--compact">${flag || ""}<span>${escapeHtml(shortLabel)}</span></div>`;
     return;
   }
@@ -214,10 +290,20 @@ function updateTriggerContent(trigger, select, isLanguageSelect, showFlags) {
   trigger.innerHTML = label + heroIcon("chevron-down", "custom-select-chevron");
 }
 
+/**
+ * @param {HTMLElement[]} enabled
+ * @param {number} currentIdx
+ * @param {string} buffer
+ * @returns {number}
+ */
 function findTypeaheadMatch(enabled, currentIdx, buffer) {
   const isSingleChar = buffer.length === 1;
   const isRepeatedChar = buffer.length > 1 && buffer.split("").every((c) => c === buffer[0]);
 
+  /**
+   * @param {Element} node
+   * @param {string} query
+   */
   const matchesQuery = (node, query) => {
     const text = (node.getAttribute("data-label") || node.textContent || "").trim().toLowerCase();
     const val = String(node.getAttribute("data-value") || "").trim().toLowerCase();
@@ -245,18 +331,35 @@ function findTypeaheadMatch(enabled, currentIdx, buffer) {
   return -1;
 }
 
-function bindSearchInputEvents(searchInput, customOptions, closeSelect, setHighlightedOption, getSelectedOption, selectOptionByNode) {
+/**
+ * @param {HTMLInputElement | null} searchInput
+ * @param {HTMLButtonElement | null} searchClearBtn
+ * @param {HTMLElement} customOptions
+ * @param {(restoreFocus?: boolean) => void} closeSelect
+ * @param {(index: number, scrollIntoView?: boolean, relative?: boolean) => void} setHighlightedOption
+ * @param {() => HTMLElement | undefined} getSelectedOption
+ * @param {(option: Element | null | undefined) => void} selectOptionByNode
+ */
+function bindSearchInputEvents(searchInput, searchClearBtn, customOptions, closeSelect, setHighlightedOption, getSelectedOption, selectOptionByNode) {
   if (!searchInput || searchInput.dataset.bound === "1") return;
   searchInput.dataset.bound = "1";
-  searchInput.addEventListener("input", () => {
-    const query = searchInput.value.trim().toLocaleLowerCase();
+  const applyFilter = () => {
+    const query = searchInput.value.trim();
     customOptions.querySelectorAll(".custom-option").forEach((option) => {
-      const label = String(option.getAttribute("data-label") || "").toLocaleLowerCase();
-      const value = String(option.getAttribute("data-value") || "").toLocaleLowerCase();
-      option.hidden = Boolean(query) && !label.includes(query) && !value.includes(query);
+      const optionEl = /** @type {HTMLElement} */ (option);
+      const label = String(optionEl.getAttribute("data-label") || "");
+      const value = String(optionEl.getAttribute("data-value") || "");
+      optionEl.hidden = Boolean(query) && !matchesSearchQuery(`${label} ${value}`, query);
     });
     setHighlightedOption(0, false);
+  };
+  bindSearchFieldControls({
+    input: searchInput,
+    clearBtn: searchClearBtn,
+    onClear: applyFilter,
+    clearOnEscape: false,
   });
+  searchInput.addEventListener("input", applyFilter);
   searchInput.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
       event.preventDefault();
@@ -264,7 +367,7 @@ function bindSearchInputEvents(searchInput, customOptions, closeSelect, setHighl
     } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       setHighlightedOption(event.key === "ArrowDown" ? 1 : -1, true, true);
-    } else if (event.key === "Enter" && !event.isComposing && event.keyCode !== 229) {
+    } else if (event.key === "Enter" && !isImeComposingEnter(event)) {
       event.preventDefault();
       const option = getSelectedOption();
       if (option) selectOptionByNode(option);
@@ -272,18 +375,36 @@ function bindSearchInputEvents(searchInput, customOptions, closeSelect, setHighl
   });
 }
 
+/**
+ * @param {{
+ *   select: HTMLSelectElement,
+ *   wrapper: CustomSelectWrapper,
+ *   trigger: HTMLElement,
+ *   getEnabledOptions: () => HTMLElement[],
+ *   openSelect: () => void,
+ *   closeSelect: (restoreFocus?: boolean) => void,
+ *   setHighlightedOption: (index: number, scrollIntoView?: boolean, relative?: boolean) => void,
+ *   selectOptionByNode: (option: Element | null | undefined) => void,
+ *   getHighlightedIndex: () => number,
+ * }} config
+ */
 function bindTriggerKeyboardEvents({ select, wrapper, trigger, getEnabledOptions, openSelect, closeSelect, setHighlightedOption, selectOptionByNode, getHighlightedIndex }) {
   if (trigger.dataset.keyBound === "1") return;
   trigger.dataset.keyBound = "1";
 
   let typeaheadBuffer = "";
-  let typeaheadTimeout = null;
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let typeaheadTimeout;
 
   trigger.addEventListener("blur", () => {
     typeaheadBuffer = "";
     clearTimeout(typeaheadTimeout);
   });
 
+  /**
+   * @param {string} char
+   * @param {boolean} isOpen
+   */
   const handleTypeahead = (char, isOpen) => {
     const enabled = getEnabledOptions();
     if (!enabled.length) return;
@@ -390,11 +511,34 @@ function bindTriggerKeyboardEvents({ select, wrapper, trigger, getEnabledOptions
   });
 }
 
-function setupSelectStateController({ select, wrapper, trigger, customOptions, optionList, searchInput, listboxId, isLanguageSelect, showFlags }) {
+/**
+ * @param {{
+ *   select: HTMLSelectElement,
+ *   wrapper: CustomSelectWrapper,
+ *   trigger: HTMLElement,
+ *   customOptions: HTMLElement,
+ *   optionList: HTMLElement | null,
+ *   searchField: HTMLElement | null,
+ *   searchInput: HTMLInputElement | null,
+ *   searchClearBtn: HTMLButtonElement | null,
+ *   listboxId: string,
+ *   isLanguageSelect: boolean,
+ *   showFlags: boolean,
+ * }} config
+ */
+function setupSelectStateController({ select, wrapper, trigger, customOptions, optionList, searchField, searchInput, searchClearBtn, listboxId, isLanguageSelect, showFlags }) {
   let highlightedIndex = -1;
 
-  const getEnabledOptions = () => Array.from(customOptions.querySelectorAll(".custom-option:not(.is-disabled)")).filter((opt) => !opt.hidden);
+  /** @returns {HTMLElement[]} */
+  const getEnabledOptions = () => /** @type {HTMLElement[]} */ (
+    Array.from(customOptions.querySelectorAll(".custom-option:not(.is-disabled)"))
+  ).filter((opt) => !opt.hidden);
 
+  /**
+   * @param {number} index
+   * @param {boolean} [scrollIntoView]
+   * @param {boolean} [relative]
+   */
   const setHighlightedOption = (index, scrollIntoView = true, relative = false) => {
     const enabled = getEnabledOptions();
     if (!enabled.length) return;
@@ -417,7 +561,10 @@ function setupSelectStateController({ select, wrapper, trigger, customOptions, o
   const closeSelect = (restoreFocus = false) => {
     if (!wrapper.classList.contains("open")) return;
     closeCustomSelectWrapper(wrapper);
-    if (searchInput) searchInput.value = "";
+    if (searchInput) {
+      searchInput.value = "";
+      syncSearchClearButton(searchInput, searchClearBtn);
+    }
     highlightedIndex = -1;
     if (restoreFocus) {
       safeFocus(trigger);
@@ -432,7 +579,10 @@ function setupSelectStateController({ select, wrapper, trigger, customOptions, o
 
     if (searchInput) {
       searchInput.value = "";
-      customOptions.querySelectorAll(".custom-option[hidden]").forEach((option) => { option.hidden = false; });
+      syncSearchClearButton(searchInput, searchClearBtn);
+      customOptions.querySelectorAll(".custom-option[hidden]").forEach((option) => {
+        /** @type {HTMLElement} */ (option).hidden = false;
+      });
     }
 
     wrapper.classList.toggle("open-up", openAndPositionSelectPanel(trigger, wrapper, customOptions));
@@ -464,11 +614,17 @@ function setupSelectStateController({ select, wrapper, trigger, customOptions, o
       (optionList || customOptions).setAttribute("aria-label", currentLabel);
       if (searchInput) searchInput.setAttribute("aria-label", select.dataset.searchPlaceholder || currentLabel);
     }
-    rebuildCustomOptions(select, customOptions, optionList, searchInput, listboxId, showFlags);
+    if (searchClearBtn) {
+      const clearLabel = t("universities.search_clear", "Clear search");
+      searchClearBtn.setAttribute("aria-label", clearLabel);
+      searchClearBtn.setAttribute("title", clearLabel);
+    }
+    rebuildCustomOptions(select, customOptions, optionList, searchField, listboxId, showFlags);
     updateTriggerContent(trigger, select, isLanguageSelect, showFlags);
     syncSelectedOptionState();
   };
 
+  /** @param {Element | null | undefined} option */
   const selectOptionByNode = (option) => {
     if (!option || option.classList.contains("is-disabled")) return;
     const nextValue = String(option.getAttribute("data-value") || "");
@@ -491,6 +647,12 @@ function setupSelectStateController({ select, wrapper, trigger, customOptions, o
   };
 }
 
+/**
+ * @param {CustomSelectWrapper} wrapper
+ * @param {HTMLSelectElement} select
+ * @param {() => void} syncFromNativeSelect
+ * @returns {() => void}
+ */
 function bindSelectObserverAndEvents(wrapper, select, syncFromNativeSelect) {
   if (!wrapper.__customSelectLanguageBound && typeof window !== "undefined") {
     wrapper.__customSelectLanguageBound = true;
@@ -523,8 +685,12 @@ function bindSelectObserverAndEvents(wrapper, select, syncFromNativeSelect) {
   };
 }
 
+/**
+ * @param {string} selectId
+ * @returns {(() => void) | undefined}
+ */
 export function initCustomSelect(selectId) {
-  const select = document.getElementById(selectId);
+  const select = /** @type {HTMLSelectElement | null} */ (document.getElementById(selectId));
   if (!select) return;
   bindCustomSelectGlobalClick();
 
@@ -532,7 +698,7 @@ export function initCustomSelect(selectId) {
   const showFlags = select.dataset.flags !== "off";
   const wrapper = ensureSelectWrapper(select);
   const elements = setupCustomSelectElements(select, wrapper, selectId, isLanguageSelect);
-  const { trigger, customOptions, optionList, searchInput, listboxId } = elements;
+  const { trigger, customOptions, optionList, searchField, searchInput, searchClearBtn, listboxId } = elements;
 
   const selectLabel = getSelectLabel(select);
   if (searchInput) {
@@ -550,11 +716,11 @@ export function initCustomSelect(selectId) {
     (optionList || customOptions).setAttribute("aria-label", selectLabel);
   }
 
-  const state = setupSelectStateController({ select, wrapper, trigger, customOptions, optionList, searchInput, listboxId, isLanguageSelect, showFlags });
+  const state = setupSelectStateController({ select, wrapper, trigger, customOptions, optionList, searchField, searchInput, searchClearBtn, listboxId, isLanguageSelect, showFlags });
 
   state.syncFromNativeSelect();
 
-  bindSearchInputEvents(searchInput, customOptions, state.closeSelect, state.setHighlightedOption, state.getCurrentHighlightedOption, state.selectOptionByNode);
+  bindSearchInputEvents(searchInput, searchClearBtn, customOptions, state.closeSelect, state.setHighlightedOption, state.getCurrentHighlightedOption, state.selectOptionByNode);
 
   if (customOptions.dataset.bound !== "1") {
     customOptions.dataset.bound = "1";
@@ -613,21 +779,37 @@ export function initCustomSelect(selectId) {
   return bindSelectObserverAndEvents(wrapper, select, state.syncFromNativeSelect);
 }
 
-export function setupSlidingIndicator(containerSelector, itemSelector, activeClass = "active") {
-  const container = document.querySelector(containerSelector);
+/** @type {WeakMap<Element, (target?: Element | null) => void>} */
+const slidingIndicatorUpdates = new WeakMap();
+
+/**
+ * Slides one 2px underline between the hovered or focused item and the selected one.
+ * The selected item is the one with `activeClass`, `.is-active`, `aria-selected="true"` or `aria-pressed="true"`.
+ * @param {string | Element | null} containerOrSelector The bar element, or a selector for `document.querySelector`.
+ * @param {string} itemSelector
+ * @param {string} [activeClass]
+ * @returns {((target?: Element | null) => void) | undefined} Repositions the line (to `target` when given).
+ */
+export function setupSlidingIndicator(containerOrSelector, itemSelector, activeClass = "active") {
+  const container = typeof containerOrSelector === "string" ? document.querySelector(containerOrSelector) : containerOrSelector;
   if (!container) return;
+  if (slidingIndicatorUpdates.has(container)) return slidingIndicatorUpdates.get(container);
   container.classList.add("has-sliding-indicator");
 
-  let indicator = container.querySelector(".sliding-indicator");
+  let indicator = /** @type {HTMLElement | null} */ (container.querySelector(".sliding-indicator"));
   if (!indicator) {
     indicator = document.createElement("span");
     indicator.className = "sliding-indicator";
     indicator.setAttribute("aria-hidden", "true");
     container.appendChild(indicator);
   }
+  const indicatorEl = indicator;
 
+  /** @type {{ previewTarget: Element | null }} */
   const state = { previewTarget: null };
-  const activeSelector = `${itemSelector}.${activeClass}, ${itemSelector}.is-active`;
+  const activeSelector = [`.${activeClass}`, ".is-active", '[aria-selected="true"]', '[aria-pressed="true"]']
+    .map((suffix) => `${itemSelector}${suffix}`)
+    .join(", ");
   const getActive = () => container.querySelector(activeSelector);
   const readExtraWidth = () => {
     const raw = getComputedStyle(container).getPropertyValue("--sliding-indicator-extra-width").trim();
@@ -635,35 +817,46 @@ export function setupSlidingIndicator(containerSelector, itemSelector, activeCla
     return Number.isFinite(parsed) ? parsed : 0;
   };
 
+  /** @param {Element | null | undefined} target */
   const positionTo = (target) => {
-    if (!target || container.offsetWidth === 0) {
-      indicator.style.opacity = "0";
+    const htmlContainer = /** @type {HTMLElement} */ (container);
+    if (!target || htmlContainer.offsetWidth === 0) {
+      indicatorEl.style.opacity = "0";
       return;
     }
-    const left = target.offsetLeft;
-    const width = Math.max(1, target.offsetWidth + readExtraWidth());
-    const isReady = indicator.dataset.ready === "1";
-    if (!isReady) indicator.style.transition = "none";
-    indicator.style.opacity = "1";
-    indicator.style.width = `${width}px`;
-    indicator.style.transform = `translate3d(${left}px, 0, 0)`;
+    const htmlTarget = /** @type {HTMLElement} */ (target);
+    const left = htmlTarget.offsetLeft;
+    const width = Math.max(1, htmlTarget.offsetWidth + readExtraWidth());
+    const isReady = indicatorEl.dataset.ready === "1";
+    if (!isReady) indicatorEl.style.transition = "none";
+    indicatorEl.style.opacity = "1";
+    indicatorEl.style.width = `${width}px`;
+    indicatorEl.style.transform = `translate3d(${left}px, 0, 0)`;
     if (!isReady) {
-      indicator.dataset.ready = "1";
-      void indicator.offsetWidth;
+      indicatorEl.dataset.ready = "1";
+      void indicatorEl.offsetWidth;
       requestAnimationFrame(() => {
-        indicator.style.transition = "";
+        indicatorEl.style.transition = "";
       });
     }
   };
 
+  /** @param {Element | null} [target] */
   const update = (target = null) => {
     positionTo(target || state.previewTarget || getActive());
   };
 
+  // Observing the bar and its items (not window) follows layout and font changes and lets a removed bar be collected.
+  const resizeObserver = typeof ResizeObserver === "function" ? new ResizeObserver(() => update()) : null;
+  if (resizeObserver) resizeObserver.observe(container);
+  else window.addEventListener("resize", () => update(), { passive: true });
+
   const bindItems = () => {
     container.querySelectorAll(itemSelector).forEach((item) => {
-      if (item.dataset?.slidingIndicatorBound === "1") return;
-      if (item.dataset) item.dataset.slidingIndicatorBound = "1";
+      const htmlItem = /** @type {HTMLElement} */ (item);
+      if (htmlItem.dataset?.slidingIndicatorBound === "1") return;
+      if (htmlItem.dataset) htmlItem.dataset.slidingIndicatorBound = "1";
+      resizeObserver?.observe(item);
       item.addEventListener("pointerenter", () => {
         state.previewTarget = item;
         update(item);
@@ -690,9 +883,9 @@ export function setupSlidingIndicator(containerSelector, itemSelector, activeCla
 
   bindItems();
   const observer = new MutationObserver(refresh);
-  observer.observe(container, { attributes: true, childList: true, subtree: true, attributeFilter: ["class"] });
-  window.addEventListener("resize", update, { passive: true });
-  window.addEventListener("load", refresh, { passive: true });
+  observer.observe(container, { attributes: true, childList: true, subtree: true, attributeFilter: ["class", "aria-selected", "aria-pressed"] });
+  if (document.readyState !== "complete") window.addEventListener("load", refresh, { passive: true, once: true });
   window.setTimeout(refresh, 50);
+  slidingIndicatorUpdates.set(container, update);
   return update;
 }

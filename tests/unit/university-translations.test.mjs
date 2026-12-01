@@ -2,14 +2,66 @@ import "./setup.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
+import { initTestI18n, tryFetchLocalizationJson } from "./helpers/i18n-test-loader.mjs";
+import { readMergedTranslationBundle } from "./admissions-catalog-fixture.mjs";
+
+const kazBundle = await readMergedTranslationBundle("kaz");
 
 const calls = [];
+const admissionsCalls = [];
+let kazApiUnavailable = false;
 global.fetch = async (url) => {
+  const locResponse = await tryFetchLocalizationJson(url);
+  if (locResponse) return locResponse;
   const target = String(url || "");
   const resourcePath = target.split("?")[0];
-  if (resourcePath.endsWith("Localization/eng") || resourcePath.endsWith("Localization/ru")) {
-    const language = resourcePath.endsWith("/ru") ? "ru" : "eng";
-    return { ok: true, text: () => readFile(new URL(`../../frontend/Localization/${language}`, import.meta.url), "utf8") };
+  if (resourcePath.endsWith("snapshot/manifest.json")) {
+    return {
+      ok: true,
+      headers: { get: () => "application/json" },
+      json: async () => ({ schema_version: "static-snapshot-1.0", reviewed_ids: ["mit-usa-cambridge"] }),
+    };
+  }
+  if (resourcePath.endsWith("snapshot/translations/kaz.json")) {
+    return {
+      ok: true,
+      headers: { get: () => "application/json" },
+      json: async () => ({ lang: "kaz", data: kazBundle }),
+    };
+  }
+  if (resourcePath.endsWith("snapshot/admissions/mit-usa-cambridge/translations/rus.json")) {
+    admissionsCalls.push(target);
+    return {
+      ok: true,
+      headers: { get: () => "application/json" },
+      json: async () => ({
+        lang: "rus",
+        institution_id: "mit-usa-cambridge",
+        data: {
+          admissions_entries: { "mit-snap-1#/value": "Перевод из статического снимка" },
+          admissions_fields: { snap_field: "Поле снимка" },
+          admissions_summaries: { "mit-snap-1": { requirements: "Сводка из снимка" } },
+        },
+      }),
+    };
+  }
+  if (target.includes("/universities/mit-usa-cambridge/admissions-translations?lang=rus")) {
+    admissionsCalls.push(target);
+    return {
+      ok: true,
+      json: async () => ({
+        lang: "rus",
+        institution_id: "mit-usa-cambridge",
+        data: {
+          admissions_entries: {
+            "mit-fact-1#/value": "Ленивый перевод MIT",
+            "mit-opt-1#/program_name": "Информатика MIT",
+          },
+          admissions_fields: { lazy_field: "Ленивое поле" },
+          admissions_summaries: { "mit-fact-1": { costs: "Сводка стоимости MIT" } },
+        },
+      }),
+    };
   }
   if (target.includes("/universities/translations?lang=rus")) {
     calls.push(target);
@@ -22,6 +74,17 @@ global.fetch = async (url) => {
           words: { custom_word: "Слово", "common.placeholder_unknown": "Нет данных: {field}" },
           university_names: { "test-university": "Тестовый университет" },
           admission_exact: { "Official route": "Официальный путь" },
+          admissions_entries: {
+            "fact-1#/value": "Перевод по стабильному ID",
+            "src-1": "Официальный источник по ID",
+            "opt-1#/program_name": "Программная инженерия",
+          },
+          admissions_fields: {
+            interpretation_boundary: "Граница толкования",
+          },
+          admissions_summaries: {
+            "fact-1": { requirements: "Сводка требований по ID" },
+          },
           admission_replace: [["Academic", "Академический"], ["Interview", "Собеседование"], ["transcript", "транскрипт"], ["Application fee", "Регистрационный сбор"], ["document", "документ"], ["final", "финальный"]],
           track_labels: { merit_grant: "Грант за заслуги" },
           track_label_fallback_replace: [["Paid", "Платное"]],
@@ -31,18 +94,21 @@ global.fetch = async (url) => {
       }),
     };
   }
-  if (target.endsWith("Localization/universities-kaz.json")) {
+  if (target.includes("/universities/translations?lang=kaz")) {
+    if (kazApiUnavailable) return { ok: false, status: 503, json: async () => ({}) };
     return {
       ok: true,
-      json: async () => JSON.parse(await readFile(new URL("../../frontend/Localization/universities-kaz.json", import.meta.url), "utf8")),
+      json: async () => ({ lang: "kaz", data: kazBundle }),
     };
   }
   return { ok: false, status: 503, json: async () => ({}) };
 };
 
-const { initI18n, setLanguage } = await import("../../frontend/javascript/i18n.js");
+const i18n = await import("../../frontend/javascript/i18n.js");
+const { setLanguage } = i18n;
+const { resetStaticSnapshotCache } = await import("../../frontend/javascript/utils/static-snapshot.js");
 const translations = await import("../../frontend/javascript/university-translations.js");
-await initI18n();
+await initTestI18n(i18n, { installFetch: false });
 
 test("university translation packs load once per language and drive typed translation helpers", async () => {
   setLanguage("rus", { persist: false, emit: false });
@@ -57,8 +123,15 @@ test("university translation packs load once per language and drive typed transl
   assert.equal(translations.translateUniversityName("", "Fallback"), "Fallback");
   assert.equal(translations.translateAdmissionText("Official route"), "Официальный путь");
   assert.equal(translations.translateAdmissionText("Interview required"), "Interview required");
-  assert.equal(translations.translateAdmissionSummary("Official route"), "Официальный путь");
+  assert.equal(translations.translateAdmissionEntry("fact-1#/value", "English fallback"), "Перевод по стабильному ID");
+  assert.equal(translations.translateAdmissionEntry("stale-id#/value", "Updated English source"), "Updated English source");
+  assert.equal(translations.translateAdmissionField("interpretation_boundary", "Interpretation boundary"), "Граница толкования");
+  assert.equal(translations.translateAdmissionSummary("fact-1", { section: "requirements" }), "Сводка требований по ID");
+  assert.equal(translations.translateAdmissionSummary("Official route"), "");
   assert.equal(translations.translateAdmissionSummary("Interview required"), "");
+  assert.equal(translations.translateProgramName("Software Engineering", "Software Engineering", { optionId: "opt-1", preferBase: true }), "Программная инженерия");
+  assert.equal(translations.translateFactSource("Source fallback", "Source fallback", { sourceId: "src-1" }), "Официальный источник по ID");
+  assert.equal(translations.translateFactSource("Updated source", "Updated source", { sourceId: "missing-src" }), "Updated source");
   assert.equal(translations.translateTrackLabel("Merit Grant"), "Грант за заслуги");
   assert.equal(translations.translateTrackLabel("Paid"), "Платное");
   assert.equal(translations.translateTrackLabel("Paid route"), "Paid route");
@@ -109,4 +182,69 @@ test("replacement rules translate only complete standalone labels and never prod
   assert.equal(translations.translateTrackLabel("Final transcript"), "Final transcript");
   setLanguage("eng", { persist: false, emit: false });
   assert.equal(translations.translateAdmissionText("transcript"), "transcript");
+});
+
+test("Kazakh translations load from static snapshot when enabled and return null when both snapshot and API fail", async () => {
+  const previousFlag = global.window.APP_STATIC_SNAPSHOT;
+  try {
+    resetStaticSnapshotCache();
+    global.window.APP_STATIC_SNAPSHOT = true;
+    kazApiUnavailable = true;
+    const snapshotPack = await translations.loadUniversityTranslationsForLanguage("kaz", true);
+    assert.ok(snapshotPack && Object.keys(snapshotPack.university_names || {}).length > 0);
+
+    resetStaticSnapshotCache();
+    global.window.APP_STATIC_SNAPSHOT = false;
+    const failedPack = await translations.loadUniversityTranslationsForLanguage("kaz", true);
+    assert.equal(failedPack, null);
+  } finally {
+    kazApiUnavailable = false;
+    global.window.APP_STATIC_SNAPSHOT = previousFlag;
+    resetStaticSnapshotCache();
+  }
+});
+
+test("per-university admissions translations load lazily, cache by (institution_id, lang), support snapshot, and degrade safely on error", async () => {
+  const previousFlag = global.window.APP_STATIC_SNAPSHOT;
+  try {
+    translations.resetAdmissionsTranslationsCache();
+    resetStaticSnapshotCache();
+    admissionsCalls.length = 0;
+    global.window.APP_STATIC_SNAPSHOT = false;
+    setLanguage("rus", { persist: false, emit: false });
+
+    const mitPack = await translations.loadAdmissionsTranslationsForUniversity("mit-usa-cambridge", "rus");
+    assert.ok(mitPack);
+    assert.equal(admissionsCalls.length, 1);
+    assert.equal(translations.translateAdmissionEntry("mit-fact-1#/value", "Fallback"), "Ленивый перевод MIT");
+    assert.equal(translations.translateAdmissionField("lazy_field", "Lazy field"), "Ленивое поле");
+    assert.equal(translations.translateAdmissionSummary("mit-fact-1", { section: "costs" }), "Сводка стоимости MIT");
+    assert.equal(translations.translateProgramName("MIT CS", "MIT CS", { optionId: "mit-opt-1", preferBase: true }), "Информатика MIT");
+
+    // Second call hits the (institution_id, lang) cache without another fetch.
+    const cachedMit = await translations.loadAdmissionsTranslationsForUniversity("mit-usa-cambridge", "rus");
+    assert.equal(cachedMit, mitPack);
+    assert.equal(admissionsCalls.length, 1);
+
+    // Failed institution request returns null cleanly without throwing.
+    const missing = await translations.loadAdmissionsTranslationsForUniversity("missing-uni", "rus");
+    assert.equal(missing, null);
+    assert.equal(translations.translateAdmissionEntry("missing-fact#/value", "English fallback"), "English fallback");
+
+    // Static snapshot serves per-institution admissions translations when enabled.
+    translations.resetAdmissionsTranslationsCache();
+    resetStaticSnapshotCache();
+    admissionsCalls.length = 0;
+    global.window.APP_STATIC_SNAPSHOT = true;
+    const snapPack = await translations.loadAdmissionsTranslationsForUniversity("mit-usa-cambridge", "rus");
+    assert.ok(snapPack);
+    assert.equal(admissionsCalls.length, 1);
+    assert.equal(translations.translateAdmissionEntry("mit-snap-1#/value", "Fallback"), "Перевод из статического снимка");
+    assert.equal(translations.translateAdmissionField("snap_field", "Snap"), "Поле снимка");
+    assert.equal(translations.translateAdmissionSummary("mit-snap-1", { section: "requirements" }), "Сводка из снимка");
+  } finally {
+    translations.resetAdmissionsTranslationsCache();
+    resetStaticSnapshotCache();
+    global.window.APP_STATIC_SNAPSHOT = previousFlag;
+  }
 });

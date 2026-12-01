@@ -1,31 +1,13 @@
 import "./setup.mjs";
+import { initTestI18n } from "./helpers/i18n-test-loader.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { readAdmissionsCatalog } from "./admissions-catalog-fixture.mjs";
 
-global.fetch = async (url) => {
-  const target = String(url || "").split("?")[0];
-  if (target.endsWith("Localization/eng")) {
-    return {
-      ok: true,
-      async text() {
-        return readFile(new URL("../../frontend/Localization/eng", import.meta.url), "utf8");
-      },
-    };
-  }
-  if (target.endsWith("Localization/ru")) {
-    return {
-      ok: true,
-      async text() {
-        return readFile(new URL("../../frontend/Localization/ru", import.meta.url), "utf8");
-      },
-    };
-  }
-  return { ok: false, async text() { return ""; } };
-};
 
-const { initI18n, setLanguage } = await import("../../frontend/javascript/i18n.js");
+const i18n = await import("../../frontend/javascript/i18n.js");
+const { setLanguage } = i18n;
 const { loadProfile, saveProfile } = await import("../../frontend/javascript/utils/persistence.js");
 const { renderAdmissionsContext } = await import("../../frontend/javascript/pages/university/admissions-render.js");
 const { EXAM_CONFIG } = await import("../../frontend/javascript/utils/config.js");
@@ -42,7 +24,7 @@ const {
   splitExamEntries,
 } = await import("../../frontend/javascript/university-detail-helpers.js");
 
-await initI18n();
+await initTestI18n(i18n);
 
 test("chanceNoDataHelpNote explains unavailable requirements match reasons in eng and rus", () => {
   setLanguage("eng");
@@ -993,9 +975,9 @@ test("legacy requirement profiles render funding options without legacy chance c
 
 test("funding badges infer grant or paid semantics", () => {
   assert.equal(renderTrackFundingBadge(null), "");
-  assert.match(renderTrackFundingBadge({ funding_type: "grant" }), /track-funding-badge--grant/);
-  assert.match(renderTrackFundingBadge({ track_badge: "Merit Scholarship" }), /track-funding-badge--grant/);
-  assert.match(renderTrackFundingBadge({ funding_type: "paid", track_badge: "Contract" }), /track-funding-badge--paid/);
+  assert.match(renderTrackFundingBadge({ funding_type: "grant" }), /class="ui-badge ui-badge--success"/);
+  assert.match(renderTrackFundingBadge({ track_badge: "Merit Scholarship" }), /class="ui-badge ui-badge--success"/);
+  assert.match(renderTrackFundingBadge({ funding_type: "paid", track_badge: "Contract" }), /class="ui-badge">/);
   assert.equal(getTrackFundingType({ funding_type: "grant" }), "grant");
   assert.equal(getTrackFundingType({ funding_type: "paid" }), "paid");
   assert.equal(getTrackFundingType({ track_badge: "Scholarship" }), "grant");
@@ -1152,11 +1134,9 @@ test("comparison setup keeps a program that exists only on admission categories"
 });
 
 test("admission descriptions deduplicate the localized paragraph", async () => {
-  const translations = JSON.parse(await readFile(new URL("../../backend/data/universities_translations.json", import.meta.url), "utf8"));
-  const pack = translations.languages.rus;
-  const source = "One university-wide first-year application through the Common Application; applicants apply to Stanford, not to a selected major. SAT or ACT is required. Need-blind for US applicants; international applicants are need-aware if requesting aid.";
-  const localized = pack.admission_exact[source];
-  assert.ok(localized);
+  const source = "Legacy university-wide application description paragraph.";
+  const localized = "Единое описание поступления в старый университет.";
+  const pack = { admission_exact: { [source]: localized } };
   const previousFetch = global.fetch;
   global.fetch = async () => ({ ok: true, json: async () => ({ lang: "rus", data: pack }) });
   try {

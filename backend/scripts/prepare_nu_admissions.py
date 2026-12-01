@@ -115,8 +115,6 @@ def convert_research_catalog(catalog):
         if isinstance(row["destination"], str) and row["destination"].startswith("https://"):
             row["attributes"]["application_url"] = row["destination"]
     _program_facets(facts, options)
-    _cost_projections(facts, options)
-    _deadline_projections(facts)
     result = {"institution": {"id": NU_ID, "official_name": catalog["official_name"], "attributes": {}},
               "snapshot": copy.deepcopy(catalog["snapshot"]), "inputs": [], "sources": sources, "study_options": options,
               "application_routes": routes, "facts": facts, "unknowns": unknowns, "collection_tasks": [],
@@ -314,102 +312,6 @@ def _program_facets(facts, options):
                     option["fact_ids"].append(facet["id"])
 
 
-def _cost_projections(facts, options):
-    """Project exact reviewed fee fields; source prose and unresolved categories remain intact."""
-    index = {row["id"]: row for row in facts}
-
-    def quote(ident, amount, currency="USD", *, period="academic_year", year=None, option_ids=None, fee_status="", modes=(), campus=None, study_years=(), reference_only=False):
-        row = index[ident]
-        entry = {"basis": "tuition", "amount": amount, "currency": currency, "billing_period": period,
-                 "period_label": year or {"academic_year": "Academic year", "whole_program": "Whole program", "per_credit": "Per credit"}[period],
-                 "source_year": year, "fee_status": fee_status, "exclusions": ["living", "travel", "application_and_guarantee_fees"],
-                 "study_modes": list(modes), "campus": campus, "study_years": list(study_years), "reference_only": reference_only}
-        if option_ids is not None:
-            entry["option_ids"] = option_ids
-        row["attributes"].setdefault("catalog_costs", {"quotes": []})["quotes"].append(entry)
-
-    english = index["nu-a-fact-ug-english"]
-    # The shared-path record keeps its reviewed program list in attributes once its scope is the whole path.
-    common_ug = english["attributes"].get("listed_option_ids") or english["scope"]["option_ids"]
-    foundation = ["nu-a-study-nu-foundation-year-program"]
-    quote("nu-a-fact-admission-fees", 12000, year="2026-2027", option_ids=foundation)
-    quote("nu-a-fact-admission-fees", 15000, year="2026-2027", option_ids=common_ug)
-    for ident in ("nu-b-finance-tuition", "nu-b-mba-tuition"):
-        for amount in index[ident]["value"]["amounts"]:
-            quote(ident, amount["amount"], amount["currency"], period="whole_program", fee_status=amount["fee_category"])
-    quote("nu-b-joint-soas-dates-cost-support", 15000, "GBP", period="whole_program")
-    joint = index["nu-a-fact-joint-bba-costs"]["value"]
-    quote("nu-a-fact-joint-bba-costs", joint["reference_amounts"]["NU_years_1_2"]["tuition"]["amount"],
-          campus="Nazarbayev University", study_years=[1, 2], reference_only=True)
-    quote("nu-a-fact-joint-bba-costs", joint["reference_amounts"]["HKUST_years_3_4"]["tuition"]["amount"],
-          campus="HKUST", study_years=[3, 4], reference_only=True)
-    quote("nu-a-fact-joint-bba-costs", joint["reference_amounts"]["HKUST_years_3_4"]["total_tuition"]["amount"],
-          period="whole_program", campus="Nazarbayev University and HKUST", study_years=[1, 2, 3, 4], reference_only=True)
-    quote("nu-a-fact-joint-bba-costs", joint["special_2026_intake"]["NU_tuition"]["amount"], year="2026 intake",
-          campus="Nazarbayev University", study_years=[1, 2], reference_only=True)
-    quote("nu-b-msn-fee-scope-reviewed", 6000)
-    for amount in index["nu-b-md-fees-funding-reviewed"]["value"]["tuition"]:
-        quote("nu-b-md-fees-funding-reviewed", amount["amount"], fee_status=amount["fee_category"])
-    for ident in ("nu-b-mpa-costs", "nu-b-mpp-costs", "nu-b-dpm-cost", "nu-b-phd-cost", "nu-b-dba-cost-reviewed"):
-        quote(ident, index[ident]["value"]["amount"], modes=("on-campus", "online") if ident == "nu-b-mpa-costs" else ())
-    for row in facts:
-        if row["id"] in {"nu-b-joint-soas-dates-cost-support", "nu-b-md-fees-funding-reviewed"}:
-            continue
-        if row["id"].startswith("nu-b-") and row["review_status"] == "verified" and row["topic"] in {"cost_and_funding", "course_specific_admission_dates_fees_funding_awards"}:
-            value = row["value"]
-            tuition = value.get("tuition_reference") or value.get("tuition")
-            if isinstance(tuition, dict) and tuition.get("amount") and tuition.get("currency") == "USD" and tuition.get("period") in {"academic year", "per year"}:
-                quote(row["id"], tuition["amount"], modes=("on-campus", "online") if row["id"] == "nu-b-msc-ai-dates-cost-funding" else ())
-    for ident in ("nu-c-phd-fee-2025-26", "nu-c-residency-fee-2025-26"):
-        quote(ident, index[ident]["value"]["amount"], year="2025-2026")
-    # The SoE reference excludes the unconfirmed cross-school MEng Management price.
-    school_options = [row["id"] for row in options if row["id"].startswith("nu-a-study-") and row["levels"] == ["masters"]
-                      and row["id"] not in {"nu-a-study-master-of-science-in-robotics", "nu-a-study-master-of-engineering-management"}]
-    quote("nu-a-fact-soe-masters-tuition", 16000, option_ids=school_options)
-
-
-def _deadline_projections(facts):
-    index = {row["id"]: row for row in facts}
-    row = index["nu-a-fact-financial-support-eligibility-2027-28"]
-    tests = row["value"]["categories"]["SAT_ACT"]["last_test_dates_for_support"]
-    row["attributes"]["deadline_events"] = [
-        {"date": day, "deadline_type": "test_date", "label": f"Last {test} test date for financial support",
-         "time": None, "timezone": None, "cycle": "2027/28", "publication_status": "published", "exam_id": test,
-         "application_category": "financial_support", "source_ids": row["source_ids"]}
-        for test, day in tests.items()]
-    # Exact past references remain dated; TBA, yearless and conflicting windows cannot become calendar events.
-    for row in facts:
-        if row["review_status"] != "verified" or row["topic"] not in {"application_windows", "course_specific_application_dates_documents_and_conditions"}:
-            continue
-        value = row["value"]
-        cycle = value.get("past_cycle") or value.get("cycle")
-        if cycle != "2026-2027":
-            continue
-        events = []
-        def visit(data, path=()):
-            if isinstance(data, dict) and "date" not in data:
-                for key, child in data.items():
-                    if key not in {"documents", "future_cycle", "past_cycle", "cycle"}:
-                        visit(child, (*path, key))
-                return
-            text = data.get("date") if isinstance(data, dict) else data
-            if not isinstance(text, str):
-                return
-            import re
-            match = re.fullmatch(r"(2026-\d{2}-\d{2})(?: (\d{2}:\d{2}) Astana)?", text)
-            if not match:
-                return
-            label = " / ".join(path)
-            is_test = any(word in label.casefold() for word in ("test", "english", "mcat"))
-            events.append({"date": match[1], "deadline_type": "test_submission" if is_test else "application",
-                           "label": label, "time": data.get("time") if isinstance(data, dict) else match[2],
-                           "timezone": "Asia/Almaty" if (isinstance(data, dict) and data.get("timezone") == "Astana") or match[2] else None,
-                           "cycle": cycle, "publication_status": "published_dated_reference", "source_ids": row["source_ids"]})
-        visit(value)
-        if events:
-            row["attributes"]["deadline_events"] = events
-
-
 def _residency_contexts(options, routes, facts, unknowns):
     """The single official application family has two verified admission statuses."""
     base = next(row for row in routes if row["id"] == "nu-c-residency-route")
@@ -437,140 +339,6 @@ def _residency_contexts(options, routes, facts, unknowns):
             unknown["scope"]["route_ids"] = list(identifiers.values())
 
 
-def build_nu_assessments(institution):
-    """Bind supported minima to reviewed facts, retaining all manual source conditions."""
-    facts = {row["id"]: row for row in institution["facts"]}
-    records = []
-    hl_ids = ["IB_MATHEMATICS_HL", "IB_PHYSICS_HL", "IB_CHEMISTRY_HL", "IB_BIOLOGY_HL", "IB_COMPUTER_SCIENCE_HL"]
-
-    def exam(ident, minimum=None, **extra):
-        return {"exam_id": ident, **({"minimum": minimum} if minimum is not None else {}), **extra}
-
-    def academic(*alternatives, ident="academic"):
-        return {"id": ident, "kind": "academic_requirement", "alternatives": list(alternatives)}
-
-    def nuet(total, section):
-        return exam("NUET", total, component_minimums={"NUET_MATH": section, "NUET_CRITICAL_THINKING": section})
-
-    def unt(total, section):
-        return exam("UNT", total, component_minimums={"UNT_MATHEMATICAL_LITERACY": section, "UNT_READING_LITERACY": section})
-
-    def grades(ib=27, *, higher=4, a_level=4, additional=None):
-        count = {"count": 3, "minimum": higher, "exam_ids": hl_ids}
-        return [exam("IB_Diploma", ib, components_at_least=count,
-                     **({"additional_component_counts": [{"count": 1, "minimum": 5, "exam_ids": hl_ids}]} if additional else {})),
-                exam("A_LEVEL_CERT", components_at_least={"count": 3, "minimum": a_level},
-                     **({"additional_component_counts": [{"count": 1, "minimum": 5}]} if additional else {}))]
-
-    def language(overall, writing=None, reading=None, listening=None, speaking=None, *, all_sections=None, toefl=None):
-        components = {"IELTS_" + key: value for key, value in
-                      (("WRITING", writing), ("READING", reading), ("LISTENING", listening), ("SPEAKING", speaking)) if value is not None}
-        if all_sections is not None:
-            components = {"IELTS_" + key: all_sections for key in ("WRITING", "READING", "LISTENING", "SPEAKING")}
-        alternatives = [exam("IELTS", overall, component_minimums=components)]
-        alternatives.append(exam("TOEFL_iBT_0_120", toefl) if isinstance(toefl, (int, float)) else exam("TOEFL_iBT_0_120", requires_review=True))
-        alternatives.append(exam("TOEFL_iBT_1_6", requires_review=True))
-        return {"id": "english", "kind": "language_requirement", "alternatives": alternatives,
-                "possible_exemption_evidence_kinds": ["education", "primary_language"]}
-
-    def manual(ident="prior-degree", **extra):
-        return {"id": ident, "kind": "manual_minimum", **extra}
-
-    def add(ident, checks, *, cycles=(), remaining=()):
-        row = facts[ident]
-        if not checks:
-            return
-        # Matches the runtime fact hash: the derived normalized status is not reviewed source content.
-        content = {key: value for key, value in row.items() if key != "normalized_status"}
-        digest = hashlib.sha256(json.dumps(content, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
-        cycle_labels = list(cycles)
-        if "2027/28" in cycles:
-            cycle_labels += ["Fall 2027", "2027 entry", "2027-2028"]
-        if "2026/27_midyear" in cycles:
-            cycle_labels += ["Spring 2027"]
-        records.append({"id": ident + "-assessment", "institution_id": NU_ID, "fact_id": ident, "fact_sha256": digest,
-                        "source_publication_status": row["publication_status"],
-                        "scope": {"option_ids": row["scope"]["option_ids"], "route_ids": row["scope"]["route_ids"],
-                                  "levels": row["scope"]["levels"], "applicant_routes": [], "cycles": cycle_labels},
-                        "addressed_conditions": [], "checks": checks,
-                        "remaining_conditions": [*(_list(row.get("conditions"))), *remaining], "mapping_reviewed_at": "2026-10-25"})
-
-    add("nu-a-fact-ug-english", [language(6, 6, 5.5, 5.5, 5.5)], cycles=["2027/28"],
-        remaining=["Test-center format, no superscoring, original OSR date and validity through 2027-08-01 require confirmation."])
-    add("nu-a-fact-fyp-english", [language(5.5, 5.5, 5.5, 5, 5)], cycles=["2027/28"])
-    add("nu-a-fact-ug-academic-alternatives", [academic({"profile_field": "gpa", "minimum": 4, "scale": 5},
-        unt(85, 8), exam("SAT", 1240), exam("ACT", 26), *grades())], cycles=["2027/28"])
-    add("nu-a-fact-fyp-academic", [academic({"profile_field": "gpa", "minimum": 3.5, "scale": 5},
-        unt(75, 7), nuet(120, 50), exam("SAT", 1140, requires_review=True), exam("ACT", 24, requires_review=True))],
-        remaining=["The policy restricts the Foundation SAT/ACT category to international applicants; confirm category applicability."])
-    midyear = nuet(130, 60)
-    midyear["windows"] = [["2026-01-01", "2026-12-31"]]
-    add("nu-a-fact-midyear-nuet", [academic(midyear), manual("midyear-eligibility")], cycles=["2026/27_midyear"],
-        remaining=["Only NUET from the current calendar year; spring entry is fee-paying."])
-    add("nu-a-fact-nuet-support", [academic(nuet(120, 50))], cycles=["2027/28"])
-    support = academic(nuet(120, 50), exam("SAT", 1240), exam("ACT", 26), *grades(30, additional=True))
-    support["scope"] = {"levels": ["undergraduate"]}
-    fyp_support = academic(nuet(120, 50), exam("SAT", 1140), exam("ACT", 24), ident="foundation-support")
-    fyp_support["scope"] = {"levels": ["preparation"]}
-    add("nu-a-fact-financial-support-eligibility-2027-28", [support, fyp_support], cycles=["2027/28"],
-        remaining=["Regular offer, funding category, nationality restrictions, documents and award competition are separate decisions."])
-    add("nu-a-fact-nursing-entry", [academic(exam("NURSING_NAT", component_minimums={"NAT_KNOWLEDGE": 70, "NAT_CLINICAL_SKILLS": 70})),
-        manual(minimum=2.67, scale=4)], remaining=["Nursing diploma, licence, specialist certificate, post-diploma training and two recent years of practice require verification."])
-    add("nu-a-fact-nds-entry", [language(6.5, toefl=79), academic(exam("SAT", 1150), exam("ACT", 23),
-        *grades(), unt(None, 9), nuet(110, 40))], remaining=["Non-degree study does not guarantee degree admission or course placement."])
-    for ident in ("nu-a-fact-nufyp-progression", "nu-a-fact-transfer-route-details", "nu-a-fact-joint-bba-admissions", "nu-a-fact-ump-program-entry"):
-        add(ident, [manual("scoped-published-minimum")])
-    for row in institution["facts"]:
-        if row["index_attributes"]["owner_packet"] != "b" or row["topic"] != "eligibility" or row["review_status"] == "superseded":
-            continue
-        value = row["value"]
-        checks = []
-        gpa = next((value[key] for key in ("cgpa", "gpa", "master_cgpa", "cgpa_equivalent") if isinstance(value.get(key), dict)), None)
-        if gpa:
-            checks.append(manual(minimum=gpa["minimum"], scale=gpa["scale"]) if "minimum" in gpa else manual("conflicting-gpa"))
-        english = value.get("english")
-        if isinstance(english, dict):
-            overall = english.get("minimum", english.get("IELTS", english.get("IELTS_overall")))
-            if isinstance(overall, (int, float)):
-                if "components" in english:
-                    rule = language(overall)
-                    rule["alternatives"][0]["component_minimums"] = english["components"]
-                else:
-                    each = english.get("each_section", english.get("each_subscore"))
-                    rule = language(overall, english.get("writing"), english.get("other_sections"), english.get("other_sections"), english.get("other_sections"),
-                                    all_sections=each, toefl=english.get("TOEFL_iBT_0_120"))
-                toefl = english.get("TOEFL_iBT_0_120")
-                if isinstance(toefl, dict):
-                    rule["alternatives"][1] = exam("TOEFL_iBT_0_120", toefl["overall"], component_minimums={
-                        "TOEFL_iBT_0_120_WRITING": toefl["writing"], **{"TOEFL_iBT_0_120_" + key: toefl["other_sections"] for key in ("READING", "LISTENING", "SPEAKING")}})
-                checks.append(rule)
-        quantitative = value.get("academic_test") or value.get("quantitative_test")
-        if isinstance(quantitative, dict):
-            alternatives = [exam(ident) for ident in quantitative["alternatives"]]
-            checks.append({"id": "quantitative-report", "kind": "exam_alternatives", "alternatives": alternatives})
-        if isinstance(value.get("MCAT"), dict):
-            checks.append(academic(exam("MCAT", value["MCAT"]["minimum"], max_age_years=value["MCAT"]["maximum_test_age_years"]), ident="mcat"))
-        if row["id"] in {"nu-b-msn-entry", "nu-b-mba-requirements"}:
-            checks.append(manual("applicant-language-category" if row["id"] == "nu-b-msn-entry" else "writing-source-conflict"))
-        add(row["id"], checks, remaining=["Prior-degree scope, equivalency, valid test dates/formats, discretionary waivers and selection conditions need source-specific review."])
-    for ident in ("nu-c-phd-scai-regular_and_financial_support-requirements", "nu-c-phd-ssh-regular_and_financial_support-requirements",
-                  "nu-c-phd-soe-regular-requirements", "nu-c-phd-soe-financial_support-requirements"):
-        row = facts[ident]
-        english = row["value"]["ielts"]
-        add(ident, [manual(), language(english["overall"], all_sections=english["each_minimum"])])
-    add("nu-c-residency-unconditional", [{"id": "medical-report", "kind": "exam_alternatives", "alternatives": [exam("IFOM_BSE"), exam("USMLE_STEP_1")]},
-        manual("english-source-conflict")], remaining=["A medical report records presence, not a passing cutoff. Prior MD equivalence, recognition, English waiver and clinical suitability need review."])
-    add("nu-c-residency-conditional", [manual("umc-recommendation")],
-        remaining=["IFOM/USMLE and English evidence may be submitted during the first enrollment year; UMC recommendation and NUSOM decision are required."])
-    for record in records:
-        if record["fact_id"] in {"nu-a-fact-ug-english", "nu-a-fact-fyp-english", "nu-a-fact-ug-academic-alternatives"}:
-            for check in record["checks"]:
-                for alternative in check.get("alternatives", []):
-                    if alternative.get("exam_id") in {"IELTS", "SAT", "ACT"}:
-                        alternative["windows"] = [["2025-08-01", "2027-08-01"]]
-    return records
-
-
 def _reviewed_text_matches(raw, expected):
     # Git changes LF/CRLF on checkout without changing the reviewed UTF-8 content.
     lf = raw.replace(b"\r\n", b"\n")
@@ -588,7 +356,8 @@ def prepare_nu_institution(folder):
         acceptance = json.loads(acceptance_path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
         raise ValueError("NU requires B's independent data acceptance before preparation") from error
-    digest = hashlib.sha256(raw).hexdigest()
+    # Recorded fingerprints use the LF form; the acceptance checks below still compare the exact reviewed text.
+    digest = hashlib.sha256(raw.replace(b"\r\n", b"\n")).hexdigest()
     if acceptance.get("status") != "accepted" or not _reviewed_text_matches(raw, acceptance.get("catalog_sha256")):
         raise ValueError("NU independent data acceptance is missing or stale")
     inputs = []
@@ -604,6 +373,6 @@ def prepare_nu_institution(folder):
             inputs.append({"path": item["handoff_path"], "sha256": item["handoff_sha256"]})
     result = convert_research_catalog(catalog)
     result["inputs"] = [*inputs, {"path": catalog_path.relative_to(repo).as_posix(), "sha256": digest},
-                         {"path": acceptance_path.relative_to(repo).as_posix(), "sha256": hashlib.sha256(acceptance_path.read_bytes()).hexdigest()}]
+                         {"path": acceptance_path.relative_to(repo).as_posix(), "sha256": hashlib.sha256(acceptance_path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()}]
     result["institution"]["attributes"]["data_acceptance"] = acceptance
     return result

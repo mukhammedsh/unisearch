@@ -1,12 +1,12 @@
 /* ==========================================================================
    UniSearch Guide Page Stylesheet
-   Direction: Calm Academic Workspace / Apple-Inspired Density & Typography
+   Direction: Academic Atlas & Admissions Handbook (Stripe Docs reading rhythm)
    ========================================================================== */
 
 .guide-page {
-  --guide-sidebar-offset: 84px;
+  --guide-sidebar-offset: calc(var(--nav-height) + var(--space-5));
   /* Measured from the site navbar by guide.js; the section bar sticks right below it. */
-  --guide-navbar-height: var(--space-16);
+  --guide-navbar-height: var(--nav-height);
   max-width: 1520px;
   /* Same top inset as the other reading pages (privacy, about, profile). */
   margin: var(--layout-page-gutter) auto var(--space-20);
@@ -27,6 +27,7 @@
   line-height: 1.12;
   font-weight: var(--font-weight-medium);
   letter-spacing: -0.025em;
+  text-wrap: balance;
   color: var(--text);
 }
 
@@ -238,6 +239,7 @@
   font-weight: var(--font-weight-medium);
   line-height: 1.25;
   letter-spacing: -0.02em;
+  text-wrap: balance;
   color: var(--text);
 }
 
@@ -252,13 +254,12 @@
 .guide-doc {
   width: 100%;
   font-size: var(--text-md);
-  line-height: 1.54;
+  line-height: 1.6;
   color: var(--text);
 }
 
 .guide-doc p {
   margin: 0 0 var(--space-3);
-  color: var(--text);
 }
 
 .guide-doc p:last-child {
@@ -278,7 +279,7 @@
 }
 
 .guide-doc > h3 {
-  margin: var(--space-5) 0 var(--space-2);
+  margin: var(--space-6) 0 var(--space-2);
   font-size: var(--text-lg);
   font-weight: var(--font-weight-semibold);
   line-height: 1.3;
@@ -358,11 +359,14 @@
 
 /* Lists (tight rhythm without giant gaps between bullets) */
 .guide-list {
-  margin: var(--space-2) 0 0;
+  margin: var(--space-2) 0 var(--space-3);
   padding-left: var(--space-5);
-  color: var(--text);
   font-size: var(--text-md);
-  line-height: 1.54;
+  line-height: 1.6;
+}
+
+.guide-list:last-child {
+  margin-bottom: 0;
 }
 
 .guide-list li + li {
@@ -771,57 +775,11 @@ body[data-page="guide"] {
 
   /* Contents sheet */
   .guide-nav-sheet {
-    box-sizing: border-box;
-    width: min(100%, 560px);
-    max-width: none;
-    max-height: 85dvh;
-    margin: auto auto 0;
-    padding: 0;
-    border: none;
-    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-    background: var(--surface-solid);
-    box-shadow: var(--shadow-md);
-    color: var(--text);
-    overflow: hidden;
-  }
-
-  .guide-nav-sheet[open] {
-    display: flex;
-    flex-direction: column;
-
-    @media (prefers-reduced-motion: no-preference) {
-      animation: motion-sheet-in var(--motion-medium) var(--motion-ease-enter) both;
-    }
-  }
-
-  .guide-nav-sheet::backdrop {
-    background: var(--backdrop);
-  }
-
-  .guide-nav-sheet__head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    padding: var(--space-3) var(--space-3) var(--space-2) var(--space-5);
-  }
-
-  .guide-nav-sheet__title {
-    margin: 0;
-    font-size: var(--text-lg);
-    font-weight: var(--font-weight-semibold);
-    line-height: var(--leading-tight);
-  }
-
-  .guide-nav-sheet__close {
-    color: var(--text-muted);
+    --ui-dialog-width: 560px;
   }
 
   .guide-nav-sheet__body {
-    min-height: 0;
-    padding: 0 var(--space-3) calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
-    overflow-y: auto;
-    overscroll-behavior: contain;
+    padding-inline: var(--space-3);
   }
 
   .guide-nav-sheet .guide-nav {

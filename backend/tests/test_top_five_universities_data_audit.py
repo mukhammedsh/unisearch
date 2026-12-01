@@ -1,12 +1,16 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
+import tempfile
 import unittest
 
+from app.services.admissions_catalog import institution_ids
 from scripts.audit_universities_data import (
     DEFAULT_ADMISSIONS_HISTORY_PATH,
     DEFAULT_DATA_PATH,
     _audit_admissions_cutover,
+    _audit_price_coverage,
     _audit_retired_admissions_fields,
     _audit_top_five_pilot,
 )
@@ -143,7 +147,7 @@ class TopFiveUniversityAuditTests(unittest.TestCase):
         universities = json.loads(DEFAULT_DATA_PATH.read_text(encoding="utf-8"))
         errors: list[str] = []
 
-        _audit_admissions_cutover(errors, universities)
+        _audit_admissions_cutover(errors, universities, institution_ids())
 
         self.assertEqual([], errors)
 
@@ -153,9 +157,23 @@ class TopFiveUniversityAuditTests(unittest.TestCase):
         row["description"] = row["description"] + " Updated neutral description."
         errors: list[str] = []
 
-        _audit_admissions_cutover(errors, universities)
+        _audit_admissions_cutover(errors, universities, institution_ids())
 
         self.assertEqual([], errors)
+
+    def test_cutover_checks_ownership_for_new_manifest_members(self) -> None:
+        universities = json.loads(DEFAULT_DATA_PATH.read_text(encoding="utf-8"))
+        uid = "new-reviewed-university"
+        reviewed_ids = institution_ids() | {uid}
+        row = {"id": uid, "admissions_catalog_id": uid}
+        universities.append(row)
+
+        errors: list[str] = []
+        _audit_admissions_cutover(errors, universities, reviewed_ids)
+        self.assertEqual([], errors)
+
+        _audit_admissions_cutover(errors, universities, institution_ids())
+        self.assertTrue(any(uid in error and "no entry in the active catalog" in error for error in errors))
 
     def test_accepted_cutover_rejects_retained_policy_fields(self) -> None:
         errors: list[str] = []
@@ -199,16 +217,18 @@ class TopFiveUniversityAuditTests(unittest.TestCase):
             if "Bachelor" in program.get("study_levels", [])
         }
         self.assertEqual(52, len(undergraduate_ids))
-        translations = json.loads((DEFAULT_DATA_PATH.parent / "universities_translations.json").read_text(encoding="utf-8"))
-        translated_descriptions = translations["languages"]["rus"]["admission_exact"]
-        for program in mit["academics"]["programs"]:
-            if program.get("department"):
-                self.assertIn(program["department"], translated_descriptions, program["id"])
+        from app.services import admissions_catalog, admissions_translations
+
+        mit_active = admissions_catalog.get_institution("mit-usa-cambridge")
+        rus_entries = admissions_translations.build_runtime_pack("rus")["admissions_entries"]
+        for option in mit_active["study_options"]:
+            oid = option["id"]
+            if "Bachelor" in option.get("levels", []) or "undergraduate" in option.get("levels", []):
+                self.assertIn(f"{oid}#/program_name", rus_entries, oid)
         for program in mit["academics"]["programs"]:
             if program["id"] not in undergraduate_ids:
                 continue
             self.assertTrue(program.get("description"), program["id"])
-            self.assertIn(program["description"], translated_descriptions, program["id"])
             self.assertTrue(program.get("source_url", "").startswith("https://catalog.mit.edu/degree-charts/"), program["id"])
             self.assertNotEqual("https://catalog.mit.edu/degree-charts/", program["source_url"], program["id"])
         self.assertIn("mit-bs-6-5", undergraduate_ids)
@@ -238,22 +258,17 @@ class TopFiveUniversityAuditTests(unittest.TestCase):
             [(row["minimum"], row["scale"]) for row in bcs_profile["unassessed_published_minimums"]],
         )
         self.assertIn("not guaranteed", " ".join(bcs_profile["extra_requirements"]))
-        for translated in [course_69p["name"], course_69p["description"], course_69p["entry_requirements"], bcs_profile["requirements_note"], *bcs_profile["extra_requirements"]]:
-            self.assertIn(translated, translated_descriptions)
         for program in mit["academics"]["programs"]:
             if program["id"] not in {"mit-course-6-7p-meng", "mit-course-6-14p-meng"}:
                 continue
             self.assertEqual("mit_eecs_meng_admissions", program["admission_route_id"])
             self.assertEqual(["Master"], program["study_levels"])
-            self.assertIn(program["description"], translated_descriptions)
-            self.assertIn(program["entry_requirements"], translated_descriptions)
             self.assertTrue(program["source_url"].startswith("https://catalog.mit.edu/degree-charts/"))
         msms = next(program for program in mit["academics"]["programs"] if program["id"] == "mit-sloan-msms")
         msms_route = categories["mit_sloan_msms_admissions"]
         self.assertEqual("mit_sloan_msms_admissions", msms["admission_route_id"])
         self.assertEqual(["mit-sloan-msms"], msms_route["program_ids"])
         self.assertIn("partner or affiliate", msms["entry_requirements"])
-        self.assertIn(msms["entry_requirements"], translated_descriptions)
         self.assertEqual("2027-02-18", msms_route["deadlines"][0]["date"])
         self.assertEqual("partner_or_affiliate_school_student_or_graduate", msms_route["deadlines"][0]["applicant_category"])
         self.assertEqual("tuition_and_mandatory_fee", msms["price_facts"][0]["kind"])
@@ -554,6 +569,102 @@ class TopFiveUniversityAuditTests(unittest.TestCase):
         self.assertEqual(medicine["study_levels"], ["Bachelor"])
         self.assertIn("pre-clinical years 1-3 only", medicine["tuition_cycle"])
         self.assertIn("not yet confirmed", medicine["tuition_note"])
+
+    def test_price_coverage_audit_accepts_current_snapshot(self) -> None:
+        errors: list[str] = []
+        _audit_price_coverage(errors)
+        self.assertEqual([], errors)
+
+    def test_price_coverage_audit_enforces_bidirectional_rules(self) -> None:
+        def _write_case(
+            tmp_dir: Path,
+            options: list[dict[str, object]],
+            quotes: list[dict[str, object]],
+            inst_exceptions: dict[str, dict[str, str]],
+        ) -> list[str]:
+            inst_rel = "institutions/test-inst.json"
+            inst_path = tmp_dir / inst_rel
+            inst_path.parent.mkdir(parents=True, exist_ok=True)
+            inst_path.write_text(
+                json.dumps({"study_options": options, "application_routes": [{"id": "route-1", "option_ids": ["opt-priced"]}]}),
+                encoding="utf-8",
+            )
+            index_path = tmp_dir / "index.json"
+            index_path.write_text(
+                json.dumps({"institutions": [{"id": "test-inst", "file": inst_rel, "cost_quotes": quotes}]}),
+                encoding="utf-8",
+            )
+            exceptions_path = tmp_dir / "price_coverage_exceptions.json"
+            exceptions_path.write_text(
+                json.dumps(
+                    {
+                        "schema_version": "admissions-price-coverage-exceptions-1.0",
+                        "institutions": {"test-inst": inst_exceptions},
+                    }
+                ),
+                encoding="utf-8",
+            )
+            errors: list[str] = []
+            _audit_price_coverage(errors, index_path=index_path, exceptions_path=exceptions_path)
+            return errors
+
+        base_options = [
+            {"id": "opt-priced", "entry": "external", "levels": ["masters"]},
+            {"id": "opt-unpriced", "entry": "external", "levels": ["masters"]},
+            {"id": "opt-internal", "entry": "internal", "levels": ["masters"]},
+        ]
+        base_quotes = [{"option_ids": ["opt-priced"], "route_ids": [], "levels": ["masters"]}]
+
+        with tempfile.TemporaryDirectory() as raw_tmp:
+            tmp_dir = Path(raw_tmp)
+            self.assertEqual(
+                [],
+                _write_case(
+                    tmp_dir,
+                    base_options,
+                    base_quotes,
+                    {"opt-unpriced": {"reason": "not_published", "note": "Verified gap."}},
+                ),
+            )
+            missing_err = _write_case(tmp_dir, base_options, base_quotes, {})
+            self.assertEqual(1, len(missing_err))
+            self.assertIn("opt-unpriced", missing_err[0])
+
+            stale_priced_err = _write_case(
+                tmp_dir,
+                base_options,
+                base_quotes,
+                {
+                    "opt-priced": {"reason": "not_published", "note": "Now priced."},
+                    "opt-unpriced": {"reason": "funded", "note": "Still unpriced."},
+                },
+            )
+            self.assertEqual(1, len(stale_priced_err))
+            self.assertIn("opt-priced", stale_priced_err[0])
+            self.assertIn("active price", stale_priced_err[0])
+
+            stale_closed_err = _write_case(
+                tmp_dir,
+                base_options,
+                base_quotes,
+                {
+                    "opt-unpriced": {"reason": "funded", "note": "Covered."},
+                    "opt-internal": {"reason": "outside_scope", "note": "Internal only."},
+                    "opt-deleted": {"reason": "past_intake", "note": "Removed."},
+                },
+            )
+            self.assertEqual(2, len(stale_closed_err))
+            self.assertTrue(any("opt-internal" in msg and "internal" in msg for msg in stale_closed_err))
+            self.assertTrue(any("opt-deleted" in msg and "missing" in msg for msg in stale_closed_err))
+
+            bad_reason_err = _write_case(
+                tmp_dir,
+                base_options,
+                base_quotes,
+                {"opt-unpriced": {"reason": "unknown_reason", "note": "Bad reason."}},
+            )
+            self.assertEqual(1, len(bad_reason_err))
+            self.assertIn("unknown reason", bad_reason_err[0])
 
 
 if __name__ == "__main__":

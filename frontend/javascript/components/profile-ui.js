@@ -1,7 +1,6 @@
 import {
   EXAM_CONFIG,
   MAJOR_OPTIONS,
-  bindDialogLightDismiss,
   canonicalizeExamId,
   clearProfile,
   escapeHtml,
@@ -14,13 +13,12 @@ import {
   saveFilters,
   saveProfile,
   showToast,
-  trapFocus,
 } from "../utils.js";
 import { applyTranslations, t } from "../i18n.js";
 import { translateProgramName } from "../university-translations.js";
-import { bindInfoTooltips } from "../tooltip.js";
 import { hydrateHeroIcons } from "../icons.js";
 import { isProfilePath, isUniversitiesListPath } from "../routes.js";
+import { bindDialogDismiss } from "./dialog.js";
 import { bindProfileSections } from "./profile/profile-sections.js";
 import { renderAdmissionEvidence } from "./profile/admission-evidence.js";
 import { applyBudgetCurrencyChoice, reinterpretBudgetCurrency } from "./profile/budget-currency.js";
@@ -33,14 +31,12 @@ import {
   getBudgetCurrency,
   hasProfileForRanking,
   normalizeAmountRaw,
-  normalizeFundingType,
   normalizeGpaRaw,
   setFieldInvalid,
   stableProfileSignature,
 } from "./profile/profile-utils.js";
 import {
   getProfileReturnUrl,
-  closeDialogWithMotion,
   closeImmediately,
   closeResetDialog,
   closeUnsavedDialog,
@@ -55,7 +51,6 @@ import {
   isProfileDirty,
   refreshSaveState,
   renderGpaHint,
-  renderLowBudgetGrantHint,
   renderProfileSummary,
   setGpaScale,
   syncInputsToDraft,
@@ -81,7 +76,6 @@ import {
 export {
   readSelectedExamPayload,
   profileValidationFocusTarget,
-  closeDialogWithMotion,
   closeUnsavedDialog,
   closeResetDialog,
   openUnsavedDialog,
@@ -102,18 +96,14 @@ const queryProfileElements = (modal) => {
     return {
         modal,
         unsavedModal,
-        unsavedCard: unsavedModal?.querySelector(".profile-confirm-card"),
         discardBtn: document.getElementById("profileDiscardBtn"),
         cancelCloseBtn: document.getElementById("profileCancelCloseBtn"),
         saveAndCloseBtn: document.getElementById("profileSaveAndCloseBtn"),
         resetModal,
-        resetCard: resetModal?.querySelector(".profile-confirm-card"),
         resetCancelBtn: document.getElementById("profileResetCancelBtn"),
         resetConfirmBtn: document.getElementById("profileResetConfirmBtn"),
-        openBtn: document.getElementById("profileBtn"),
         closeBtn: document.getElementById("profileCloseBtn"),
         sectionBackBtn: document.getElementById("profileSectionBackBtn"),
-        backdrop: modal.querySelector(".profile-backdrop"),
         budgetInput,
         profileBudgetUnit: document.getElementById("profileBudgetUnit"),
         profileBudgetCurrency: document.getElementById("profileBudgetCurrency"),
@@ -122,10 +112,6 @@ const queryProfileElements = (modal) => {
         gpaHint: document.getElementById("gpaHint"),
         examNameSelect: document.getElementById("examNameSelect"),
         studyModeSelect: document.getElementById("studyModeSelect"),
-        profileFundingTypeSelect: document.getElementById("profileFundingTypeSelect"),
-        lowBudgetGrantHint: document.getElementById("profileLowBudgetGrantHint"),
-        lowBudgetGrantApplyBtn: document.getElementById("profileLowBudgetGrantApply"),
-        lowBudgetGrantDismissBtn: document.getElementById("profileLowBudgetGrantDismiss"),
         examScoreInput: document.getElementById("examScoreInput"),
         examTakenOnInput: document.getElementById("examTakenOnInput"),
         admissionEvidenceFields: document.getElementById("admissionEvidenceFields"),
@@ -176,7 +162,6 @@ const applyDraftToInputs = (els, state, { preserveExam = false } = {}) => {
     updateGpaScaleUI(els, state, Number(state.profile.gpaScale) === 5 ? 5 : 4);
     if (els.gpaInput) els.gpaInput.value = state.profile.gpa === "" ? "" : String(state.profile.gpa);
     if (els.studyModeSelect) els.studyModeSelect.value = state.profile.studyMode || "Any";
-    if (els.profileFundingTypeSelect) els.profileFundingTypeSelect.value = normalizeFundingType(state.profile.fundingType);
     if (els.profileMajorSelect) els.profileMajorSelect.value = state.profile.major || "";
     if (els.profileInterestsInput) els.profileInterestsInput.value = state.profile.interests || "";
     if (els.studyLevelSelect) els.studyLevelSelect.value = state.profile.studyLevel || "Any";
@@ -207,13 +192,12 @@ const applyDraftToInputs = (els, state, { preserveExam = false } = {}) => {
     }
     initCommonSelects([
         "studyModeSelect",
-        "profileFundingTypeSelect",
         "profileMajorSelect",
         "examNameSelect",
         "studyLevelSelect",
     ]);
     renderProfileData(els, state);
-    updateBudgetUI(els, state);
+    updateBudgetUI(els);
     refreshSaveState(els, state);
 };
 
@@ -253,7 +237,6 @@ const saveAllProfileChanges = (els, state) => {
     state.profile.gpaScale = Number(state.profile.gpaScale) === 5 ? 5 : 4;
     state.profile.interests = getInterestsDraft(els);
     state.profile.studyMode = String(els.studyModeSelect?.value || state.profile.studyMode || "Any").trim() || "Any";
-    state.profile.fundingType = normalizeFundingType(els.profileFundingTypeSelect?.value || state.profile.fundingType || "any");
     state.profile.major = String(els.profileMajorSelect?.value || state.profile.major || "").trim();
     state.profile.studyLevel = String(els.studyLevelSelect?.value || state.profile.studyLevel || "Any").trim() || "Any";
     state.profile = ensureProfileShape(state.profile);
@@ -280,12 +263,10 @@ const saveAllProfileChanges = (els, state) => {
 };
 
 const resetProfileData = (els, state) => {
-    state.lowBudgetGrantHintDismissed = false;
     state.profileStoragePersistent = clearProfile();
     const emptyProfile = ensureProfileShape({});
     setProfileDraft(state, els, emptyProfile, { markAsSaved: true });
     applyDraftToInputs(els, state);
-    renderLowBudgetGrantHint(els, state);
     closeResetDialog(els, state, false);
     window.dispatchEvent(new Event("profileUpdated"));
     showToast(t("profile.reset.done", "Profile data reset"), "success");
@@ -312,7 +293,7 @@ const retranslateProfileUi = (els, state) => {
     applyTranslations(els.modal);
     if (els.unsavedModal) applyTranslations(els.unsavedModal);
     if (els.resetModal) applyTranslations(els.resetModal);
-    updateBudgetUI(els, state);
+    updateBudgetUI(els);
     applyDraftToInputs(els, state, { preserveExam: true });
     examDraftControls(els).forEach((control, index) => { if (examValues[index] !== undefined) control.value = examValues[index]; });
     refreshExamActionButton(els, state);
@@ -325,7 +306,6 @@ const retranslateProfileUi = (els, state) => {
     initCommonSelects([
         "examNameSelect",
         "studyModeSelect",
-        "profileFundingTypeSelect",
         "profileMajorSelect",
         selectedLangCode ? "langCode" : null,
         selectedLangKind ? "langKind" : null,
@@ -342,7 +322,6 @@ const openProfile = (els, state) => {
     initCommonSelects([
         "examNameSelect",
         "studyModeSelect",
-        "profileFundingTypeSelect",
         "profileMajorSelect",
     ]);
     refreshExamActionButton(els, state);
@@ -350,16 +329,8 @@ const openProfile = (els, state) => {
     hydrateHeroIcons(els.modal);
 
     window.dispatchEvent(new Event("profileModalOpened"));
-    els.modal.classList.remove("is-closing");
     els.modal.classList.add("is-open");
-    if (!state.isDedicatedPage) {
-        els.modal.style.display = "flex";
-    }
     els.modal.removeAttribute("aria-hidden");
-    if (!state.isDedicatedPage) {
-        if (typeof state.cleanupFocusTrap === "function") state.cleanupFocusTrap();
-        state.cleanupFocusTrap = trapFocus(els.modal);
-    }
 };
 
 const bindProfileEvents = (els, state) => {
@@ -372,7 +343,7 @@ const bindProfileEvents = (els, state) => {
     let resolvePendingNavigation = null;
     const settleNavigationClose = (allowed) => {
         if (!resolvePendingNavigation) return;
-        if (allowed && els.unsavedModal?.open && els.unsavedModal.classList.contains("is-closing")) {
+        if (allowed && els.unsavedModal?.open && els.unsavedModal.hasAttribute("data-closing")) {
             els.unsavedModal.addEventListener("close", () => settleNavigationClose(true), { once: true });
             return;
         }
@@ -384,9 +355,8 @@ const bindProfileEvents = (els, state) => {
     const closeCallbacks = {
         syncInputsToDraft: () => syncInputsToDraft(els, state),
         refreshSaveState: () => refreshSaveState(els, state),
-        onResetFields: () => resetFields(els, state),
     };
-    const closeModalNow = () => closeImmediately(els, state, { onResetFields: () => resetFields(els, state) });
+    const closeModalNow = () => closeImmediately(els, state);
     const examForm = els.modal.querySelector(".profile-exam-form");
     const markExamDraftChanged = event => {
         state.examDraftRevision += 1;
@@ -458,14 +428,6 @@ const bindProfileEvents = (els, state) => {
         });
     }
 
-    if (els.profileFundingTypeSelect) {
-        els.profileFundingTypeSelect.addEventListener("change", () => {
-            state.profile.fundingType = normalizeFundingType(els.profileFundingTypeSelect.value);
-            state.lowBudgetGrantHintDismissed = false;
-            refreshSaveState(els, state);
-        });
-    }
-
     if (els.studyLevelSelect) {
         els.studyLevelSelect.addEventListener("change", () => {
             state.profile.studyLevel = String(els.studyLevelSelect.value || "Any").trim() || "Any";
@@ -501,26 +463,10 @@ const bindProfileEvents = (els, state) => {
         els.budgetInput.addEventListener("input", () => {
             setFieldInvalid(els.budgetInput, false);
             state.profile.budget = normalizeAmountRaw(els.budgetInput.value);
-            state.lowBudgetGrantHintDismissed = false;
             refreshSaveState(els, state);
         });
         els.budgetInput.addEventListener("keydown", handleEnterSave);
     }
-
-    els.lowBudgetGrantDismissBtn?.addEventListener("click", () => {
-        motionPress(els.lowBudgetGrantDismissBtn);
-        state.lowBudgetGrantHintDismissed = true;
-        renderLowBudgetGrantHint(els, state);
-    });
-
-    els.lowBudgetGrantApplyBtn?.addEventListener("click", () => {
-        motionPress(els.lowBudgetGrantApplyBtn);
-        if (!els.profileFundingTypeSelect) return;
-        state.lowBudgetGrantHintDismissed = true;
-        els.profileFundingTypeSelect.value = "grant";
-        initCommonSelects(["profileFundingTypeSelect"]);
-        els.profileFundingTypeSelect.dispatchEvent(new Event("change", { bubbles: true }));
-    });
 
     if (els.gpaInput) {
         els.gpaInput.addEventListener("input", () => {
@@ -582,12 +528,8 @@ const bindProfileEvents = (els, state) => {
         openResetDialog(els, state, { onResetProfileData: () => resetProfileData(els, state) });
     });
 
-    const openProfileHandler = () => openProfile(els, state);
     const requestCloseHandler = () => requestClose(els, state, closeCallbacks);
-    if (els.openBtn) els.openBtn.onclick = openProfileHandler;
-
     if (els.closeBtn) els.closeBtn.onclick = requestCloseHandler;
-    if (els.backdrop) els.backdrop.onclick = requestCloseHandler;
 
     els.discardBtn?.addEventListener("click", () => {
         motionPress(els.discardBtn);
@@ -620,13 +562,17 @@ const bindProfileEvents = (els, state) => {
         }
         closeModalNow();
     });
-    bindDialogLightDismiss(els.unsavedModal, els.unsavedCard, () => {
-        closeUnsavedDialog(els, state, true);
-        settleNavigationClose(false);
-    });
-    bindDialogLightDismiss(els.resetModal, els.resetCard, () => {
-        closeResetDialog(els, state, true);
-    });
+    if (els.unsavedModal) {
+        globalListenerDisposers.push(bindDialogDismiss(els.unsavedModal, {
+            onDismiss: () => {
+                closeUnsavedDialog(els, state, true);
+                settleNavigationClose(false);
+            },
+        }));
+    }
+    if (els.resetModal) {
+        globalListenerDisposers.push(bindDialogDismiss(els.resetModal, { onDismiss: () => closeResetDialog(els, state, true) }));
+    }
     els.resetCancelBtn?.addEventListener("click", () => {
         motionPress(els.resetCancelBtn);
         closeResetDialog(els, state, true);
@@ -635,20 +581,6 @@ const bindProfileEvents = (els, state) => {
         motionPress(els.resetConfirmBtn);
         resetProfileData(els, state);
     });
-
-    const handleProfileKeydown = (e) => {
-        if (e.key !== "Escape") return;
-        if (els.resetModal?.classList.contains("is-open")) {
-            closeResetDialog(els, state, true);
-            return;
-        }
-        if (els.unsavedModal?.classList.contains("is-open")) {
-            closeUnsavedDialog(els, state, true);
-            settleNavigationClose(false);
-            return;
-        }
-    };
-    listenGlobal(document, "keydown", handleProfileKeydown);
 
     const handleLanguageChanged = () => {
         retranslateProfileUi(els, state);
@@ -665,7 +597,7 @@ const bindProfileEvents = (els, state) => {
             state.budgetInputCurrency = activeCurrency;
             els.budgetInput.value = String(budgetInCurrency(state.profile, activeCurrency));
         }
-        updateBudgetUI(els, state);
+        updateBudgetUI(els);
         refreshSaveState(els, state);
     };
     listenGlobal(window, "currencyChanged", handleCurrencyChanged);
@@ -720,9 +652,7 @@ const bindProfileEvents = (els, state) => {
         settleNavigationClose(false);
         globalListenerDisposers.splice(0).forEach((dispose) => dispose());
         if (activeProfileNavigationClose === requestNavigationClose) activeProfileNavigationClose = null;
-        if (els.openBtn?.onclick === openProfileHandler) els.openBtn.onclick = null;
         if (els.closeBtn?.onclick === requestCloseHandler) els.closeBtn.onclick = null;
-        if (els.backdrop?.onclick === requestCloseHandler) els.backdrop.onclick = null;
         if (els.addExamBtn?.onclick) els.addExamBtn.onclick = null;
         if (els.examList?.onclick) els.examList.onclick = null;
     };
@@ -751,7 +681,6 @@ export function initProfileUI() {
     }
 
     hydrateHeroIcons(modal);
-    bindInfoTooltips({ root: modal, wrapSelector: ".profile-info-wrap", buttonSelector: ".profile-info" });
 
     const els = queryProfileElements(modal);
     const returnUrl = getProfileReturnUrl();
@@ -766,11 +695,7 @@ export function initProfileUI() {
         profile: ensureProfileShape(loadProfile()),
         savedSignature: "",
         profileStoragePersistent: true,
-        lowBudgetGrantHintDismissed: false,
         isDiscarding: false,
-        cleanupFocusTrap: null,
-        cleanupUnsavedFocusTrap: null,
-        cleanupResetFocusTrap: null,
         examValidationPending: false,
         examDraftRevision: 0,
         editorResetRevision: 0,

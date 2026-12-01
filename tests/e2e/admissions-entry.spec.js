@@ -12,7 +12,7 @@ async function openUniversity(page, id, { language = "eng", theme = "light", wid
   await expect(page.locator("body")).toHaveAttribute("data-page", "university");
   await expect(page.locator("#detailCard")).toHaveClass(/is-mounted/);
   await expect(page.locator("#admissionsContext")).toHaveAttribute("data-state", "ready");
-  await expect(page.locator("#admissionsSearchSubmit")).toBeEnabled();
+  await expect(page.locator("#admissionsProgramList")).not.toHaveAttribute("aria-busy", "true");
 }
 
 test("requirements match reads the default first-year path at once and shows its score", async ({ page }) => {
@@ -65,7 +65,7 @@ test("Imperial reads a course with one application route directly, on selection 
   await page.locator('[data-tab="tab-programs"]').click();
   await expect(page.locator("#tab-programs")).toHaveClass(/active/);
   await page.locator("#admissionsSearch").fill("Computing MEng");
-  await page.locator("#admissionsSearchSubmit").click();
+  await page.locator("#admissionsSearch").press("Enter");
   const course = page.locator('[data-study-option="imperial-option-computing-meng"]');
   await expect(course).toBeVisible();
   await course.click();
@@ -177,7 +177,7 @@ test("program major and level filters default from profile, persist per universi
 
   // Changing the subject filter on Imperial saves only for Imperial and survives reload without mutating the profile.
   await setNativeSelect(page, "admissionsMajor", "Physics");
-  await expect(page.locator("#admissionsSearchSubmit")).toBeEnabled();
+  await expect(page.locator("#admissionsProgramList")).not.toHaveAttribute("aria-busy", "true");
   await expect(page.locator("#admissionsProgramCount")).not.toHaveText(filteredCount);
   await expect(page.locator("#admissionsMajor")).toHaveValue("Physics");
   await expect(page.locator("#admissionsStudyLevel")).toHaveValue("undergraduate");
@@ -201,7 +201,7 @@ test("program major and level filters default from profile, persist per universi
   await openUniversity(page, "imperial-college-london-uk", { query: "&admission_cycle=&admission_fee=unknown&admission_route=" });
   await page.locator('[data-tab="tab-programs"]').click();
   await page.locator("[data-show-all-programs]").click();
-  await expect(page.locator("#admissionsSearchSubmit")).toBeEnabled();
+  await expect(page.locator("#admissionsProgramList")).not.toHaveAttribute("aria-busy", "true");
   await expect(page.locator("#admissionsProfileSuggestions")).toBeHidden();
   await expect(page.locator("#admissionsMajor")).toHaveValue("");
   await expect(page.locator("#admissionsStudyLevel")).toHaveValue("");

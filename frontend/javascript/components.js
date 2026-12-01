@@ -2,10 +2,15 @@
 import {
   escapeHtml,
   initCustomSelect,
-  replayMotion,
-  setupSlidingIndicator,
 } from "./utils.js";
-import { applyTranslations, getCurrentLanguage, setLanguage, t } from "./i18n.js";
+import {
+    applyTranslations,
+    ensureNamespaces,
+    getActiveNamespaces,
+    getCurrentLanguage,
+    setLanguage,
+    t,
+} from "./i18n.js";
 import { heroIcon } from "./icons.js";
 import {
   loadUniversityTranslationsForLanguage,
@@ -20,6 +25,8 @@ import {
 } from "./components/shell.js";
 import { initSettingsUI } from "./components/settings-ui.js";
 import { initGlobalNavbarSearch } from "./components/navbar-search.js";
+import { mountBottomNav } from "./components/bottom-nav.js";
+import { renderSearchFieldHtml } from "./utils/search-field.js";
 import {
   SETTING_STORE_RECENT_UNIVERSITIES,
   SETTING_OPEN_UNIVERSITIES_NEW_TAB,
@@ -76,13 +83,18 @@ const LAYOUT_HTML = `
 
   <search class="navbar-search" id="universitySearch" hidden>
     <button id="navbarSearchBack" class="ui-btn ui-btn--icon ui-btn--ghost navbar-search-back" type="button" aria-label="Back to navigation" data-i18n-aria-label="navbar.search.back" title="Back to navigation" data-i18n-title="navbar.search.back" hidden>${heroIcon("arrow-left", "ui-icon ui-icon--18")}</button>
-    <div class="navbar-search-field ui-input-composite ui-input-composite--lg">
-      <span class="navbar-search-icon" aria-hidden="true">${heroIcon("magnifying-glass", "ui-icon ui-icon--18")}</span>
-      <input id="qInput" class="ui-input" type="search" placeholder="Search university..." data-i18n-placeholder="universities.search_placeholder" aria-label="Search university" data-i18n-aria-label="universities.search_placeholder" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" />
-      <button id="searchClearBtn" class="ui-btn ui-btn--icon ui-btn--ghost navbar-search-clear" type="button" aria-label="Clear search" data-i18n-aria-label="universities.search_clear" title="Clear search" data-i18n-title="universities.search_clear" hidden>
-        ${heroIcon("x-mark", "ui-icon ui-icon--16")}
-      </button>
-    </div>
+    ${renderSearchFieldHtml({
+      size: "lg",
+      wrapperClass: "navbar-search-field",
+      id: "qInput",
+      placeholder: "Search university...",
+      ariaLabel: "Search university",
+      inputAttrs: 'data-i18n-placeholder="universities.search_placeholder" data-i18n-aria-label="universities.search_placeholder"',
+      clearId: "searchClearBtn",
+      clearClass: "navbar-search-clear",
+      clearLabel: "Clear search",
+      clearAttrs: 'data-i18n-aria-label="universities.search_clear" data-i18n-title="universities.search_clear"',
+    })}
   </search>
 
   <div class="navbar-right">
@@ -119,15 +131,14 @@ const LAYOUT_HTML = `
 
 <div id="navbarSearchScrim" class="navbar-search-scrim" hidden aria-hidden="true"></div>
 
-<dialog class="settings-modal" id="settingsModal" closedby="any" aria-labelledby="settingsTitle">
-  <section class="settings-card">
-    <div class="settings-header">
-      <h2 id="settingsTitle" data-i18n="settings.title">Settings</h2>
-      <button class="ui-btn ui-btn--icon icon-btn settings-close" id="settingsCloseBtn" type="button" autofocus title="Close" aria-label="Close" data-i18n-title="profile.action.close" data-i18n-aria-label="profile.action.close">
+<dialog class="ui-dialog motion-top-layer" id="settingsModal" closedby="any" aria-labelledby="settingsTitle">
+    <div class="ui-dialog__header">
+      <h2 class="ui-dialog__title" id="settingsTitle" data-i18n="settings.title">Settings</h2>
+      <button class="ui-btn ui-btn--icon ui-btn--ghost ui-dialog__close" id="settingsCloseBtn" type="button" data-dialog-close autofocus title="Close" aria-label="Close" data-i18n-title="profile.action.close" data-i18n-aria-label="profile.action.close">
         ${heroIcon("x-mark", "ui-icon ui-icon--18")}
       </button>
     </div>
-    <div class="settings-list" id="settingsList">
+    <div class="ui-dialog__body settings-list" id="settingsList">
       <h3 class="settings-section-title" data-i18n="settings.section.appearance">Appearance</h3>
       <article class="settings-row" data-setting-key="theme_preference">
         <div class="settings-copy">
@@ -372,7 +383,6 @@ const LAYOUT_HTML = `
         <p class="settings-attribution-status" id="currencyRatesStatus" aria-live="polite" hidden></p>
       </div>
     </div>
-  </section>
 </dialog>
 
 <div id="toast-container" class="toast-container" role="region" aria-label="Notifications" data-i18n-aria-label="common.notifications"></div>
@@ -495,13 +505,20 @@ function initLanguageSwitcher() {
         });
 
         try {
+            const preloadTasks = [
+                ensureNamespaces(getActiveNamespaces(), nextLang).catch((error) => {
+                    console.warn("Failed to load localization namespaces for language switch:", error);
+                    return false;
+                }),
+            ];
             if (pageNeedsUniversityTranslations()) {
-                try {
-                    await loadUniversityTranslationsForLanguage(nextLang);
-                } catch {
-                    // keep fallback localization when translation endpoint is unavailable
-                }
+                preloadTasks.push(
+                    loadUniversityTranslationsForLanguage(nextLang).catch((error) => {
+                        console.warn("Failed to refresh university translations, keeping fallback localization:", error);
+                    })
+                );
             }
+            await Promise.all(preloadTasks);
 
             if (transitionSequence !== languageTransitionSequence) return;
 
@@ -557,6 +574,7 @@ export async function loadGlobalLayout() {
     if (document.querySelector(".navbar")) return;
     try {
         document.body.insertAdjacentHTML("afterbegin", LAYOUT_HTML);
+        mountBottomNav();
         const navbar = document.querySelector(".navbar");
         const search = document.getElementById("universitySearch");
         if (navbar) navbar.classList.add("has-university-search");
@@ -583,74 +601,6 @@ export async function loadGlobalLayout() {
     } catch (error) {
         console.error("Error loading layout:", error);
     }
-}
-export function setupTabs() {
-  const tabsRoot = document.querySelector(".d-tabs");
-  if (!tabsRoot) return;
-  if (tabsRoot.dataset.bound === "1") return;
-  tabsRoot.dataset.bound = "1";
-
-  const buttons = Array.from(tabsRoot.querySelectorAll(".d-tab-btn"));
-  const panes = Array.from(document.querySelectorAll(".d-tab-pane"));
-  let updateIndicator = null;
-
-  const activateTab = (btn, { animate = true } = {}) => {
-    if (!btn || (animate && btn.classList.contains("active"))) return;
-    const previousIndex = buttons.findIndex((b) => b.classList.contains("active"));
-    const targetId = btn.getAttribute("data-tab");
-    buttons.forEach((b) => {
-      const isSelected = b === btn;
-      b.classList.toggle("active", isSelected);
-      b.setAttribute("aria-selected", isSelected ? "true" : "false");
-      b.setAttribute("tabindex", isSelected ? "0" : "-1");
-    });
-    panes.forEach((p) => {
-      const isActive = Boolean(targetId && p.id === targetId);
-      p.classList.toggle("active", isActive);
-      p.hidden = !isActive;
-    });
-    const targetPane = targetId ? document.getElementById(targetId) : null;
-    if (animate) {
-      if (targetPane && previousIndex >= 0 && previousIndex !== buttons.indexOf(btn)) {
-        // The pane comes in from the side of the tab the user moved toward.
-        const forward = buttons.indexOf(btn) > previousIndex;
-        replayMotion(targetPane, forward ? "motion-tab-forward" : "motion-tab-back", { timeoutMs: 320 });
-      }
-      btn.scrollIntoView?.({ block: "nearest", inline: "nearest" });
-    }
-    updateIndicator?.();
-  };
-
-  const initialBtn = buttons.find((b) => b.classList.contains("active")) || buttons[0];
-  if (initialBtn) activateTab(initialBtn, { animate: false });
-
-  tabsRoot.addEventListener("click", (e) => {
-    const btn = e.target instanceof Element ? e.target.closest(".d-tab-btn") : null;
-    if (!btn || !tabsRoot.contains(btn)) return;
-    activateTab(btn);
-  });
-
-  tabsRoot.addEventListener("keydown", (e) => {
-    if (e.altKey || e.ctrlKey || e.metaKey) return;
-    const btn = e.target instanceof Element ? e.target.closest(".d-tab-btn") : null;
-    if (!btn || !tabsRoot.contains(btn) || buttons.length === 0) return;
-
-    const currentIdx = buttons.indexOf(btn);
-    let nextIdx = -1;
-    if (e.key === "ArrowRight") nextIdx = (currentIdx + 1) % buttons.length;
-    else if (e.key === "ArrowLeft") nextIdx = (currentIdx - 1 + buttons.length) % buttons.length;
-    else if (e.key === "Home") nextIdx = 0;
-    else if (e.key === "End") nextIdx = buttons.length - 1;
-    if (nextIdx === -1) return;
-
-    e.preventDefault();
-    const nextBtn = buttons[nextIdx];
-    nextBtn.focus();
-    activateTab(nextBtn);
-    if (typeof nextBtn.click === "function") nextBtn.click();
-  });
-
-  updateIndicator = setupSlidingIndicator(".d-tabs", ".d-tab-btn", "active");
 }
 /**
  * Renders an error screen based on classified error type (offline, server, generic, not_found).

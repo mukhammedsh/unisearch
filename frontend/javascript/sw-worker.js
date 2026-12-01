@@ -1,4 +1,4 @@
-const SW_VERSION = "2026-11-24-2";
+const SW_VERSION = "2026-11-30-1";
 const CACHE_PREFIX = "unisearch";
 
 // The page registers this worker as sw.js?api=<backend origin>&v=<app version>.
@@ -149,7 +149,7 @@ self.addEventListener("fetch", (event) => {
 async function staleWhileRevalidate(event, request, cacheName, maxEntries) {
   const cache = await caches.open(cacheName);
   const cached = await cache.match(request);
-  const rejectHtml = cacheName === API_CACHE;
+  const rejectHtml = cacheName === API_CACHE || cacheName === STATIC_CACHE;
 
   const networkUpdate = fetch(request)
     .then(async (response) => {

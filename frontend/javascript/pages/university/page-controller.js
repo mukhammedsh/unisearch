@@ -5,17 +5,17 @@ import {
   motionPress,
   replayMotion,
 } from "../../utils.js";
-import { renderErrorScreen, setupTabs } from "../../components.js";
+import { renderErrorScreen } from "../../components.js";
 import { classifyError } from "../../components/network-status.js";
 import { formatPrice } from "../../currency.js";
-import { t, tFormat } from "../../i18n.js";
+import { getCurrentLanguage, t, tFormat } from "../../i18n.js";
 import { extractUniversityIdFromLocation, routeUniversities } from "../../routes.js";
-import { bindInfoTooltips } from "../../tooltip.js";
-import { initUniversityTranslations } from "../../university-translations.js";
+import { initUniversityTranslations, loadAdmissionsTranslationsForUniversity } from "../../university-translations.js";
 import { renderExtraSection, renderOverviewSection, renderProgramsSection, renderQualificationGuidance, resolveProgramByIdentifier, resolveProgramByName } from "./render-content.js";
 import { getAdmissionContextProfile, getFinanceChoicesForStudyLevel, getFinanceForChoice, renderAdmissionSection, renderDeadlinesTabSection, renderFinanceSection, selectAdmissionProgram } from "./render-sections.js";
-import { mountAdmissionsCatalog, REVIEWED_ADMISSIONS_IDS } from "./admissions-controller.js";
-import { mountTabsNavigation } from "./tabs-navigation.js";
+import { mountAdmissionsCatalog } from "./admissions-controller.js";
+import { mountDataReport } from "./data-report.js";
+import { mountTabsNavigation, setupUniversityTabs } from "./tabs-navigation.js";
 import { mountOverviewSummary } from "./overview-summary.js";
 import { mountUniversityGallery } from "./gallery.js";
 import { isCoverTransitionActive, waitForCoverTransition } from "../../components/cover-transition.js";
@@ -49,6 +49,7 @@ let detailAdmissionsCleanup = null;
 let detailOverviewSummaryCleanup = null;
 let detailGalleryCleanup = null;
 let detailTabsCleanup = null;
+let detailDataReportCleanup = null;
 let detailPageVersion = 0;
 
 function clearDetailLanguageSkeletons() {
@@ -100,6 +101,8 @@ function cleanupDetailListeners() {
   detailGalleryCleanup = null;
   detailTabsCleanup?.();
   detailTabsCleanup = null;
+  detailDataReportCleanup?.();
+  detailDataReportCleanup = null;
   detailAdmissionsCleanup?.();
   detailAdmissionsCleanup = null;
   detailOverviewSummaryCleanup?.();
@@ -327,7 +330,7 @@ function renderReviewedUniversityPage({ id, preserveVisibleContent, university, 
     cardEl.style.display = "block";
     cardEl.classList.add("is-mounted");
   }
-  setupTabs();
+  setupUniversityTabs(cardEl);
   detailTabsCleanup = mountTabsNavigation(cardEl);
   const initialUrl = new URL(window.location.href);
   const requestedTab = initialUrl.hash.match(/^#tab-(general|programs|admission|deadlines|finance)$/)?.[1];
@@ -393,22 +396,38 @@ async function renderLegacyUniversityPage({ id, university, universityId, cardEl
   }).dispose;
   renderExtraSection({ container: document.getElementById("detailExtra"), university });
 
+  const openLegacyTab = (tabId, { replace = false } = {}) => {
+    const nextUrl = new URL(window.location.href);
+    if (nextUrl.hash !== `#${tabId}`) {
+      nextUrl.hash = `#${tabId}`;
+      window.history[replace ? "replaceState" : "pushState"]({}, "", nextUrl);
+    }
+    document.querySelector(`[data-tab="${tabId}"]`)?.click();
+    document.getElementById("detailRequirements")?.scrollIntoView({ block: "start" });
+  };
+
   const renderProgramsTab = () => {
     const profile = getAdmissionContextProfile(university, loadProfile() || {});
     const selectedProgram = resolveProgramForProfile(university, universityId, profile, { allowPartial: true });
     const selectedChoice = profile.selectedAdmissionChoices?.[universityId] || {};
+    const activeSelectedProgram = selectedChoice.programId || selectedChoice.programName ? selectedProgram : null;
     const coverageProgram = resolveProgramForProfile(university, universityId, profile);
+    const programToken = (item) => String(item?.id || item?.source_name || item?.name || "").trim();
     renderProgramsSection({
       admissionsData,
       container: document.getElementById("detailPrograms"),
       university,
       profileMajor: String(profile.major || "").trim(),
       coverageProgram,
-      selectedProgram: selectedChoice.programId || selectedChoice.programName ? selectedProgram : null,
+      selectedProgram: activeSelectedProgram,
       onProgramAdmissionSelected: (program) => {
-        selectAdmissionProgram(university, program);
-        renderProgramsTab();
-        void refreshAdmissionContext({ skipPrograms: true });
+        const changedProgram = !activeSelectedProgram || programToken(activeSelectedProgram) !== programToken(program);
+        if (changedProgram) {
+          selectAdmissionProgram(university, program);
+          renderProgramsTab();
+          void refreshAdmissionContext({ skipPrograms: true });
+        }
+        openLegacyTab("tab-admission", { replace: changedProgram });
       },
     });
     renderQualificationGuidance({
@@ -463,7 +482,11 @@ async function renderLegacyUniversityPage({ id, university, universityId, cardEl
   };
   detailProfileUpdatedHandler = refreshAdmissionContext;
   window.addEventListener("profileUpdated", detailProfileUpdatedHandler);
-  detailPopStateHandler = refreshAdmissionContext;
+  detailPopStateHandler = () => {
+    const tab = window.location.hash.match(/^#(tab-(?:general|programs|admission|deadlines|finance))$/)?.[1];
+    if (tab) document.querySelector(`[data-tab="${tab}"]`)?.click();
+    refreshAdmissionContext();
+  };
   window.addEventListener("popstate", detailPopStateHandler);
 
   if (stateEl) stateEl.textContent = "";
@@ -471,7 +494,7 @@ async function renderLegacyUniversityPage({ id, university, universityId, cardEl
     cardEl.style.display = "block";
     cardEl.classList.add("is-mounted");
   }
-  setupTabs();
+  setupUniversityTabs(cardEl);
   detailTabsCleanup = mountTabsNavigation(cardEl);
   // A link to a tab (for example from the overview or another page) opens that tab, as on reviewed pages.
   const requestedTab = window.location.hash.match(/^#tab-(general|programs|admission|deadlines|finance)$/)?.[1];
@@ -492,7 +515,6 @@ export async function initUniversityPage(options = {}) {
   const loadingEl = document.getElementById("detailLoading");
 
   cleanupDetailListeners();
-  bindInfoTooltips({ wrapSelector: ".d-info-wrap", buttonSelector: ".d-info" });
 
   const setDetailLoading = (isLoading) => {
     if (!loadingEl) return;
@@ -514,20 +536,30 @@ export async function initUniversityPage(options = {}) {
     if (stateEl) stateEl.textContent = "";
 
     const [university] = await Promise.all([
-      fetchUniversityDetailCached(id, { requireReviewedCatalog: REVIEWED_ADMISSIONS_IDS.has(id) }),
+      fetchUniversityDetailCached(id),
       initUniversityTranslations().catch(() => null),
     ]);
     if (pageVersion !== detailPageVersion) return;
+    const universityId = String(university.id || id);
+    const reviewed = university.admissions_catalog?.availability === "reviewed";
+    if (reviewed) {
+      await loadAdmissionsTranslationsForUniversity(universityId).catch(() => null);
+      if (pageVersion !== detailPageVersion) return;
+    }
     if (!skipLoadingSkeleton && isCoverTransitionActive()) {
       await waitForCoverTransition();
       if (pageVersion !== detailPageVersion) return;
       cardEl?.classList.add("has-cover-handoff");
     }
-    const universityId = String(university.id || id);
-    document.body.classList.toggle("university--reviewed", REVIEWED_ADMISSIONS_IDS.has(universityId));
+    document.body.classList.toggle("university--reviewed", reviewed);
     rememberRecentUniversity(universityId);
+    const legacyPrograms = reviewed ? undefined : new Set((university.academics?.programs || [])
+      .map((program) => String(program.id || program.source_name || program.name || program.program_name || "").trim()));
+    detailDataReportCleanup = mountDataReport({
+      universityId, universityName: trUniversityName(university), language: getCurrentLanguage(), reviewed, legacyPrograms,
+    });
 
-    if (REVIEWED_ADMISSIONS_IDS.has(universityId)) {
+    if (reviewed) {
       renderReviewedUniversityPage({ id, preserveVisibleContent, university, universityId, cardEl });
       return;
     }
@@ -558,8 +590,8 @@ function bindDetailRefreshLifecycle() {
     const refreshPromise = (async () => {
       try {
         await initUniversityTranslations();
-      } catch {
-        // keep local fallback copy when translation pack refresh fails
+      } catch (error) {
+        console.warn("Failed to refresh university translations, keeping fallback copy:", error);
       }
       await initUniversityPage({ preserveVisibleContent: true });
     })();

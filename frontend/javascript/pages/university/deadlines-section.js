@@ -3,6 +3,7 @@ import { heroIcon } from "../../icons.js";
 import { t } from "../../i18n.js";
 import { translateAdmissionText } from "../../university-translations.js";
 import { mountDeadlineCalendar } from "./deadline-calendar-view.js";
+import { renderFilterTabs, renderKeepingFocus } from "../../components/tabs.js";
 import { trStudyLevel, trTrackLabel } from "../_shared.js";
 import {
   GENERAL_PROGRAM_KEY,
@@ -241,26 +242,18 @@ export function renderDeadlinesTabSection({ container, university, onContextChan
   }));
   const calendarIcon = heroIcon("calendar", "ui-icon ui-icon--18");
 
-  const levelFilterHtml = availableLevels.length > 1 && !hasProgramSelection ? `
-    <div class="admissions-level-filter" role="group" aria-label="${escapeHtmlAttr(t("university.deadlines.filter_by_level", "Filter deadlines by degree level"))}">
-      <button
-        type="button"
-        class="admissions-level-tab${activeLevel === "all" ? " is-active" : ""}"
-        data-deadlines-level="all"
-      >${escapeHtml(t("university.deadlines.all_levels", "All Degrees"))} (${allDeadlines.length})</button>
-      ${availableLevels.map((lvl) => {
-        const count = allDeadlines.filter((d) => d.levelKey === lvl.key).length;
-        if (!count) return "";
-        return `
-          <button
-            type="button"
-            class="admissions-level-tab${activeLevel === lvl.key ? " is-active" : ""}"
-            data-deadlines-level="${escapeHtmlAttr(lvl.key)}"
-          >${escapeHtml(lvl.label)} (${count})</button>
-        `;
-      }).join("")}
-    </div>
-  ` : "";
+  const levelFilterHtml = availableLevels.length > 1 && !hasProgramSelection ? renderFilterTabs({
+    label: t("university.deadlines.filter_by_level", "Filter deadlines by degree level"),
+    attr: "data-deadlines-level",
+    activeKey: activeLevel,
+    items: [
+      { key: "all", label: `${t("university.deadlines.all_levels", "All Degrees")} (${allDeadlines.length})` },
+      ...availableLevels
+        .map((lvl) => ({ lvl, count: allDeadlines.filter((d) => d.levelKey === lvl.key).length }))
+        .filter(({ count }) => count > 0)
+        .map(({ lvl, count }) => ({ key: lvl.key, label: `${lvl.label} (${count})` })),
+    ],
+  }) : "";
 
   const timelineHtml = milestones.length ? `
     <div class="deadlines-timeline-wrapper">
@@ -296,7 +289,7 @@ export function renderDeadlinesTabSection({ container, university, onContextChan
     <div class="admissions-deadlines-grid">
       ${filteredDeadlines.map((item, index) => {
         const feeStr = item.fee ? escapeHtml(String(item.fee)) : "";
-        const waiverStr = item.waiver ? `<span class="admissions-fee-waiver">${escapeHtml(t("university.admissions.fee_waiver_available", "Fee waiver available"))}</span>` : "";
+        const waiverStr = item.waiver ? `<span class="ui-badge ui-badge--success">${escapeHtml(t("university.admissions.fee_waiver_available", "Fee waiver available"))}</span>` : "";
         const conflicting = item.publicationStatus === "conflicting";
         const publicationStatus = conflicting
           ? t("university.program_coverage.deadline_conflicting", "Official deadline information conflicts")
@@ -311,7 +304,7 @@ export function renderDeadlinesTabSection({ container, university, onContextChan
         return `
           <article class="admissions-deadline-item" id="deadline-card-${index}">
             <div class="admissions-deadline-item-head">
-              <span class="admissions-deadline-level">${escapeHtml(trStudyLevel(item.level))}</span>
+              <span class="ui-badge">${escapeHtml(trStudyLevel(item.level))}</span>
               ${item.portal ? `<span class="admissions-deadline-portal" title="${escapeHtmlAttr(item.portal)}">${escapeHtml(item.portal)}</span>` : ""}
             </div>
             <h4 class="admissions-deadline-name">${escapeHtml(item.title)}</h4>
@@ -371,8 +364,11 @@ export function renderDeadlinesTabSection({ container, university, onContextChan
       admissionStudyLevelSelectionByUniversity.set(universityId, lvl);
       updateAdmissionUrl({ level: lvl, route: "", cycle: "" });
       deadlineCalendarStateByUniversity.delete(universityId);
-      onContextChange?.();
-      renderDeadlinesTabSection({ container, university });
+      // The page refresh re-renders this section along with the others; alone it re-renders itself.
+      renderKeepingFocus(container, "data-deadlines-level", lvl, () => {
+        if (onContextChange) onContextChange();
+        else renderDeadlinesTabSection({ container, university });
+      });
     });
   });
 

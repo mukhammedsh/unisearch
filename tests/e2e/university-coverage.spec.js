@@ -96,7 +96,7 @@ test("MBA study options use canonical levels for reviewed universities and retai
         && url.searchParams.get("study_level") === item.level
         && url.searchParams.get("search") === "MBA";
     });
-    await page.locator("#admissionsSearchSubmit").click();
+    await page.locator("#admissionsSearch").press("Enter");
     const response = await responsePromise;
     expect(response.status()).toBe(200);
     const results = await response.json();
@@ -125,7 +125,7 @@ test("MBA study options use canonical levels for reviewed universities and retai
   const mbaTab = page.locator('#detailPrograms [data-program-level="mba"]');
   await expect(mbaTab).toBeVisible();
   await mbaTab.click();
-  await expect(mbaTab).toHaveClass(/is-active/);
+  await expect(mbaTab).toHaveAttribute("aria-pressed", "true");
   const visibleProgramTitles = await page.locator("#detailPrograms .program-card__title").allTextContents();
   expect(visibleProgramTitles.join(" ").toLowerCase()).toContain("mba");
 });

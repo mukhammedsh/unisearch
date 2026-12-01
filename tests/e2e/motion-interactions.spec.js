@@ -1,6 +1,6 @@
 const { test, expect } = require("./helpers/coverage-test.cjs");
 const { markTourAsSeen } = require("./helpers/personas");
-const { selectors, setNativeSelect } = require("./helpers/selectors");
+const { selectors } = require("./helpers/selectors");
 
 async function installMotionRecorder(page) {
   await page.evaluate(() => {
@@ -135,38 +135,33 @@ test("floating motion layers close cleanly and stay above docked controls", asyn
   await page.goto("/index.html");
 
   await page.click("#settingsBtn");
-  await expect(page.locator("#settingsModal")).toHaveClass(/is-open/);
+  await expect(page.locator("#settingsModal")).toHaveAttribute("open", "");
   await page.keyboard.press("Escape");
-  await expect(page.locator("#settingsModal")).toHaveClass(/is-closing/);
-  await expect.poll(async () =>
-    page.locator("#settingsModal.is-open, #settingsModal.is-closing").count()
-  ).toBe(0);
   await expect(page.locator("#settingsModal")).not.toHaveAttribute("open", "");
+  await expect(page.locator("#settingsModal")).toBeHidden();
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.click("#mobileFilterToggle");
-  await expect(page.locator("#uSidebar")).toHaveClass(/is-open/);
-  const layers = await page.evaluate(() => {
-    const asNumber = (value) => Number.parseInt(String(value || "0"), 10) || 0;
-    return {
-      drawer: asNumber(getComputedStyle(document.getElementById("uSidebar")).zIndex),
-      dockedControl: asNumber(getComputedStyle(document.getElementById("mobileFilterToggle")).zIndex),
-    };
-  });
-  expect(layers.drawer).toBeGreaterThan(layers.dockedControl);
+  await expect(page.locator("#filterDialog")).toHaveAttribute("open", "");
+  expect(await page.locator("#filterDialog").evaluate((dialog) => dialog.matches(":modal"))).toBe(true);
 });
 
-test("mobile settings layer uses sheet motion without breaking reduced motion", async ({ page }) => {
+test("mobile settings layer stays a centered card and fades with the shared top-layer motion", async ({ page }) => {
   await markTourAsSeen(page);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/index.html");
 
   await page.click("#settingsBtn");
-  await expect(page.locator("#settingsModal")).toHaveClass(/is-open/);
-  await expect.poll(async () =>
-    page.locator("#settingsModal .settings-card").evaluate((node) => getComputedStyle(node).animationName)
-  ).toBe("motion-sheet-in");
+  const modal = page.locator("#settingsModal");
+  await expect(modal).toHaveAttribute("open", "");
+  const motion = await modal.evaluate((node) => {
+    const style = getComputedStyle(node);
+    return { animation: style.animationName, transition: style.transitionProperty, marginBottom: style.marginBottom };
+  });
+  expect(motion.animation).toBe("none");
+  expect(motion.transition).toContain("translate");
+  expect(motion.marginBottom).not.toBe("0px");
   await installMotionRecorder(page);
   await page.locator(".settings-switch").first().click();
   await expectMotionSeen(page, "motion-switch-toggle");
@@ -174,9 +169,7 @@ test("mobile settings layer uses sheet motion without breaking reduced motion", 
 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.keyboard.press("Escape");
-  await expect.poll(async () =>
-    page.locator("#settingsModal.is-open, #settingsModal.is-closing").count()
-  ).toBe(0);
+  await expect(modal).not.toHaveAttribute("open", "");
 });
 
 test("view mode fades in the map and list while preserving their layout", async ({ page }) => {
@@ -291,7 +284,7 @@ test("map results rail renders status badges in vertical column without overlapp
   await expect(page.locator("#viewMapBtn")).toHaveClass(/active/);
   await expect(page.locator("#mapStage")).toBeVisible();
 
-  const cardWithStatuses = page.locator("#mapResultsPanel .uni-card:has(.uni-card-statuses > .uni-status-tooltip:nth-child(2))").first();
+  const cardWithStatuses = page.locator("#mapResultsPanel .uni-card:has(.uni-card-statuses > .ui-tooltip-wrap--card:nth-child(2))").first();
   await expect(cardWithStatuses).toBeVisible();
 
   const triggers = cardWithStatuses.locator(".uni-status-trigger");
@@ -465,7 +458,7 @@ test("comparison picker animates study levels and route steps while retaining fo
   await search.fill("Computer Science");
   await dialog.locator('[data-picker-option="stanford-option-cs-ms"]').click();
   await expect(dialog.locator("[data-picker-route]").first()).toBeFocused();
-  await expectAnimationStarted(page, "compare-picker__body", "motion-fade-lift-enter");
+  await expectAnimationStarted(page, "ui-dialog__body", "motion-fade-lift-enter");
   await dialog.locator("[data-picker-back]").press("Enter");
   await expect(search).toBeFocused();
   await expect(search).toHaveValue("Computer Science");
@@ -492,7 +485,7 @@ test("tab sliding indicators use a unified 2px full-pill line across filters and
   expect(filterStyle.bottom).toBe("0px");
 
   // Hover over Favorites tab moves indicator
-  const favBtn = page.locator(".u-saved-filter__btn[data-saved-filter='favorites']");
+  const favBtn = page.locator(".u-saved-filter [data-saved-filter='favorites']");
   await favBtn.hover();
   await expect.poll(async () => {
     return filterIndicator.evaluate((el) => el.style.opacity);

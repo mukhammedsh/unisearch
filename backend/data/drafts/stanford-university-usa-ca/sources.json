@@ -2042,7 +2042,7 @@
       "id": "engineering-doerr-evidence:cee-timeline",
       "url": "https://cee.stanford.edu/academics-admissions/graduate-admissions/application-timeline-deadlines",
       "title": "CEE: Application Timeline and Deadlines",
-      "checked_at": "2026-10-02",
+      "checked_at": "2026-12-01",
       "content_review_status": "Reviewed official department page for route-specific policy.",
       "original_id": "cee-timeline",
       "evidence_file": "engineering-doerr-evidence.json"
@@ -2258,7 +2258,7 @@
       "id": "engineering-doerr-evidence:bioe-timeline",
       "url": "https://bioengineering.stanford.edu/academics-admission/graduate-admission/timelines-and-decisions",
       "title": "Bioengineering: Timelines and Decisions",
-      "checked_at": "2026-10-03",
+      "checked_at": "2026-12-01",
       "content_review_status": "Reviewed official department page for route-specific policy.",
       "original_id": "bioe-timeline",
       "evidence_file": "engineering-doerr-evidence.json"
@@ -5950,9 +5950,9 @@
     },
     {
       "id": "professional-evidence:med_md_bulletin",
-      "url": "https://bulletin.stanford.edu/programs/MED-MD/learning-outcomes-I5h8h",
-      "title": "MED-MD Program, Stanford Bulletin",
-      "checked_at": "2026-10-02",
+      "url": "https://bulletin.stanford.edu/programs/graduate/medicine/doctor-of-medicine",
+      "title": "Doctor of Medicine | Stanford University Bulletin",
+      "checked_at": "2026-12-02",
       "content_review_status": "reviewed",
       "original_id": "med_md_bulletin",
       "evidence_file": "professional-evidence.json"
@@ -6203,9 +6203,9 @@
     },
     {
       "id": "professional-evidence:law_jd_fee_waiver",
-      "url": "https://law.stanford.edu/wp-content/uploads/2025/09/2026-SLS-JD-Application-Fee-Waiver-Instructions.pdf",
-      "title": "Fall 2026 JD Application Fee Waiver Instructions",
-      "checked_at": "2026-10-02",
+      "url": "https://law.stanford.edu/wp-content/uploads/2026/09/2027-SLS-Application-Fee-Waiver-Instructions.pdf",
+      "title": "Fall 2027 JD Application Fee Waiver Instructions",
+      "checked_at": "2026-12-02",
       "content_review_status": "reviewed",
       "original_id": "law_jd_fee_waiver",
       "evidence_file": "professional-evidence.json"
@@ -7046,6 +7046,15 @@
       "content_review_status": "original_2026_27_catalog_payload; relevant study/progression fields reread2026-10-03",
       "original_id": "recheck-bulletin-sustsci-ms",
       "evidence_file": "doerr-completion-evidence.json"
+    },
+    {
+      "id": "humanities-education-medicine-evidence:graduate-tuition-2026-27",
+      "url": "https://studentservices.stanford.edu/tuition-rates/2026-2027-graduate-and-professional-tuition-rates",
+      "title": "2026-27 graduate and professional tuition rates",
+      "checked_at": "2026-12-01",
+      "content_review_status": "Reviewed official page on 2026-12-01",
+      "original_id": "graduate-tuition-2026-27",
+      "evidence_file": "humanities-education-medicine-evidence.json"
     }
   ]
 }

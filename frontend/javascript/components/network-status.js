@@ -120,9 +120,20 @@ function ensureBannerElement() {
     banner.setAttribute("role", "status");
     banner.setAttribute("aria-live", "polite");
     banner.setAttribute("aria-atomic", "true");
+    banner.setAttribute("popover", "manual");
     document.body.appendChild(banner);
   }
   return banner;
+}
+
+/**
+ * Puts the banner last in the top layer, above any open dialog. Without the Popover API it keeps its z-index.
+ * @param {HTMLElement} banner
+ */
+function raiseBanner(banner) {
+  if (typeof banner.showPopover !== "function") return;
+  if (banner.matches(":popover-open")) banner.hidePopover();
+  banner.showPopover();
 }
 
 /**
@@ -170,6 +181,8 @@ export function showNetworkStatusBanner(status) {
 
   banner.replaceChildren(iconSpan, textSpan);
 
+  raiseBanner(banner);
+
   // Trigger smooth enter animation
   banner.classList.add("is-visible");
 
@@ -198,6 +211,13 @@ export function initNetworkStatusMonitor() {
     window.dispatchEvent(new CustomEvent("app:online"));
     window.dispatchEvent(new CustomEvent("app:online-reconnect"));
   });
+
+  // A dialog opened after the banner would cover it. `toggle` does not bubble, so listen while capturing.
+  document.addEventListener("toggle", (event) => {
+    if (event.newState !== "open" || !(event.target instanceof HTMLDialogElement)) return;
+    const banner = document.getElementById(BANNER_ID);
+    if (banner?.classList.contains("is-visible")) raiseBanner(banner);
+  }, true);
 
   // Check initial state
   if (!isOnline()) {

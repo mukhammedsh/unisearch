@@ -2,6 +2,52 @@
 
 All notable changes to UniSearch are documented here.
 
+## 10.11.0 (2026-12-02) - Phone navigation and clearer admissions information
+
+On phones, a bottom tab bar puts Universities, Saved, and Profile one tap away. The Academic Atlas design refreshes the site, and four reviewed universities have updated admissions dates, tuition, and requirements.
+
+### Added
+
+- Add a bottom tab bar on phones with a saved count. Tap the active tab to scroll to the top. The bar makes room while you edit your profile, compare, filter, or search.
+- Add a bookmarkable Saved list at `?saved=1` with its own filters. University pages opened from that list keep the Saved tab highlighted.
+- Add a **Report an error** link to university pages. It fills in the university and the section you were viewing.
+- Check official admissions pages weekly and flag changed or unreachable sources for review.
+
+### Changed
+
+- Refresh both themes and the logos with the Academic Atlas palette, using warm paper and deep teal in light mode and slate in dark mode. Improve contrast and number alignment.
+- Use consistent search fields, dialogs, tabs, tooltips, badges, and counters. On phones, comparison and notifications sit above the bottom bar, and study level tabs scroll on one line.
+- Keep university section tabs visible as you scroll. Update program results as you type, and move a program to the top when you select it for admission. Its admissions button stays available.
+- Move grant and paid-place choices from the profile to the catalog's Funding filter. Set the filter again if you previously saved a funding preference in your profile.
+- Load interface text by page and reviewed admissions translations by university. Use natural plurals and readable applicant categories in English, Russian, and Kazakh, with English fallback for updated facts.
+- Update MIT admissions dates and program-specific tuition, including Sloan degrees and the 12- and 18-month Master of Finance. Restore the explanation that the SAT and ACT have no passing score.
+- Update Imperial's MBA application rounds and Executive MBA fee, and add 2027-entry tuition for 63 more programs. Label annual and whole-programme fees clearly.
+- Update Stanford's Bioengineering and Civil and Environmental Engineering deadlines. Add 2026–2027 professional and graduate tuition, including the general Graduate School rate for 18 eligible master's programs.
+- Update Nazarbayev University's Foundation, undergraduate, and graduate admissions dates and add Bachelor in Nursing tuition. Show monthly living costs separately from annual tuition.
+
+### Fixed
+
+- Opening the profile or comparison directly now clears obsolete admissions choices for reviewed universities and keeps choices for other universities. University pages refresh older cached details that lack the current admissions status.
+- Use the profile study level to prefill an editable catalog filter. Clearing it also lets UniFit consider universities across all study levels.
+- Keep list and map controls usable when Saved is empty, and offer a link back to the catalog. Preserve unsaved edits when reopening the current Profile page.
+- Keep keyboard focus on the selected study level, admissions requirement profile, or comparison fee status. Move focus into catalog filters when they open.
+- Keep tooltips visible in scrolling panels, the connection banner above dialogs, and comparison headers above rows on phones. Make the selected list or map control visible in high contrast.
+- Fix dialog dismissal and older-browser controls for the photo viewer and recently viewed list. Keep the date picker open while selecting text.
+- Keep Admissions and Cost in sync with study level changes on the Dates tab. Resolve directly linked programs and their prices using the linked program's own admissions options.
+- Use each university's local time, including daylight saving, for calendar files. Label confirmed earlier-cycle dates and omit calendar downloads for them.
+- Keep tuition tied to the program, application route, and payment category it covers. Keep Nazarbayev University payment-category prices visible when Home or Overseas is selected.
+- Update outdated official admissions source links for Stanford MD, Stanford Law JD fee waivers, and Imperial English language requirements.
+- Polish Russian and Kazakh interface copy and reviewed admissions translations, fixing terminology, grammar, and mistranslated figures.
+
+### Security
+
+- Update development dependency overrides for `minimatch` (11.0.10), `glob` (14.0.7), and `cross-spawn` (7.1.2) to resolve transitive security advisories.
+
+### Maintenance
+
+- Build the production Firebase Hosting frontend with smaller, cacheable assets and check bundle sizes in CI.
+- Validate reviewed admissions prices, dates, entry minimums, and translations against their source records. Check that open programs have a published price or a documented exception.
+
 ## 10.10.4 (2026-11-29) - Faster university loading and stable source disclosures
 
 Opening a reviewed university page now sends a single admissions request instead of overlapping duplicates, and expanded program source sections stay open when the page refreshes.

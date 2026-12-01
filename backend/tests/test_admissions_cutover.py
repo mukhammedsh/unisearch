@@ -24,8 +24,26 @@ class AdmissionsCutoverTests(unittest.TestCase):
     def setUpClass(cls):
         cls.client = TestClient(app)
 
+    def test_reviewed_membership_endpoint_uses_the_active_index_without_redis(self):
+        with (
+            patch("app.main.RATE_LIMIT_ENABLED", True),
+            patch("app.main._GLOBAL_RATE_LIMITER.check", side_effect=AssertionError("Unexpected global rate limit")),
+            patch.object(admissions_catalog, "_load_institution", side_effect=AssertionError("Unexpected institution load")),
+        ):
+            response = self.client.get("/universities/admissions/reviewed-ids")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers["Cache-Control"], "no-store")
+        self.assertEqual(response.json(), {"reviewed_ids": sorted(admissions_catalog.institution_ids())})
+
+    def test_reviewed_membership_endpoint_returns_503_for_an_unavailable_index(self):
+        unavailable = admissions_catalog.AdmissionsCatalogError("Index unavailable")
+        with patch.object(admissions_catalog, "institution_ids", side_effect=unavailable):
+            response = self.client.get("/universities/admissions/reviewed-ids")
+        self.assertEqual(response.status_code, 503)
+        self.assertNotIn("reviewed_ids", response.json())
+
     def test_accepted_public_payloads_retire_legacy_rules_but_keep_identity(self):
-        for uid in admissions_catalog.INSTITUTION_IDS:
+        for uid in admissions_catalog.institution_ids():
             with self.subTest(uid=uid):
                 full = universities.get_university_by_id(uid, localized=True)
                 self.assertTrue(full["name"])
@@ -50,7 +68,7 @@ class AdmissionsCutoverTests(unittest.TestCase):
     def test_other_46_keep_native_data_and_explicit_unreviewed_status(self):
         rows = universities.load_universities()
         self.assertEqual(len(rows), 50)
-        legacy = [row for row in rows if row["id"] not in admissions_catalog.INSTITUTION_IDS]
+        legacy = [row for row in rows if row["id"] not in admissions_catalog.institution_ids()]
         self.assertEqual(len(legacy), 46)
         for row in legacy:
             self.assertEqual(row["admissions_catalog"]["availability"], "legacy_unreviewed")
@@ -61,7 +79,7 @@ class AdmissionsCutoverTests(unittest.TestCase):
         self.assertEqual(self.client.get(f"/universities/{OXFORD}/study-options").status_code, 404)
 
     def test_guest_and_retained_legacy_selections_cannot_restore_accepted_score_or_price(self):
-        for uid in admissions_catalog.INSTITUTION_IDS:
+        for uid in admissions_catalog.institution_ids():
             row = universities.get_university_by_id(uid)
             for profile in ({}, {"budget": 10000, "selectedAdmissionChoices": {uid: {"programId": "retired", "choiceKey": "retired"}}}):
                 with self.subTest(uid=uid, profile=profile):
@@ -84,13 +102,13 @@ class AdmissionsCutoverTests(unittest.TestCase):
     def test_canonical_discovery_level_aliases_and_unknown_cost_filters(self):
         for level in ("Bachelor", "undergraduate"):
             result = universities.list_universities(study_level=level, paginate=False)
-            self.assertTrue(admissions_catalog.INSTITUTION_IDS.issubset({row["id"] for row in result["items"]}))
+            self.assertTrue(admissions_catalog.institution_ids().issubset({row["id"] for row in result["items"]}))
         # A price range admits tuition-only universities as partial matches.
         rows = universities.list_universities(paginate=False, max_tuition=1000000)["items"]
-        self.assertEqual(admissions_catalog.INSTITUTION_IDS, admissions_catalog.INSTITUTION_IDS.intersection(row["id"] for row in rows))
+        self.assertEqual(admissions_catalog.institution_ids(), admissions_catalog.institution_ids().intersection(row["id"] for row in rows))
         for filters in ({"funding_type": "grant"}, {"funding_type": "paid"}):
             rows = universities.list_universities(paginate=False, **filters)["items"]
-            self.assertTrue(admissions_catalog.INSTITUTION_IDS.issubset(row["id"] for row in rows))
+            self.assertTrue(admissions_catalog.institution_ids().issubset(row["id"] for row in rows))
 
     def test_saved_per_institution_context_overrides_global_without_mutation(self):
         original = {"study_level": "Master", "applicant_route": "graduate", "intended_entry_cycle": "2028", "fee_status_context": "other",
@@ -142,19 +160,25 @@ class AdmissionsCutoverTests(unittest.TestCase):
     def _load_split_institutions(self):
         index = json.loads(admissions_catalog.CATALOG_PATH.read_text(encoding="utf-8"))
         base_dir = admissions_catalog.CATALOG_PATH.parent
+        from app.services import admissions_structured
+
+        records = admissions_structured.load_structured_records(
+            base_dir / admissions_structured.STRUCTURED_DIR_NAME, [entry["id"] for entry in index["institutions"]])
         return (
             index["schema_version"],
             index["runtime_active"],
             [json.loads((base_dir / entry["file"]).read_text(encoding="utf-8")) for entry in index["institutions"]],
+            records,
         )
 
     def test_snapshot_revision_invalidates_detail_etag_and_cached_list_lookup(self):
         from app.services import admissions_index
 
-        schema_version, runtime_active, institutions = self._load_split_institutions()
+        schema_version, runtime_active, institutions, records = self._load_split_institutions()
         with tempfile.TemporaryDirectory() as directory:
             path = admissions_index.write_split_catalog(
-                Path(directory), institutions, schema_version=schema_version, runtime_active=runtime_active, overwrite=True
+                Path(directory), institutions, structured_records=records, schema_version=schema_version,
+                runtime_active=runtime_active, overwrite=True
             )
             with patch.object(admissions_catalog, "CATALOG_PATH", path), \
                  patch.object(router, "cache_get_json", return_value=None) as cached, patch.object(router, "cache_set_json"):
@@ -164,7 +188,8 @@ class AdmissionsCutoverTests(unittest.TestCase):
                 first_key = cached.call_args.args[0]
                 institutions[0]["study_options"][0]["title"] += " reviewed"
                 admissions_index.write_split_catalog(
-                    Path(directory), institutions, schema_version=schema_version, runtime_active=runtime_active, overwrite=True
+                    Path(directory), institutions, structured_records=records, schema_version=schema_version,
+                runtime_active=runtime_active, overwrite=True
                 )
                 second = self.client.get(f"/universities/{MIT}", headers={"If-None-Match": first.headers["ETag"]})
                 self.assertEqual(second.status_code, 200)
@@ -176,11 +201,12 @@ class AdmissionsCutoverTests(unittest.TestCase):
     def test_detail_etag_keeps_the_captured_body_revision_during_snapshot_refresh(self):
         from app.services import admissions_index
 
-        schema_version, runtime_active, institutions = self._load_split_institutions()
+        schema_version, runtime_active, institutions, records = self._load_split_institutions()
         produce = universities.get_university_by_id
         with tempfile.TemporaryDirectory() as directory:
             path = admissions_index.write_split_catalog(
-                Path(directory), institutions, schema_version=schema_version, runtime_active=runtime_active, overwrite=True
+                Path(directory), institutions, structured_records=records, schema_version=schema_version,
+                runtime_active=runtime_active, overwrite=True
             )
             with patch.object(admissions_catalog, "CATALOG_PATH", path):
                 original = self.client.get(f"/universities/{MIT}")
@@ -191,7 +217,8 @@ class AdmissionsCutoverTests(unittest.TestCase):
                     institution = next(row for row in institutions if row["institution"]["id"] == MIT)
                     institution["study_options"][0]["title"] += " reviewed"
                     admissions_index.write_split_catalog(
-                        Path(directory), institutions, schema_version=schema_version, runtime_active=runtime_active, overwrite=True
+                        Path(directory), institutions, structured_records=records, schema_version=schema_version,
+                runtime_active=runtime_active, overwrite=True
                     )
                     return body
 

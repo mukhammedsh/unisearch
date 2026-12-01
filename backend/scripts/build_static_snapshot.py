@@ -78,7 +78,7 @@ def build_static_snapshot(output_dir: Path = DEFAULT_OUTPUT_DIR, *, include_asse
 
     from app.core.paths import UNIVERSITY_ASSETS_DIR
     from app.core.version import APP_VERSION
-    from app.services import admissions_catalog, admissions_editorial
+    from app.services import admissions_catalog, admissions_editorial, admissions_translations
     from app.services import exams as exams_service
     from app.services import languages as languages_service
     from app.services import universities as uni_service
@@ -91,7 +91,7 @@ def build_static_snapshot(output_dir: Path = DEFAULT_OUTPUT_DIR, *, include_asse
 
     universities_list, meta_list = uni_service.get_universities_with_meta()
     admissions_revision = admissions_catalog.get_revision()
-    reviewed_ids = sorted(admissions_catalog.INSTITUTION_IDS)
+    reviewed_ids = admissions_catalog.institution_ids()
 
     exams_service.ensure_exams_cache()
     total_bytes = 0
@@ -110,7 +110,7 @@ def build_static_snapshot(output_dir: Path = DEFAULT_OUTPUT_DIR, *, include_asse
         catalog_items: list[dict[str, Any]] = []
         for uni, meta in zip(universities_list, meta_list, strict=True):
             uid = str(uni.get("id") or "")
-            is_reviewed = uid in admissions_catalog.INSTITUTION_IDS
+            is_reviewed = uid in reviewed_ids
             uni_with_costs = {
                 **uni,
                 "catalog_costs": admissions_catalog.catalog_costs(uid, study_mode="any")
@@ -157,7 +157,7 @@ def build_static_snapshot(output_dir: Path = DEFAULT_OUTPUT_DIR, *, include_asse
         )
         emit(f"translations/{lang}.json", uni_service.get_university_translation_bundle(lang))
 
-    for uid in reviewed_ids:
+    for uid in sorted(reviewed_ids):
         raw_options = admissions_catalog.list_study_options(uid, page=1, limit=10_000)
         public_options = admissions_editorial.strip_applicant_payload(
             admissions_catalog.public_study_options(raw_options)
@@ -166,6 +166,16 @@ def build_static_snapshot(output_dir: Path = DEFAULT_OUTPUT_DIR, *, include_asse
             title = str(option.get("title") or "")
             option["major_tags"] = sorted(admissions_catalog._title_major_tags(title))
         emit(f"admissions/{uid}/study-options.json", public_options)
+        for lang in LANGUAGES:
+            emit(
+                f"admissions/{uid}/translations/{lang}.json",
+                {
+                    "lang": lang,
+                    "institution_id": uid,
+                    "schema_version": admissions_translations.SCHEMA_VERSION,
+                    "data": admissions_translations.build_institution_runtime_pack(uid, lang),
+                },
+            )
 
     assets_included = False
     if include_assets and UNIVERSITY_ASSETS_DIR.is_dir():
@@ -177,7 +187,7 @@ def build_static_snapshot(output_dir: Path = DEFAULT_OUTPUT_DIR, *, include_asse
         "app_version": APP_VERSION,
         "admissions_revision": admissions_revision,
         "languages": list(LANGUAGES),
-        "reviewed_ids": reviewed_ids,
+        "reviewed_ids": sorted(reviewed_ids),
         "assets_included": assets_included,
         "generated_at": datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
     }

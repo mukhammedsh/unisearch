@@ -5,7 +5,8 @@ import { safeUrl, trFactSource } from "../_shared.js";
 import { formatPublishedDate } from "../university/admissions-presentation.js";
 import { isEvidenceReviewed } from "../university/admissions-status.js";
 import { admissionDeadlineTitle } from "../university/admissions-render.js";
-import { getReviewedDeadlineEvents } from "../university/deadline-calendar.js";
+import { getReviewedDeadlineEvents } from "../university/reviewed-dates.js";
+import { applicantCategoryText } from "../university/deadline-names.js";
 
 const label = (key) => t(`universities.compare.pdf.${key}`);
 
@@ -22,7 +23,7 @@ export function pdfDeadlineItems(resolved) {
     .sort((left, right) => left.deadline.localeCompare(right.deadline))
     .map((event) => ({
       text: [admissionDeadlineTitle(event), formatPublishedDate(event.deadline), [event.time, event.timezone].filter(Boolean).join(" "),
-        event.applicantCategoryLabel].filter(Boolean).join(" · "),
+        applicantCategoryText(event.applicantCategoryLabel, { translateWording: false })].filter(Boolean).join(" · "),
       url: event.sourceUrl,
     }));
 }

@@ -1,13 +1,15 @@
 import "./setup.mjs";
+import { initTestI18n } from "./helpers/i18n-test-loader.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
 global.fetch = async url => ({ ok: true, text: () => readFile(new URL(`../../frontend/${String(url).split("?")[0]}`, import.meta.url), "utf8") });
-const { initI18n, setLanguage } = await import("../../frontend/javascript/i18n.js");
+const i18n = await import("../../frontend/javascript/i18n.js");
+const { setLanguage } = i18n;
 const { universityCardPriceInfo, renderUniversityCardCosts, buildRankSourceTooltip, reviewedCardIndicators } = await import("../../frontend/javascript/pages/universities.js");
 const { renderUniversityCard } = await import("../../frontend/javascript/pages/universities/card-renderer.js");
-await initI18n();
+await initTestI18n(i18n);
 
 test("reviewed admissions cards do not reuse legacy finance or match prices", () => {
   const price = universityCardPriceInfo({
@@ -49,7 +51,7 @@ test("card uses the selected published reference price", () => {
 });
 
 test("card keeps an unavailable budget separate from a published tuition range", () => {
-  const university = { admissions_catalog: { availability: "reviewed" }, catalog_costs: { tuition: { min: 10050, max: 47800, currency: "GBP", fee_statuses: ["Home fee", "Overseas fee"] } } };
+  const university = { admissions_catalog: { availability: "reviewed" }, catalog_costs: { tuition: { min: 10050, max: 47800, currency: "GBP", fee_statuses: ["Home fee", "Overseas fee"], fee_codes: ["home", "overseas"] } } };
   assert.equal(universityCardPriceInfo(university).amount, null);
   const html = renderUniversityCardCosts(university);
   assert.match(html, /data-cost-basis="tuition"/);
@@ -75,7 +77,7 @@ test("catalog price quotes keep level, source period and unresolved fee or cycle
   setLanguage("eng", { emit: false });
   const university = { admissions_catalog: { availability: "reviewed" }, catalog_costs: {
     tuition: { min: 10050, max: 47800, currency: "GBP", period: "2026-27", levels: ["undergraduate", "masters"],
-      fee_statuses: ["Overseas fee"], cycle_status: "dated_reference", fee_status_match: "unknown", filter_match: "partial" },
+      fee_statuses: ["Overseas fee"], fee_codes: ["overseas"], cycle_status: "dated_reference", fee_status_match: "unknown", filter_match: "partial" },
   } };
   const html = renderUniversityCardCosts(university, "tuition");
   assert.match(html, /2026[-‑–]27/);
@@ -305,7 +307,7 @@ test("annual total displays min-max range without profile and narrows when speci
         min: 26442, max: 69342, currency: "USD", period: "",
         calculation: "tuition_plus_living_range", billing_period: "academic_year",
         living_reference: "2026 estimate",
-        levels: ["undergraduate", "masters"], fee_statuses: ["Home fee", "Overseas fee"]
+        levels: ["undergraduate", "masters"], fee_statuses: ["Home fee", "Overseas fee"], fee_codes: ["home", "overseas"]
       }
     }
   };
@@ -323,7 +325,7 @@ test("annual total displays min-max range without profile and narrows when speci
   setLanguage("rus", { emit: false });
   const broadRu = renderUniversityCardCosts(broad, "annual_total");
   assert.match(broadRu, /Обучение плюс оценка проживания, до финпомощи/);
-  assert.match(broadRu, /Оценка проживания: 2026 год/);
+  assert.match(broadRu, /Оценка проживания на 2026 год/);
   assert.match(broadRu, /тариф Home \(местный\), тариф Overseas \(международный\)/);
 
   const exact = {
@@ -331,7 +333,7 @@ test("annual total displays min-max range without profile and narrows when speci
     catalog_costs: {
       annual_total: {
         min: 64192, max: 64192, currency: "USD", period: "2027 entry",
-        billing_period: "academic_year", levels: ["undergraduate"], fee_statuses: ["Overseas fee"]
+        billing_period: "academic_year", levels: ["undergraduate"], fee_statuses: ["Overseas fee"], fee_codes: ["overseas"]
       }
     }
   };
@@ -349,9 +351,9 @@ test("card price tooltip collapses broad level lists, translates resident fee ti
       annual_total: {
         min: 9600, max: 33600, currency: "USD", period: "2026-2027",
         calculation: "tuition_plus_living_range", billing_period: "academic_year",
-        cycle_status: "unspecified", fee_status_match: "unknown",
+        cycle_status: "unspecified", fee_status_match: "not_required",
         levels: ["doctorate", "masters", "preparatory", "professional", "residency", "undergraduate"],
-        fee_statuses: ["non-resident", "resident"],
+        fee_statuses: ["non-resident", "resident"], fee_codes: [],
         exclusions: ["travel"],
       },
     },
@@ -427,4 +429,12 @@ test("catalog card renders a calm icon-only placeholder when cover_available is 
   assert.match(html, /class="uni-media-empty" aria-hidden="true"/);
   assert.match(html, /<svg/);
   assert.doesNotMatch(html, /Campus photo unavailable|photo_unavailable/);
+});
+
+test("a card tooltip marks tuition multiplied from a per-term price as a calculation", () => {
+  setLanguage("eng", { emit: false });
+  const university = { id: "stanford", admissions_catalog: { availability: "reviewed" }, catalog_costs: { annual_total: {
+    min: 118833, max: 118833, currency: "USD", period: "2026-27", billing_period: "academic_year", calculation: "tuition_plus_living_range",
+    levels: ["masters"], term_calculations: [{ tuition: 69717, per_term: 23239, terms: 3, currency: "USD" }] } } };
+  assert.match(renderUniversityCardCosts(university, "annual_total"), /Tuition \$69,717 = \$23,239 × 3 terms, our calculation/);
 });

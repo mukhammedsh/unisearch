@@ -2,7 +2,6 @@ import "./setup.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  closeDialogWithMotion,
   closeResetDialog,
   closeUnsavedDialog,
   openResetDialog,
@@ -10,44 +9,28 @@ import {
   profileValidationFocusTarget,
 } from "../../frontend/javascript/components/profile-ui.js";
 
-function fakeModal({ native = true, open = false } = {}) {
-  const classes = new Set(open ? ["is-open"] : []);
+function fakeModal() {
+  const attrs = new Map();
   const modal = {
     open: false,
-    style: {},
-    attrs: {},
-    classList: {
-      add: (...names) => names.forEach((name) => classes.add(name)),
-      remove: (...names) => names.forEach((name) => classes.delete(name)),
-      contains: (name) => classes.has(name),
-    },
-    setAttribute(name, value) { this.attrs[name] = value; },
-    querySelectorAll: () => [],
-    addEventListener: () => {},
-    removeEventListener: () => {},
+    setAttribute: (name, value) => attrs.set(name, String(value)),
+    removeAttribute: (name) => attrs.delete(name),
+    hasAttribute: (name) => attrs.has(name),
+    showModal: () => { modal.open = true; },
+    close: () => { modal.open = false; },
   };
-  if (native) {
-    modal.showModal = () => { modal.open = true; };
-    modal.close = () => { modal.open = false; };
-  }
   return modal;
 }
 
-const focusable = () => ({ focusCalls: 0, focus() { this.focusCalls += 1; } });
+const focusable = () => ({ isConnected: true, focusCalls: 0, focus() { this.focusCalls += 1; } });
 
-test("native dialogs open with showModal and close with close()", () => {
+test("profile dialogs open modally and focus their safe action", () => {
   const unsaved = fakeModal();
   const cancel = focusable();
-  openUnsavedDialog({ unsavedModal: unsaved, cancelCloseBtn: cancel }, {});
+  const state = {};
+  openUnsavedDialog({ unsavedModal: unsaved, cancelCloseBtn: cancel }, state);
   assert.equal(unsaved.open, true);
-  assert.equal(unsaved.classList.contains("is-open"), true);
   assert.equal(cancel.focusCalls, 1);
-
-  const target = focusable();
-  closeDialogWithMotion(unsaved, null, target);
-  assert.equal(unsaved.classList.contains("is-closing"), true, "an open dialog animates before closing");
-  closeDialogWithMotion(unsaved, null, target);
-  assert.equal(target.focusCalls, 0, "a dialog that is already closing ignores a repeated close request");
 
   const reset = fakeModal();
   const resetCancel = focusable();
@@ -56,56 +39,31 @@ test("native dialogs open with showModal and close with close()", () => {
   assert.equal(resetCancel.focusCalls, 1);
 });
 
-test("a dialog that is not open closes at once and returns focus to the requested control", () => {
-  const modal = fakeModal();
-  modal.open = true;
-  let cleaned = 0;
-  const target = focusable();
-  closeDialogWithMotion(modal, () => { cleaned += 1; }, target);
-  assert.equal(modal.open, false);
-  assert.equal(cleaned, 1);
-  assert.equal(target.focusCalls, 1);
-  closeDialogWithMotion(null, null, target);
-});
-
-test("browsers without native dialog methods fall back to display and aria-hidden", () => {
-  const unsaved = fakeModal({ native: false });
-  const state = {};
-  const els = { unsavedModal: unsaved, cancelCloseBtn: focusable() };
-  openUnsavedDialog(els, state);
-  assert.equal(unsaved.style.display, "flex");
-  assert.equal(unsaved.attrs["aria-hidden"], "false");
-  assert.equal(typeof state.cleanupUnsavedFocusTrap, "function");
-
-  const reset = fakeModal({ native: false });
-  const resetState = {};
-  openResetDialog({ resetModal: reset, resetCancelBtn: focusable() }, resetState);
-  assert.equal(reset.style.display, "flex");
-  assert.equal(reset.attrs["aria-hidden"], "false");
-  assert.equal(typeof resetState.cleanupResetFocusTrap, "function");
-
-  const closing = fakeModal({ native: false });
-  closeDialogWithMotion(closing, null, null);
-  assert.equal(closing.style.display, "none");
-  assert.equal(closing.attrs["aria-hidden"], "true");
-});
-
-test("closing the unsaved dialog focuses the validation target before the close button", () => {
+test("closing the unsaved dialog focuses the validation target before the close button", async () => {
   const closeBtn = focusable();
   const validationTarget = focusable();
   const first = fakeModal();
-  const state = { cleanupUnsavedFocusTrap: () => {} };
-  closeUnsavedDialog({ unsavedModal: first, closeBtn }, state, true, validationTarget);
+  first.open = true;
+  closeUnsavedDialog({ unsavedModal: first, closeBtn }, {}, true, validationTarget);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(first.open, false);
   assert.equal(validationTarget.focusCalls, 1);
   assert.equal(closeBtn.focusCalls, 0);
-  assert.equal(state.cleanupUnsavedFocusTrap, null);
 
-  closeUnsavedDialog({ unsavedModal: fakeModal(), closeBtn }, {}, true);
+  const second = fakeModal();
+  second.open = true;
+  closeUnsavedDialog({ unsavedModal: second, closeBtn }, {}, true);
+  await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(closeBtn.focusCalls, 1);
   closeUnsavedDialog({ unsavedModal: null }, {});
 
-  const resetBtn = focusable();
-  closeResetDialog({ resetModal: fakeModal(), resetBtn }, {}, true);
+  const resetProfileBtn = focusable();
+  const reset = fakeModal();
+  reset.open = true;
+  closeResetDialog({ resetModal: reset, resetProfileBtn }, {}, true);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(reset.open, false);
+  assert.equal(resetProfileBtn.focusCalls, 1);
   closeResetDialog({ resetModal: null }, {});
 });
 

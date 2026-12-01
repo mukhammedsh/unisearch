@@ -19,6 +19,7 @@ import json
 import re
 import threading
 from pathlib import Path
+from typing import TypeAlias
 
 from app.core.paths import DATA_DIR
 from app.services.admissions_catalog import AdmissionsCatalogError
@@ -40,6 +41,116 @@ def _capitalize(text):
     return text[:1].upper() + text[1:]
 
 
+_REGEX_META = frozenset("^$.*+?()[]{}|\\")
+_ESCAPED_PUNCT = frozenset("^$.*+?()[]{}|\\:-,;/'\" ")
+
+
+def _required_literal(pattern: str) -> str | None:
+    """Return a guaranteed literal substring of >=4 chars for a case-sensitive regex, or None."""
+    depth = 0
+    in_class = False
+    escaped = False
+    runs = []
+    cur = []
+    n = len(pattern)
+    i = 0
+    while i < n:
+        ch = pattern[i]
+        if escaped:
+            if not in_class and depth == 0:
+                if ch in _ESCAPED_PUNCT:
+                    cur.append(ch)
+                else:
+                    if cur:
+                        runs.append("".join(cur))
+                        cur = []
+            escaped = False
+            i += 1
+            continue
+        if ch == "\\":
+            escaped = True
+            i += 1
+            continue
+        if in_class:
+            if ch == "]":
+                in_class = False
+            i += 1
+            continue
+        if ch == "[":
+            if cur:
+                runs.append("".join(cur))
+                cur = []
+            in_class = True
+            i += 1
+            continue
+        if ch == "(":
+            if cur:
+                runs.append("".join(cur))
+                cur = []
+            depth += 1
+            i += 1
+            continue
+        if ch == ")":
+            depth = max(0, depth - 1)
+            i += 1
+            continue
+        if depth > 0:
+            i += 1
+            continue
+        if ch == "|":
+            return None
+        if ch in _REGEX_META:
+            if (ch in ("?", "*") or (ch == "{" and i + 2 < n and pattern[i + 1] == "0")) and cur:
+                cur.pop()
+            if cur:
+                runs.append("".join(cur))
+                cur = []
+            i += 1
+            continue
+        cur.append(ch)
+        i += 1
+    if cur:
+        runs.append("".join(cur))
+    best = max((run.strip() for run in runs), key=len, default="")
+    return best if len(best) >= 4 else None
+
+
+# Keep TypeAlias syntax because ClusterFuzzLite compiles backend/app under Python 3.11.
+_TrieNode: TypeAlias = dict[str, "_TrieNode"]  # noqa: UP040
+_TRIE_END: _TrieNode = {}
+
+
+def _trie_regex(words: list[str]) -> re.Pattern[str]:
+    """Compile a prefix-trie regex matching any substring in ``words``."""
+    tree: _TrieNode = {}
+    for word in words:
+        node = tree
+        for ch in word:
+            node = node.setdefault(ch, {})
+        node[""] = _TRIE_END
+
+    def _build(node: _TrieNode) -> str:
+        if "" in node and len(node) == 1:
+            return ""
+        alts: list[str] = []
+        end = "" in node
+        for ch, child in sorted(node.items()):
+            if ch == "":
+                continue
+            prefix = [ch]
+            cur = child
+            while "" not in cur and len(cur) == 1:
+                nch, nchild = next(iter(cur.items()))
+                prefix.append(nch)
+                cur = nchild
+            alts.append(re.escape("".join(prefix)) + _build(cur))
+        if end:
+            return "(?:" + "|".join(alts) + ")?"
+        return alts[0] if len(alts) == 1 else "(?:" + "|".join(alts) + ")"
+
+    return re.compile(_build(tree))
+
+
 class Rewrite:
     """One reviewed edit: a compiled matcher and its replacement.
 
@@ -47,7 +158,7 @@ class Rewrite:
     letter capitalised, so a removed sentence opener leaves a correctly capitalised sentence.
     """
 
-    __slots__ = ("source", "matcher", "replacement", "literal", "capitalizes")
+    __slots__ = ("source", "matcher", "replacement", "literal", "capitalizes", "anchor")
 
     def __init__(self, entry):
         phrase, pattern, replace = entry.get("phrase"), entry.get("pattern"), entry["replace"]
@@ -58,6 +169,11 @@ class Rewrite:
         self.matcher = re.compile(re.escape(phrase) if self.literal else pattern)
         self.replacement = replace
         self.capitalizes = not self.literal and _CAPITALIZED_GROUP.search(replace) is not None
+        self.anchor = (
+            phrase
+            if self.literal and phrase
+            else (None if (self.matcher.flags & re.IGNORECASE) else _required_literal(pattern))
+        )
         if not self.literal and any(int(number) > self.matcher.groups for number in re.findall(r"\\u?(\d)", replace)):
             raise ValueError(f"Rewrite refers to a missing group: {replace}")
 
@@ -72,6 +188,12 @@ class Rewrite:
         return match.expand(template)
 
     def apply(self, text):
+        if self.anchor is not None and self.anchor not in text:
+            return text
+        if self.literal and self.source:
+            return text.replace(self.source, self.replacement)
+        if not self.literal and not self.capitalizes:
+            return self.matcher.sub(self.replacement, text)
         return self.matcher.sub(self.substitute, text)
 
     def matches(self, text):
@@ -131,10 +253,42 @@ def strip_text(text, clauses):
     return result[:-1].rstrip() + "." if result.endswith((";", ":")) else result
 
 
+@functools.lru_cache(maxsize=16)
+def _compile_rewrite_steps(rewrites):
+    """Group runs of >=4 literal rewrites under a single prefilter regex while keeping rule order."""
+    steps = []
+    literal_run = []
+
+    def flush_run():
+        if len(literal_run) >= 4:
+            # A prefix-trie prefilter guarantees none of the run's substrings match when search() is None.
+            prefilter = _trie_regex([item.source for item in literal_run])
+            steps.append((prefilter, tuple(literal_run)))
+        else:
+            for item in literal_run:
+                steps.append((None, (item,)))
+        literal_run.clear()
+
+    for rewrite in rewrites:
+        if rewrite.literal and rewrite.source:
+            literal_run.append(rewrite)
+        else:
+            if literal_run:
+                flush_run()
+            steps.append((None, (rewrite,)))
+    if literal_run:
+        flush_run()
+    return tuple(steps)
+
+
 def rewrite_text(text, rewrites):
     """Apply the rewrites in order; return the same object when nothing matches."""
-    for rewrite in rewrites:
-        text = rewrite.apply(text)
+    steps = _compile_rewrite_steps(tuple(rewrites))
+    for prefilter, group in steps:
+        if prefilter is not None and prefilter.search(text) is None:
+            continue
+        for rewrite in group:
+            text = rewrite.apply(text)
     return text
 
 
@@ -202,7 +356,4 @@ def clean_translation_pack(pack, language):
     result = dict(pack)
     if isinstance(pack.get("admission_exact"), dict):
         result["admission_exact"] = rekey(pack["admission_exact"], clean)
-    if isinstance(pack.get("admission_summaries"), dict):
-        result["admission_summaries"] = rekey(pack["admission_summaries"], lambda sections: (
-            {section: clean(text) for section, text in sections.items()} if isinstance(sections, dict) else sections))
     return result

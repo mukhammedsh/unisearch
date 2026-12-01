@@ -102,11 +102,11 @@ for (const locale of locales) {
 
     const firstStatus = firstCard.locator(".uni-status-trigger").first();
     await firstStatus.hover();
-    const firstTooltip = firstCard.locator(".uni-status-tooltip__content").first();
+    const firstTooltip = firstCard.locator(".ui-tooltip-wrap--card > .ui-tooltip-bubble").first();
     await expect(firstTooltip).toBeVisible();
     await expect(firstTooltip).toHaveCSS("z-index", "10");
-    await expect(firstTooltip.locator(".uni-status-tooltip__title")).toBeVisible();
-    await expect(firstTooltip.locator(".uni-status-tooltip__text")).toBeVisible();
+    await expect(firstTooltip.locator(".ui-tooltip-title")).toBeVisible();
+    await expect(firstTooltip.locator(".ui-tooltip-text")).toBeVisible();
     const firstAriaLabel = await firstStatus.getAttribute("aria-label");
     expect(firstAriaLabel).toMatch(/: /);
 
@@ -178,7 +178,7 @@ for (const locale of locales) {
 
     const catalogUrl = page.url();
     const mobileStatus = firstCard.locator(".uni-status-trigger").first();
-    const mobileTooltip = firstCard.locator(".uni-status-tooltip__content").first();
+    const mobileTooltip = firstCard.locator(".ui-tooltip-wrap--card > .ui-tooltip-bubble").first();
     await mobileStatus.dispatchEvent("pointerdown", { pointerType: "touch", bubbles: true });
     await mobileStatus.dispatchEvent("click", { bubbles: true, cancelable: true, detail: 1 });
     await expect(page).toHaveURL(catalogUrl);

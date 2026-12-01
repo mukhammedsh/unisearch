@@ -1,15 +1,17 @@
 import "./setup.mjs";
+import { initTestI18n } from "./helpers/i18n-test-loader.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
 global.fetch = async url => ({ ok: true, text: () => readFile(new URL(`../../frontend/${String(url).split("?")[0]}`, import.meta.url), "utf8") });
-const { initI18n, setLanguage } = await import("../../frontend/javascript/i18n.js");
+const i18n = await import("../../frontend/javascript/i18n.js");
+const { setLanguage } = i18n;
 const { costFact, deadlineFact } = await import("../../frontend/javascript/pages/university/admissions-key-facts.js");
 const {
   checklistItems, costCard, deadlineCard, firstYearSharedRoute, legacyCards, legacyCostCard, legacyNeedsItems, mountOverviewSummary, peopleItems, renderSummary, reviewedCards, summaryIntro,
 } = await import("../../frontend/javascript/pages/university/overview-summary.js");
-await initI18n();
+await initTestI18n(i18n);
 setLanguage("eng", { emit: false });
 
 const NOW = new Date(2026, 10, 13, 12, 0);
@@ -33,13 +35,18 @@ const resolvedWith = (facts, checks = [], extra = {}) => ({
   assessment: { activeChoice: { details: { checks } } }, sources: [], available_routes: [], ...extra,
 });
 const mitFacts = () => [
-  fact("tests", "academic_tests", { presence: "required", alternatives: ["SAT", "ACT"], cutoff: null }),
-  fact("english", "language_tests", { presence: "strongly_recommended", minima_and_recommendations: [{ exam: "TOEFL iBT", minimum: 90 }] }),
+  fact("tests", "academic_tests", {}),
+  fact("english", "language_tests", {}),
   fact("documents", "documents", { required: ["MIT application including essays/activities/academics", "Two teacher recommendations", "SAT or ACT", "Portfolio of work"] }),
+];
+const mitRequirementRecords = () => [
+  { id: "tests-req", category: "exam_presence", fact_id: "tests", presence: "required", presence_kind: "required", alternatives: ["SAT", "ACT"], no_numeric_cutoff: true },
+  { id: "english-req", category: "language_recommendation", fact_id: "english", presence: "strongly_recommended", non_native_english_only: false,
+    exams: [{ exam_id: "TOEFL_iBT_0_120", label: "TOEFL iBT", scale: "0-120", minimum: 90 }] },
 ];
 
 test("the checklist names tests, the English test and documents, and drops a document that repeats the test", () => {
-  const items = checklistItems(resolvedWith(mitFacts()));
+  const items = checklistItems(resolvedWith(mitFacts(), [], { requirement_records: mitRequirementRecords() }));
   assert.deepEqual(items.map(item => item.text), [
     "Test: SAT or ACT",
     "English test: strongly recommended for some applicants",
@@ -52,25 +59,32 @@ test("the checklist names tests, the English test and documents, and drops a doc
 });
 
 test("a recommended English test shows the applicant's own result instead of a test still to prepare", () => {
-  const english = fact("english", "language_tests", { presence: "strongly_recommended", minima_and_recommendations: [{ exam: "IELTS Academic", minimum: 7, recommended: 7.5 }] },
-    { conditions: [{ when: "Non-native English speaker AND (using English for fewer than five years OR not speaking English at home or school)" }] });
+  const english = fact("english", "language_tests", {});
+  const rec = {
+    id: "english-req",
+    category: "language_recommendation",
+    fact_id: "english",
+    presence: "strongly_recommended",
+    non_native_english_only: true,
+    exams: [{ exam_id: "IELTS", label: "IELTS Academic", minimum: 7, recommended: 7.5 }],
+  };
   const belowProfile = { languages: [{ code: "ru", kind: "native" }, { code: "en", kind: "exam", exam: "IELTS", score: 6.5 }] };
-  const item = checklistItems(resolvedWith([english]), belowProfile).find(row => row.factId === "english");
+  const item = checklistItems(resolvedWith([english], [], { requirement_records: [rec] }), belowProfile).find(row => row.factId === "english");
   assert.equal(item.mark, "below");
   assert.match(item.text, /IELTS Academic — minimum 7\.0, recommended 7\.5.*You have: IELTS Academic 6\.5, below the minimum/);
   const metProfile = { languages: [{ code: "ru", kind: "native" }, { code: "en", kind: "exam", exam: "IELTS", score: 7.5 }] };
-  const metItem = checklistItems(resolvedWith([english]), metProfile).find(row => row.factId === "english");
+  const metItem = checklistItems(resolvedWith([english], [], { requirement_records: [rec] }), metProfile).find(row => row.factId === "english");
   assert.equal(metItem.mark, "met");
   assert.match(metItem.text, /IELTS Academic — minimum 7\.0, recommended 7\.5\. You have: IELTS Academic 7\.5$/);
   // Without a profile the published wording stays.
-  assert.equal(checklistItems(resolvedWith([english]))[0].mark, "recommended");
+  assert.equal(checklistItems(resolvedWith([english], [], { requirement_records: [rec] }))[0].mark, "recommended");
 });
 
 test("checklist marks follow the applicant's evidence: met, to add, or below a published minimum", () => {
   const checks = [{ factId: "tests", status: "met" }, { factId: "english", status: "unmet" }, { factId: "documents", status: "unassessed" }];
-  const marks = Object.fromEntries(checklistItems(resolvedWith(mitFacts(), checks)).map(item => [item.factId, item.mark]));
+  const marks = Object.fromEntries(checklistItems(resolvedWith(mitFacts(), checks, { requirement_records: mitRequirementRecords() })).map(item => [item.factId, item.mark]));
   assert.deepEqual(marks, { tests: "met", english: "below", documents: "todo" });
-  assert.equal(checklistItems(resolvedWith(mitFacts(), [{ factId: "tests", status: "missing" }]))[0].mark, "todo");
+  assert.equal(checklistItems(resolvedWith(mitFacts(), [{ factId: "tests", status: "missing" }], { requirement_records: mitRequirementRecords() }))[0].mark, "todo");
 });
 
 test("a university that publishes tests and documents as sentences keeps its own wording, and unpublished or mismatched facts are ignored", () => {
@@ -97,16 +111,21 @@ test("without a shared route one card says the answers depend on the program and
 const recurring = () => fact("rounds", "application_windows", { windows: [
   { name: "Early Action", application_due: "November 1" }, { name: "Regular Action", application_due: "January 4" }] },
 { period: { kind: "yearless_policy", label: "Recurring first-year dates; page does not state entry year" } });
+// The reviewed date records of `recurring()`: yearless days that the record says recur every year.
+const recurringRecords = [
+  { id: "rounds--date-1", fact_id: "rounds", event: "application", name: "Early Action", month_day: "11-01", annual: true, group: "rounds" },
+  { id: "rounds--date-2", fact_id: "rounds", event: "application", name: "Regular Action", month_day: "01-04", annual: true, group: "rounds" },
+];
 
 test("the date card leads with the next date and its countdown, and says that the early round has closed", () => {
-  const resolved = resolvedWith([recurring()], [], { fact_groups: { deadlines: ["rounds"] } });
+  const resolved = resolvedWith([recurring()], [], { fact_groups: { deadlines: ["rounds"] }, date_records: recurringRecords });
   const card = deadlineCard(deadlineFact(resolved, NOW));
   // The count and its unit are joined by a no-break space so they never wrap apart.
   assert.match(card.headline, /^By January 4 \(the university does not state the year\) · in about\s+52\s+days$/);
   assert.equal(card.lines[0], "Regular application (Regular Action)");
   assert.match(card.lines[1], /^Early application \(Early Action\), November 1: this deadline has passed\. The university repeats this date every year/);
   // A date with a year and a nearer deadline within 30 days is flagged.
-  const soon = deadlineCard(deadlineFact(resolvedWith([recurring()], [], { fact_groups: { deadlines: ["rounds"] } }), new Date(2026, 11, 20, 12, 0)));
+  const soon = deadlineCard(deadlineFact(resolvedWith([recurring()], [], { fact_groups: { deadlines: ["rounds"] }, date_records: recurringRecords }), new Date(2026, 11, 20, 12, 0)));
   assert.equal(soon.tone, "warning");
   assert.equal(deadlineCard(deadlineFact(resolvedWith([], [], { fact_groups: {} }), NOW)).answerKind, "text");
 });

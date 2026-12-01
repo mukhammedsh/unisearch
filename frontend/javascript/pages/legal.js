@@ -1,35 +1,42 @@
 /* legal.js - Table of contents, smooth scrolling, and scroll-spy for legal pages */
 
 import { setManualScrollRestoration } from "../utils.js";
+import { safeReplaceHistoryState } from "../utils/runtime.js";
 
-let legalHashChangeHandler = null;
-let legalExternalUpdateHandler = null;
+/** @type {AbortController | null} */
+let legalAbortController = null;
+/** @type {ReturnType<typeof setTimeout> | null} */
+let legalScrollEndTimeout = null;
+let legalScrollRafId = 0;
 
-function bindLegalHashChange(handler) {
-  if (legalHashChangeHandler) {
-    window.removeEventListener("hashchange", legalHashChangeHandler);
+export function disposeLegalPage() {
+  if (legalAbortController) {
+    legalAbortController.abort();
+    legalAbortController = null;
   }
-  legalHashChangeHandler = handler;
-  window.addEventListener("hashchange", legalHashChangeHandler);
-}
-
-function bindLegalExternalUpdates(handler) {
-  if (legalExternalUpdateHandler) {
-    window.removeEventListener("languageChanged", legalExternalUpdateHandler);
-    window.removeEventListener("resize", legalExternalUpdateHandler);
+  if (legalScrollEndTimeout !== null) {
+    clearTimeout(legalScrollEndTimeout);
+    legalScrollEndTimeout = null;
   }
-  legalExternalUpdateHandler = handler;
-  window.addEventListener("languageChanged", legalExternalUpdateHandler);
-  window.addEventListener("resize", legalExternalUpdateHandler);
+  if (legalScrollRafId) {
+    window.cancelAnimationFrame(legalScrollRafId);
+    legalScrollRafId = 0;
+  }
 }
 
 export function initLegalPage() {
+  disposeLegalPage();
+
   const page = document.getElementById("legalPage");
   if (!page) return;
 
   const navLinks = Array.from(page.querySelectorAll(".legal-nav a"));
   const sections = Array.from(page.querySelectorAll(".legal-section[id]"));
   if (!sections.length) return;
+
+  const controller = new AbortController();
+  legalAbortController = controller;
+  const { signal } = controller;
 
   const sectionById = new Map(sections.map((s) => [s.id, s]));
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -51,211 +58,208 @@ export function initLegalPage() {
     });
   }
 
-    function scrollNavIntoView(link) {
-      if (!link || window.innerWidth > 1024) return;
-      const nav = link.closest(".legal-nav");
-      if (!nav) return;
+  function scrollNavIntoView(link) {
+    if (!link || window.innerWidth > 1024) return;
+    const nav = link.closest(".legal-nav");
+    if (!nav) return;
 
-      const navRect = nav.getBoundingClientRect();
-      const linkRect = link.getBoundingClientRect();
-      const isOffLeft = linkRect.left < navRect.left + 16;
-      const isOffRight = linkRect.right > navRect.right - 16;
+    const navRect = nav.getBoundingClientRect();
+    const linkRect = link.getBoundingClientRect();
+    const isOffLeft = linkRect.left < navRect.left + 16;
+    const isOffRight = linkRect.right > navRect.right - 16;
 
-      if (isOffLeft || isOffRight) {
-        const scrollTarget = link.offsetLeft - (nav.clientWidth - link.clientWidth) / 2;
-        nav.scrollTo({
-          left: Math.max(0, scrollTarget),
-          behavior: prefersReducedMotion ? "auto" : "smooth",
+    if (isOffLeft || isOffRight) {
+      const scrollTarget = link.offsetLeft - (nav.clientWidth - link.clientWidth) / 2;
+      nav.scrollTo({
+        left: Math.max(0, scrollTarget),
+        behavior: prefersReducedMotion ? "auto" : "smooth",
+      });
+    }
+  }
+
+  let isProgrammaticScrolling = false;
+
+  const stopProgrammaticScroll = () => {
+    if (isProgrammaticScrolling) {
+      isProgrammaticScrolling = false;
+      if (legalScrollEndTimeout !== null) {
+        clearTimeout(legalScrollEndTimeout);
+        legalScrollEndTimeout = null;
+      }
+    }
+  };
+
+  const startProgrammaticScroll = () => {
+    isProgrammaticScrolling = true;
+    if (legalScrollEndTimeout !== null) clearTimeout(legalScrollEndTimeout);
+    legalScrollEndTimeout = setTimeout(() => {
+      isProgrammaticScrolling = false;
+      legalScrollEndTimeout = null;
+    }, 700);
+  };
+
+  window.addEventListener("scrollend", stopProgrammaticScroll, { passive: true, signal });
+  window.addEventListener("wheel", stopProgrammaticScroll, { passive: true, signal });
+  window.addEventListener("touchstart", stopProgrammaticScroll, { passive: true, signal });
+
+  const activateSection = (sectionId, { updateHash = false, scroll = false, scrollBehavior = null } = {}) => {
+    const targetId = String(sectionId || "").trim();
+    const nextId = sectionById.has(targetId) ? targetId : (sections[0]?.id || "");
+    if (!nextId) return;
+
+    const targetSection = sectionById.get(nextId);
+
+    let sectionChanged = false;
+    sections.forEach((s) => {
+      const active = s.id === nextId;
+      const wasActive = s.classList.contains("is-active");
+      if (active && !wasActive) sectionChanged = true;
+      s.classList.toggle("is-active", active);
+    });
+
+    navLinks.forEach((link) => {
+      const linkId = getTargetIdFromHref(link.dataset.legalHash || link.getAttribute("href"));
+      const isActive = linkId === nextId;
+      link.classList.toggle("is-active", isActive);
+      if (isActive) {
+        link.setAttribute("aria-current", "page");
+        scrollNavIntoView(link);
+      } else {
+        link.removeAttribute("aria-current");
+      }
+    });
+
+    if (updateHash && sectionChanged) {
+      const currentHash = String(window.location.hash || "").replace("#", "");
+      if (currentHash !== nextId) {
+        safeReplaceHistoryState(`${window.location.pathname}${window.location.search}#${nextId}`);
+      }
+    }
+
+    if (scroll && targetSection) {
+      const behavior = scrollBehavior || (prefersReducedMotion ? "auto" : "smooth");
+      // The first section is directly below the hero header.
+      // Scroll to the very top (0, 0) to avoid clipping the header.
+      if (nextId === sections[0]?.id) {
+        window.scrollTo({
+          top: 0,
+          left: 0,
+          behavior,
+        });
+      } else {
+        targetSection.scrollIntoView({
+          behavior,
+          block: "start",
         });
       }
     }
+  };
 
-    let isProgrammaticScrolling = false;
-    let scrollEndTimeout = null;
-
-    const stopProgrammaticScroll = () => {
-      if (isProgrammaticScrolling) {
-        isProgrammaticScrolling = false;
-        if (scrollEndTimeout) {
-          clearTimeout(scrollEndTimeout);
-          scrollEndTimeout = null;
-        }
-      }
-    };
-
-    const startProgrammaticScroll = () => {
-      isProgrammaticScrolling = true;
-      if (scrollEndTimeout) clearTimeout(scrollEndTimeout);
-      scrollEndTimeout = setTimeout(() => {
-        isProgrammaticScrolling = false;
-        scrollEndTimeout = null;
-      }, 700);
-    };
-
-    window.addEventListener("scrollend", stopProgrammaticScroll, { passive: true });
-    window.addEventListener("wheel", stopProgrammaticScroll, { passive: true });
-    window.addEventListener("touchstart", stopProgrammaticScroll, { passive: true });
-
-    const activateSection = (sectionId, { updateHash = false, scroll = false, scrollBehavior = null } = {}) => {
-      const targetId = String(sectionId || "").trim();
-      const nextId = sectionById.has(targetId) ? targetId : (sections[0]?.id || "");
-      if (!nextId) return;
-
-      const targetSection = sectionById.get(nextId);
-
-      let sectionChanged = false;
-      sections.forEach((s) => {
-        const active = s.id === nextId;
-        const wasActive = s.classList.contains("is-active");
-        if (active && !wasActive) sectionChanged = true;
-        s.classList.toggle("is-active", active);
-      });
-
-      navLinks.forEach((link) => {
-        const linkId = getTargetIdFromHref(link.dataset.legalHash || link.getAttribute("href"));
-        const isActive = linkId === nextId;
-        link.classList.toggle("is-active", isActive);
-        if (isActive) {
-          link.setAttribute("aria-current", "page");
-          scrollNavIntoView(link);
-        } else {
-          link.removeAttribute("aria-current");
-        }
-      });
-
-      if (updateHash && sectionChanged) {
-        const currentHash = String(window.location.hash || "").replace("#", "");
-        if (currentHash !== nextId) {
-          try {
-            history.replaceState(null, "", `${window.location.pathname}${window.location.search}#${nextId}`);
-          } catch {
-            // ignore
-          }
-        }
-      }
-
-      if (scroll && targetSection) {
-        const behavior = scrollBehavior || (prefersReducedMotion ? "auto" : "smooth");
-        // The first section is directly below the hero header.
-        // Scroll to the very top (0, 0) to avoid clipping the header.
-        if (nextId === sections[0]?.id) {
-          window.scrollTo({
-            top: 0,
-            left: 0,
-            behavior,
-          });
-        } else {
-          targetSection.scrollIntoView({
-            behavior,
-            block: "start",
-          });
-        }
-      }
-    };
-
-    navLinks.forEach((link) => {
-      link.addEventListener("click", (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        const targetId = getTargetIdFromHref(link.dataset.legalHash || link.getAttribute("href"));
-        startProgrammaticScroll();
-        activateSection(targetId, { updateHash: true, scroll: true });
-      });
-    });
-
-    bindLegalHashChange(() => {
-      const hash = String(window.location.hash || "").replace("#", "");
-      if (hash && sectionById.has(hash)) {
-        startProgrammaticScroll();
-        activateSection(hash, { updateHash: false, scroll: true });
-      } else if (!hash) {
-        startProgrammaticScroll();
-        activateSection(sections[0]?.id, { updateHash: false, scroll: true });
-      }
-    });
-
-    function getAnchorTop() {
-      const isMobile = window.innerWidth <= 1024;
-      if (isMobile) {
-        const navbar = document.querySelector(".navbar");
-        const navHeight = navbar instanceof HTMLElement ? navbar.getBoundingClientRect().height : 70;
-        return navHeight + 75;
-      }
-      return 115;
-    }
-
-    let scrollTicking = false;
-    const syncActiveSectionFromScroll = () => {
-      if (isProgrammaticScrolling) return;
-      if (scrollTicking) return;
-      scrollTicking = true;
-      window.requestAnimationFrame(() => {
-        scrollTicking = false;
-        if (isProgrammaticScrolling) return;
-
-        const scrollY = window.scrollY || window.pageYOffset || 0;
-        const windowHeight = window.innerHeight;
-        const docHeight = Math.max(
-          document.body.scrollHeight,
-          document.documentElement.scrollHeight
-        );
-
-        // 1. Bottom of page: force activate the last section
-        if (Math.ceil(windowHeight + scrollY) >= docHeight - 30) {
-          activateSection(sections[sections.length - 1].id, { updateHash: true, scroll: false });
-          return;
-        }
-
-        const anchorTop = getAnchorTop();
-
-        // 2. Top of page: activate first section if before reading zone
-        const firstRect = sections[0].getBoundingClientRect();
-        if (scrollY < 40 || firstRect.top > anchorTop) {
-          const shouldUpdateHash = Boolean(window.location.hash);
-          activateSection(sections[0].id, { updateHash: shouldUpdateHash, scroll: false });
-          return;
-        }
-
-        // 3. Sequential probe: find the last section that scrolled past the reading line
-        let currentId = sections[0].id;
-        for (let i = 0; i < sections.length; i++) {
-          const rect = sections[i].getBoundingClientRect();
-          if (rect.top <= anchorTop) {
-            currentId = sections[i].id;
-          } else {
-            break;
-          }
-        }
-
-        if (currentId) {
-          activateSection(currentId, { updateHash: true, scroll: false });
-        }
-      });
-    };
-
-    updateLegalNavHrefs();
-    window.addEventListener("scroll", syncActiveSectionFromScroll, { passive: true });
-
-    bindLegalExternalUpdates(() => {
-      updateLegalNavHrefs();
-      syncActiveSectionFromScroll();
-    });
-
-    // Initial position upon page load
-    const initialHash = String(window.location.hash || "").replace("#", "");
-    if (initialHash && sectionById.has(initialHash)) {
+  navLinks.forEach((link) => {
+    link.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const targetId = getTargetIdFromHref(link.dataset.legalHash || link.getAttribute("href"));
       startProgrammaticScroll();
-      if (initialHash === sections[0]?.id) {
-        activateSection(initialHash, { updateHash: false, scroll: false });
-        window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-      } else {
-        activateSection(initialHash, { updateHash: false, scroll: true, scrollBehavior: "auto" });
-      }
-    } else {
-      activateSection(sections[0]?.id, { updateHash: false, scroll: false });
-      setManualScrollRestoration();
-      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-    }
+      activateSection(targetId, { updateHash: true, scroll: true });
+    }, { signal });
+  });
 
+  window.addEventListener("hashchange", () => {
+    const hash = String(window.location.hash || "").replace("#", "");
+    if (hash && sectionById.has(hash)) {
+      startProgrammaticScroll();
+      activateSection(hash, { updateHash: false, scroll: true });
+    } else if (!hash) {
+      startProgrammaticScroll();
+      activateSection(sections[0]?.id, { updateHash: false, scroll: true });
+    }
+  }, { signal });
+
+  function getAnchorTop() {
+    const isMobile = window.innerWidth <= 1024;
+    if (isMobile) {
+      const navbar = document.querySelector(".navbar");
+      const navHeight = navbar instanceof HTMLElement ? navbar.getBoundingClientRect().height : 70;
+      return navHeight + 75;
+    }
+    return 115;
+  }
+
+  let scrollTicking = false;
+  const syncActiveSectionFromScroll = () => {
+    if (signal.aborted || isProgrammaticScrolling || scrollTicking) return;
+    scrollTicking = true;
+    legalScrollRafId = window.requestAnimationFrame(() => {
+      legalScrollRafId = 0;
+      scrollTicking = false;
+      if (signal.aborted || isProgrammaticScrolling) return;
+
+      const scrollY = window.scrollY || window.pageYOffset || 0;
+      const windowHeight = window.innerHeight;
+      const docHeight = Math.max(
+        document.body.scrollHeight,
+        document.documentElement.scrollHeight
+      );
+
+      // 1. Bottom of page: force activate the last section
+      if (Math.ceil(windowHeight + scrollY) >= docHeight - 30) {
+        activateSection(sections[sections.length - 1].id, { updateHash: true, scroll: false });
+        return;
+      }
+
+      const anchorTop = getAnchorTop();
+
+      // 2. Top of page: activate first section if before reading zone
+      const firstRect = sections[0].getBoundingClientRect();
+      if (scrollY < 40 || firstRect.top > anchorTop) {
+        const shouldUpdateHash = Boolean(window.location.hash);
+        activateSection(sections[0].id, { updateHash: shouldUpdateHash, scroll: false });
+        return;
+      }
+
+      // 3. Sequential probe: find the last section that scrolled past the reading line
+      let currentId = sections[0].id;
+      for (let i = 0; i < sections.length; i++) {
+        const rect = sections[i].getBoundingClientRect();
+        if (rect.top <= anchorTop) {
+          currentId = sections[i].id;
+        } else {
+          break;
+        }
+      }
+
+      if (currentId) {
+        activateSection(currentId, { updateHash: true, scroll: false });
+      }
+    });
+  };
+
+  updateLegalNavHrefs();
+  window.addEventListener("scroll", syncActiveSectionFromScroll, { passive: true, signal });
+
+  const onExternalUpdate = () => {
+    updateLegalNavHrefs();
     syncActiveSectionFromScroll();
+  };
+  window.addEventListener("languageChanged", onExternalUpdate, { signal });
+  window.addEventListener("resize", onExternalUpdate, { signal });
+
+  // Initial position upon page load
+  const initialHash = String(window.location.hash || "").replace("#", "");
+  if (initialHash && sectionById.has(initialHash)) {
+    startProgrammaticScroll();
+    if (initialHash === sections[0]?.id) {
+      activateSection(initialHash, { updateHash: false, scroll: false });
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    } else {
+      activateSection(initialHash, { updateHash: false, scroll: true, scrollBehavior: "auto" });
+    }
+  } else {
+    activateSection(sections[0]?.id, { updateHash: false, scroll: false });
+    setManualScrollRestoration();
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }
+
+  syncActiveSectionFromScroll();
 }

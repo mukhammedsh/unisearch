@@ -50,5 +50,6 @@ global.sessionStorage = {
 global.CustomEvent = class {};
 global.fetch = () => Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
 global.HTMLElement = class {};
+global.HTMLDialogElement = class { get closedBy() { return ""; } };
 global.HTMLImageElement = class {};
 global.MutationObserver = class { observe() {} disconnect() {} };

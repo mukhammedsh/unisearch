@@ -169,7 +169,7 @@ def _university_cost_range(u: dict[str, Any]) -> dict[str, Any] | None:
 def _catalog_costs(u: dict[str, Any], format_preference: Any = "any") -> dict[str, Any]:
     if isinstance(u.get("catalog_costs"), dict):
         return u["catalog_costs"]
-    if u.get("id") in admissions_catalog.INSTITUTION_IDS:
+    if u.get("id") in admissions_catalog.institution_ids():
         return admissions_catalog.catalog_costs(u["id"], study_mode=_normalize_study_mode(format_preference))
     finance = u.get("finance") or {}
     mode = _normalize_study_mode(format_preference)

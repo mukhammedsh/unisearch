@@ -2527,18 +2527,22 @@
         "test": "GMAT/GRE required: GMAT 55th percentile or 10th Edition 600 (current average 666), or GRE Verbal 156 and Quantitative 158; score valid 5 years",
         "rounds": [
           {
+            "label": "Admissions round 1 for September 2027 entry",
             "apply": "2026-09-22",
             "decision": "2026-11-13"
           },
           {
+            "label": "Admissions round 2 for September 2027 entry",
             "apply": "2027-01-12",
             "decision": "2027-03-12"
           },
           {
+            "label": "Admissions round 3 for September 2027 entry",
             "apply": "2027-03-16",
             "decision": "2027-04-30"
           },
           {
+            "label": "Admissions round 4 for September 2027 entry",
             "apply": "2027-05-11",
             "decision": "2027-06-25"
           }
@@ -2549,7 +2553,8 @@
           "period": "per application",
           "cycle": "2027-28",
           "course-page status": "unconfirmed; central fee page lists £150"
-        }
+        },
+        "deadline_time": "Apply by 23.59 (UK time) on the closing date of an application round"
       },
       "scope": {
         "study_option_id": "imperial_full_time_mba",
@@ -2565,7 +2570,7 @@
       ],
       "publication_status": "published",
       "review_status": "verified",
-      "checked_at": "2026-10-01",
+      "checked_at": "2026-12-01",
       "conditions": []
     },
     {
@@ -2575,15 +2580,46 @@
         "application": "Online; Business School course must be first choice",
         "minimum": "2:2 or approved professional qualification and 10 years relevant full-time experience; EMBA admissions page normally requires 10 years postgraduate work with management/leadership responsibilities, with exceptional consideration above 8 years significant management experience",
         "rounds": [
-          "2026-02-24",
-          "2026-04-28",
-          "2026-06-09",
-          "2026-07-14",
-          "2026-09-08",
-          "2026-10-13"
+          {
+            "label": "Admissions round 1 for January 2027 entry",
+            "apply": "2026-02-24",
+            "decision": "2026-03-27"
+          },
+          {
+            "label": "Admissions round 2 for January 2027 entry",
+            "apply": "2026-04-28",
+            "decision": "2026-05-22"
+          },
+          {
+            "label": "Admissions round 3 for January 2027 entry",
+            "apply": "2026-06-09",
+            "decision": "2026-07-03"
+          },
+          {
+            "label": "Admissions round 4 for January 2027 entry",
+            "apply": "2026-07-14",
+            "decision": "2026-08-14"
+          },
+          {
+            "label": "Admissions round 5 for January 2027 entry",
+            "apply": "2026-09-08",
+            "decision": "2026-10-02"
+          },
+          {
+            "label": "Admissions round 6 for January 2027 entry",
+            "apply": "2026-10-13",
+            "decision": "2026-11-06"
+          },
+          {
+            "label": "Admissions round 7 for January 2027 entry",
+            "apply": "2026-10-27",
+            "decision": "2026-11-20"
+          }
         ],
         "deadline_time": "23:59 UK time",
-        "scholarships": "School says scholarship funding is allocated to strong candidates in each round; specific award conditions remain separate."
+        "scholarships": "School says scholarship funding is allocated to strong candidates in each round; specific award conditions remain separate.",
+        "entry": "January 2027 start",
+        "after_final_round": "Final admissions round has passed; applications for the January programme are reviewed on a rolling basis, without scholarship consideration or offer deferral."
       },
       "scope": {
         "study_option_id": "imperial_executive_mba",
@@ -2600,7 +2636,7 @@
       ],
       "publication_status": "published",
       "review_status": "verified",
-      "checked_at": "2026-10-01",
+      "checked_at": "2026-12-01",
       "conditions": []
     },
     {
@@ -3884,7 +3920,8 @@
           "imperial-published-language-qualification-tables"
         ],
         "business_school_msc_funding_fact_id": "fact_imperial_business_masters_scholarships_2027",
-        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable."
+        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable.",
+        "fee_period_rule": "Imperial charges postgraduate taught tuition for every year that a course lasts (\"We charge tuition fees for every year that your course lasts\", postgraduate taught tuition fees page, read 2026-12-01); a course-page fee shown without a period is the fee per year of study."
       },
       "scope": {
         "study_option_id": "imperial_ai_economics_and_policy",
@@ -3894,7 +3931,8 @@
         "applicant_category": "course applicant; fee-status and programme-route conditions apply"
       },
       "source_ids": [
-        "imperial_page_ai_economics_policy"
+        "imperial_page_ai_economics_policy",
+        "imperial-pgt-tuition-fees-page"
       ],
       "publication_status": "published",
       "review_status": "verified_course_page_sections",
@@ -3975,7 +4013,8 @@
           "imperial-published-language-qualification-tables"
         ],
         "business_school_msc_funding_fact_id": "fact_imperial_business_masters_scholarships_2027",
-        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable."
+        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable.",
+        "fee_period_rule": "Imperial charges postgraduate taught tuition for every year that a course lasts (\"We charge tuition fees for every year that your course lasts\", postgraduate taught tuition fees page, read 2026-12-01); a course-page fee shown without a period is the fee per year of study."
       },
       "scope": {
         "study_option_id": "imperial_artificial_intelligence_applications_and_innovation",
@@ -3985,7 +4024,8 @@
         "applicant_category": "course applicant; fee-status and programme-route conditions apply"
       },
       "source_ids": [
-        "imperial_page_applications_innovation"
+        "imperial_page_applications_innovation",
+        "imperial-pgt-tuition-fees-page"
       ],
       "publication_status": "published",
       "review_status": "verified_course_page_sections",
@@ -4066,7 +4106,8 @@
         ],
         "tests_scores_selection_interview_and_portfolio": [],
         "faculty_funding_fact_id": "fact_faculty_of_medicine_pgt_awards_2026_27",
-        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable."
+        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable.",
+        "fee_period_rule": "Imperial charges postgraduate taught tuition for every year that a course lasts (\"We charge tuition fees for every year that your course lasts\", postgraduate taught tuition fees page, read 2026-12-01); a course-page fee shown without a period is the fee per year of study."
       },
       "scope": {
         "study_option_id": "imperial_applied_multiomics_in_biomedicine",
@@ -4076,7 +4117,8 @@
         "applicant_category": "course applicant; fee-status and programme-route conditions apply"
       },
       "source_ids": [
-        "imperial_page_applied_multiomics_biomedicine"
+        "imperial_page_applied_multiomics_biomedicine",
+        "imperial-pgt-tuition-fees-page"
       ],
       "publication_status": "published",
       "review_status": "verified_course_page_sections",
@@ -4160,7 +4202,8 @@
         "tests_scores_selection_interview_and_portfolio": [],
         "ATAS_rule": "ATAS certificate is not required for students applying for this course. Application fee If you are applying for a Master’s course, you will need to pay an application fee before submitting your application. The fee applies per application and not per course. The application fees for postgraduate courses are: £90 for all Master's applications, excluding those to Imperial Business School £125 for MSc applications to Imperial Business School £150 for MBA applications to Imperial Business School The",
         "faculty_funding_fact_id": "fact_faculty_of_medicine_pgt_awards_2026_27",
-        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable."
+        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable.",
+        "fee_period_rule": "Imperial charges postgraduate taught tuition for every year that a course lasts (\"We charge tuition fees for every year that your course lasts\", postgraduate taught tuition fees page, read 2026-12-01); a course-page fee shown without a period is the fee per year of study."
       },
       "scope": {
         "study_option_id": "imperial_biomedical_research_bacterial_pathogenesis_and_infection",
@@ -4170,7 +4213,8 @@
         "applicant_category": "course applicant; fee-status and programme-route conditions apply"
       },
       "source_ids": [
-        "imperial_page_bacterial_pathogenesis_infection"
+        "imperial_page_bacterial_pathogenesis_infection",
+        "imperial-pgt-tuition-fees-page"
       ],
       "publication_status": "published",
       "review_status": "verified_course_page_sections",
@@ -4250,7 +4294,8 @@
         ],
         "tests_scores_selection_interview_and_portfolio": [],
         "faculty_funding_fact_id": "fact_faculty_of_medicine_pgt_awards_2026_27",
-        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable."
+        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable.",
+        "fee_period_rule": "Imperial charges postgraduate taught tuition for every year that a course lasts (\"We charge tuition fees for every year that your course lasts\", postgraduate taught tuition fees page, read 2026-12-01); a course-page fee shown without a period is the fee per year of study."
       },
       "scope": {
         "study_option_id": "imperial_biomedical_research_general_biomedical_research",
@@ -4260,7 +4305,8 @@
         "applicant_category": "course applicant; fee-status and programme-route conditions apply"
       },
       "source_ids": [
-        "imperial_page_biomedical_research"
+        "imperial_page_biomedical_research",
+        "imperial-pgt-tuition-fees-page"
       ],
       "publication_status": "published",
       "review_status": "verified_course_page_sections",
@@ -4343,7 +4389,8 @@
           "imperial-published-language-qualification-tables"
         ],
         "faculty_funding_fact_id": "fact_faculty_of_medicine_pgt_awards_2026_27",
-        "course_specific_assessment_publication_status": "The official course page includes a course-specific test, score or selection/interview rule, summarized in tests_scores_selection_interview_and_portfolio."
+        "course_specific_assessment_publication_status": "The official course page includes a course-specific test, score or selection/interview rule, summarized in tests_scores_selection_interview_and_portfolio.",
+        "fee_period_rule": "Imperial charges postgraduate taught tuition for every year that a course lasts (\"We charge tuition fees for every year that your course lasts\", postgraduate taught tuition fees page, read 2026-12-01); a course-page fee shown without a period is the fee per year of study."
       },
       "scope": {
         "study_option_id": "imperial_bioscience_futures_communication_innovation_and_entrepreneurship",
@@ -4353,7 +4400,8 @@
         "applicant_category": "course applicant; fee-status and programme-route conditions apply"
       },
       "source_ids": [
-        "imperial_page_bioscience_futures"
+        "imperial_page_bioscience_futures",
+        "imperial-pgt-tuition-fees-page"
       ],
       "publication_status": "published",
       "review_status": "verified_course_page_sections",
@@ -4443,7 +4491,8 @@
           "imperial-published-language-qualification-tables"
         ],
         "business_school_msc_funding_fact_id": "fact_imperial_business_masters_scholarships_2027",
-        "course_specific_assessment_publication_status": "The official course page includes a course-specific test, score or selection/interview rule, summarized in tests_scores_selection_interview_and_portfolio."
+        "course_specific_assessment_publication_status": "The official course page includes a course-specific test, score or selection/interview rule, summarized in tests_scores_selection_interview_and_portfolio.",
+        "fee_period_rule": "Imperial charges postgraduate taught tuition for every year that a course lasts (\"We charge tuition fees for every year that your course lasts\", postgraduate taught tuition fees page, read 2026-12-01); a course-page fee shown without a period is the fee per year of study."
       },
       "scope": {
         "study_option_id": "imperial_business_analytics_and_ai",
@@ -4453,7 +4502,8 @@
         "applicant_category": "course applicant; fee-status and programme-route conditions apply"
       },
       "source_ids": [
-        "imperial_page_business_analytics"
+        "imperial_page_business_analytics",
+        "imperial-pgt-tuition-fees-page"
       ],
       "publication_status": "published",
       "review_status": "verified_course_page_sections",
@@ -4613,7 +4663,8 @@
           "imperial-published-language-qualification-tables"
         ],
         "faculty_funding_fact_id": "fact_faculty_of_medicine_pgt_awards_2026_27",
-        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable."
+        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable.",
+        "fee_period_rule": "Imperial charges postgraduate taught tuition for every year that a course lasts (\"We charge tuition fees for every year that your course lasts\", postgraduate taught tuition fees page, read 2026-12-01); a course-page fee shown without a period is the fee per year of study."
       },
       "scope": {
         "study_option_id": "imperial_cancer_biology",
@@ -4623,7 +4674,8 @@
         "applicant_category": "course applicant; fee-status and programme-route conditions apply"
       },
       "source_ids": [
-        "imperial_page_cancer_biology"
+        "imperial_page_cancer_biology",
+        "imperial-pgt-tuition-fees-page"
       ],
       "publication_status": "published",
       "review_status": "verified_course_page_sections",
@@ -4706,7 +4758,8 @@
           "imperial-published-language-qualification-tables"
         ],
         "faculty_funding_fact_id": "fact_faculty_of_medicine_pgt_awards_2026_27",
-        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable."
+        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable.",
+        "fee_period_rule": "Imperial charges postgraduate taught tuition for every year that a course lasts (\"We charge tuition fees for every year that your course lasts\", postgraduate taught tuition fees page, read 2026-12-01); a course-page fee shown without a period is the fee per year of study."
       },
       "scope": {
         "study_option_id": "imperial_cancer_biology_cancer_informatics",
@@ -4716,7 +4769,8 @@
         "applicant_category": "course applicant; fee-status and programme-route conditions apply"
       },
       "source_ids": [
-        "imperial_page_cancer_informatics"
+        "imperial_page_cancer_informatics",
+        "imperial-pgt-tuition-fees-page"
       ],
       "publication_status": "published",
       "review_status": "verified_course_page_sections",
@@ -4797,7 +4851,8 @@
           "imperial-published-language-qualification-tables"
         ],
         "faculty_funding_fact_id": "fact_faculty_of_medicine_pgt_awards_2026_27",
-        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable."
+        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable.",
+        "fee_period_rule": "Imperial charges postgraduate taught tuition for every year that a course lasts (\"We charge tuition fees for every year that your course lasts\", postgraduate taught tuition fees page, read 2026-12-01); a course-page fee shown without a period is the fee per year of study."
       },
       "scope": {
         "study_option_id": "imperial_cancer_biology_cancer_innovation",
@@ -4807,7 +4862,8 @@
         "applicant_category": "course applicant; fee-status and programme-route conditions apply"
       },
       "source_ids": [
-        "imperial_page_cancer_innovation"
+        "imperial_page_cancer_innovation",
+        "imperial-pgt-tuition-fees-page"
       ],
       "publication_status": "published",
       "review_status": "verified_course_page_sections",
@@ -5052,7 +5108,8 @@
         ],
         "course_specific_funding_fact_id": "fact_imperial_climate_change_aziz_scholarship_2027_28",
         "business_school_msc_funding_fact_id": "fact_imperial_business_masters_scholarships_2027",
-        "course_specific_assessment_publication_status": "The official course page includes a course-specific test, score or selection/interview rule, summarized in tests_scores_selection_interview_and_portfolio."
+        "course_specific_assessment_publication_status": "The official course page includes a course-specific test, score or selection/interview rule, summarized in tests_scores_selection_interview_and_portfolio.",
+        "fee_period_rule": "Imperial charges postgraduate taught tuition for every year that a course lasts (\"We charge tuition fees for every year that your course lasts\", postgraduate taught tuition fees page, read 2026-12-01); a course-page fee shown without a period is the fee per year of study."
       },
       "scope": {
         "study_option_id": "imperial_climate_change_management_and_finance",
@@ -5062,7 +5119,8 @@
         "applicant_category": "course applicant; fee-status and programme-route conditions apply"
       },
       "source_ids": [
-        "imperial_page_climate_change_management_finance"
+        "imperial_page_climate_change_management_finance",
+        "imperial-pgt-tuition-fees-page"
       ],
       "publication_status": "published",
       "review_status": "verified_course_page_sections",
@@ -5266,7 +5324,8 @@
         ],
         "tests_scores_selection_interview_and_portfolio": [],
         "faculty_funding_fact_id": "fact_faculty_of_medicine_pgt_awards_2026_27",
-        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable."
+        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable.",
+        "fee_period_rule": "Imperial charges postgraduate taught tuition for every year that a course lasts (\"We charge tuition fees for every year that your course lasts\", postgraduate taught tuition fees page, read 2026-12-01); a course-page fee shown without a period is the fee per year of study."
       },
       "scope": {
         "study_option_id": "imperial_medical_robotics_and_image_guided_intervention_clinical_robotics_and_ai",
@@ -5276,7 +5335,8 @@
         "applicant_category": "course applicant; fee-status and programme-route conditions apply"
       },
       "source_ids": [
-        "imperial_page_clinical_robotics_ai"
+        "imperial_page_clinical_robotics_ai",
+        "imperial-pgt-tuition-fees-page"
       ],
       "publication_status": "published",
       "review_status": "verified_course_page_sections",
@@ -5675,7 +5735,8 @@
         ],
         "tests_scores_selection_interview_and_portfolio": [],
         "faculty_funding_fact_id": "fact_faculty_of_medicine_pgt_awards_2026_27",
-        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable."
+        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable.",
+        "fee_period_rule": "Imperial charges postgraduate taught tuition for every year that a course lasts (\"We charge tuition fees for every year that your course lasts\", postgraduate taught tuition fees page, read 2026-12-01); a course-page fee shown without a period is the fee per year of study."
       },
       "scope": {
         "study_option_id": "imperial_biomedical_research_data_science",
@@ -5685,7 +5746,8 @@
         "applicant_category": "course applicant; fee-status and programme-route conditions apply"
       },
       "source_ids": [
-        "imperial_page_data_science"
+        "imperial_page_data_science",
+        "imperial-pgt-tuition-fees-page"
       ],
       "publication_status": "published",
       "review_status": "verified_course_page_sections",
@@ -5964,7 +6026,8 @@
           "imperial-published-language-qualification-tables"
         ],
         "business_school_msc_funding_fact_id": "fact_imperial_business_masters_scholarships_2027",
-        "course_specific_assessment_publication_status": "The official course page includes a course-specific test, score or selection/interview rule, summarized in tests_scores_selection_interview_and_portfolio."
+        "course_specific_assessment_publication_status": "The official course page includes a course-specific test, score or selection/interview rule, summarized in tests_scores_selection_interview_and_portfolio.",
+        "fee_period_rule": "Imperial charges postgraduate taught tuition for every year that a course lasts (\"We charge tuition fees for every year that your course lasts\", postgraduate taught tuition fees page, read 2026-12-01); a course-page fee shown without a period is the fee per year of study."
       },
       "scope": {
         "study_option_id": "imperial_economics_and_strategy_for_business",
@@ -5974,7 +6037,8 @@
         "applicant_category": "course applicant; fee-status and programme-route conditions apply"
       },
       "source_ids": [
-        "imperial_page_economics_strategy_business"
+        "imperial_page_economics_strategy_business",
+        "imperial-pgt-tuition-fees-page"
       ],
       "publication_status": "published",
       "review_status": "verified_course_page_sections",
@@ -6062,7 +6126,8 @@
         ],
         "tests_scores_selection_interview_and_portfolio": [],
         "faculty_funding_fact_id": "fact_faculty_of_medicine_pgt_awards_2026_27",
-        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable."
+        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable.",
+        "fee_period_rule": "Imperial charges postgraduate taught tuition for every year that a course lasts (\"We charge tuition fees for every year that your course lasts\", postgraduate taught tuition fees page, read 2026-12-01); a course-page fee shown without a period is the fee per year of study."
       },
       "scope": {
         "study_option_id": "imperial_biomedical_research_epidemiology_evolution_and_control_of_infectious_diseases",
@@ -6072,7 +6137,8 @@
         "applicant_category": "course applicant; fee-status and programme-route conditions apply"
       },
       "source_ids": [
-        "imperial_page_epidemiology_evolution_control_infectious_diseases"
+        "imperial_page_epidemiology_evolution_control_infectious_diseases",
+        "imperial-pgt-tuition-fees-page"
       ],
       "publication_status": "published",
       "review_status": "verified_course_page_sections",
@@ -6200,15 +6266,15 @@
           "Normally ten years of relevant postgraduate experience with management or leadership responsibility; in exceptional circumstances, candidates with more than eight years of significant management experience may be considered. Academic minimum is UK 2:2 or equivalent, or an acceptable professional qualification."
         ],
         "application_route": "Imperial online application",
-        "application_deadline_and_schedule": "Application deadlines – Round 6 closes on Tuesday 13 October 2026 Application rounds We operate a staged admissions process with several application rounds throughout the year. Apply by 23.59 (UK time) on the relevant application round deadline to ensure that you receive the outcome of your application by the decision date. We accept applications on a rolling basis, although we do advise early application as priority is given to those who apply by our official application deadlines. Application round closing dates – January 2027 start Round 1 Apply by: Tuesday 24 February 2026 Decision by: Friday 27 March 2026 Round 2 Apply by: Tuesday 28 April 2026 Decision by: Friday 22 May 2026 Round 3 Apply by: Tuesday 9 June 2026 Decision by: Friday 3 July 2026 Round 4 Apply by: Tuesday 14 July 2026 Decision by: Friday 14 August 2026 Round 5 Apply by: Tuesday 8 September 2026 Decision by: Friday 2 October 2026 Round 6 Apply by: Tuesday 13 October 2026 Decision by: Friday 6 November 2026 We encourage you to submit your application by the listed deadline. Applicants normally receive a decision within 4 weeks. If your circumstances require a faster response as we would be happy to accommodate where possible, please contact us at business.school@imperial.ac.uk . Learn more about application rounds for Master's courses .",
+        "application_deadline_and_schedule": "Key dates and deadlines Our final admissions round has now passed. We are still able to review applications from candidates interested in enrolling in our January programmes. These will be reviewed on a rolling basis, granted that all minimum entry requirements are met. Scholarship consideration or offer deferrals are not available at this stage. If you are interested in submitting an application, please contact us. All deadlines provided below are by 23:59 (UK time) on the date listed. Deadlines for January 2027 entry Admissions round 1 for January 2027 entry Closed Application submission 24 February 2026 Closed Interview dates 2 - 6 March 2026 Application decision 27 March 2026 Scholarship decision 17 April 2026 Admissions round 2 for January 2027 entry Closed Application submission 28 April 2026 Closed Interview dates 11 - 15 May 2026 Application decision 22 May 2026 Scholarship decision 5 June 2026 Admissions round 3 for January 2027 entry Closed Application submission 9 June 2026 Closed Interview dates 22 - 26 June 2026 Application decision 3 July 2026 Scholarship decision 17 July 2026 Admissions round 4 for January 2027 entry Closed Application submission 14 July 2026 Closed Interview dates 27 - 31 July 2026 Application decision 14 August 2026 Scholarship decision 28 August 2026 Admissions round 5 for January 2027 entry Closed Application submission 8 September 2026 Closed Interview dates 21 - 25 September 2026 Application decision 2 October 2026 Scholarship decision 16 October 2026 Admissions round 6 for January 2027 entry Closed Application submission 13 October 2026 Closed Interview dates 26 - 30 October 2026 Application decision 6 November 2026 Scholarship decision 20 November 2026 Admissions round 7 for January 2027 entry Application submission 27 October 2026 Accepting final applications Application decision 20 November 2026",
         "application_fee_terms": "Application fee If you are applying for a taught Master’s course, you will need to pay an application fee before submitting your application. The fee applies per application and not per course: For courses starting in 2026-27: £125 for all MSc applications to Imperial Business School £150 for MBA applications to Imperial Business School For courses starting in 2027-28: Application fees are still to be confirmed for 2027-28 entry. There is no application fee for Postgraduate Certificates, Postgraduate Diplomas or research courses, such as PhDs and EngDs. If you are facing financial hardship and are unable to pay the application fee, we encourage you to apply for our application fee waiver. Find out more about the application fee and waiver .",
         "ATAS_rule": "ATAS certificate is not required for students applying for this course.",
         "tuition_and_additional_course_fee_panels": [
           {
             "amount_gbp": "£84,500",
             "fee_status_panel": "Home and overseas",
-            "period_or_condition": "course fee; period not stated",
-            "published_context": "Fees and funding Home and overseas Home and overseas Tuition fee January 2027 start £84,500 Tuition fee payment terms The fee for this course is fixed based on the ye"
+            "period_or_condition": "whole programme: tuition fees cover the length of the programme (January 2027 start, 23 months); same for UK and international students",
+            "published_context": "Fees for both UK and international students are the same. *The non-refundable confirmation deposit counts towards the cost of the programme. At a glance £84,500 Fee £8,450* Deposit. To secure your place, a deposit of 10% of the tuition fee is required. This is part of the full tuition fee and not an additional cost. Tuition fees cover: the length of the programme core reading and study materials Fees do not cover: accommodation and expenses in London costs incurred as part of optional internships or exchanges supplementary texts and study materials Careers Club membership (£10 per club for the year)"
           }
         ],
         "career_outcomes": "How will studying at Imperial help my career? Designed specifically for future leaders, Imperial's Executive MBA program offers the first blended MBA in the UK. MBA graduates at Imperial are highly sought after in a variety of employment sectors. Alumni can be found working across sectors as varied as transportation, banking, education and finance. Other potential career paths include communications, social media, design, and defence.",
@@ -6257,7 +6323,7 @@
       ],
       "publication_status": "published",
       "review_status": "verified_course_page_sections",
-      "checked_at": "2026-10-01",
+      "checked_at": "2026-12-01",
       "conditions": [
         "Values summarize the individual course page; common Imperial tables are conditionally linked by fact ID and must still be evaluated for the applicant category and fee status.",
         "The course page is not a determination of international equivalency; where the official mapping or offer condition depends on an individual credential, use the cited Imperial admissions route."
@@ -6431,7 +6497,8 @@
         ],
         "tests_scores_selection_interview_and_portfolio": [],
         "faculty_funding_fact_id": "fact_faculty_of_medicine_pgt_awards_2026_27",
-        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable."
+        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable.",
+        "fee_period_rule": "Imperial charges postgraduate taught tuition for every year that a course lasts (\"We charge tuition fees for every year that your course lasts\", postgraduate taught tuition fees page, read 2026-12-01); a course-page fee shown without a period is the fee per year of study."
       },
       "scope": {
         "study_option_id": "imperial_experimental_neuroscience",
@@ -6441,7 +6508,8 @@
         "applicant_category": "course applicant; fee-status and programme-route conditions apply"
       },
       "source_ids": [
-        "imperial_page_experimental_neuroscience"
+        "imperial_page_experimental_neuroscience",
+        "imperial-pgt-tuition-fees-page"
       ],
       "publication_status": "published",
       "review_status": "verified_course_page_sections",
@@ -6517,7 +6585,8 @@
           "imperial-published-language-qualification-tables"
         ],
         "business_school_msc_funding_fact_id": "fact_imperial_business_masters_scholarships_2027",
-        "course_specific_assessment_publication_status": "The official course page includes a course-specific test, score or selection/interview rule, summarized in tests_scores_selection_interview_and_portfolio."
+        "course_specific_assessment_publication_status": "The official course page includes a course-specific test, score or selection/interview rule, summarized in tests_scores_selection_interview_and_portfolio.",
+        "fee_period_rule": "Imperial charges postgraduate taught tuition for every year that a course lasts (\"We charge tuition fees for every year that your course lasts\", postgraduate taught tuition fees page, read 2026-12-01); a course-page fee shown without a period is the fee per year of study."
       },
       "scope": {
         "study_option_id": "imperial_finance_and_accounting",
@@ -6527,7 +6596,8 @@
         "applicant_category": "course applicant; fee-status and programme-route conditions apply"
       },
       "source_ids": [
-        "imperial_page_finance_accounting"
+        "imperial_page_finance_accounting",
+        "imperial-pgt-tuition-fees-page"
       ],
       "publication_status": "published",
       "review_status": "verified_course_page_sections",
@@ -6603,7 +6673,8 @@
           "imperial-published-language-qualification-tables"
         ],
         "business_school_msc_funding_fact_id": "fact_imperial_business_masters_scholarships_2027",
-        "course_specific_assessment_publication_status": "The official course page includes a course-specific test, score or selection/interview rule, summarized in tests_scores_selection_interview_and_portfolio."
+        "course_specific_assessment_publication_status": "The official course page includes a course-specific test, score or selection/interview rule, summarized in tests_scores_selection_interview_and_portfolio.",
+        "fee_period_rule": "Imperial charges postgraduate taught tuition for every year that a course lasts (\"We charge tuition fees for every year that your course lasts\", postgraduate taught tuition fees page, read 2026-12-01); a course-page fee shown without a period is the fee per year of study."
       },
       "scope": {
         "study_option_id": "imperial_finance",
@@ -6613,7 +6684,8 @@
         "applicant_category": "course applicant; fee-status and programme-route conditions apply"
       },
       "source_ids": [
-        "imperial_page_finance"
+        "imperial_page_finance",
+        "imperial-pgt-tuition-fees-page"
       ],
       "publication_status": "published",
       "review_status": "verified_course_page_sections",
@@ -6690,7 +6762,8 @@
           "imperial-published-language-qualification-tables"
         ],
         "business_school_msc_funding_fact_id": "fact_imperial_business_masters_scholarships_2027",
-        "course_specific_assessment_publication_status": "The official course page includes a course-specific test, score or selection/interview rule, summarized in tests_scores_selection_interview_and_portfolio."
+        "course_specific_assessment_publication_status": "The official course page includes a course-specific test, score or selection/interview rule, summarized in tests_scores_selection_interview_and_portfolio.",
+        "fee_period_rule": "Imperial charges postgraduate taught tuition for every year that a course lasts (\"We charge tuition fees for every year that your course lasts\", postgraduate taught tuition fees page, read 2026-12-01); a course-page fee shown without a period is the fee per year of study."
       },
       "scope": {
         "study_option_id": "imperial_financial_technology",
@@ -6700,7 +6773,8 @@
         "applicant_category": "course applicant; fee-status and programme-route conditions apply"
       },
       "source_ids": [
-        "imperial_page_financial_technology"
+        "imperial_page_financial_technology",
+        "imperial-pgt-tuition-fees-page"
       ],
       "publication_status": "published",
       "review_status": "verified_course_page_sections",
@@ -6747,7 +6821,7 @@
           "For details of the minimum grades required to achieve this requirement, please see the English language requirements ."
         ],
         "application_route": "Imperial online application",
-        "application_deadline_and_schedule": "Application deadlines – Round 2 closes on Tuesday 12 January 2027 Application rounds We operate a staged admissions process with several application rounds throughout the year. Apply by midnight (UK time) on the relevant application round deadline to ensure that you receive the outcome of your application by the decision date. We recommend applying as early as you can – we cannot guarantee that places will be available, or that courses will remain open, in later rounds. Application round dates – Full-time MBA Round 1 Apply by: 22 September 2026 Decision by: 13 November 2026 Round 2 Apply by: 12 January 2027 Decision by: 12 March 2027 Round 3 Apply by: 16 March 2027 Decision by: 30 April 2027 Round 4 Closing date: 11 May 2027 Decision by: 25 June 2027 Learn more about application rounds for Master's courses .",
+        "application_deadline_and_schedule": "Key dates and deadlines Our Full-Time MBA has one intake each year in September. Applications are open to join the Full-Time MBA in September 2027. As the programme is highly competitive we recommend that you apply as early as possible. Deadlines for September 2027 entry Admissions round 1 for September 2027 entry Closed Application submission 22 September 2026 Closed Interview dates 12 - 23 October 2026 Application decision 13 November 2026 Scholarship decision 13 November 2026 Admissions round 2 for September 2027 entry Open Application submission 12 January 2027 Interview dates 1 - 19 February 2027 Application decision 12 March 2027 Scholarship decision 12 March 2027 Admissions round 3 for September 2027 entry Application submission 16 March 2027 Interview dates 29 March - 16 April 2027 Application decision 30 April 2027 Scholarship decision 30 April 2027 Admissions round 4 for September 2027 entry Application submission 11 May 2027 Interview dates 31 May - 11 June 2027 Application decision 25 June 2027 Scholarship decision 25 June 2027",
         "application_fee_terms": "Application fee If you are applying for a taught Master’s course, you will need to pay an application fee before submitting your application. The fee applies per application and not per course: For courses starting in 2026-27: £125 for all MSc applications to Imperial Business School £150 for MBA applications to Imperial Business School For courses starting in 2027-28: Application fees are still to be confirmed for 2027-28 entry. There is no application fee for Postgraduate Certificates, Postgraduate Diplomas or research courses, such as PhDs and EngDs. If you are facing financial hardship and are unable to pay the application fee, we encourage you to apply for our application fee waiver. Find out more about the application fee and waiver .",
         "ATAS_rule": "ATAS certificate is not required for students applying for this course.",
         "tuition_and_additional_course_fee_panels": [
@@ -6811,7 +6885,7 @@
       ],
       "publication_status": "published",
       "review_status": "verified_course_page_sections",
-      "checked_at": "2026-10-01",
+      "checked_at": "2026-12-01",
       "conditions": [
         "Values summarize the individual course page; common Imperial tables are conditionally linked by fact ID and must still be evaluated for the applicant category and fee status.",
         "The course page is not a determination of international equivalency; where the official mapping or offer condition depends on an individual credential, use the cited Imperial admissions route."
@@ -7066,7 +7140,8 @@
         ],
         "tests_scores_selection_interview_and_portfolio": [],
         "business_school_msc_funding_fact_id": "fact_imperial_business_masters_scholarships_2027",
-        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable."
+        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable.",
+        "fee_period_rule": "Imperial charges postgraduate taught tuition for every year that a course lasts (\"We charge tuition fees for every year that your course lasts\", postgraduate taught tuition fees page, read 2026-12-01); a course-page fee shown without a period is the fee per year of study."
       },
       "scope": {
         "study_option_id": "imperial_global_health_management",
@@ -7076,7 +7151,8 @@
         "applicant_category": "course applicant; fee-status and programme-route conditions apply"
       },
       "source_ids": [
-        "imperial_page_global_health_management"
+        "imperial_page_global_health_management",
+        "imperial-pgt-tuition-fees-page"
       ],
       "publication_status": "published",
       "review_status": "verified_course_page_sections",
@@ -7607,7 +7683,8 @@
         ],
         "tests_scores_selection_interview_and_portfolio": [],
         "faculty_funding_fact_id": "fact_faculty_of_medicine_pgt_awards_2026_27",
-        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable."
+        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable.",
+        "fee_period_rule": "Imperial charges postgraduate taught tuition for every year that a course lasts (\"We charge tuition fees for every year that your course lasts\", postgraduate taught tuition fees page, read 2026-12-01); a course-page fee shown without a period is the fee per year of study."
       },
       "scope": {
         "study_option_id": "imperial_human_molecular_genetics",
@@ -7617,7 +7694,8 @@
         "applicant_category": "course applicant; fee-status and programme-route conditions apply"
       },
       "source_ids": [
-        "imperial_page_human_molecular_genetics"
+        "imperial_page_human_molecular_genetics",
+        "imperial-pgt-tuition-fees-page"
       ],
       "publication_status": "published",
       "review_status": "verified_course_page_sections",
@@ -7927,7 +8005,8 @@
           "imperial-published-language-qualification-tables"
         ],
         "business_school_msc_funding_fact_id": "fact_imperial_business_masters_scholarships_2027",
-        "course_specific_assessment_publication_status": "The official course page includes a course-specific test, score or selection/interview rule, summarized in tests_scores_selection_interview_and_portfolio."
+        "course_specific_assessment_publication_status": "The official course page includes a course-specific test, score or selection/interview rule, summarized in tests_scores_selection_interview_and_portfolio.",
+        "fee_period_rule": "Imperial charges postgraduate taught tuition for every year that a course lasts (\"We charge tuition fees for every year that your course lasts\", postgraduate taught tuition fees page, read 2026-12-01); a course-page fee shown without a period is the fee per year of study."
       },
       "scope": {
         "study_option_id": "imperial_innovation_entrepreneurship_and_management",
@@ -7937,7 +8016,8 @@
         "applicant_category": "course applicant; fee-status and programme-route conditions apply"
       },
       "source_ids": [
-        "imperial_page_innovation_entrepreneurship_management"
+        "imperial_page_innovation_entrepreneurship_management",
+        "imperial-pgt-tuition-fees-page"
       ],
       "publication_status": "published",
       "review_status": "verified_course_page_sections",
@@ -8013,7 +8093,8 @@
           "imperial-published-language-qualification-tables"
         ],
         "business_school_msc_funding_fact_id": "fact_imperial_business_masters_scholarships_2027",
-        "course_specific_assessment_publication_status": "The official course page includes a course-specific test, score or selection/interview rule, summarized in tests_scores_selection_interview_and_portfolio."
+        "course_specific_assessment_publication_status": "The official course page includes a course-specific test, score or selection/interview rule, summarized in tests_scores_selection_interview_and_portfolio.",
+        "fee_period_rule": "Imperial charges postgraduate taught tuition for every year that a course lasts (\"We charge tuition fees for every year that your course lasts\", postgraduate taught tuition fees page, read 2026-12-01); a course-page fee shown without a period is the fee per year of study."
       },
       "scope": {
         "study_option_id": "imperial_investment_and_wealth_management",
@@ -8023,7 +8104,8 @@
         "applicant_category": "course applicant; fee-status and programme-route conditions apply"
       },
       "source_ids": [
-        "imperial_page_investment_wealth_management"
+        "imperial_page_investment_wealth_management",
+        "imperial-pgt-tuition-fees-page"
       ],
       "publication_status": "published",
       "review_status": "verified_course_page_sections",
@@ -8099,7 +8181,8 @@
           "imperial-published-language-qualification-tables"
         ],
         "business_school_msc_funding_fact_id": "fact_imperial_business_masters_scholarships_2027",
-        "course_specific_assessment_publication_status": "The official course page includes a course-specific test, score or selection/interview rule, summarized in tests_scores_selection_interview_and_portfolio."
+        "course_specific_assessment_publication_status": "The official course page includes a course-specific test, score or selection/interview rule, summarized in tests_scores_selection_interview_and_portfolio.",
+        "fee_period_rule": "Imperial charges postgraduate taught tuition for every year that a course lasts (\"We charge tuition fees for every year that your course lasts\", postgraduate taught tuition fees page, read 2026-12-01); a course-page fee shown without a period is the fee per year of study."
       },
       "scope": {
         "study_option_id": "imperial_msc_in_management",
@@ -8109,7 +8192,8 @@
         "applicant_category": "course applicant; fee-status and programme-route conditions apply"
       },
       "source_ids": [
-        "imperial_page_management"
+        "imperial_page_management",
+        "imperial-pgt-tuition-fees-page"
       ],
       "publication_status": "published",
       "review_status": "verified_course_page_sections",
@@ -8190,7 +8274,8 @@
         ],
         "tests_scores_selection_interview_and_portfolio": [],
         "faculty_funding_fact_id": "fact_faculty_of_medicine_pgt_awards_2026_27",
-        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable."
+        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable.",
+        "fee_period_rule": "Imperial charges postgraduate taught tuition for every year that a course lasts (\"We charge tuition fees for every year that your course lasts\", postgraduate taught tuition fees page, read 2026-12-01); a course-page fee shown without a period is the fee per year of study."
       },
       "scope": {
         "study_option_id": "imperial_medical_robotics_and_image_guided_intervention",
@@ -8200,7 +8285,8 @@
         "applicant_category": "course applicant; fee-status and programme-route conditions apply"
       },
       "source_ids": [
-        "imperial_page_medical_robotics"
+        "imperial_page_medical_robotics",
+        "imperial-pgt-tuition-fees-page"
       ],
       "publication_status": "published",
       "review_status": "verified_course_page_sections",
@@ -8275,7 +8361,8 @@
         ],
         "tests_scores_selection_interview_and_portfolio": [],
         "faculty_funding_fact_id": "fact_faculty_of_medicine_pgt_awards_2026_27",
-        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable."
+        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable.",
+        "fee_period_rule": "Imperial charges postgraduate taught tuition for every year that a course lasts (\"We charge tuition fees for every year that your course lasts\", postgraduate taught tuition fees page, read 2026-12-01); a course-page fee shown without a period is the fee per year of study."
       },
       "scope": {
         "study_option_id": "imperial_medical_ultrasound_echocardiography",
@@ -8285,7 +8372,8 @@
         "applicant_category": "course applicant; fee-status and programme-route conditions apply"
       },
       "source_ids": [
-        "imperial_page_medical_ultrasound_echocardiography"
+        "imperial_page_medical_ultrasound_echocardiography",
+        "imperial-pgt-tuition-fees-page"
       ],
       "publication_status": "published",
       "review_status": "verified_course_page_sections",
@@ -8456,7 +8544,8 @@
         ],
         "tests_scores_selection_interview_and_portfolio": [],
         "faculty_funding_fact_id": "fact_faculty_of_medicine_pgt_awards_2026_27",
-        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable."
+        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable.",
+        "fee_period_rule": "Imperial charges postgraduate taught tuition for every year that a course lasts (\"We charge tuition fees for every year that your course lasts\", postgraduate taught tuition fees page, read 2026-12-01); a course-page fee shown without a period is the fee per year of study."
       },
       "scope": {
         "study_option_id": "imperial_biomedical_research_microbiome_in_health_and_disease",
@@ -8466,7 +8555,8 @@
         "applicant_category": "course applicant; fee-status and programme-route conditions apply"
       },
       "source_ids": [
-        "imperial_page_microbiome_health_disease"
+        "imperial_page_microbiome_health_disease",
+        "imperial-pgt-tuition-fees-page"
       ],
       "publication_status": "published",
       "review_status": "verified_course_page_sections",
@@ -8546,7 +8636,8 @@
         ],
         "tests_scores_selection_interview_and_portfolio": [],
         "faculty_funding_fact_id": "fact_faculty_of_medicine_pgt_awards_2026_27",
-        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable."
+        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable.",
+        "fee_period_rule": "Imperial charges postgraduate taught tuition for every year that a course lasts (\"We charge tuition fees for every year that your course lasts\", postgraduate taught tuition fees page, read 2026-12-01); a course-page fee shown without a period is the fee per year of study."
       },
       "scope": {
         "study_option_id": "imperial_biomedical_research_molecular_basis_of_human_disease",
@@ -8556,7 +8647,8 @@
         "applicant_category": "course applicant; fee-status and programme-route conditions apply"
       },
       "source_ids": [
-        "imperial_page_molecular_basis_of_human_disease"
+        "imperial_page_molecular_basis_of_human_disease",
+        "imperial-pgt-tuition-fees-page"
       ],
       "publication_status": "published",
       "review_status": "verified_course_page_sections",
@@ -8635,7 +8727,8 @@
           "imperial-published-language-qualification-tables"
         ],
         "faculty_funding_fact_id": "fact_faculty_of_medicine_pgt_awards_2026_27",
-        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable."
+        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable.",
+        "fee_period_rule": "Imperial charges postgraduate taught tuition for every year that a course lasts (\"We charge tuition fees for every year that your course lasts\", postgraduate taught tuition fees page, read 2026-12-01); a course-page fee shown without a period is the fee per year of study."
       },
       "scope": {
         "study_option_id": "imperial_molecular_biology_and_pathology_of_viruses",
@@ -8645,7 +8738,8 @@
         "applicant_category": "course applicant; fee-status and programme-route conditions apply"
       },
       "source_ids": [
-        "imperial_page_molecular_biology"
+        "imperial_page_molecular_biology",
+        "imperial-pgt-tuition-fees-page"
       ],
       "publication_status": "published",
       "review_status": "verified_course_page_sections",
@@ -8722,7 +8816,8 @@
           "imperial-published-language-qualification-tables"
         ],
         "faculty_funding_fact_id": "fact_faculty_of_medicine_pgt_awards_2026_27",
-        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable."
+        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable.",
+        "fee_period_rule": "Imperial charges postgraduate taught tuition for every year that a course lasts (\"We charge tuition fees for every year that your course lasts\", postgraduate taught tuition fees page, read 2026-12-01); a course-page fee shown without a period is the fee per year of study."
       },
       "scope": {
         "study_option_id": "imperial_molecular_medicine",
@@ -8732,7 +8827,8 @@
         "applicant_category": "course applicant; fee-status and programme-route conditions apply"
       },
       "source_ids": [
-        "imperial_page_molecular_medicine"
+        "imperial_page_molecular_medicine",
+        "imperial-pgt-tuition-fees-page"
       ],
       "publication_status": "published",
       "review_status": "verified_course_page_sections",
@@ -9310,7 +9406,8 @@
         ],
         "tests_scores_selection_interview_and_portfolio": [],
         "faculty_funding_fact_id": "fact_faculty_of_medicine_pgt_awards_2026_27",
-        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable."
+        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable.",
+        "fee_period_rule": "Imperial charges postgraduate taught tuition for every year that a course lasts (\"We charge tuition fees for every year that your course lasts\", postgraduate taught tuition fees page, read 2026-12-01); a course-page fee shown without a period is the fee per year of study."
       },
       "scope": {
         "study_option_id": "imperial_biomedical_research_respiratory_and_cardiovascular_science",
@@ -9320,7 +9417,8 @@
         "applicant_category": "course applicant; fee-status and programme-route conditions apply"
       },
       "source_ids": [
-        "imperial_page_respiratory_cardiovascular_science"
+        "imperial_page_respiratory_cardiovascular_science",
+        "imperial-pgt-tuition-fees-page"
       ],
       "publication_status": "published",
       "review_status": "verified_course_page_sections",
@@ -9401,7 +9499,8 @@
           "imperial-published-language-qualification-tables"
         ],
         "business_school_msc_funding_fact_id": "fact_imperial_business_masters_scholarships_2027",
-        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable."
+        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable.",
+        "fee_period_rule": "Imperial charges postgraduate taught tuition for every year that a course lasts (\"We charge tuition fees for every year that your course lasts\", postgraduate taught tuition fees page, read 2026-12-01); a course-page fee shown without a period is the fee per year of study."
       },
       "scope": {
         "study_option_id": "imperial_responsible_mining_and_metals_finance",
@@ -9411,7 +9510,8 @@
         "applicant_category": "course applicant; fee-status and programme-route conditions apply"
       },
       "source_ids": [
-        "imperial_page_responsible_mining_metals_finance"
+        "imperial_page_responsible_mining_metals_finance",
+        "imperial-pgt-tuition-fees-page"
       ],
       "publication_status": "published",
       "review_status": "verified_course_page_sections",
@@ -9487,7 +9587,8 @@
           "imperial-published-language-qualification-tables"
         ],
         "business_school_msc_funding_fact_id": "fact_imperial_business_masters_scholarships_2027",
-        "course_specific_assessment_publication_status": "The official course page includes a course-specific test, score or selection/interview rule, summarized in tests_scores_selection_interview_and_portfolio."
+        "course_specific_assessment_publication_status": "The official course page includes a course-specific test, score or selection/interview rule, summarized in tests_scores_selection_interview_and_portfolio.",
+        "fee_period_rule": "Imperial charges postgraduate taught tuition for every year that a course lasts (\"We charge tuition fees for every year that your course lasts\", postgraduate taught tuition fees page, read 2026-12-01); a course-page fee shown without a period is the fee per year of study."
       },
       "scope": {
         "study_option_id": "imperial_risk_management_and_financial_engineering",
@@ -9497,7 +9598,8 @@
         "applicant_category": "course applicant; fee-status and programme-route conditions apply"
       },
       "source_ids": [
-        "imperial_page_risk_management_financial_engineering"
+        "imperial_page_risk_management_financial_engineering",
+        "imperial-pgt-tuition-fees-page"
       ],
       "publication_status": "published",
       "review_status": "verified_course_page_sections",
@@ -9651,7 +9753,8 @@
         ],
         "tests_scores_selection_interview_and_portfolio": [],
         "business_school_msc_funding_fact_id": "fact_imperial_business_masters_scholarships_2027",
-        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable."
+        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable.",
+        "fee_period_rule": "Imperial charges postgraduate taught tuition for every year that a course lasts (\"We charge tuition fees for every year that your course lasts\", postgraduate taught tuition fees page, read 2026-12-01); a course-page fee shown without a period is the fee per year of study."
       },
       "scope": {
         "study_option_id": "imperial_strategic_marketing",
@@ -9661,7 +9764,8 @@
         "applicant_category": "course applicant; fee-status and programme-route conditions apply"
       },
       "source_ids": [
-        "imperial_page_strategic_marketing"
+        "imperial_page_strategic_marketing",
+        "imperial-pgt-tuition-fees-page"
       ],
       "publication_status": "published",
       "review_status": "verified_course_page_sections",
@@ -9742,7 +9846,8 @@
         ],
         "tests_scores_selection_interview_and_portfolio": [],
         "faculty_funding_fact_id": "fact_faculty_of_medicine_pgt_awards_2026_27",
-        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable."
+        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable.",
+        "fee_period_rule": "Imperial charges postgraduate taught tuition for every year that a course lasts (\"We charge tuition fees for every year that your course lasts\", postgraduate taught tuition fees page, read 2026-12-01); a course-page fee shown without a period is the fee per year of study."
       },
       "scope": {
         "study_option_id": "imperial_translational_neuroscience",
@@ -9752,7 +9857,8 @@
         "applicant_category": "course applicant; fee-status and programme-route conditions apply"
       },
       "source_ids": [
-        "imperial_page_translational_neuroscience"
+        "imperial_page_translational_neuroscience",
+        "imperial-pgt-tuition-fees-page"
       ],
       "publication_status": "published",
       "review_status": "verified_course_page_sections",
@@ -9830,7 +9936,8 @@
           "imperial-published-language-qualification-tables"
         ],
         "faculty_funding_fact_id": "fact_faculty_of_medicine_pgt_awards_2026_27",
-        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable."
+        "course_specific_assessment_publication_status": "No course-specific admissions test, score threshold, interview or portfolio rule was stated in the reviewed course admission sections. Academic requirements and work-experience conditions remain in their own fields; use shared interview rules only when applicable.",
+        "fee_period_rule": "Imperial charges postgraduate taught tuition for every year that a course lasts (\"We charge tuition fees for every year that your course lasts\", postgraduate taught tuition fees page, read 2026-12-01); a course-page fee shown without a period is the fee per year of study."
       },
       "scope": {
         "study_option_id": "imperial_translational_research_in_surgery_perioperative_and_critical_care",
@@ -9840,7 +9947,8 @@
         "applicant_category": "course applicant; fee-status and programme-route conditions apply"
       },
       "source_ids": [
-        "imperial_page_translational_research_perioperative"
+        "imperial_page_translational_research_perioperative",
+        "imperial-pgt-tuition-fees-page"
       ],
       "publication_status": "published",
       "review_status": "verified_course_page_sections",
@@ -9924,7 +10032,8 @@
               "imperial_weekend_mba_admissions"
             ]
           }
-        }
+        },
+        "fee_period_rule": "The £68,500 Weekend MBA fee is the cost of the whole 23-month part-time programme, the same for UK and international students: \"The non-refundable confirmation deposit counts towards the cost of the programme\" (Weekend MBA programme page, read 2026-12-01)."
       },
       "scope": {
         "study_option_id": "imperial_weekend_mba",
@@ -9935,7 +10044,8 @@
       },
       "source_ids": [
         "imperial_page_weekend_mba",
-        "imperial_weekend_mba_admissions"
+        "imperial_weekend_mba_admissions",
+        "imperial-weekend-mba-programme-page"
       ],
       "publication_status": "published",
       "review_status": "verified_course_page_sections",
@@ -10047,7 +10157,8 @@
           "imperial-published-language-qualification-tables",
           "imperial-ucas-fee-2027"
         ],
-        "course_specific_assessment_publication_status": "The official course page includes a course-specific test, score or selection/interview rule, summarized in tests_scores_selection_interview_and_portfolio."
+        "course_specific_assessment_publication_status": "The official course page includes a course-specific test, score or selection/interview rule, summarized in tests_scores_selection_interview_and_portfolio.",
+        "fee_period_rule": "Imperial charges undergraduate tuition for every year that a course lasts (\"We charge tuition fees for every year that your course lasts\", undergraduate tuition fees page, read 2026-12-01); a course-page fee shown without a period is the fee per year of study."
       },
       "scope": {
         "study_option_id": "imperial_economics_finance_and_data_science",
@@ -10057,7 +10168,8 @@
         "applicant_category": "course applicant; fee-status and programme-route conditions apply"
       },
       "source_ids": [
-        "imperial_page_economics_finance_data_science"
+        "imperial_page_economics_finance_data_science",
+        "imperial-ug-tuition-fees-page"
       ],
       "publication_status": "published",
       "review_status": "verified_course_page_sections",
@@ -25443,7 +25555,7 @@
       "id": "imperial_page_executive_mba",
       "url": "https://www.imperial.ac.uk/study/courses/postgraduate-taught/2027/executive-mba/",
       "title": "Executive MBA | Study | Imperial College London",
-      "checked_at": "2026-10-01",
+      "checked_at": "2026-12-01",
       "access_status": "official_course_content_parsed",
       "review_note": "Official individual course page reviewed in cached visible content: entry qualifications/exceptions, English level, tests and selection, application route/materials/dates, ATAS, fee status/amounts, award levels/progression, funding panel and career statement. Shared institutional rules are separately referenced conditionally."
     },
@@ -25475,7 +25587,7 @@
       "id": "imperial_page_full_time_mba",
       "url": "https://www.imperial.ac.uk/study/courses/postgraduate-taught/2027/full-time-mba/",
       "title": "Full-Time MBA | Study | Imperial College London",
-      "checked_at": "2026-10-01",
+      "checked_at": "2026-12-01",
       "access_status": "official_course_content_parsed",
       "review_note": "Official individual course page reviewed in cached visible content: entry qualifications/exceptions, English level, tests and selection, application route/materials/dates, ATAS, fee status/amounts, award levels/progression, funding panel and career statement. Shared institutional rules are separately referenced conditionally."
     },
@@ -25619,7 +25731,7 @@
       "id": "imperial_ug_deadlines",
       "url": "https://www.imperial.ac.uk/study/apply/undergraduate/process/deadlines/",
       "title": "Deadlines | Study | Imperial College London",
-      "checked_at": "2026-10-01",
+      "checked_at": "2026-12-01",
       "access_status": "official_content_reviewed",
       "review_note": "Visible official-page content checked; evidence is limited to the facts referencing this source."
     },
@@ -25633,9 +25745,9 @@
     },
     {
       "id": "imperial_english_rules",
-      "url": "https://www.imperial.ac.uk/study/apply/english-language-requirements/",
+      "url": "https://www.imperial.ac.uk/study/apply/english-language/",
       "title": "English language requirements | Study | Imperial College London",
-      "checked_at": "2026-10-01",
+      "checked_at": "2026-12-02",
       "access_status": "official_content_reviewed",
       "review_note": "Visible official-page content checked; evidence is limited to the facts referencing this source."
     },
@@ -25659,7 +25771,7 @@
       "id": "imperial_pgt_deadlines",
       "url": "https://www.imperial.ac.uk/study/apply/postgraduate-taught/application-process/deadlines/",
       "title": "Dates and deadlines | Study | Imperial College London",
-      "checked_at": "2026-10-01",
+      "checked_at": "2026-12-01",
       "access_status": "official_content_reviewed",
       "review_note": "Visible official-page content checked; evidence is limited to the facts referencing this source."
     },
@@ -26250,6 +26362,33 @@
       "relationship_source_ids": [
         "imperial_page_medicine_graduate_entry"
       ]
+    },
+    {
+      "id": "imperial-pgt-tuition-fees-page",
+      "url": "https://www.imperial.ac.uk/study/fees-and-funding/postgraduate-taught/tuition-fees/",
+      "title": "Tuition fees | Postgraduate taught | Imperial College London",
+      "checked_at": "2026-12-01",
+      "access": "accessible",
+      "content_review": "Read 2026-12-01: \"We charge tuition fees for every year that your course lasts.\"",
+      "source_kind": "official_fees_page"
+    },
+    {
+      "id": "imperial-ug-tuition-fees-page",
+      "url": "https://www.imperial.ac.uk/study/fees-and-funding/undergraduate/tuition-fees/",
+      "title": "Tuition fees | Undergraduate | Imperial College London",
+      "checked_at": "2026-12-01",
+      "access": "accessible",
+      "content_review": "Read 2026-12-01: \"We charge tuition fees for every year that your course lasts.\"",
+      "source_kind": "official_fees_page"
+    },
+    {
+      "id": "imperial-weekend-mba-programme-page",
+      "url": "https://www.imperial.ac.uk/business-school/study/mba/weekend-mba/",
+      "title": "Weekend MBA | Imperial Business School | Imperial College London",
+      "checked_at": "2026-12-01",
+      "access": "accessible",
+      "content_review": "Read 2026-12-01: \"Duration 23 months, Part-time ... Tuition fee £68,500\"; \"The non-refundable confirmation deposit counts towards the cost of the programme.\"",
+      "source_kind": "official_fees_page"
     }
   ],
   "researched_unknowns": [

@@ -264,7 +264,7 @@
   max-width: none;
 }
 
-.u-map-results-list .uni-card-statuses > .uni-status-tooltip {
+.u-map-results-list .uni-card-statuses > .ui-tooltip-wrap {
   position: relative;
 }
 
@@ -521,17 +521,6 @@
   padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
 }
 
-.map-cluster-pill__count {
-  display: grid;
-  place-items: center;
-  min-width: var(--space-6);
-  height: var(--space-6);
-  padding-inline: var(--space-1);
-  border-radius: var(--radius-full);
-  background: var(--accent);
-  color: var(--text-inverse);
-}
-
 /* A group with no label to show: a plain count. */
 .map-cluster-count {
   justify-content: center;
@@ -587,16 +576,16 @@
     color: var(--interaction-hover-text);
   }
 
-  :root .u-map-results-list .uni-card:hover,
-  :root .custom-map-popup .map-card-wrapper .uni-card:hover {
+  .u-map-results-list .uni-card:hover,
+  .custom-map-popup :where(.map-card-wrapper) .uni-card:hover {
     transform: none;
   }
 
-  :root .custom-map-popup:has(.map-card-wrapper .uni-card:not(.uni-card--compare-selected):hover) :is(.leaflet-popup-content-wrapper, .leaflet-popup-tip) {
+  .custom-map-popup:where(:has(.map-card-wrapper .uni-card:not(.uni-card--compare-selected):hover)) :is(.leaflet-popup-content-wrapper, .leaflet-popup-tip) {
     background: var(--surface-solid);
   }
 
-  .custom-map-popup:has(.map-card-wrapper .uni-card.uni-card--compare-selected:hover) :is(.leaflet-popup-content-wrapper, .leaflet-popup-tip) {
+  .custom-map-popup:where(:has(.map-card-wrapper .uni-card.uni-card--compare-selected:hover)) :is(.leaflet-popup-content-wrapper, .leaflet-popup-tip) {
     background: var(--accent-soft);
   }
 

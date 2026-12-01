@@ -1,9 +1,10 @@
 import "./setup.mjs";
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
-import { readFile } from "node:fs/promises";
 import { getFilterLimits } from "../../frontend/javascript/currency.js";
-import { initI18n, setLanguage } from "../../frontend/javascript/i18n.js";
+import * as i18n from "../../frontend/javascript/i18n.js";
+import { setLanguage } from "../../frontend/javascript/i18n.js";
+import { initTestI18n } from "./helpers/i18n-test-loader.mjs";
 import { saveProfile } from "../../frontend/javascript/utils/persistence.js";
 import {
   applyUrlParamsToState,
@@ -25,19 +26,7 @@ import {
 } from "../../frontend/javascript/pages/universities/query-state.js";
 
 const previousFetch = global.fetch;
-global.fetch = async (url) => {
-  const target = String(url || "").split("?")[0];
-  if (target.endsWith("Localization/eng")) {
-    return {
-      ok: true,
-      async text() {
-        return readFile(new URL("../../frontend/Localization/eng", import.meta.url), "utf8");
-      },
-    };
-  }
-  return { ok: false, async text() { return ""; } };
-};
-await initI18n();
+await initTestI18n(i18n, { languages: ["eng"], namespaces: ["common", "catalog"] });
 global.fetch = previousFetch;
 
 let savedLocalStorage;
@@ -81,7 +70,7 @@ test("clampPercent, clampTuition, hasProfileEvidence, and compare ID list helper
   assert.equal(hasProfileEvidence({ exams: [{ id: "SAT", score: 1500 }], languages: [] }), true);
   assert.equal(hasProfileEvidence({ exams: [], languages: [{ code: "en", level: "C1" }] }), true);
 
-  assert.equal(hasProfileForRanking({ exams: [], languages: [], studyLevel: "Any", fundingType: "any", studyMode: "Any" }), false);
+  assert.equal(hasProfileForRanking({ exams: [], languages: [], studyLevel: "Any", studyMode: "Any" }), false);
   assert.equal(hasProfileForRanking({ major: "Computer Science", exams: [], languages: [] }), true);
   assert.equal(hasProfileForRanking({ budget: 12000, exams: [], languages: [] }), true);
   assert.equal(hasProfileForRanking({ gpa: "3.8", exams: [], languages: [] }), true);
@@ -92,17 +81,20 @@ test("clampPercent, clampTuition, hasProfileEvidence, and compare ID list helper
 
 test("createInitialCatalogState resolves defaults, query-triggered relevance sort, saved currency bounds, and minRangeGap", () => {
   const usdLimits = getFilterLimits("USD");
-  saveProfile({ fundingType: "grant", exams: [{ id: "SAT", score: 1450 }] });
+  saveProfile({ studyLevel: "Master", exams: [{ id: "SAT", score: 1450 }] });
 
   const withProfile = createInitialCatalogState({
     pageParams: new URLSearchParams(""),
-    savedState: {},
+    savedState: { funding_type: "grant" },
     currentCurrency: "USD",
     currentLimits: usdLimits,
   });
   assert.equal(withProfile.defaultSortMode, "uni_ai");
   assert.equal(withProfile.state.sort, "uni_ai");
+  // Funding is a stored catalog filter; the profile level fills the empty level filter.
   assert.equal(withProfile.state.funding_type, "grant");
+  assert.equal(withProfile.state.study_level, "master");
+  assert.equal(withProfile.state.profile_level_seed, "master");
   assert.equal(withProfile.state.min_tuition, usdLimits.min);
   assert.equal(withProfile.state.max_tuition, usdLimits.max);
 
@@ -123,10 +115,55 @@ test("createInitialCatalogState resolves defaults, query-triggered relevance sor
   assert.equal(withSearchAndConvertedBounds.state.activeTab, "compare");
   assert.equal(withSearchAndConvertedBounds.state.q, "MIT");
   assert.equal(withSearchAndConvertedBounds.state.sort, "relevance");
-  assert.equal(withSearchAndConvertedBounds.state.only_saved, true);
+  // A stored "saved only" flag from an older version no longer filters the catalog.
+  assert.equal(withSearchAndConvertedBounds.state.only_saved, false);
+  assert.equal(withSearchAndConvertedBounds.state.saved_view, false);
   assert.equal(withSearchAndConvertedBounds.state.max_tuition, kztLimits.max);
   assert.ok(withSearchAndConvertedBounds.state.min_tuition >= kztLimits.min);
   assert.ok(withSearchAndConvertedBounds.state.max_tuition >= withSearchAndConvertedBounds.state.min_tuition + kztLimits.step);
+});
+
+test("the saved view ignores the stored catalog filters but keeps sort, view mode, and UniFit preferences", () => {
+  const usdLimits = getFilterLimits("USD");
+  const storedState = {
+    q: "MIT",
+    country: "Kazakhstan",
+    city: "Almaty",
+    study_level: "bachelor",
+    min_tuition: 5000,
+    only_reviewed: true,
+    sort: "rank_asc",
+    viewMode: "map",
+    practice_vs_science: 80,
+  };
+  for (const search of ["?saved=1", "?only_saved=1"]) {
+    const { state } = createInitialCatalogState({
+      pageParams: new URLSearchParams(search),
+      savedState: storedState,
+      currentCurrency: "USD",
+      currentLimits: usdLimits,
+    });
+    assert.equal(state.saved_view, true, search);
+    assert.equal(state.only_saved, true, search);
+    assert.equal(state.q, "");
+    assert.equal(state.country, "");
+    assert.equal(state.city, "");
+    assert.equal(state.study_level, "");
+    assert.equal(state.only_reviewed, false);
+    assert.equal(state.min_tuition, usdLimits.min);
+    assert.equal(state.sort, "rank_asc");
+    assert.equal(state.viewMode, "map");
+    assert.equal(state.practice_vs_science, 80);
+  }
+
+  const { state: catalog } = createInitialCatalogState({
+    pageParams: new URLSearchParams(""),
+    savedState: storedState,
+    currentCurrency: "USD",
+    currentLimits: usdLimits,
+  });
+  assert.equal(catalog.saved_view, false);
+  assert.equal(catalog.country, "Kazakhstan");
 });
 
 test("countActiveFilters, buildCatalogParams, buildSectionUrlParams, buildCatalogAiSortPayload, and buildFallbackListParams match API and URL contracts", () => {
@@ -170,10 +207,12 @@ test("countActiveFilters, buildCatalogParams, buildSectionUrlParams, buildCatalo
     cost_basis: "tuition",
     sort: "uni_ai",
     activeTab: "compare",
+    saved_view: true,
     only_saved: true,
     only_reviewed: true,
   };
-  assert.equal(countActiveFilters(aiState, limits), 8);
+  // The saved view is a separate list, not a filter, so it does not add to the count.
+  assert.equal(countActiveFilters(aiState, limits), 7);
 
   const apiParams = buildCatalogParams(aiState, {
     forApi: true,
@@ -200,7 +239,8 @@ test("countActiveFilters, buildCatalogParams, buildSectionUrlParams, buildCatalo
   });
   assert.equal(sectionParams.get("tab"), "compare");
   assert.equal(sectionParams.get("sort"), "uni_ai");
-  assert.equal(sectionParams.get("only_saved"), "1");
+  assert.equal(sectionParams.get("saved"), "1");
+  assert.equal(sectionParams.get("only_saved"), null);
   assert.equal(sectionParams.get("only_reviewed"), "1");
   assert.equal(sectionParams.get("focus_uni"), "mit-usa-cambridge");
   assert.equal(sectionParams.get("compare"), null);
@@ -259,7 +299,8 @@ test("readPageParams and applyUrlParamsToState hydrate URL parameters and focus_
   assert.equal(state.sort, "relevance");
   assert.equal(state.viewMode, "map");
   assert.equal(state.page, 4);
-  assert.equal(state.only_saved, true);
+  // The saved view is chosen when the state is created, not by a later URL pass.
+  assert.equal(state.only_saved, false);
   assert.equal(state.cost_basis, "tuition");
   assert.equal(state.min_tuition, 10000);
   assert.equal(state.max_tuition, 50000);

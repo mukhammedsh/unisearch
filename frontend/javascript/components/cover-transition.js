@@ -174,22 +174,49 @@ function readCoverMotionTiming() {
   return { duration, easing };
 }
 
+/**
+ * Reads an element's visible viewport rect as a plain geometry object, or null when collapsed.
+ * @param {Element} element
+ * @returns {{ left: number, top: number, right: number, bottom: number, width: number, height: number } | null}
+ */
+function readVisibleRect(element) {
+  const rect = element.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return null;
+  return {
+    left: rect.left,
+    top: rect.top,
+    right: rect.right,
+    bottom: rect.bottom,
+    width: rect.width,
+    height: rect.height,
+  };
+}
+
+/**
+ * Builds a morph target geometry state for a cover or card container, or null when collapsed.
+ * @param {Element} element
+ * @param {string} [objectPosition]
+ * @returns {{ rect: { left: number, top: number, right: number, bottom: number, width: number, height: number }, objectPosition: string, radius: string } | null}
+ */
+function readMorphTargetState(element, objectPosition = "50% 50%") {
+  const rect = readVisibleRect(element);
+  if (!rect) return null;
+  return {
+    rect,
+    objectPosition: objectPosition || "50% 50%",
+    radius: readCornerRadii(element),
+  };
+}
+
 function captureSnapshotMetrics(img, clipContainer) {
   if (!(img instanceof HTMLImageElement) || !img.complete || img.naturalWidth <= 0 || img.naturalHeight <= 0) {
     return null;
   }
   const targetBox = clipContainer instanceof Element ? clipContainer : img;
-  const rect = targetBox.getBoundingClientRect();
-  if (rect.width <= 0 || rect.height <= 0) return null;
+  const rect = readVisibleRect(targetBox);
+  if (!rect) return null;
   return {
-    rect: {
-      left: rect.left,
-      top: rect.top,
-      right: rect.right,
-      bottom: rect.bottom,
-      width: rect.width,
-      height: rect.height,
-    },
+    rect,
     natW: img.naturalWidth,
     natH: img.naturalHeight,
     objectPosition: getComputedStyle(img).objectPosition || "50% 50%",
@@ -481,23 +508,6 @@ export function takeCoverHandoff(url) {
   /** @type {ReturnType<typeof captureSnapshotMetrics>} */
   let fromState = null;
 
-  function buildCoverTargetState(cover, objectPosition) {
-    const rect = cover.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return null;
-    return {
-      rect: {
-        left: rect.left,
-        top: rect.top,
-        right: rect.right,
-        bottom: rect.bottom,
-        width: rect.width,
-        height: rect.height,
-      },
-      objectPosition: objectPosition || "50% 50%",
-      radius: readCornerRadii(cover),
-    };
-  }
-
   return {
     /** Captures source geometry and hides the card thumbnail before the outgoing snapshot. */
     markSource() {
@@ -534,7 +544,7 @@ export function takeCoverHandoff(url) {
 
       if (useLoadingCover && fromState) {
         cover.classList.add(MORPH_TARGET_CLASS);
-        const toState = buildCoverTargetState(cover, getComputedStyle(standIn).objectPosition);
+        const toState = readMorphTargetState(cover, getComputedStyle(standIn).objectPosition);
         mountCoverMorph(fromState, toState);
       }
     },
@@ -563,7 +573,7 @@ export function takeCoverHandoff(url) {
           ? getComputedStyle(standIn).objectPosition
           : "50% 50%";
       if (fromState) {
-        const toState = buildCoverTargetState(cover, targetPos);
+        const toState = readMorphTargetState(cover, targetPos);
         mountCoverMorph(fromState, toState);
       }
     },
@@ -635,23 +645,11 @@ export function takeReverseCoverHandoff(currentUrl, targetUrl) {
       targetImg.classList.add(HIDDEN_CLASS);
 
       const targetMedia = targetImg.closest(".uni-media") || targetImg;
-      const targetRect = targetMedia.getBoundingClientRect();
-      if (targetRect.width <= 0 || targetRect.height <= 0) {
+      const toState = readMorphTargetState(targetMedia, getComputedStyle(targetImg).objectPosition || "50% 60%");
+      if (!toState) {
         targetImg.classList.remove(HIDDEN_CLASS);
         return;
       }
-      const toState = {
-        rect: {
-          left: targetRect.left,
-          top: targetRect.top,
-          right: targetRect.right,
-          bottom: targetRect.bottom,
-          width: targetRect.width,
-          height: targetRect.height,
-        },
-        objectPosition: getComputedStyle(targetImg).objectPosition || "50% 60%",
-        radius: readCornerRadii(targetMedia),
-      };
       mountCoverMorph(fromState, toState);
     },
     startOnReady(readyPromise) {

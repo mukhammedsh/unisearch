@@ -9,6 +9,7 @@ from app.core.files import RequiredDataUnavailable
 from app.core.observability import setup_observability
 from app.core.paths import UNIVERSITY_ASSETS_DIR
 from app.core.security import (
+    SlidingWindowRateLimiter,
     build_rate_limiter,
     is_plain_health_probe,
     is_protected_ops_request,
@@ -85,6 +86,10 @@ _GLOBAL_RATE_LIMITER = build_rate_limiter(
     limit=GLOBAL_RATE_LIMIT_REQUESTS,
     window_seconds=GLOBAL_RATE_LIMIT_WINDOW_SEC,
     redis_key_prefix="api:rate-limit:global",
+)
+_REVIEWED_IDS_RATE_LIMITER = SlidingWindowRateLimiter(
+    limit=GLOBAL_RATE_LIMIT_REQUESTS,
+    window_seconds=GLOBAL_RATE_LIMIT_WINDOW_SEC,
 )
 _EXPENSIVE_RATE_LIMITER = build_rate_limiter(
     limit=EXPENSIVE_RATE_LIMIT_REQUESTS,
@@ -259,7 +264,8 @@ def _rate_limit_result(request: Request) -> tuple[Response | None, dict[str, str
         return None, {}
 
     client_key = request_client_ip(request)
-    allowed, remaining, retry_after = _GLOBAL_RATE_LIMITER.check(client_key)
+    limiter = _REVIEWED_IDS_RATE_LIMITER if request.url.path == admissions.REVIEWED_IDS_PATH else _GLOBAL_RATE_LIMITER
+    allowed, remaining, retry_after = limiter.check(client_key)
     if not allowed:
         return _rate_limit_response(
             GLOBAL_RATE_LIMIT_REQUESTS,

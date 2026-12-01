@@ -1,3 +1,4 @@
+import { isReviewedAdmissionsId, rememberAdmissionsMembership } from "../../utils/admissions-membership.js";
 import { API_BASE, createSafeStorage } from "../../utils.js";
 import { getCurrentLanguage } from "../../i18n.js";
 import { shouldOpenUniversitiesInNewTab, shouldStoreRecentUniversities } from "../../settings.js";
@@ -21,6 +22,8 @@ export const COMPARE_ADMISSION_CHOICES_KEY = "unisearch_compare_admission_choice
 export const RECENT_UNIVERSITIES_KEY = "unisearch_recent_university_ids_v1";
 export const MAX_COMPARE_UNIVERSITIES = 2;
 export const MAX_RECENT_UNIVERSITIES = 12;
+/** Fired on `window` after `writeIdListStorage`; `event.detail.key` names the changed list. */
+export const ID_LIST_CHANGE_EVENT = "unisearch:id-list-change";
 
 let __guideExternalUpdateHandler = null;
 let __guideHashChangeHandler = null;
@@ -32,19 +35,35 @@ export function bindGuideExternalUpdates(handler) {
     window.removeEventListener("languageChanged", __guideExternalUpdateHandler);
     window.removeEventListener("examConfigLoaded", __guideExternalUpdateHandler);
     window.removeEventListener("languageConfigLoaded", __guideExternalUpdateHandler);
+    __guideExternalUpdateHandler = null;
   }
+  if (typeof handler !== "function") return () => {};
   __guideExternalUpdateHandler = handler;
   window.addEventListener("languageChanged", __guideExternalUpdateHandler);
   window.addEventListener("examConfigLoaded", __guideExternalUpdateHandler);
   window.addEventListener("languageConfigLoaded", __guideExternalUpdateHandler);
+  return () => {
+    if (__guideExternalUpdateHandler !== handler) return;
+    window.removeEventListener("languageChanged", handler);
+    window.removeEventListener("examConfigLoaded", handler);
+    window.removeEventListener("languageConfigLoaded", handler);
+    __guideExternalUpdateHandler = null;
+  };
 }
 
 export function bindGuideHashChange(handler) {
   if (__guideHashChangeHandler) {
     window.removeEventListener("hashchange", __guideHashChangeHandler);
+    __guideHashChangeHandler = null;
   }
+  if (typeof handler !== "function") return () => {};
   __guideHashChangeHandler = handler;
   window.addEventListener("hashchange", __guideHashChangeHandler);
+  return () => {
+    if (__guideHashChangeHandler !== handler) return;
+    window.removeEventListener("hashchange", handler);
+    __guideHashChangeHandler = null;
+  };
 }
 
 export function hasSeenUniversitiesTour() {
@@ -89,6 +108,9 @@ export function writeIdListStorage(key, ids) {
       .filter(Boolean),
   ));
   safeLocalStorage.setJson(key, normalized);
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent(ID_LIST_CHANGE_EVENT, { detail: { key } }));
+  }
 }
 
 export function rememberRecentUniversity(id) {
@@ -122,6 +144,8 @@ export function getDetailCacheEntry(universityId, lang = getCurrentLanguage()) {
   const cacheKey = `${key}::${normalizedLang}`;
   const entry = readDetailCache()[cacheKey];
   if (!entry || typeof entry !== "object" || !entry.data || typeof entry.data !== "object") return null;
+  const availability = entry.data.admissions_catalog?.availability;
+  if (availability !== "reviewed" && availability !== "legacy_unreviewed") return null;
   return {
     key: cacheKey,
     data: entry.data,
@@ -184,7 +208,7 @@ export function hasInstantUniversityDetail(universityId, lang = getCurrentLangua
 
   const cached = getDetailCacheEntry(key, normalizedLang);
   if (!cached) return false;
-  if (cached.data?.admissions_catalog?.availability === "reviewed") return false;
+  if (isReviewedAdmissionsId(key) || cached.data.admissions_catalog.availability === "reviewed") return false;
   return (Date.now() - cached.ts) < DETAIL_CACHE_TTL_MS;
 }
 
@@ -194,7 +218,7 @@ export function hasInstantUniversityDetail(universityId, lang = getCurrentLangua
  * @param {{ requireReviewedCatalog?: boolean }} [options]
  * @returns {Promise<Record<string, any>>}
  */
-export async function fetchUniversityDetailCached(universityId, { requireReviewedCatalog = false } = {}) {
+export async function fetchUniversityDetailCached(universityId, { requireReviewedCatalog = isReviewedAdmissionsId(universityId) } = {}) {
   const key = String(universityId || "").trim();
   const lang = String(getCurrentLanguage() || "eng").trim().toLowerCase() || "eng";
   if (!key) throw new Error("University ID is required");
@@ -202,6 +226,7 @@ export async function fetchUniversityDetailCached(universityId, { requireReviewe
   const staticDetail = await loadStaticUniversityDetail(key, lang);
   if (staticDetail) {
     if (!requireReviewedCatalog || staticDetail?.admissions_catalog?.availability === "reviewed") {
+      rememberAdmissionsMembership(staticDetail);
       return staticDetail;
     }
   }
@@ -228,6 +253,7 @@ export async function fetchUniversityDetailCached(universityId, { requireReviewe
         const response = await fetch(url, { headers });
         if (response.status === 304 && cached?.data && (!requireReviewedCatalog || reviewed)) {
           touchDetailCacheEntry(key, lang);
+          rememberAdmissionsMembership(cached.data);
           return cached.data;
         }
         if (response.ok) {
@@ -236,6 +262,7 @@ export async function fetchUniversityDetailCached(universityId, { requireReviewe
           if (requireReviewedCatalog && data?.admissions_catalog?.availability !== "reviewed") {
             throw new Error("Reviewed university catalog contract is unavailable");
           }
+          rememberAdmissionsMembership(data);
           setDetailCacheEntry(key, data, response.headers.get("ETag") || "", lang);
           return data;
         }

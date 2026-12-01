@@ -13,7 +13,7 @@
     {
       "packet_id": "a",
       "path": "backend/data/drafts/nazarbayev-university-kaz-astana/packet-a/research.json",
-      "sha256": "88ccf684ab927f42850c3d77564c9669317c6873e913c3957959de430bc8a67d",
+      "sha256": "1c003ed77e1edee4c2a5a456849a4495ab6fb02905222ba28b1e6a5fe0b71e93",
       "handoff_status": "ready_for_review",
       "handoff_path": "backend/data/drafts/nazarbayev-university-kaz-astana/packet-a/handoff.md",
       "handoff_sha256": "15687b1f18dde3d20b15a71556552d7a5519d76e4d55d21d31f1b92ca6b60952"
@@ -235,7 +235,7 @@
       "publication_status": "published_date",
       "review_status": "verified",
       "review_status_field": "review_status",
-      "checked_at": "2026-10-23",
+      "checked_at": "2026-12-01",
       "attributes": {},
       "provenance": {
         "packet_id": "a",
@@ -1047,8 +1047,8 @@
       "owner_packet": "a",
       "url": "https://nu.edu.kz/admissions/how-to-apply/foundation-undergraduate/regular-admissions/",
       "title": "Regular Admissions — Foundation & Undergraduate",
-      "checked_at": "2026-10-24",
-      "content_reviewed_at": "2026-10-24",
+      "checked_at": "2026-12-01",
+      "content_reviewed_at": "2026-12-01",
       "access_status": "accessible",
       "review_status": "reviewed",
       "review_status_field": "content_review_status",

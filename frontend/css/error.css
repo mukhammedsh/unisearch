@@ -46,6 +46,7 @@ body[data-page="error-404"] {
   line-height: var(--leading-tight);
   color: var(--text);
   letter-spacing: -0.03em;
+  text-wrap: balance;
 }
 
 .error-kicker,
@@ -55,6 +56,10 @@ body[data-page="error-404"] {
   font-weight: var(--font-weight-medium);
   color: var(--text);
   letter-spacing: inherit;
+}
+
+.error-code {
+  font-variant-numeric: tabular-nums;
 }
 
 .error-page .error-desc {

@@ -10,6 +10,7 @@ import {
   queryStaticStudyOptions,
 } from "../../frontend/javascript/pages/universities/snapshot-filter.js";
 import {
+  hasStaticReviewedAdmissions,
   hasStaticSnapshotAssets,
   loadStaticCatalog,
   loadStaticSnapshotManifest,
@@ -260,6 +261,8 @@ test("fetchUniversitiesList serves static snapshot with zero backend API calls w
 
   const manifest = await loadStaticSnapshotManifest();
   assert.equal(manifest.assets_included, true);
+  assert.equal(hasStaticReviewedAdmissions("mit-usa-cambridge"), true);
+  assert.equal(hasStaticReviewedAdmissions("oxford-uk"), false);
   assert.equal(hasStaticSnapshotAssets(), true);
   assert.equal(staticSnapshotAssetUrl("thumbnails-small/mit.webp"), "/snapshot/assets/thumbnails-small/mit.webp");
 

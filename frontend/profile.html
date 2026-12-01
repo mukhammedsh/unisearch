@@ -163,32 +163,6 @@
                     <select id="profileBudgetCurrency" class="ui-select ui-select--lg profile-input profile-input--select profile-budget-currency" data-flags="off" aria-label="Budget currency" data-i18n-aria-label="profile.budget_currency_label"></select>
                   </div>
                 </div>
-
-                <div class="profile-field">
-                  <label class="profile-field-label" for="profileFundingTypeSelect" data-i18n="profile.label.funding_type">Funding you look for</label>
-                  <select id="profileFundingTypeSelect" class="ui-select ui-select--lg profile-input profile-input--select">
-                    <option value="any" data-i18n="profile.option.funding_any">Any (Grant + Paid)</option>
-                    <option value="grant" data-i18n="profile.option.funding_grant">Grant only</option>
-                    <option value="paid" data-i18n="profile.option.funding_paid">Paid only</option>
-                  </select>
-
-                  <div id="profileLowBudgetGrantHint" class="profile-budget-grant-hint" hidden>
-                    <div class="profile-budget-grant-hint__content">
-                      <span data-heroicon="information-circle" data-icon-size="16"></span>
-                      <span class="profile-budget-grant-hint__text" data-i18n="profile.hint.low_budget_grant">
-                        Budget is under $1000. Maybe you need Grant only.
-                      </span>
-                    </div>
-                    <div class="profile-budget-grant-hint__actions">
-                      <button id="profileLowBudgetGrantApply" type="button" class="ui-btn ui-btn--sm ui-btn--primary profile-budget-grant-hint__cta" data-i18n="profile.hint.low_budget_grant_action">
-                        Set Grant only
-                      </button>
-                      <button id="profileLowBudgetGrantDismiss" type="button" class="ui-btn ui-btn--sm ui-btn--icon profile-budget-grant-hint__dismiss" title="Dismiss hint" data-i18n-title="profile.hint.dismiss" aria-label="Dismiss hint" data-i18n-aria-label="profile.hint.dismiss">
-                        <span data-heroicon="x-mark" data-icon-size="16"></span>
-                      </button>
-                    </div>
-                  </div>
-                </div>
               </div>
             </section>
 
@@ -224,18 +198,19 @@
                   <fieldset class="profile-gpa-scale" id="gpaScaleChoice">
                     <legend class="profile-form-label profile-gpa-scale__legend">
                       <span data-i18n="profile.gpa_scale.legend">Your GPA is out of</span>
-                      <span class="profile-info-wrap">
+                      <span class="ui-tooltip-wrap">
                         <button
                           type="button"
-                          class="profile-info"
+                          class="ui-tooltip-trigger ui-tooltip-trigger--info"
+                          aria-expanded="false"
                           aria-label="How GPA works here"
                           data-i18n-aria-label="profile.gpa_info_title"
                         >
                           <span data-heroicon="information-circle" data-icon-size="16"></span>
                         </button>
-                        <span class="profile-tooltip" role="tooltip">
-                          <strong data-i18n="profile.gpa_info_title">How GPA works here</strong>
-                          <span data-i18n="profile.gpa_info_tooltip">
+                        <span class="ui-tooltip-bubble ui-tooltip-bubble--wide" role="tooltip">
+                          <span class="ui-tooltip-title" data-i18n="profile.gpa_info_title">How GPA works here</span>
+                          <span class="ui-tooltip-text" data-i18n="profile.gpa_info_tooltip">
                             Select your grading scale: 4.0 (international standard, US, NIS) or 5.0 (Kazakhstan and CIS school certificate). UniSearch automatically aligns your grade with university requirements.
                           </span>
                         </span>
@@ -396,27 +371,27 @@
     </section>
 
     <!-- Confirmations: Unsaved Changes -->
-    <dialog class="profile-confirm-modal" id="profileUnsavedModal" closedby="any" aria-labelledby="profileUnsavedTitle" aria-describedby="profileUnsavedMessage">
-      <div class="profile-confirm-card">
-        <h2 id="profileUnsavedTitle" data-i18n="profile.unsaved.title">Unsaved Changes</h2>
-        <p id="profileUnsavedMessage" data-i18n="profile.unsaved.message">You have unsaved profile changes. What do you want to do?</p>
-        <div class="profile-confirm-actions">
+    <dialog class="ui-dialog ui-dialog--sm motion-top-layer" id="profileUnsavedModal" closedby="any" aria-labelledby="profileUnsavedTitle" aria-describedby="profileUnsavedMessage">
+      <div class="ui-dialog__header">
+        <h2 class="ui-dialog__title" id="profileUnsavedTitle" data-i18n="profile.unsaved.title">Unsaved Changes</h2>
+      </div>
+      <p class="ui-dialog__body" id="profileUnsavedMessage" data-i18n="profile.unsaved.message">You have unsaved profile changes. What do you want to do?</p>
+      <div class="ui-dialog__footer profile-confirm-actions">
           <button id="profileCancelCloseBtn" class="ui-btn ui-btn--lg profile-add profile-add--secondary" type="button" autofocus data-i18n="profile.unsaved.cancel">Keep editing</button>
           <button id="profileDiscardBtn" class="ui-btn ui-btn--lg ui-btn--danger-soft profile-delete profile-delete--danger" type="button" data-i18n="profile.unsaved.discard">Discard changes</button>
           <button id="profileSaveAndCloseBtn" class="ui-btn ui-btn--lg ui-btn--primary profile-add profile-add--primary" type="button" data-i18n="profile.unsaved.save_close">Save and close</button>
-        </div>
       </div>
     </dialog>
 
     <!-- Confirmations: Reset Profile -->
-    <dialog class="profile-confirm-modal profile-confirm-modal--reset" id="profileResetModal" closedby="any" aria-labelledby="profileResetTitle">
-      <div class="profile-confirm-card">
-        <h2 id="profileResetTitle" data-i18n="profile.reset.confirm_title">Reset all profile data?</h2>
-        <p data-i18n="profile.reset.confirm_message">This will remove all saved profile data on this device and set the profile back to empty values.</p>
-        <div class="profile-confirm-actions">
+    <dialog class="ui-dialog ui-dialog--sm motion-top-layer" id="profileResetModal" closedby="any" aria-labelledby="profileResetTitle" aria-describedby="profileResetMessage">
+      <div class="ui-dialog__header">
+        <h2 class="ui-dialog__title" id="profileResetTitle" data-i18n="profile.reset.confirm_title">Reset all profile data?</h2>
+      </div>
+      <p class="ui-dialog__body" id="profileResetMessage" data-i18n="profile.reset.confirm_message">This will remove all saved profile data on this device and set the profile back to empty values.</p>
+      <div class="ui-dialog__footer profile-confirm-actions profile-confirm-actions--reset">
           <button id="profileResetCancelBtn" class="ui-btn ui-btn--lg profile-add profile-add--secondary" type="button" autofocus data-i18n="profile.reset.cancel">Cancel</button>
           <button id="profileResetConfirmBtn" class="ui-btn ui-btn--lg ui-btn--danger-soft profile-delete profile-delete--danger" type="button" data-i18n="profile.reset.confirm">Reset data</button>
-        </div>
       </div>
     </dialog>
   </main>

@@ -1,20 +1,16 @@
 import "./setup.mjs";
+import { initTestI18n } from "./helpers/i18n-test-loader.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { readAdmissionsCatalog } from "./admissions-catalog-fixture.mjs";
 
-global.fetch = async (url) => {
-  const target = String(url || "").split("?")[0];
-  if (target.endsWith("Localization/eng")) return { ok: true, async text() { return readFile(new URL("../../frontend/Localization/eng", import.meta.url), "utf8"); } };
-  if (target.endsWith("Localization/ru")) return { ok: true, async text() { return readFile(new URL("../../frontend/Localization/ru", import.meta.url), "utf8"); } };
-  return { ok: false, async text() { return ""; } };
-};
 
-const { initI18n, setLanguage } = await import("../../frontend/javascript/i18n.js");
+const i18n = await import("../../frontend/javascript/i18n.js");
+const { setLanguage } = i18n;
 const { getProgramLevelKeys, renderProgramCoverage, renderProgramsSection, resolveDisplayedCoverageProgram, resolveProgramByIdentifier, resolveProgramByName, resolveProgramCoverage } = await import("../../frontend/javascript/pages/university/render-content.js");
 const { renderAdmissionsContext } = await import("../../frontend/javascript/pages/university/admissions-render.js");
-await initI18n();
+await initTestI18n(i18n);
 
 const admissionsCatalog = await readAdmissionsCatalog();
 const acceptedInstitutions = Object.fromEntries(admissionsCatalog.institutions.map(row => [row.institution.id, row]));
@@ -699,12 +695,12 @@ test("renderProgramsSection formats program details, level filter, search filter
   assert.ok(container.innerHTML.includes("MSc in Computer Science"));
   assert.match(container.innerHTML, /<form class="admissions-programs__toolbar admissions-programs__toolbar--catalog" data-program-search-form>/);
   assert.match(container.innerHTML, /<label for="program-search-input">Study option or subject<\/label>/);
-  assert.match(container.innerHTML, /data-program-search-submit/);
+  assert.doesNotMatch(container.innerHTML, /type="submit"/);
   assert.ok(container.innerHTML.includes("Advanced study of computer science principles."));
   assert.ok(container.innerHTML.includes("Software"));
   const essentials = container.innerHTML.match(/<dl class="program-card-rows admissions-programs__essentials">([\s\S]*?)<\/dl>/)?.[1];
   assert.ok(essentials);
-  assert.doesNotMatch(essentials, /program-tag|program-pill/);
+  assert.doesNotMatch(essentials, /ui-badge/);
   assert.match(essentials, /<dd class="program-card-value">/);
   assert.ok(container.innerHTML.includes("35 000") || container.innerHTML.includes("35,000") || container.innerHTML.includes("USD"));
   assert.ok(container.innerHTML.includes("15%"));
@@ -798,6 +794,7 @@ test("renderProgramsSection binds card toggles, level filters, admission action 
 
   const container = {
     innerHTML: "",
+    contains: () => false,
     querySelector: (sel) => {
       if (sel === "[data-program-search]") return mockInput;
       if (sel === "[data-program-search-clear]") return mockClearBtn;
@@ -937,6 +934,7 @@ test("renderProgramsSection search filtering, toggle close, escape key, and prof
 
   const container = {
     innerHTML: "",
+    contains: () => false,
     querySelector: (sel) => {
       if (sel === "[data-program-search]") return mockInput;
       if (sel === "[data-program-search-clear]") return mockClearBtn;
@@ -1018,7 +1016,7 @@ test("renderProgramsSection selects profile study level when activeLevelStored i
       university,
     });
 
-    assert.match(container.innerHTML, /class="programs-level-tab is-active" data-program-level="master"/);
+    assert.match(container.innerHTML, /class="ui-tabs__tab" data-program-level="master" aria-pressed="true"/);
     assert.equal((container.innerHTML.match(/<article class="program-card/g) || []).length, 1);
   } finally {
     if (originalStorage === undefined) delete window.localStorage;
@@ -1138,7 +1136,7 @@ test("renderProgramsSection residual signal rows and program-level filters", () 
 
   assert.ok(container.innerHTML.includes("program-signal--residual"));
   assert.ok(container.innerHTML.includes("Unmatched Doctoral Program"));
-  assert.ok(container.innerHTML.includes("programs-level-filter"));
+  assert.ok(container.innerHTML.includes("data-program-level"));
 });
 
 test("comprehensive unit tests for renderProgramsSection extracted helpers", () => {
@@ -1214,6 +1212,7 @@ test("comprehensive unit tests for renderProgramsSection extracted helpers", () 
 
   const container = {
     innerHTML: "",
+    contains: () => false,
     querySelector: (sel) => {
       if (sel === "[data-program-search]") return mockInput;
       if (sel === "[data-program-search-clear]") return mockClearBtn;
@@ -1330,4 +1329,24 @@ test("comprehensive unit tests for renderProgramsSection extracted helpers", () 
 
   assert.equal(selectedProgram.id, "p1");
   assert.equal(focusedInput, true);
+});
+
+test("renderProgramsSection keeps the admission navigation button clickable beside the selected status", () => {
+  const container = { innerHTML: "", querySelector: () => null, querySelectorAll: () => [] };
+  const programs = [
+    { id: "p-cs", name: "Computer Science", study_levels: ["Bachelor"] },
+    { id: "p-math", name: "Mathematics", study_levels: ["Bachelor"] },
+  ];
+  renderProgramsSection({
+    admissionsData: {},
+    container,
+    university: { id: "selected-action-test-uni", academics: { programs } },
+    selectedProgram: programs[0],
+  });
+
+  assert.equal((container.innerHTML.match(/data-program-admission=/g) || []).length, 2);
+  assert.equal((container.innerHTML.match(/data-selected-program/g) || []).length, 1);
+  assert.match(container.innerHTML, /class="ui-btn ui-btn--sm program-card__admission-action is-selected-program" data-program-admission="p-cs" aria-label="Open admission: Computer Science"/);
+  assert.match(container.innerHTML, /data-selected-program role="status"[^>]*>.*Selected for admission<\/span>/);
+  assert.match(container.innerHTML, /class="ui-btn ui-btn--sm program-card__admission-action" data-program-admission="p-math" aria-label="See admission for this program: Mathematics"/);
 });

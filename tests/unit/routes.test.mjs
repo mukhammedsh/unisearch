@@ -28,6 +28,8 @@ import {
   extractUniversityIdFromLocation,
   resolveAppBasePath,
   resolveAppBaseUrl,
+  routeSavedUniversities,
+  isSavedViewParams,
 } from "../../frontend/javascript/routes.js";
 
 describe("routes.js", () => {
@@ -41,6 +43,22 @@ describe("routes.js", () => {
       pathname: "/",
       search: "",
     };
+  });
+
+  describe("saved-universities view", () => {
+    it("gives the saved view its own catalog address", () => {
+      window.APP_USE_PRETTY_URLS = true;
+      assert.equal(routeSavedUniversities(), "/?saved=1");
+      window.APP_USE_PRETTY_URLS = false;
+      assert.equal(routeSavedUniversities({ q: "MIT" }), "index.html?q=MIT&saved=1");
+    });
+
+    it("recognizes the saved view and the address older versions wrote", () => {
+      assert.equal(isSavedViewParams(new URLSearchParams("saved=1")), true);
+      assert.equal(isSavedViewParams(new URLSearchParams("only_saved=1")), true);
+      assert.equal(isSavedViewParams(new URLSearchParams("saved=0")), false);
+      assert.equal(isSavedViewParams(new URLSearchParams("")), false);
+    });
   });
 
   describe("usePrettyUrls", () => {

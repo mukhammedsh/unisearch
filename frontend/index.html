@@ -52,11 +52,11 @@
     <div class="site-initial-loader__spinner"></div>
   </div>
   <main class="u-page">
-    <h1 class="sr-only" data-i18n="universities.page_heading">Universities</h1>
+    <h1 class="sr-only" id="universitiesPageHeading" data-i18n="universities.page_heading">Universities</h1>
     <div class="u-section-bar">
       <div class="u-section-meta">
         <div id="uFoundSummary" class="u-found" aria-live="polite">
-          <span data-i18n="universities.found_prefix">Found</span> <span id="totalCount" class="u-found-count">0</span> <span data-i18n="universities.found_suffix">universities</span>
+          <span id="totalCountPrefix" data-i18n="universities.found_prefix">Found</span> <span id="totalCount" class="u-found-count">0</span> <span id="totalCountSuffix" data-i18n="universities.found_suffix">universities</span>
         </div>
 
         <div id="unifitContextBar" class="u-unifit-context" hidden>
@@ -81,10 +81,10 @@
           <div id="mobileRecentSlot" class="u-mobile-recent-slot">
             <div id="recentlyViewedBar" class="u-recent" hidden></div>
           </div>
-          <button id="mobileFilterToggle" class="ui-btn ui-btn--on-bg u-mobile-filter-btn" type="button" aria-controls="uSidebar" aria-expanded="false">
+          <button id="mobileFilterToggle" class="ui-btn ui-btn--on-bg u-mobile-filter-btn" type="button" aria-controls="filterDialog" aria-expanded="false">
             <span data-heroicon="funnel" data-icon-size="18"></span>
             <span data-i18n="universities.filter_mobile">Filter</span>
-            <span id="mobileFilterCount" class="u-mobile-filter-count" hidden>0</span>
+            <span id="mobileFilterCount" class="ui-counter ui-counter--accent u-mobile-filter-count" hidden>0</span>
           </button>
           <div id="viewToggles" class="ui-segmented view-toggles" role="group" aria-label="View mode" data-i18n-aria-label="universities.view_toggles.aria">
             <button id="viewListBtn" class="ui-segmented__item view-btn active" type="button" title="List View" data-i18n-title="universities.view_list" aria-label="List View" data-i18n-aria-label="universities.view_list" aria-pressed="true" disabled>
@@ -114,19 +114,19 @@
             <button id="resetFiltersBtn" class="ui-btn ui-btn--sm u-reset" type="button">
               <span data-i18n="universities.reset">Reset</span>
             </button>
-            <button id="closeMobileFilters" class="ui-btn ui-btn--icon u-filter-close" type="button" title="Close filters" data-i18n-title="universities.filter.close" aria-label="Close filters" data-i18n-aria-label="universities.filter.close">
+            <button id="closeMobileFilters" data-dialog-close class="ui-btn ui-btn--icon ui-btn--ghost ui-dialog__close u-filter-close" type="button" title="Close filters" data-i18n-title="universities.filter.close" aria-label="Close filters" data-i18n-aria-label="universities.filter.close">
               <span data-heroicon="x-mark" data-icon-size="18"></span>
             </button>
           </div>
 
           <div class="u-field u-field--saved-scope">
-            <div class="u-saved-filter" role="group" aria-label="Saved filter" data-i18n-aria-label="universities.filter.saved_scope">
-              <button class="u-saved-filter__btn is-active" type="button" data-saved-filter="all" aria-pressed="true">
-                <span class="u-saved-filter__icon" data-heroicon="building-office-2" data-icon-size="16"></span>
+            <div class="ui-tabs u-saved-filter" role="group" aria-label="Saved filter" data-i18n-aria-label="universities.filter.saved_scope">
+              <button class="ui-tabs__tab" type="button" data-saved-filter="all" aria-pressed="true">
+                <span data-heroicon="building-office-2" data-icon-size="18"></span>
                 <span data-i18n="universities.filter.all">All</span>
               </button>
-              <button class="u-saved-filter__btn" type="button" data-saved-filter="favorites" aria-pressed="false">
-                <span class="u-saved-filter__icon" data-heroicon="star" data-icon-size="16"></span>
+              <button class="ui-tabs__tab" type="button" data-saved-filter="favorites" aria-pressed="false">
+                <span data-heroicon="star" data-icon-size="18"></span>
                 <span data-i18n="universities.filter.favorites">Favorites</span>
               </button>
             </div>
@@ -217,6 +217,18 @@
             </div>
           </div>
 
+          <div class="u-field">
+            <label class="u-label" for="fundingTypeSelect" title="Hides universities known to lack this option; those with unknown funding stay" data-i18n-title="universities.filter.funding_hint">
+              <span class="u-label-icon"><span data-heroicon="check-badge" data-icon-size="16"></span><span data-i18n="universities.filter.funding">Funding</span></span>
+            </label>
+            <select id="fundingTypeSelect" class="ui-select u-select" data-flags="off" aria-describedby="fundingTypeHint">
+              <option value="" data-i18n="universities.filter.funding_any">Any</option>
+              <option value="grant" data-i18n="universities.filter.funding_grant">Grant</option>
+              <option value="paid" data-i18n="universities.filter.funding_paid">Paid</option>
+            </select>
+            <span id="fundingTypeHint" class="sr-only" data-i18n="universities.filter.funding_hint">Hides universities known to lack this option; those with unknown funding stay</span>
+          </div>
+
           <div class="u-sep u-sep--sort"></div>
 
           <div class="u-field u-field--sort">
@@ -238,15 +250,15 @@
                 <span data-heroicon="adjustments-horizontal" data-icon-size="16"></span>
                 <span data-i18n="universities.unifit.prefs_summary">UniFit preferences</span>
               </span>
-              <span id="unifitPrefsCount" class="u-unifit-prefs__count" hidden>0</span>
+              <span id="unifitPrefsCount" class="ui-counter ui-counter--accent u-unifit-prefs__count" hidden>0</span>
             </summary>
             <div class="u-field" id="aiSliderContainer">
             <div class="tradeoff-field">
               <div class="u-label u-label--between u-label-with-help">
                 <span class="u-label-icon"><span data-heroicon="cpu-chip" data-icon-size="16"></span><span data-i18n="universities.tradeoff.focus">Focus</span></span>
-                <span class="u-info-wrap">
-                  <button class="u-info" type="button" aria-label="Info" data-i18n-aria-label="universities.help.open"><span data-heroicon="information-circle" data-icon-size="14"></span></button>
-                  <span class="u-tooltip" role="tooltip" data-i18n="universities.help.tradeoff.focus">Left: career-focused study. Right: research-heavy universities. Centered: ignored.</span>
+                <span class="ui-tooltip-wrap">
+                  <button class="ui-tooltip-trigger ui-tooltip-trigger--info" type="button" aria-expanded="false" aria-label="Info" data-i18n-aria-label="universities.help.open"><span data-heroicon="information-circle" data-icon-size="14"></span></button>
+                  <span class="ui-tooltip-bubble ui-tooltip-bubble--wide ui-tooltip-bubble--end" role="tooltip" data-i18n="universities.help.tradeoff.focus">Left: career-focused study. Right: research-heavy universities. Centered: ignored.</span>
                 </span>
               </div>
               <div class="u-label u-label--between u-label--subtle">
@@ -263,9 +275,9 @@
             <div class="tradeoff-field">
               <div class="u-label u-label--between u-label-with-help">
                 <span class="u-label-icon"><span data-heroicon="academic-cap" data-icon-size="16"></span><span data-i18n="universities.tradeoff.atmosphere">Selectivity</span></span>
-                <span class="u-info-wrap">
-                  <button class="u-info" type="button" aria-label="Info" data-i18n-aria-label="universities.help.open"><span data-heroicon="information-circle" data-icon-size="14"></span></button>
-                  <span class="u-tooltip" role="tooltip" data-i18n="universities.help.tradeoff.atmosphere">Left: easier to get in. Right: more selective universities. Centered: ignored.</span>
+                <span class="ui-tooltip-wrap">
+                  <button class="ui-tooltip-trigger ui-tooltip-trigger--info" type="button" aria-expanded="false" aria-label="Info" data-i18n-aria-label="universities.help.open"><span data-heroicon="information-circle" data-icon-size="14"></span></button>
+                  <span class="ui-tooltip-bubble ui-tooltip-bubble--wide ui-tooltip-bubble--end" role="tooltip" data-i18n="universities.help.tradeoff.atmosphere">Left: easier to get in. Right: more selective universities. Centered: ignored.</span>
                 </span>
               </div>
               <div class="u-label u-label--between u-label--subtle">
@@ -282,9 +294,9 @@
             <div class="tradeoff-field">
               <div class="u-label u-label--between u-label-with-help">
                 <span class="u-label-icon"><span data-heroicon="banknotes" data-icon-size="16"></span><span data-i18n="universities.tradeoff.finance">Cost vs Prestige</span></span>
-                <span class="u-info-wrap">
-                  <button class="u-info" type="button" aria-label="Info" data-i18n-aria-label="universities.help.open"><span data-heroicon="information-circle" data-icon-size="14"></span></button>
-                  <span class="u-tooltip" role="tooltip" data-i18n="universities.help.tradeoff.finance">Left: lower cost and grants. Right: prestige even at higher cost. Centered: ignored.</span>
+                <span class="ui-tooltip-wrap">
+                  <button class="ui-tooltip-trigger ui-tooltip-trigger--info" type="button" aria-expanded="false" aria-label="Info" data-i18n-aria-label="universities.help.open"><span data-heroicon="information-circle" data-icon-size="14"></span></button>
+                  <span class="ui-tooltip-bubble ui-tooltip-bubble--wide ui-tooltip-bubble--end" role="tooltip" data-i18n="universities.help.tradeoff.finance">Left: lower cost and grants. Right: prestige even at higher cost. Centered: ignored.</span>
                 </span>
               </div>
               <div class="u-label u-label--between u-label--subtle">
@@ -301,9 +313,9 @@
             <div class="tradeoff-field">
               <div class="u-label u-label--between u-label-with-help">
                 <span class="u-label-icon"><span data-heroicon="map-pin" data-icon-size="16"></span><span data-i18n="universities.tradeoff.location">Location</span></span>
-                <span class="u-info-wrap">
-                  <button class="u-info" type="button" aria-label="Info" data-i18n-aria-label="universities.help.open"><span data-heroicon="information-circle" data-icon-size="14"></span></button>
-                  <span class="u-tooltip" role="tooltip" data-i18n="universities.help.tradeoff.location">Left: big cities (1.5M+). Right: small towns (under 50k). Centered: ignored.</span>
+                <span class="ui-tooltip-wrap">
+                  <button class="ui-tooltip-trigger ui-tooltip-trigger--info" type="button" aria-expanded="false" aria-label="Info" data-i18n-aria-label="universities.help.open"><span data-heroicon="information-circle" data-icon-size="14"></span></button>
+                  <span class="ui-tooltip-bubble ui-tooltip-bubble--wide ui-tooltip-bubble--end" role="tooltip" data-i18n="universities.help.tradeoff.location">Left: big cities (1.5M+). Right: small towns (under 50k). Centered: ignored.</span>
                 </span>
               </div>
               <div class="u-label u-label--between u-label--subtle">
@@ -326,6 +338,7 @@
 
         </div>
       </aside>
+      <dialog id="filterDialog" class="ui-dialog ui-dialog--sheet motion-top-layer u-filter-dialog" closedby="any" aria-label="Catalog filters" data-i18n-aria-label="universities.filter.drawer_aria"></dialog>
 
       <div id="universitiesCatalogPane" class="u-content" data-universities-pane="catalog">
         <div id="listState" class="u-state"></div>

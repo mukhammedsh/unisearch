@@ -275,7 +275,7 @@ async function runGeometryAudit(page, stepLabel, viewportWidth) {
 
     const clippedVisibleRect = (el) => {
       if (!el || !el.isConnected) return null;
-      if (el.closest("[hidden], .sr-only, [aria-hidden='true'], .u-tooltip, .ui-tooltip-bubble, .profile-tooltip, .d-tooltip, .uni-status-tooltip__content, .custom-options:not(.open)")) {
+      if (el.closest("[hidden], .sr-only, [aria-hidden='true'], .ui-tooltip-bubble, .custom-options:not(.open)")) {
         return null;
       }
       const closedDetails = el.closest("details:not([open])");
@@ -351,7 +351,7 @@ async function runGeometryAudit(page, stepLabel, viewportWidth) {
 
     // 2. Overlap detection among interactive controls
     const isInteractiveExcluded = (el) => Boolean(
-      el.closest(".leaflet-container, .dual-slider-container, .ui-input-composite, .custom-select-wrapper, .u-tooltip, .ui-tooltip-bubble, .uni-status-tooltip__content")
+      el.closest(".leaflet-container, .dual-slider-container, .ui-input-composite, .custom-select-wrapper, .ui-tooltip-bubble")
       || el.classList.contains("uni-card-link-overlay")
       || el.classList.contains("d-gallery-preview")
       || el.classList.contains("skip-link")
@@ -390,7 +390,7 @@ async function runGeometryAudit(page, stepLabel, viewportWidth) {
     }
 
     // 3. Clipped text inside headings, buttons, tabs, badges, labels
-    const clipCandidates = document.querySelectorAll("h1, h2, h3, h4, button, a[href], [role='tab'], .uni-title, .uni-pill, .d-tab-btn, .u-label, .profile-field-label, .badge");
+    const clipCandidates = document.querySelectorAll("h1, h2, h3, h4, button, a[href], [role='tab'], .uni-title, .ui-badge, .d-tab-btn, .u-label, .profile-field-label, .badge");
     let clipCount = 0;
     for (const el of clipCandidates) {
       if (clipCount >= 12) break;
@@ -502,8 +502,8 @@ async function runGeometryAudit(page, stepLabel, viewportWidth) {
           const c2 = children[i + 1];
           const r1 = c1.getBoundingClientRect();
           const r2 = c2.getBoundingClientRect();
-          const bothControls = c1.matches("button, .uni-card, .u-field, input, select, .d-site-link, .uni-status-tooltip")
-            && c2.matches("button, .uni-card, .u-field, input, select, .d-site-link, .uni-status-tooltip");
+          const bothControls = c1.matches("button, .uni-card, .u-field, input, select, .d-site-link, .ui-tooltip-wrap--card")
+            && c2.matches("button, .uni-card, .u-field, input, select, .d-site-link, .ui-tooltip-wrap--card");
           if (!bothControls) continue;
           const sameRow = Math.abs(r1.top - r2.top) < Math.min(r1.height, r2.height) * 0.7;
           const sameCol = Math.abs(r1.left - r2.left) < Math.min(r1.width, r2.width) * 0.7;

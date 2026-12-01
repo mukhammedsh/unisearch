@@ -39,7 +39,6 @@
 :root {
   --font-sans: "Inter", "Segoe UI", Arial, sans-serif;
   --font-display: var(--font-sans);
-  --font-mono: ui-monospace, "Cascadia Mono", "Consolas", monospace;
   --font-weight-regular: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
@@ -54,10 +53,10 @@
   --leading-tight: 1.25;
   --leading-normal: 1.5;
   --leading-loose: 1.7;
-  --accent: #4F46E5;
-  --accent-text: #4338CA;
-  --accent-strong: #3730A3;
-  --accent-press: #312E81;
+  --accent: #0F5C6E;
+  --accent-text: #0B4A59;
+  --accent-strong: #0A4352;
+  --accent-press: #083945;
   --accent-soft: color-mix(in oklab, var(--accent) 12%, transparent);
   --accent-faint: color-mix(in oklab, var(--accent) 6%, transparent);
   --accent-panel: color-mix(in oklab, var(--accent) 8%, transparent);
@@ -65,21 +64,23 @@
   --accent-active-hover-surface: color-mix(in oklab, var(--accent) 22%, var(--surface-solid));
   --accent-active-press-surface: color-mix(in oklab, var(--accent) 28%, var(--surface-solid));
   --interaction-hover-text: var(--text);
-  --interaction-hover-surface: #E6E9F0;
-  --interaction-press-surface: #DCE0E9;
+  --interaction-hover-surface: #E5E2DA;
+  --interaction-press-surface: #DBD7CD;
   --interaction-active-text: var(--accent-text);
   --interaction-active-surface: var(--accent-soft);
   --focus-ring: var(--accent);
   --interaction-disabled-opacity: 0.52;
-  --bg: #F5F6F8;
-  --bg-soft: #ECEEF3;
+  --bg: #F6F5F2;
+  --bg-soft: #EFECE6;
   --surface-solid: #FFFFFF;
   --surface: rgba(255, 255, 255, 0.90);
-  --surface-soft: #ECEFF4;
+  --surface-soft: #ECEAE4;
   --surface-raised: var(--surface-solid);
   --surface-raised-hover: var(--interaction-hover-surface);
   --surface-raised-press: var(--interaction-press-surface);
   --dropdown-surface: var(--surface-solid);
+  --dropdown-input-bg: var(--surface-soft);
+  --dropdown-input-hover-bg: var(--interaction-hover-surface);
   --dropdown-radius: var(--radius-base);
   --dropdown-row-height: 36px;
   --control-height-sm: 32px;
@@ -93,15 +94,14 @@
   --control-bg: var(--surface-soft);
   --control-shadow: none;
   --card: var(--surface-solid);
-  --text: #111827;
-  --text-muted: #525D70;
+  --text: #14181F;
+  --text-muted: #525864;
   --muted: var(--text-muted);
   --line: rgba(15, 23, 42, 0.16);
   --line-strong: rgba(15, 23, 42, 0.28);
   --line-faint: rgba(15, 23, 42, 0.08);
   --line-accent: color-mix(in oklab, var(--accent) 28%, transparent);
   --line-grant: var(--grant-soft-strong);
-  --line-warning: rgba(245, 158, 11, 0.32);
   --line-danger: rgba(239, 68, 68, 0.32);
   --radius-xs: 4px;
   --radius-sm: 8px;
@@ -128,39 +128,49 @@
   --space-24: 96px;
   --layout-page-gutter: var(--space-6);
   --layout-section-gap: var(--space-8);
+  --nav-height: 64px;
+  --mobile-safe-gutter: clamp(var(--space-3), 4vw, var(--space-5));
+  /* Phone tab bar (components/bottom-nav.js). `--bottom-nav-space` is the room it takes at the
+     bottom of the viewport, safe area included; 0 wherever the bar is not shown. Fixed and
+     sticky bottom controls add it to their offset. */
+  --bottom-nav-height: 60px;
+  --bottom-nav-space: 0px;
   --component-card-padding: var(--space-5);
-  --component-card-gap: var(--space-4);
   --component-control-gap: var(--space-2);
+  /* Motion tokens */
+  --motion-instant: 80ms;
+  --motion-snappy: 120ms;
+  --motion-fast: 160ms;
+  --motion-medium: 240ms;
+  --motion-slow: 360ms;
+  --motion-spinner-loop: 900ms;
+  --motion-loading-loop: 1.1s;
+  --motion-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --motion-ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --motion-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --motion-ease-emphasized: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --motion-ease-linear: linear;
+  --motion-offset-sm: 4px;
+  --motion-tooltip-delay: 200ms;
+  --motion-ring-color: color-mix(in oklab, var(--accent) 34%, transparent);
   --grant-soft: rgba(16, 185, 129, 0.10);
   --grant-soft-strong: rgba(16, 185, 129, 0.18);
   --color-danger: #B91C1C;
   --color-danger-muted: #b91c1c;
   --color-danger-bg: #fef2f2;
   --color-success: #166534;
-  --color-success-muted: #065f46;
   --color-success-bg: #f0fdf4;
   --color-warning: #92400e;
   --color-warning-bg: #fff7ed;
-  --color-warning-bright: #facc15;
   --color-info: #1d4ed8;
-  --color-info-muted: #1e40af;
   --color-info-bg: #eff6ff;
-  --line-info: rgba(29, 78, 216, 0.28);
-  --uni-status-match-bg: var(--accent-soft);
-  --uni-status-match-text: var(--accent-text);
-  --uni-status-success-bg: var(--color-success-bg);
-  --uni-status-success-text: var(--color-success);
-  --uni-status-warning-bg: var(--color-warning-bg);
-  --uni-status-warning-text: var(--color-warning);
-  --uni-status-info-bg: var(--color-info-bg);
-  --uni-status-info-text: var(--color-info);
-  --uni-status-overflow-bg: #111827;
+  --uni-status-overflow-bg: #14181F;
   --uni-status-overflow-text: var(--text-inverse);
   --uni-status-overflow-shadow: var(--shadow-micro);
-  --skeleton-base: #e5e7eb;
+  --skeleton-base: #E6E3DC;
   --skeleton-highlight: rgba(255, 255, 255, 0.65);
   --selection-bg: color-mix(in oklab, var(--accent) 16%, transparent);
-  --selection-text: #111827;
+  --selection-text: #14181F;
   --text-inverse: #ffffff;
   --backdrop: rgba(0, 0, 0, 0.45);
   --media-caption-bg: rgba(0, 0, 0, 0.62);
@@ -169,14 +179,12 @@
   --tooltip-text: #f3f4f6;
   --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
   --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 2px 8px rgba(15, 23, 42, 0.04);
-  --shadow: var(--shadow-sm);
   --shadow-md: 0 16px 36px rgba(15, 23, 42, 0.12);
   --shadow-dropdown-trigger: 0 0 0 1px rgba(15, 23, 42, 0.09), 0 2px 8px rgba(15, 23, 42, 0.06);
   --shadow-dropdown: 0 0 0 1px rgba(15, 23, 42, 0.09), 0 16px 36px rgba(15, 23, 42, 0.12);
   --shadow-micro: 0 1px 2px rgba(15, 23, 42, 0.05), 0 2px 6px rgba(15, 23, 42, 0.04);
   --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.05), 0 4px 16px rgba(15, 23, 42, 0.05);
   --shadow-card-hover: 0 4px 12px rgba(15, 23, 42, 0.08), 0 12px 28px rgba(15, 23, 42, 0.08);
-  --shadow-sticky-top: 0 -1px 0 rgba(15, 23, 42, 0.08), 0 -10px 28px rgba(15, 23, 42, 0.08);
   --footer-icon-filter: none;
   --cover-map-tile-filter: none;
   --z-card-badge: 4;
@@ -185,12 +193,10 @@
   --z-card-elevated: 20;
   --z-nav: 1000;
   --z-dropdown: 1200;
-  --z-docked-control: 1300;
-  --z-drawer: 2000;
   --z-tray: 1400;
   --z-modal: 8000;
-  --z-modal-raised: 8200;
   --z-toast: 9000;
+  --z-tooltip: 9200;
   --z-loading-bar: 9400;
   --z-initial-loader: 10000;
   --scrollbar-thumb: color-mix(in oklab, var(--text-muted) 38%, transparent);
@@ -202,21 +208,22 @@
   --fill-width: 0%;
   --fill-scale: 0;
   --sidebar-max-height: calc(100vh - 105px);
-  --u-mobile-filter-footer-clearance: 0px;
   --photo-fit-height: 100%;
   --tooltip-display: block;
   --tooltip-shift-x: 0px;
+  --tooltip-top: 0px;
+  --tooltip-left: 0px;
   color-scheme: light;
 }
 
 :root[data-theme="dark"] {
-  --accent: #5850EC;
-  --accent-text: #A5B4FC;
-  --accent-strong: #6E68F2;
-  --accent-press: #4338CA;
+  --accent: #1F7A8C;
+  --accent-text: #67C5D6;
+  --accent-strong: #227F91;
+  --accent-press: #165D6B;
   --interaction-hover-text: var(--text);
-  --interaction-hover-surface: #282C34;
-  --interaction-press-surface: #1B1E24;
+  --interaction-hover-surface: #262E36;
+  --interaction-press-surface: #1A2026;
   --interaction-active-text: var(--accent-text);
   --focus-ring: var(--text);
   --accent-soft: color-mix(in oklab, var(--accent) 22%, transparent);
@@ -225,28 +232,29 @@
   --accent-active-surface: color-mix(in oklab, var(--accent) 26%, var(--surface-solid));
   --accent-active-hover-surface: color-mix(in oklab, var(--accent) 33%, var(--surface-solid));
   --accent-active-press-surface: color-mix(in oklab, var(--accent) 18%, var(--surface-solid));
-  --bg: #0B0C0E;
-  --bg-soft: #111317;
-  --surface-solid: #15181D;
-  --surface: rgba(21, 24, 29, 0.88);
-  --surface-soft: #20242B;
-  --surface-raised: #2B303A;
-  --surface-raised-hover: #343A46;
-  --surface-raised-press: #252A33;
+  --bg: #0D1013;
+  --bg-soft: #12161B;
+  --surface-solid: #151A1F;
+  --surface: rgba(21, 26, 31, 0.88);
+  --surface-soft: #1F262D;
+  --surface-raised: #29323B;
+  --surface-raised-hover: #323D48;
+  --surface-raised-press: #222931;
   --dropdown-surface: var(--surface-soft);
+  --dropdown-input-bg: var(--surface-raised);
+  --dropdown-input-hover-bg: var(--surface-raised-hover);
   --surface-control-on-bg: var(--surface-soft);
   --control-badge-bg: var(--surface-raised);
   --control-badge-hover-bg: var(--surface-raised-hover);
   --card: var(--surface-solid);
-  --text: #F3F4F6;
-  --text-muted: #9AA4B4;
+  --text: #F2F4F6;
+  --text-muted: #99A3AE;
   --muted: var(--text-muted);
   --line: rgba(255, 255, 255, 0.16);
   --line-strong: rgba(255, 255, 255, 0.28);
   --line-faint: rgba(255, 255, 255, 0.08);
   --line-accent: color-mix(in oklab, var(--accent) 38%, transparent);
   --line-grant: var(--grant-soft-strong);
-  --line-warning: rgba(245, 158, 11, 0.40);
   --line-danger: rgba(239, 68, 68, 0.40);
   --grant-soft: rgba(16, 185, 129, 0.14);
   --grant-soft-strong: rgba(16, 185, 129, 0.24);
@@ -254,18 +262,14 @@
   --color-danger-muted: #ef4444;
   --color-danger-bg: rgba(239, 68, 68, 0.14);
   --color-success: #a7f3d0;
-  --color-success-muted: #34d399;
   --color-success-bg: rgba(16, 185, 129, 0.14);
   --color-warning: #fde68a;
   --color-warning-bg: rgba(245, 158, 11, 0.12);
-  --color-warning-bright: #fbbf24;
   --color-info: #93c5fd;
-  --color-info-muted: #60a5fa;
   --color-info-bg: rgba(59, 130, 246, 0.14);
-  --line-info: rgba(147, 197, 253, 0.32);
   --uni-status-overflow-bg: #090a0b;
   --uni-status-overflow-shadow: 0 0 0 1px color-mix(in oklab, var(--line) 40%, transparent);
-  --skeleton-base: #222427;
+  --skeleton-base: #22282F;
   --skeleton-highlight: rgba(255, 255, 255, 0.08);
   --selection-bg: color-mix(in oklab, var(--accent) 35%, transparent);
   --selection-text: #ffffff;
@@ -276,14 +280,12 @@
   --tooltip-text: #f3f4f6;
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
   --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.45);
-  --shadow: var(--shadow-sm);
   --shadow-md: 0 24px 60px rgba(0, 0, 0, 0.5);
   --shadow-dropdown-trigger: 0 0 0 1px rgba(255, 255, 255, 0.10), 0 2px 10px rgba(0, 0, 0, 0.35);
   --shadow-dropdown: 0 0 0 1px rgba(255, 255, 255, 0.10), 0 18px 44px rgba(0, 0, 0, 0.58);
   --shadow-micro: 0 1px 3px rgba(0, 0, 0, 0.32), 0 2px 10px rgba(0, 0, 0, 0.28);
   --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.32), 0 8px 22px rgba(0, 0, 0, 0.36);
   --shadow-card-hover: 0 4px 14px rgba(0, 0, 0, 0.42), 0 14px 32px rgba(0, 0, 0, 0.48);
-  --shadow-sticky-top: 0 -1px 0 rgba(255, 255, 255, 0.08), 0 -12px 32px rgba(0, 0, 0, 0.48);
   --footer-icon-filter: invert(1);
   --cover-map-tile-filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.9) saturate(0.75);
   --scrollbar-thumb: color-mix(in oklab, var(--text-muted) 45%, transparent);
@@ -297,7 +299,6 @@
     --layout-page-gutter: var(--space-4);
     --layout-section-gap: var(--space-6);
     --component-card-padding: var(--space-4);
-    --component-card-gap: var(--space-3);
   }
 }
 
@@ -305,6 +306,12 @@
   :root {
     --layout-page-gutter: var(--space-3);
     --layout-section-gap: var(--space-5);
+  }
+}
+
+@media (max-width: 340px) {
+  :root {
+    --nav-height: 104px;
   }
 }
 
@@ -585,6 +592,10 @@ a {
   resize: vertical;
 }
 
+.ui-input[type="number"] {
+  font-variant-numeric: tabular-nums;
+}
+
 .ui-input::placeholder {
   color: var(--text-muted);
 }
@@ -651,6 +662,89 @@ a {
 
 .ui-input-composite :is(:user-invalid, .is-invalid, [aria-invalid="true"]) {
   box-shadow: none;
+}
+
+/* Shared search field built on .ui-input-composite: loupe icon + search input + clear button. */
+.ui-search {
+  width: 100%;
+  padding-inline: var(--space-3) var(--space-1);
+}
+
+.ui-search:has(> .ui-search__clear[hidden]) {
+  padding-inline-end: var(--space-3);
+}
+
+.ui-search--lg {
+  min-block-size: var(--control-height-lg);
+}
+
+.ui-search--sm {
+  min-block-size: var(--dropdown-row-height);
+  padding-inline: var(--space-2) var(--space-1);
+  border-radius: var(--radius-sm);
+}
+
+.ui-search--sm:has(> .ui-search__clear[hidden]) {
+  padding-inline-end: var(--space-2);
+}
+
+.ui-search__icon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  pointer-events: none;
+  transition: color var(--motion-fast) var(--motion-ease-standard);
+}
+
+.ui-search:focus-within .ui-search__icon {
+  color: var(--interaction-active-text);
+}
+
+.ui-search__input {
+  min-width: 0;
+  line-height: var(--leading-tight);
+}
+
+.ui-search--sm > .ui-search__input {
+  font-size: var(--text-sm);
+}
+
+.ui-search__input::-webkit-search-cancel-button,
+.ui-search__input::-webkit-search-decoration,
+.ui-search__input::-webkit-search-results-button,
+.ui-search__input::-webkit-search-results-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
+.ui-search__clear {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  min-block-size: 0;
+  min-inline-size: 0;
+  padding: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.ui-search--sm > .ui-search__clear {
+  width: 28px;
+  height: 28px;
+}
+
+.ui-search__clear[hidden] {
+  display: none;
+}
+
+.ui-search .ui-search__clear:focus-visible {
+  background: var(--interaction-active-surface);
+  color: var(--interaction-active-text);
+  outline: none;
 }
 
 /* Contextual surface scoping: inside soft containers, nested controls step up to --surface-raised (--surface-solid in light, lighter slate in dark) with --shadow-xs and --surface-raised-hover. */
@@ -874,6 +968,211 @@ a {
   cursor: default;
 }
 
+/* Underline tabs: section tablists ([aria-selected]) and single-choice filter bars ([aria-pressed]). */
+.ui-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--space-5);
+  min-width: 0;
+  /* A scroll container would otherwise shrink to nothing in a column flex layout such as a dialog body. */
+  min-block-size: fit-content;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.ui-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.ui-tabs__tab {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-block-size: var(--control-height-lg);
+  padding: var(--space-2) var(--space-0-5);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--leading-tight);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--motion-fast) var(--motion-ease-standard);
+}
+
+.ui-tabs--sm > .ui-tabs__tab {
+  min-block-size: var(--control-height-md);
+  font-size: var(--text-sm);
+}
+
+/* The bar clips overflow, so the focus ring is drawn inside the tab. */
+.ui-tabs__tab:focus-visible {
+  outline-offset: calc(var(--space-0-5) * -1);
+}
+
+.ui-tabs__tab:is([aria-selected="true"], [aria-pressed="true"]) {
+  color: var(--interaction-active-text);
+  cursor: default;
+}
+
+/* Static underline for bars without the sliding indicator; a border stays visible in forced colors. */
+.ui-tabs__tab:is([aria-selected="true"], [aria-pressed="true"])::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  border-block-end: 2px solid var(--accent);
+  border-radius: var(--radius-full);
+}
+
+.ui-tabs.has-sliding-indicator > .ui-tabs__tab::after {
+  content: none;
+}
+
+.ui-tabs__tab:not([aria-selected="true"], [aria-pressed="true"]):active {
+  color: var(--interaction-active-text);
+}
+
+/* Edge fades hint at more tabs beyond each side; with no overflow the scroll timeline is inactive. */
+@supports (animation-timeline: scroll()) {
+  @property --ui-tabs-fade-start {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px; /* spacing-exception: registered length must carry a unit */
+  }
+
+  @property --ui-tabs-fade-end {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px; /* spacing-exception: registered length must carry a unit */
+  }
+
+  .ui-tabs {
+    mask:
+      linear-gradient(var(--surface-solid), var(--surface-solid)) no-clip subtract,
+      linear-gradient(to right, var(--surface-solid), transparent) 0 0 / var(--ui-tabs-fade-start) 100% no-repeat no-clip,
+      linear-gradient(to right, transparent, var(--surface-solid)) 100% 0 / var(--ui-tabs-fade-end) 100% no-repeat no-clip;
+    animation-name: ui-tabs-fade-start, ui-tabs-fade-end;
+    animation-timing-function: var(--motion-ease-linear);
+    animation-fill-mode: both;
+    animation-timeline: scroll(self inline);
+    animation-range: 0 var(--space-12), calc(100% - var(--space-12)) 100%;
+  }
+
+  @keyframes ui-tabs-fade-start {
+    to {
+      --ui-tabs-fade-start: var(--space-12);
+    }
+  }
+
+  @keyframes ui-tabs-fade-end {
+    from {
+      --ui-tabs-fade-end: var(--space-12);
+    }
+  }
+}
+
+/* Compact, non-interactive labels: status, funding, level, and metadata.
+   The tone sets the semantic background and text pair; the words carry the meaning. */
+.ui-badge {
+  --ui-badge-bg: var(--control-bg);
+  --ui-badge-text: var(--text-muted);
+  --ui-badge-shadow: var(--control-shadow);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  min-block-size: var(--space-6);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--ui-badge-bg);
+  box-shadow: var(--ui-badge-shadow);
+  color: var(--ui-badge-text);
+  font-family: inherit;
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--leading-tight);
+  overflow-wrap: break-word;
+  vertical-align: middle;
+}
+
+.ui-badge > .ui-icon {
+  flex: 0 0 auto;
+}
+
+.ui-badge--accent {
+  --ui-badge-shadow: none;
+  --ui-badge-bg: var(--accent-panel);
+  --ui-badge-text: var(--interaction-active-text);
+}
+
+.ui-badge--success {
+  --ui-badge-shadow: none;
+  --ui-badge-bg: var(--color-success-bg);
+  --ui-badge-text: var(--color-success);
+}
+
+.ui-badge--warning {
+  --ui-badge-shadow: none;
+  --ui-badge-bg: var(--color-warning-bg);
+  --ui-badge-text: var(--color-warning);
+}
+
+.ui-badge--danger {
+  --ui-badge-shadow: none;
+  --ui-badge-bg: var(--color-danger-bg);
+  --ui-badge-text: var(--color-danger);
+}
+
+.ui-badge--info {
+  --ui-badge-shadow: none;
+  --ui-badge-bg: var(--color-info-bg);
+  --ui-badge-text: var(--color-info);
+}
+
+/* Over imagery: the translucent tone sits on an opaque surface with a soft lift. */
+.ui-badge--raised {
+  background: linear-gradient(var(--ui-badge-bg), var(--ui-badge-bg)), var(--surface-solid);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Numeric counts. Give the count context in the accessible name of its control
+   ("Saved (3)") when the number alone would be ambiguous. */
+.ui-counter {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-inline-size: var(--ui-counter-size, var(--space-5));
+  block-size: var(--ui-counter-size, var(--space-5));
+  padding-inline: var(--space-1);
+  border-radius: var(--radius-full);
+  background: var(--ui-counter-bg, var(--control-badge-bg));
+  color: var(--ui-counter-text, var(--text-muted));
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.ui-counter--accent {
+  --ui-counter-bg: var(--accent);
+  --ui-counter-text: var(--text-inverse);
+}
+
+:is(.ui-badge, .ui-counter)[hidden] {
+  display: none;
+}
+
 :where(a[href], button, input, select, textarea, summary, [role="button"], [role="tab"], [tabindex="0"], .custom-select-trigger):focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
@@ -928,6 +1227,10 @@ textarea:disabled,
     color: var(--interaction-hover-text);
   }
 
+  .ui-tabs__tab:not([aria-selected="true"], [aria-pressed="true"], :active):hover {
+    color: var(--interaction-hover-text);
+  }
+
   .ui-input:hover:not(:disabled, :read-only),
   .ui-select:hover:not(:disabled),
   .ui-input-composite:hover:not(:has(> :disabled)) {
@@ -939,13 +1242,22 @@ textarea:disabled,
     background: transparent;
   }
 
-  label:has(> .ui-switch:not(:disabled)):hover:not(:active) .ui-switch:not(:checked),
-  .ui-switch:not(:disabled, :checked):hover:not(:active) {
+  .ui-search:not(:focus-within):hover .ui-search__icon {
+    color: var(--interaction-hover-text);
+  }
+
+  .ui-search .ui-search__clear:hover:not(:disabled, :active) {
+    background: var(--interaction-active-surface);
+    color: var(--interaction-hover-text);
+  }
+
+  label:where(:has(> .ui-switch:not(:disabled))):hover:where(:not(:active)) .ui-switch:not(:checked),
+  .ui-switch:where(:not(:disabled, :checked)):hover:where(:not(:active)) {
     background: color-mix(in oklab, var(--text-muted) 56%, transparent);
   }
 
-  label:has(> .ui-switch:not(:disabled)):hover:not(:active) .ui-switch:checked,
-  .ui-switch:not(:disabled):checked:hover:not(:active) {
+  label:where(:has(> .ui-switch:not(:disabled))):hover:where(:not(:active)) .ui-switch:checked,
+  .ui-switch:where(:not(:disabled)):checked:hover:where(:not(:active)) {
     background: var(--accent-strong);
   }
 
@@ -958,13 +1270,13 @@ textarea:disabled,
   }
 }
 
-label:has(> .ui-switch:not(:disabled)):active .ui-switch:not(:checked),
-.ui-switch:not(:disabled, :checked):active {
+label:where(:has(> .ui-switch:not(:disabled))):active .ui-switch:not(:checked),
+.ui-switch:where(:not(:disabled, :checked)):active {
   background: color-mix(in oklab, var(--text-muted) 68%, transparent);
 }
 
-label:has(> .ui-switch:not(:disabled)):active .ui-switch:checked,
-.ui-switch:not(:disabled):checked:active {
+label:where(:has(> .ui-switch:not(:disabled))):active .ui-switch:checked,
+.ui-switch:where(:not(:disabled)):checked:active {
   background: var(--accent-press);
 }
 
@@ -989,12 +1301,20 @@ label:has(> .ui-switch:not(:disabled)):active .ui-switch:checked,
   color: var(--interaction-active-text);
 }
 
+.ui-search .ui-search__clear:active:not(:disabled) {
+  background: var(--interaction-active-surface);
+  color: var(--interaction-active-text);
+  outline: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ui-btn,
   .ui-segmented__item,
+  .ui-tabs__tab,
   .ui-input,
   .ui-select,
-  .ui-input-composite {
+  .ui-input-composite,
+  .ui-search__icon {
     transition: none;
   }
 }
@@ -1027,16 +1347,12 @@ dialog::backdrop {
 
   .uni-card,
   .u-filter-card,
-  .u-tour-card,
-  .settings-card,
+  .ui-dialog,
   .custom-options,
-  .u-tooltip,
   .ui-tooltip-bubble,
-  .profile-tooltip,
-  .d-tooltip,
-  .uni-status-tooltip__content,
+  .ui-badge,
+  .ui-counter,
   .toast,
-  .profile-confirm-card,
   .d-box,
   .compare-uni-card,
   .compare-analysis-block,
@@ -1080,8 +1396,7 @@ dialog::backdrop {
     outline-offset: 1px;
   }
 
-  .d-tab-btn[aria-selected="true"],
-  .view-btn.active,
+  .ui-segmented__item:is(.active, [aria-pressed="true"]),
   .custom-option.selected,
   .custom-option.is-highlighted,
   .profile-section-tab.is-active {
@@ -1089,7 +1404,8 @@ dialog::backdrop {
     outline-offset: -2px;
   }
 
-  .sliding-indicator {
+  .sliding-indicator,
+  .ui-tabs__tab:is([aria-selected="true"], [aria-pressed="true"])::after {
     border-block-end-color: Highlight;
   }
 

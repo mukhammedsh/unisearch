@@ -19,7 +19,6 @@ function legacyProfile() {
     major: "Physics",
     interests: "Keep these profile preferences.",
     studyMode: "On-campus",
-    fundingType: "grant",
     studyLevel: "masters",
     applicantRoute: "graduate",
     intendedEntryCycle: "2029 entry",
@@ -105,7 +104,7 @@ async function searchAndChooseMitCourse(page) {
   await setNativeSelect(page, "admissionsMajor", "");
   await setNativeSelect(page, "admissionsStudyLevel", "undergraduate");
   await page.locator("#admissionsSearch").fill("Computer Science and Engineering");
-  await page.locator("#admissionsSearchSubmit").click();
+  await page.locator("#admissionsSearch").press("Enter");
   const option = page.locator('#admissionsProgramList [data-study-option="mit-course-6-3-bachelor"]');
   await expect(option).toBeVisible();
   await option.click();

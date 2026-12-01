@@ -16,6 +16,7 @@ import { shouldOpenUniversitiesInNewTab } from "../settings.js";
 import { classifyError, isOnline } from "./network-status.js";
 import { loadStaticCatalog } from "../utils/static-snapshot.js";
 import { queryStaticNavbarSearch } from "../pages/universities/snapshot-filter.js";
+import { isImeComposingEnter, syncSearchClearButton } from "../utils/search-field.js";
 
 const searchCache = new Map();
 let activeAbortController = null;
@@ -171,7 +172,7 @@ export function generateSuggestionsHtml(items, highlightedIdx = -1, query = "") 
       const lowerQ = trimmedQ.toLowerCase();
       const foundAlias = abbreviations.find((a) => String(a || "").toLowerCase() === lowerQ);
       if (foundAlias) {
-        matchedAliasBadge = ` <span class="navbar-search-suggestion__badge">${escapeHtml(foundAlias.toUpperCase())}</span>`;
+        matchedAliasBadge = ` <span class="ui-badge ui-badge--accent navbar-search-suggestion__badge">${escapeHtml(foundAlias.toUpperCase())}</span>`;
       }
     }
 
@@ -398,11 +399,7 @@ export function initGlobalNavbarSearch() {
 
   bindGlobalClick();
 
-  const syncClearButton = () => {
-    if (searchClearBtn) {
-      searchClearBtn.hidden = !qInput.value.trim().length;
-    }
-  };
+  const syncClearButton = () => syncSearchClearButton(qInput, searchClearBtn);
 
   const doSearch = debounce(async () => {
     if (isGlobalSearchDisabledWorkspace()) {
@@ -490,7 +487,7 @@ export function initGlobalNavbarSearch() {
     }
 
     if (event.key === "Enter") {
-      if (event.isComposing || event.keyCode === 229) return;
+      if (isImeComposingEnter(event)) return;
       if (isOpen && suggestions.length > 0 && highlightedIndex >= 0) {
         event.preventDefault();
         const target = suggestions[highlightedIndex];

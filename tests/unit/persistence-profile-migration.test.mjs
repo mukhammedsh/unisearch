@@ -121,7 +121,6 @@ describe('persistence-profile-migration.test.mjs - Profile Normalization & Safe 
         major: 'Computer Science',
         interests: 'AI and robotics',
         studyMode: 'Any',
-        fundingType: 'grant',
         selectedAdmissionChoices: {
           harvard: {
             programId: 'cs',
@@ -443,7 +442,7 @@ describe('persistence-profile-migration.test.mjs - Profile Normalization & Safe 
       assert.strictEqual(loaded.budget, 20000);
       assert.strictEqual(loaded.budgetCurrency, 'EUR');
       assert.strictEqual(loaded.budget_currency, undefined);
-      assert.strictEqual(loaded.fundingType, 'grant');
+      assert.strictEqual(loaded.fundingType, undefined, 'funding type is a catalog filter, not a profile answer');
       assert.strictEqual(loaded.funding_type, undefined);
       assert.strictEqual(loaded.gpaScale, 5);
       assert.strictEqual(loaded.gpa_scale, undefined);
@@ -665,14 +664,6 @@ describe('persistence-profile-migration.test.mjs - Profile Normalization & Safe 
 
       const p2 = normalizeProfileData({ budgetCurrency: '', budget_currency: 'KZT' });
       assert.strictEqual(p2.budgetCurrency, 'KZT');
-    });
-
-    test('priority rule: valid fundingType takes precedence over legacy funding_type', () => {
-      const p1 = normalizeProfileData({ fundingType: 'paid', funding_type: 'grant' });
-      assert.strictEqual(p1.fundingType, 'paid');
-
-      const p2 = normalizeProfileData({ fundingType: 'invalid', funding_type: 'grant' });
-      assert.strictEqual(p2.fundingType, 'grant');
     });
 
     test('priority rule: canonical selectedAdmissionChoices takes precedence over selected_admission_choices', () => {
@@ -958,7 +949,7 @@ describe('persistence-profile-migration.test.mjs - Profile Normalization & Safe 
       assert.strictEqual(payload.major, 'Computer Science');
       assert.strictEqual(payload.interests, 'Machine Learning');
       assert.strictEqual(payload.studyMode, 'Any');
-      assert.strictEqual(payload.fundingType, 'grant');
+      assert.strictEqual(payload.fundingType, undefined, 'payload.fundingType must NOT be present');
       assert.ok(payload.locale);
 
       // FORBIDDEN fields: MUST NOT be present in outgoing API payload
@@ -1096,7 +1087,23 @@ describe('persistence-profile-migration.test.mjs - Profile Normalization & Safe 
       assert.strictEqual(payload.selectedAdmissionChoices['stanford-university-usa-ca'].applicationRouteId, 'directory-evidence:stanford-graduate-cs-ms');
     });
 
-    test('resets only legacy choices for the accepted institutions and persists visible notices', () => {
+    test('defers a legacy reset until the catalog confirms membership', async () => {
+      const { rememberAdmissionsMembership } = await import('../../frontend/javascript/utils/admissions-membership.js');
+      const id = 'newly-reviewed-university';
+      const raw = { _v: 2, selectedAdmissionChoices: { [id]: { choiceKey: 'old-choice' } } };
+      mockStore.unisearch_profile = JSON.stringify(raw);
+      assert.strictEqual(loadProfile().selectedAdmissionChoices[id].choiceKey, 'old-choice');
+
+      rememberAdmissionsMembership({ id, admissions_catalog: { availability: 'reviewed' } });
+      assert.deepStrictEqual(loadProfile().admissionChoiceResetNotices, [id]);
+      assert.strictEqual(loadProfile().selectedAdmissionChoices[id], undefined);
+    });
+
+    test('resets only legacy choices for the accepted institutions and persists visible notices', async () => {
+      const { rememberAdmissionsMembership } = await import('../../frontend/javascript/utils/admissions-membership.js');
+      for (const id of ['mit-usa-cambridge', 'imperial-college-london-uk', 'stanford-university-usa-ca', 'nazarbayev-university-kaz-astana']) {
+        rememberAdmissionsMembership({ id, admissions_catalog: { availability: 'reviewed' } });
+      }
       const rawProfile = {
         _v: 2,
         budget: 12500,

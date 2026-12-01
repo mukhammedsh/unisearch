@@ -9,7 +9,6 @@ const selectors = {
   saveGpaBtn: "#saveProfileBtn, #saveGpaBtn",
   interestsInput: "#profileInterestsInput",
   majorSelect: "#profileMajorSelect",
-  fundingTypeSelect: "#profileFundingTypeSelect",
   studyModeSelect: "#studyModeSelect",
   examNameSelect: "#examNameSelect",
   examScoreInput: "#examScoreInput",

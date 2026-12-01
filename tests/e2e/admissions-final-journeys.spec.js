@@ -52,9 +52,9 @@ async function chooseOption(page, optionId, search, level) {
     return url.pathname.endsWith("/study-options") && response.request().method() === "GET"
       && url.searchParams.get("search") === search && url.searchParams.get("study_level") === level;
   });
-  await page.locator("#admissionsSearchSubmit").click();
+  await page.locator("#admissionsSearch").press("Enter");
   expect((await response).ok()).toBe(true);
-  await expect(page.locator("#admissionsSearchSubmit")).toBeEnabled();
+  await expect(page.locator("#admissionsProgramList")).not.toHaveAttribute("aria-busy", "true");
   const option = page.locator(`#admissionsProgramList [data-study-option="${optionId}"]`);
   await revealRestrictedProgram(option);
   await expect(option).toBeVisible();

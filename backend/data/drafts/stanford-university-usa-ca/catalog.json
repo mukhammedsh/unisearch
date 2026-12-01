@@ -16,11 +16,11 @@
     "undergraduate-shared-evidence.json": "01c642caca79efde045d14eb672cf50621e6c87567b8374c1e5f1c2a7561836c",
     "directory-evidence.json": "91ac6e6e801d2c18e56d10dcb2c9c620529f2ef3d70ee832da76f8fab53901a4",
     "coterm-central-evidence.json": "b993f90b97710730fd851cde57435b10c49fa1e62439f679a44f4cad374c178e",
-    "engineering-doerr-evidence.json": "fa3803d37ff37cf3b631d8272762035025180101f6eb3227e8f2202fb96b439d",
-    "humanities-education-medicine-evidence.json": "a8fb3dcacadee65774afb6641c3542ec16bacfdb8431c04cf1187908cc927619",
+    "engineering-doerr-evidence.json": "a2451ada3759204e6507c60cb86fc1c33be84bb00bd0c556f6519a92258211b5",
+    "humanities-education-medicine-evidence.json": "1188e2d72b4440b0eddf9ac51242f35ad08fb60d2c900037300f431c7ba56169",
     "hs-social-science-evidence.json": "42f3852ce99dc138afc6621a2cf9d8d442bccc7eabcc2ba740d841af0e4a7bab",
     "medicine-graduate-evidence.json": "a44a9e8a361aa21ee03f6f56fdcc13c212722e01b2240e1683e47af03738ecc8",
-    "professional-evidence.json": "75fb42b3b088d30b0a4afdcc882f4d4b5862d86a3754911c1a7f413bde2cfdf4",
+    "professional-evidence.json": "3761039f0fe05c9edd6151ecfab15a79d7439d66a7bfacbb0648142ca292db43",
     "supplementary-degree-evidence.json": "fb371de5eb8052ef8a96d5ca4518878b07563e7b2642998219dbdddd21b2e296",
     "doerr-completion-evidence.json": "500ab4df870fe2d2fa1753bc5de89f9ca367e958202612baac2ff895c2e41d9f"
   },
@@ -54547,9 +54547,10 @@
         "fee_status": []
       },
       "source_ids": [
-        "engineering-doerr-evidence:cee-timeline"
+        "engineering-doerr-evidence:cee-timeline",
+        "engineering-doerr-evidence:graduate-dir-api"
       ],
-      "checked_at": "2026-10-02",
+      "checked_at": "2026-12-01",
       "publication_status": "published",
       "review_status": "verified_department_level"
     },
@@ -55172,7 +55173,7 @@
         "engineering-doerr-evidence:graduate-dir-api",
         "engineering-doerr-evidence:bioe-timeline"
       ],
-      "checked_at": "2026-10-03",
+      "checked_at": "2026-12-01",
       "publication_status": "published",
       "review_status": "verified_department_level"
     },
@@ -82630,6 +82631,76 @@
       "checked_at": "2026-10-02",
       "publication_status": "published",
       "review_status": "original_catalog_content_rechecked_2026_10_03"
+    },
+    {
+      "id": "humanities-education-medicine-evidence:graduate-school-tuition-11-18-2026-27",
+      "original_id": "graduate-school-tuition-11-18-2026-27",
+      "evidence_file": "humanities-education-medicine-evidence.json",
+      "topic": "tuition",
+      "scope": {
+        "option_ids": [
+          "stanford-option-aplph-ms",
+          "stanford-option-artp-mfa",
+          "stanford-option-commu-ma",
+          "stanford-option-easst-ma",
+          "stanford-option-ed-ma-pols",
+          "stanford-option-engl-ma",
+          "stanford-option-film-mfa",
+          "stanford-option-frenc-ma",
+          "stanford-option-gerst-ma",
+          "stanford-option-hstry-ma",
+          "stanford-option-ilac-ma",
+          "stanford-option-inpol-ma",
+          "stanford-option-lamer-ma",
+          "stanford-option-philo-ma",
+          "stanford-option-pubpo-ma",
+          "stanford-option-pubpo-mpp",
+          "stanford-option-rees-ma",
+          "stanford-option-slav-ma"
+        ],
+        "procedure_ids": [],
+        "levels": [
+          "masters"
+        ],
+        "applicant_categories": [],
+        "cycle": "2026-27 charges",
+        "fee_status": []
+      },
+      "original_scope": {
+        "option_ids": [
+          "APLPH-MS",
+          "ARTP-MFA",
+          "COMMU-MA",
+          "EASST-MA",
+          "ED-MA-POLS",
+          "ENGL-MA",
+          "FILM-MFA",
+          "FRENC-MA",
+          "GERST-MA",
+          "HSTRY-MA",
+          "ILAC-MA",
+          "INPOL-MA",
+          "LAMER-MA",
+          "PHILO-MA",
+          "PUBPO-MA",
+          "PUBPO-MPP",
+          "REES-MA",
+          "SLAV-MA"
+        ],
+        "procedure_ids": [],
+        "levels": [
+          "masters"
+        ],
+        "applicant_categories": [],
+        "cycle": "2026-27 charges",
+        "fee_status": []
+      },
+      "source_ids": [
+        "humanities-education-medicine-evidence:graduate-tuition-2026-27"
+      ],
+      "checked_at": "2026-12-01",
+      "publication_status": "published",
+      "review_status": "verified_official"
     }
   ],
   "unresolved": [

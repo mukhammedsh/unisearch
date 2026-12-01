@@ -50,7 +50,7 @@ npm run dev:frontend
 ```
 
 ## Frontend Changes
-- Keep user-facing strings localized in `frontend/Localization/eng`, `frontend/Localization/ru` and `frontend/Localization/kaz`.
+- Keep user-facing strings localized in the JSON namespaces under `frontend/Localization/eng/`, `frontend/Localization/rus/` and `frontend/Localization/kaz/`. Put a key in the namespace of the route that uses it, or in `common.json` when several routes read it. Use `tPlural()` with `one`/`other` (plus `few`/`many` for Russian) forms for counts.
 - Keep light and dark themes working.
 - Use Heroicons through `frontend/javascript/icons.js`.
 - Do not hardcode backend URLs; use the existing runtime config flow through `frontend/env.js` and `frontend/config.js`.

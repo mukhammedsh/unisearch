@@ -32,13 +32,6 @@ export const studyLevelLabel = (value, t) => {
   return key ? t(key, text(value)) : text(value);
 };
 
-export const fundingPreferenceLabel = (value, t) => {
-  const preference = text(value).toLowerCase();
-  if (preference === "grant") return t("profile.option.funding_grant");
-  if (preference === "paid") return t("profile.option.funding_paid");
-  return "";
-};
-
 const hasExamEvidence = (profile) => asList(profile?.exams).some((row) => row && (row.exam || row.id));
 const hasLanguageEvidence = (profile) => asList(profile?.languages).some((row) => row && (row.code || row.lang));
 
@@ -47,7 +40,7 @@ export const buildSectionFillStates = (profile) => {
   const p = profile && typeof profile === "object" ? profile : {};
   return {
     basics: !isAny(p.studyLevel) || !!text(p.major) || !!text(p.interests) || !isAny(p.studyMode),
-    preferences: parseSummaryBudget(p).state !== "empty" || !isAny(p.fundingType),
+    preferences: parseSummaryBudget(p).state !== "empty",
     scores: !!text(p.gpa) || hasExamEvidence(p),
     languages: hasLanguageEvidence(p),
     specific: asList(p.languageEvidence).length > 0 || asList(p.institutionalEvidence).length > 0,

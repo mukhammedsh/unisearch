@@ -67,7 +67,7 @@ for (const presentation of presentations) {
     await expect(dates).toContainText('2026');
     await expect(dates).toContainText('2027');
     await expect(dates).toContainText({ eng: 'Only US citizens', rus: 'Только граждане США', kaz: 'Тек АҚШ азаматтары' }[presentation.language]);
-    await expect(dates).toContainText({ eng: 'international transfer applicants', rus: 'иностранные абитуриенты', kaz: 'шетелдік transfer' }[presentation.language]);
+    await expect(dates).toContainText({ eng: 'international transfer applicants', rus: 'иностранные поступающие переводом', kaz: 'шетелдік ауысу арқылы түсетін талапкерлер' }[presentation.language]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(presentation.width);
   });
 
@@ -121,8 +121,8 @@ for (const presentation of presentations) {
       await tab(page, 'finance');
       await expect(page.locator('#detailFinance [data-source-summary="funding"]')).toBeVisible();
       if (route === 'mit_sloan_mba_admissions') {
-        await expect(page.locator('#detailFinance [data-source-summary="costs"]')).toContainText(/91[ ,]?892/);
-        await expect(page.locator('#detailFinance [data-summary-conflict]')).toBeVisible();
+        // The Registrar's Sloan table settled the fee question: one MBA tuition of $91,892 a year, fee included.
+        await expect(page.locator('#detailFinance [data-course-tuition]')).toContainText(/91[\s,  ]?892/);
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(presentation.width);
     });

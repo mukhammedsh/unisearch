@@ -1,0 +1,365 @@
+import { rememberAdmissionsMembership } from "../../utils/admissions-membership.js";
+/* frontend/javascript/pages/universities/catalog-data-flow.js */
+
+import {
+    loadProfile,
+    loadProfileForApi,
+    markMotionEnter,
+    saveFilters,
+    setUrlParams,
+    showToast,
+} from "../../utils.js";
+import { joinHtml, raw, setHtml } from "../../utils/html.js";
+import { renderErrorScreen } from "../../components.js";
+import { classifyError } from "../../components/network-status.js";
+import { isCoverTransitionActive, waitForCoverTransition } from "../../components/cover-transition.js";
+import { setTextWithFade } from "../../utils/motion-reveal.js";
+import { t } from "../../i18n.js";
+import { updateCatalogCountLabels } from "./saved-view.js";
+import { resolveAiSortResult } from "./compare-helpers.js";
+import {
+    fetchUniversitiesAiSort,
+    fetchUniversitiesList,
+} from "./api-client.js";
+import { renderCatalogPagination } from "./card-renderer.js";
+import { buildFallbackListParams } from "./query-state.js";
+import { applyProfileLevelDefault } from "./profile-filter-defaults.js";
+import { catalogStudyLevelFromProfile } from "./unifit-explanation.js";
+import {
+    filterAndPaginateCatalogItems,
+    resolveMlWarningText,
+} from "./catalog-list-view.js";
+
+const AI_FAST_FALLBACK_MS = 450;
+
+/**
+ * Coordinate catalog fetching, stale-cache display, AI sort fallback, card/pagination rendering,
+ * error handling, and reactive window event refreshes.
+ * @param {{
+ *   el: Record<string, any>,
+ *   state: Record<string, any>,
+ *   apiState: Record<string, any>,
+ *   listView: ReturnType<import("./catalog-list-view.js").createCatalogListView>,
+ *   viewState: ReturnType<import("./catalog-view-state.js").createCatalogViewState>,
+ *   getMapController: () => any,
+ *   compareController: any,
+ *   filterControls: any,
+ *   layoutSync: any,
+ *   unifitBanner: any,
+ *   renderRecentlyViewedBar: (options?: any) => void,
+ *   quickFilters: { render: () => void, sync: () => void },
+ *   logTranslationDebug: (label: string, payload?: Record<string, unknown>) => void,
+ *   isCurrentCatalog: () => boolean,
+ *   renderCard: (u: any, myBudget: number, idx?: number, options?: Record<string, any>) => string,
+ * }} options
+ */
+export function createCatalogDataFlow({
+    el,
+    state,
+    apiState,
+    listView,
+    viewState,
+    getMapController,
+    compareController,
+    filterControls,
+    layoutSync,
+    unifitBanner,
+    renderRecentlyViewedBar,
+    quickFilters,
+    logTranslationDebug,
+    isCurrentCatalog,
+    renderCard,
+}) {
+    let fetchRunSeq = 0;
+    let lastRenderedItems = [];
+
+    const fetchUniversities = (apiParams, extra = {}) => fetchUniversitiesList(apiParams, { apiState, logTranslationDebug, ...extra });
+    const fetchAiSort = (payload, extra = {}) => fetchUniversitiesAiSort(payload, { apiState, logTranslationDebug, ...extra });
+
+    const renderPagination = (total) => {
+        renderCatalogPagination(el.pagination, {
+            total,
+            currentPage: state.page,
+            pageSize: state.limit,
+            onPageChange: (newPage) => {
+                state.page = newPage;
+                layoutSync.clearSavedScrollPosition();
+                void fetchAndRender();
+                window.scrollTo({ top: 0, behavior: "smooth" });
+            },
+        });
+    };
+
+    const renderCardList = (items) => {
+        const profile = loadProfileForApi();
+        const userBudget = Number.parseFloat(profile.budget);
+        setHtml(el.list, joinHtml(items.map((u, idx) => raw(renderCard(u, userBudget, idx)))));
+    };
+
+    const renderFetchedData = (data, options = {}) => {
+        const animateResults = options.animateResults !== false;
+        const filtered = filterAndPaginateCatalogItems(data.items, {
+            total: data.total || 0,
+            onlySaved: state.only_saved,
+            onlyReviewed: state.only_reviewed,
+            savedIds: compareController.getSavedUniversityIds(),
+            viewMode: state.viewMode,
+            page: state.page,
+            limit: state.limit,
+        });
+        const { items, total } = filtered;
+        lastRenderedItems = filtered.lastRenderedItems;
+        lastRenderedItems.forEach(rememberAdmissionsMembership);
+
+        // Tray chips rendered before the list arrived pick up the short labels from the loaded cards.
+        compareController.renderCompareTray();
+        const warningText = resolveMlWarningText(
+            data.warnings,
+            state.sort,
+            t("universities.state.ml_unavailable", "Interests from your profile are temporarily not affecting sorting.")
+        );
+        unifitBanner.update();
+        const mapController = getMapController();
+
+        if (state.viewMode === "list") {
+            state.lastCatalogTotal = total;
+            // The first count after load is placed as is; later changes settle with a fade.
+            setTextWithFade(el.total, String(total), { instant: !listView.hasInitialPaint() });
+            updateCatalogCountLabels(total, { savedView: Boolean(state.saved_view) });
+            listView.markInitialPaint();
+
+            if (!items.length) {
+                if (el.list) el.list.replaceChildren();
+                if (el.pagination) el.pagination.replaceChildren();
+                mapController.warmMapMode();
+                listView.renderState({ warningText, emptyHtml: listView.buildCatalogEmptyState() });
+            } else {
+                listView.renderState({ warningText });
+                renderCardList(items);
+                mapController.warmMapMode();
+                if (animateResults) markMotionEnter(el.list, ".uni-card", { limit: 16, staggerMs: 24 });
+                renderPagination(total);
+                if (animateResults) markMotionEnter(el.pagination, ".page-btn", { limit: 10, staggerMs: 12 });
+            }
+            compareController.renderCompareTray();
+            renderRecentlyViewedBar();
+            filterControls.updateMobileFilterUi();
+            layoutSync.scheduleSyncWorkspaceDepth();
+            return;
+        }
+
+        if (state.viewMode === "map") {
+            state.lastCatalogTotal = items.length;
+            setTextWithFade(el.total, String(items.length), { instant: !listView.hasInitialPaint() });
+            updateCatalogCountLabels(items.length, { savedView: Boolean(state.saved_view) });
+            mapController.updateMapMarkers(items);
+            if (el.list) renderCardList(items);
+            renderPagination(total);
+            viewState.setViewModesReady(true);
+            viewState.syncViewModeControls();
+            if (animateResults) markMotionEnter(el.mapResults, ".u-map-results-list .uni-card", { limit: 12, staggerMs: 18 });
+            listView.renderState({
+                warningText,
+                emptyHtml: items.length ? "" : listView.buildCatalogEmptyState(),
+            });
+            compareController.renderCompareTray();
+            compareController.syncCardActionState();
+            renderRecentlyViewedBar();
+            filterControls.updateMobileFilterUi();
+            layoutSync.scheduleSyncWorkspaceDepth();
+        }
+    };
+
+    const fetchMapResults = async ({ savedIds, animateResults }) => {
+        const mapController = getMapController();
+        mapController.invalidateSize({ pan: false, animate: false });
+        if (state.only_saved && savedIds.size === 0) {
+            mapController.resetForEmptySaved();
+            // Nothing to load, so the list/map switch and the "nothing saved" card are ready now.
+            viewState.setViewModesReady(true);
+            viewState.syncViewModeControls();
+            listView.renderState({ emptyHtml: listView.buildCatalogEmptyState() });
+            return;
+        }
+
+        mapController.clearBoundsCache();
+        await Promise.all([
+            mapController.loadNextMapResults({ reset: true, animateResults }),
+            mapController.refreshMapPoints({ force: true }).catch((error) => {
+                console.warn("Map points failed to load", error);
+                showToast(t("universities.map_panel.points_failed", "Map markers could not be refreshed."), "warning");
+            }),
+        ]);
+        viewState.setViewModesReady(true);
+        viewState.syncViewModeControls();
+        listView.renderState({
+            emptyHtml: mapController.getMapResultsCount() ? "" : listView.buildCatalogEmptyState(),
+        });
+    };
+
+    const handleFetchError = (err, { staleShown }) => {
+        if (err?.name === "AbortError") return;
+        console.error(err);
+        if (staleShown) {
+            // The saved list stays on screen; replacing it with an error screen would lose what the visitor can still use.
+            showToast(t("universities.stale_refresh_failed", "The server did not answer. Showing the last results saved on this device."), "warning");
+            return;
+        }
+        const classified = classifyError(err);
+        if (el.list) {
+            const hasExistingCards = (Array.isArray(lastRenderedItems) && lastRenderedItems.length > 0)
+                || Boolean(el.list.querySelector(".uni-card"));
+            if (hasExistingCards && classified.isOffline) {
+                showToast(t("universities.offline_action_warning", "Cannot refresh catalog while offline. Showing cached results."), "warning");
+            } else {
+                renderErrorScreen({
+                    type: classified.type,
+                    containerId: "universitiesList",
+                    onRetry: () => fetchAndRender(),
+                });
+            }
+        } else if (el.state) {
+            el.state.textContent = t("universities.state.failed", "Failed to load data.");
+        }
+    };
+
+    async function fetchAndRender(options = {}) {
+        if (!isCurrentCatalog()) return;
+        const preserveVisibleResults = options.preserveVisibleResults === true;
+        const animateResults = options.animateResults !== false;
+        const runSeq = ++fetchRunSeq;
+        logTranslationDebug("fetch cycle start", { runSeq, viewMode: state.viewMode, sort: state.sort });
+        listView.setLoading(true, { preserveResults: preserveVisibleResults });
+        if (!listView.hasInitialPaint()) {
+            state.lastCatalogTotal = 0;
+            if (el.total) el.total.textContent = "0";
+            updateCatalogCountLabels(0, { savedView: Boolean(state.saved_view) });
+            listView.renderState();
+            if (state.viewMode === "list") el.list.replaceChildren();
+            if (el.pagination) el.pagination.replaceChildren();
+        }
+        const mapController = getMapController();
+        if (state.viewMode === "map" && !mapController.hasMapInstance()) await mapController.initMap();
+        if (!isCurrentCatalog()) return;
+
+        setUrlParams(viewState.sectionUrlParams());
+        const apiParams = viewState.buildParams(true);
+        const savedIds = compareController.getSavedUniversityIds();
+        let staleShown = false;
+
+        // A sleeping backend: show this browser's last result for the same request until the fresh one arrives.
+        const showStaleResult = (staleData) => {
+            if (runSeq !== fetchRunSeq || !isCurrentCatalog()) return;
+            staleShown = true;
+            renderFetchedData(staleData, { animateResults: false });
+            listView.setLoading(false, { preserveResults: true });
+        };
+
+        try {
+            if (state.viewMode === "map") {
+                await fetchMapResults({ savedIds, animateResults });
+                return;
+            }
+            if (state.only_saved && savedIds.size === 0) {
+                renderFetchedData({ items: [], total: 0 }, { animateResults });
+                return;
+            }
+            if (state.sort === "uni_ai") {
+                await resolveAiSortResult({
+                    canUseFastFallback: state.viewMode === "list" && !listView.hasInitialPaint() && state.page === 1,
+                    fastFallbackMs: AI_FAST_FALLBACK_MS,
+                    fetchAi: () => fetchAiSort(viewState.buildAiSortPayload(logTranslationDebug), { onStale: showStaleResult }),
+                    fetchFallback: () => fetchUniversities(buildFallbackListParams(apiParams, state)),
+                    isCurrentRun: () => isCurrentCatalog() && runSeq === fetchRunSeq && state.sort === "uni_ai",
+                    renderData: async (data) => {
+                        if (preserveVisibleResults && isCoverTransitionActive()) {
+                            await waitForCoverTransition();
+                            if (!isCurrentCatalog() || runSeq !== fetchRunSeq || state.sort !== "uni_ai") return;
+                        }
+                        renderFetchedData(data, { animateResults });
+                    },
+                    onAiError: (err, mode) => {
+                        const message = mode === "direct"
+                            ? "AI sort failed, fallback list is used."
+                            : "AI sort request failed, fallback list is kept.";
+                        console.warn(message, err);
+                    },
+                });
+                return;
+            }
+
+            const data = await fetchUniversities(apiParams, { onStale: showStaleResult });
+            if (data?.__aborted || runSeq !== fetchRunSeq || !isCurrentCatalog()) return;
+            if (preserveVisibleResults && isCoverTransitionActive()) {
+                await waitForCoverTransition();
+                if (runSeq !== fetchRunSeq || !isCurrentCatalog()) return;
+            }
+            renderFetchedData(data, { animateResults });
+        } catch (err) {
+            if (runSeq !== fetchRunSeq || !isCurrentCatalog()) return;
+            handleFetchError(err, { staleShown });
+        } finally {
+            if (runSeq === fetchRunSeq && isCurrentCatalog()) {
+                listView.setLoading(false, { preserveResults: preserveVisibleResults });
+                viewState.restoreInitialScrollOnce();
+                viewState.maybeScheduleFirstVisitTour();
+            }
+        }
+    }
+
+    const bindWindowEvents = (bindWindowListener) => {
+        bindWindowListener("profileUpdated", () => {
+            // A changed profile level refills the catalog's level filter.
+            if (!state.saved_view) {
+                Object.assign(state, applyProfileLevelDefault(state.study_level, state.profile_level_seed, catalogStudyLevelFromProfile(loadProfile())));
+                filterControls.applyToForm();
+            }
+            state.page = 1;
+            saveFilters(state);
+            // The level chip follows the study level saved in the profile.
+            quickFilters.render();
+            fetchAndRender().catch((err) => console.error(err));
+        });
+        bindWindowListener("languageChangeVisualPending", listView.showLanguageCardSkeletons);
+        bindWindowListener("languageChangeFinished", listView.clearLanguageCardSkeletons);
+        bindWindowListener("languageChanged", (event) => {
+            const refreshPromise = (async () => {
+                updateCatalogCountLabels(state.lastCatalogTotal || 0, { savedView: Boolean(state.saved_view) });
+                unifitBanner.applyAISortOptionLabel();
+                filterControls.refreshLocationFilterLabels();
+                filterControls.applyToForm();
+                filterControls.updateTradeoffLabels();
+                quickFilters.render();
+                await viewState.syncSectionVisibility({
+                    shouldFetch: true,
+                    updateUrl: true,
+                    replaceUrl: true,
+                    fetchOptions: { preserveVisibleResults: true, animateResults: false },
+                });
+            })();
+            event?.detail?.waitUntil?.(refreshPromise);
+            refreshPromise.catch((err) => console.error(err));
+        });
+        bindWindowListener("settingsChanged", () => renderRecentlyViewedBar());
+        bindWindowListener("app:online-reconnect", () => {
+            fetchAndRender().catch((err) => console.error(err));
+        });
+        // Live rates that arrive after the first render redraw the cards and slider bounds; filters stay as they are.
+        bindWindowListener("currencyRatesUpdated", () => {
+            fetchAndRender().catch((err) => console.error(err));
+        });
+        bindWindowListener("currencyChanged", (event) => {
+            filterControls.handleCurrencyChanged(event);
+            fetchAndRender().catch((err) => console.error(err));
+        });
+    };
+
+    return {
+        fetchUniversities,
+        fetchAiSort,
+        fetchAndRender,
+        bindWindowEvents,
+        getLastRenderedItems: () => lastRenderedItems,
+        setLastRenderedItems: (items) => { lastRenderedItems = items; },
+    };
+}

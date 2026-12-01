@@ -1,0 +1,61 @@
+name: Official source freshness
+
+on:
+  schedule:
+    - cron: '23 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: official-source-freshness
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - name: Check official pages
+        run: python backend/scripts/monitor_official_sources.py --check --report-dir source-freshness
+      - name: Upload reports
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: official-source-freshness
+          path: source-freshness/
+          retention-days: 14
+      - name: Open or update the tracking issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          report=source-freshness/report.json
+          alerts=$(jq '.alerts' "$report")
+          if [[ "$alerts" == 0 ]]; then exit 0; fi
+
+          title='Official admissions sources need review'
+          marker='<!-- unisearch-source-freshness -->'
+          {
+            printf '%s\n\n' "$marker"
+            printf '%s official source(s) changed or failed. Review the affected facts before updating the baseline.\n\n' "$alerts"
+            jq -r '[.results[] | select(.state == "broken" or .state == "changed")][:25][] |
+              "- `\(.state)` — <\(.url)>"' "$report"
+            printf '\n[Full Markdown and JSON reports](%s/%s/actions/runs/%s#artifacts)\n' \
+              "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID"
+          } > source-freshness/issue.md
+
+          issues=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" |
+            jq -rs --arg marker "$marker" '[.[][] | select(.pull_request == null and
+              .user.login == "github-actions[bot]" and ((.body // "") | startswith($marker))) | .number] | min // ""')
+          if [[ -n "$issues" ]]; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/$issues" -F 'body=@source-freshness/issue.md'
+          else
+            gh api --method POST "repos/$GITHUB_REPOSITORY/issues" -f "title=$title" -F 'body=@source-freshness/issue.md'
+          fi

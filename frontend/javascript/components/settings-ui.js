@@ -1,4 +1,6 @@
-import { applyTheme, bindDialogLightDismiss, closeMotionLayer, getThemePreference, initCustomSelect, replayMotion } from "../utils.js";
+import { applyTheme, getThemePreference, initCustomSelect, replayMotion } from "../utils.js";
+import { safeDispatchEvent } from "../utils/runtime.js";
+import { bindDialogDismiss, openDialog } from "./dialog.js";
 import { formatRatesTimestamp, getRatesMetadata } from "../currency.js";
 import { getCurrentLanguage, tFormat } from "../i18n.js";
 import {
@@ -20,13 +22,9 @@ export function initSettingsUI() {
 
   const modal = document.getElementById("settingsModal");
   const openBtn = document.getElementById("settingsBtn");
-  const closeBtn = document.getElementById("settingsCloseBtn");
-  const card = modal?.querySelector(".settings-card");
   const settingInputs = Array.from(modal?.querySelectorAll("[data-setting-input]") || []);
   const themeInputs = Array.from(modal?.querySelectorAll("[data-theme-input]") || []);
   if (!modal || !openBtn || (!settingInputs.length && !themeInputs.length)) return;
-
-  let previouslyFocused = null;
 
   const syncSettingsInputs = () => {
     settingInputs.forEach((input) => {
@@ -70,28 +68,7 @@ export function initSettingsUI() {
     syncSettingsInputs();
     syncThemeInputs();
     syncRatesAttribution();
-    modal.classList.remove("is-closing");
-    modal.classList.add("is-open");
-    if (typeof modal.showModal === "function") {
-      if (!modal.open) modal.showModal();
-    } else {
-      previouslyFocused = document.activeElement;
-    }
-    closeBtn?.focus({ preventScroll: true });
-  };
-
-  const closeSettings = () => {
-    if (modal.classList.contains("is-closing") || (!modal.classList.contains("is-open") && !modal.open)) return;
-    const finish = () => {
-      modal.classList.remove("is-open", "is-closing");
-      if (typeof modal.close === "function") {
-        if (modal.open) modal.close();
-      } else {
-        const focusTarget = previouslyFocused?.isConnected && previouslyFocused !== document.body ? previouslyFocused : openBtn;
-        focusTarget.focus({ preventScroll: true });
-      }
-    };
-    closeMotionLayer(modal, finish);
+    openDialog(modal);
   };
 
   const syncThemeInputs = () => {
@@ -111,8 +88,7 @@ export function initSettingsUI() {
   syncRatesAttribution();
 
   openBtn.addEventListener("click", openSettings);
-  closeBtn?.addEventListener("click", closeSettings);
-  bindDialogLightDismiss(modal, card, closeSettings);
+  bindDialogDismiss(modal);
   settingInputs.forEach((input) => {
     input.addEventListener("change", () => {
       const key = String(input.getAttribute("data-setting-input") || "").trim();
@@ -128,18 +104,12 @@ export function initSettingsUI() {
         replayMotion(input, "motion-switch-toggle", { timeoutMs: 260 });
       }
       if (key === SETTING_PREFERRED_CURRENCY || key === SETTING_CURRENCY_DISPLAY) {
-        try {
-          window.dispatchEvent(new CustomEvent("currencyChanged", {
-            detail: {
-              key,
-              value: nextValue,
-              preferredCurrency: key === SETTING_PREFERRED_CURRENCY ? nextValue : getSettingValue(SETTING_PREFERRED_CURRENCY),
-              displayMode: key === SETTING_CURRENCY_DISPLAY ? nextValue : getSettingValue(SETTING_CURRENCY_DISPLAY),
-            },
-          }));
-        } catch {
-          // ignore event error
-        }
+        safeDispatchEvent("currencyChanged", {
+          key,
+          value: nextValue,
+          preferredCurrency: key === SETTING_PREFERRED_CURRENCY ? nextValue : getSettingValue(SETTING_PREFERRED_CURRENCY),
+          displayMode: key === SETTING_CURRENCY_DISPLAY ? nextValue : getSettingValue(SETTING_CURRENCY_DISPLAY),
+        });
       }
     });
   });
@@ -156,11 +126,4 @@ export function initSettingsUI() {
   window.addEventListener("currencyRatesStatusUpdated", syncRatesAttribution);
   window.addEventListener("currencyRatesUpdated", syncRatesAttribution);
   window.addEventListener("languageChanged", syncRatesAttribution);
-  if (typeof modal.showModal !== "function") {
-    document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && modal.classList.contains("is-open")) {
-        closeSettings();
-      }
-    });
-  }
 }

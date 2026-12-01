@@ -134,7 +134,7 @@ test("unifit tradeoff tooltips are hidden by default and toggle on interaction",
     await prefsPanel.locator("> summary").click();
   }
 
-  const tooltips = page.locator(".u-tooltip");
+  const tooltips = prefsPanel.locator(".ui-tooltip-bubble");
   const count = await tooltips.count();
   expect(count).toBeGreaterThan(0);
 
@@ -147,12 +147,37 @@ test("unifit tradeoff tooltips are hidden by default and toggle on interaction",
     expect(visibility).toBe("hidden");
   }
 
-  // Hovering an info button on desktop opens its tooltip transiently without pinning .is-open on click
-  const firstInfoBtn = prefsPanel.locator(".u-info").first();
+  // Hovering an info button on desktop opens its tooltip transiently in the top layer without clipping
+  const firstInfoBtn = prefsPanel.locator(".ui-tooltip-trigger--info").first();
   const firstInfoWrap = firstInfoBtn.locator("..");
   await firstInfoBtn.hover();
-  const activeTooltip = firstInfoWrap.locator(".u-tooltip");
+  const activeTooltip = firstInfoWrap.locator(".ui-tooltip-bubble");
   await expect(activeTooltip).toBeVisible();
+  const desktopGeometry = await activeTooltip.evaluate((el) => {
+    const rect = el.getBoundingClientRect();
+    const sidebarRect = document.getElementById("uSidebar").getBoundingClientRect();
+    return {
+      popoverOpen: el.matches(":popover-open"),
+      position: getComputedStyle(el).position,
+      left: rect.left,
+      right: rect.right,
+      top: rect.top,
+      bottom: rect.bottom,
+      width: rect.width,
+      height: rect.height,
+      sidebarRight: sidebarRect.right,
+      viewportWidth: document.documentElement.clientWidth,
+      viewportHeight: document.documentElement.clientHeight,
+    };
+  });
+  expect(desktopGeometry.popoverOpen).toBe(true);
+  expect(desktopGeometry.position).toBe("fixed");
+  expect(desktopGeometry.left).toBeGreaterThanOrEqual(11);
+  expect(desktopGeometry.right).toBeLessThanOrEqual(desktopGeometry.viewportWidth - 11);
+  expect(desktopGeometry.top).toBeGreaterThanOrEqual(11);
+  expect(desktopGeometry.bottom).toBeLessThanOrEqual(desktopGeometry.viewportHeight - 11);
+  expect(desktopGeometry.width).toBeGreaterThan(200);
+
   await firstInfoBtn.click();
   await expect(firstInfoWrap).not.toHaveClass(/is-open/);
   await expect(activeTooltip).toBeVisible();
@@ -160,5 +185,47 @@ test("unifit tradeoff tooltips are hidden by default and toggle on interaction",
   // Moving the pointer away closes the tooltip
   await page.mouse.move(10, 10);
   await expect(activeTooltip).toBeHidden();
+});
+
+test("filter tooltips inside the mobile filter dialog escape dialog clipping and stay inside viewport", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedProfile(page, personas.ruStemGrant.profile);
+  await page.goto("/index.html");
+
+  await page.locator("#mobileFilterToggle").click();
+  await expect(page.locator("#filterDialog")).toHaveAttribute("open", "");
+
+  const prefsPanel = page.locator("#unifitPreferencesPanel");
+  if (!(await prefsPanel.evaluate((el) => el.open))) {
+    await prefsPanel.locator("> summary").click();
+  }
+
+  const lastInfoBtn = prefsPanel.locator(".ui-tooltip-trigger--info").last();
+  await lastInfoBtn.scrollIntoViewIfNeeded();
+  await lastInfoBtn.dispatchEvent("pointerdown", { pointerType: "touch", bubbles: true });
+  await lastInfoBtn.dispatchEvent("click", { bubbles: true, cancelable: true, detail: 1 });
+
+  const lastTooltip = lastInfoBtn.locator("..").locator(".ui-tooltip-bubble");
+  await expect(lastTooltip).toBeVisible();
+  const mobileGeometry = await lastTooltip.evaluate((el) => {
+    const rect = el.getBoundingClientRect();
+    const hitEl = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    return {
+      popoverOpen: el.matches(":popover-open"),
+      left: rect.left,
+      right: rect.right,
+      top: rect.top,
+      bottom: rect.bottom,
+      viewportWidth: document.documentElement.clientWidth,
+      viewportHeight: document.documentElement.clientHeight,
+      isTopmostAtCenter: Boolean(hitEl && (hitEl === el || el.contains(hitEl))),
+    };
+  });
+  expect(mobileGeometry.popoverOpen).toBe(true);
+  expect(mobileGeometry.left).toBeGreaterThanOrEqual(11);
+  expect(mobileGeometry.right).toBeLessThanOrEqual(mobileGeometry.viewportWidth - 11);
+  expect(mobileGeometry.top).toBeGreaterThanOrEqual(11);
+  expect(mobileGeometry.bottom).toBeLessThanOrEqual(mobileGeometry.viewportHeight - 11);
+  expect(mobileGeometry.isTopmostAtCenter).toBe(true);
 });
 

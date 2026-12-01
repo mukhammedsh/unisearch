@@ -5,7 +5,8 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.services import admissions_catalog, admissions_index, universities
+from app.schemas.admissions_structured import PriceRecord
+from app.services import admissions_catalog, admissions_index, admissions_structured, universities
 
 
 MIT = "mit-usa-cambridge"
@@ -13,37 +14,47 @@ IMPERIAL = "imperial-college-london-uk"
 STANFORD = "stanford-university-usa-ca"
 
 
+def _record(fact, basis, amount, **fields):
+    """A strict price record for a synthetic fact, hashed like the reviewed records."""
+    return PriceRecord.model_validate({"id": f"{fact['id']}--{basis}", "kind": "price", "fact_id": fact["id"],
+                                       "fact_sha256": admissions_structured.fact_content_sha256(fact),
+                                       "basis": basis, "amount": amount, "currency": "USD", **fields})
+
+
 class CatalogCostTests(unittest.TestCase):
     def test_program_budget_does_not_suppress_another_programs_living_reference(self):
-        def fact(fact_id, option_id, *, value=None, catalog_costs=None, topic="tuition"):
+        def fact(fact_id, option_id, value, topic="tuition"):
             return {
                 "id": fact_id, "publication_status": "published", "review_status": "verified",
                 "normalized_status": {"publication": "published", "review": "verified"},
                 "source_ids": ["official"], "scope": {"option_ids": [option_id], "route_ids": [], "levels": ["undergraduate"]},
-                "topic": topic, "value": value or {},
-                "attributes": {"catalog_costs": catalog_costs or {"quotes": []}},
+                "topic": topic, "value": {"currency": "USD", "period": "2027 entry academic year", **value}, "attributes": {},
             }
 
-        def quote(basis, amount, option_id):
-            return {"basis": basis, "amount": amount, "currency": "USD", "billing_period": "academic_year",
-                    "period_label": "2027 entry", "option_ids": [option_id]}
-
+        facts = [
+            fact("program-a-budget", "program-a", {"total": 30000}),
+            fact("program-a-tuition", "program-a", {"tuition": 20000}),
+            fact("program-b-tuition", "program-b", {"tuition": 22000}),
+            fact("program-b-living", "program-b", {"living": 36000, "living_label": "2026"}, topic="living"),
+        ]
+        annual = {"billing_period": "academic_year", "period_label": "2027 entry"}
+        records = [
+            _record(facts[0], "annual_total", 30000, **annual),
+            _record(facts[1], "tuition", 20000, **annual),
+            _record(facts[2], "tuition", 22000, **annual),
+            _record(facts[3], "living", 36000, billing_period="academic_year", period_label="2026"),
+        ]
         institution = {
+            "institution": {"id": "test-university", "official_name": "Test University"},
             "study_options": [
                 {"id": "program-a", "title": "Program A", "levels": ["undergraduate"]},
                 {"id": "program-b", "title": "Program B", "levels": ["undergraduate"]},
             ],
             "application_routes": [],
             "sources": [{"id": "official", "url": "https://example.edu/"}],
-            "facts": [
-                fact("program-a-budget", "program-a", catalog_costs={"quotes": [quote("annual_total", 30000, "program-a")]}),
-                fact("program-a-tuition", "program-a", catalog_costs={"quotes": [quote("tuition", 20000, "program-a")]}),
-                fact("program-b-tuition", "program-b", catalog_costs={"quotes": [quote("tuition", 22000, "program-b")]}),
-                fact("program-b-living", "program-b", topic="living",
-                     value={"period": "month", "amount": 4000, "currency": "USD", "year": 2026}),
-            ],
+            "facts": facts,
         }
-        summary = admissions_index.build_institution_summary(institution, file_relpath="", file_sha256="")
+        summary = admissions_index.build_institution_summary(institution, records, file_relpath="", file_sha256="")
         with patch.object(admissions_catalog, "get_institution_summary", return_value=summary):
             costs = admissions_catalog.catalog_costs("test-university", "undergraduate")
 
@@ -55,12 +66,15 @@ class CatalogCostTests(unittest.TestCase):
         fact = {"id": "finance-fee", "publication_status": "published", "review_status": "verified",
                 "normalized_status": {"publication": "published", "review": "verified"},
                 "source_ids": ["official"], "scope": {"option_ids": ["finance"], "route_ids": [], "levels": ["masters"]},
-                "value": {}, "attributes": {"catalog_costs": {"quotes": [{"basis": "tuition", "amount": 14000,
-                    "currency": "USD", "billing_period": "whole_program", "period_label": "Whole program"}]}}}
-        institution = {"study_options": [{"id": "finance", "title": "Master of Science in Finance", "levels": ["masters"]}],
+                "value": {"tuition_usd": 14000, "billing": "whole program, paid by academic year"}, "attributes": {}}
+        institution = {"institution": {"id": "nu", "official_name": "Example University"},
+                       "study_options": [{"id": "finance", "title": "Master of Science in Finance", "levels": ["masters"]}],
                        "application_routes": [], "facts": [fact], "sources": [{"id": "official", "url": "https://nu.edu.kz/"}]}
+        fields = {"billing_period": "whole_program", "period_label": "Whole program"}
+
         def mock_summary(_institution_id):
-            return admissions_index.build_institution_summary(institution, file_relpath="", file_sha256="")
+            record = _record(fact, "tuition", 14000, **fields)
+            return admissions_index.build_institution_summary(institution, [record], file_relpath="", file_sha256="")
 
         with patch.object(admissions_catalog, "get_institution_summary", side_effect=mock_summary):
             costs = admissions_catalog.catalog_costs("nu", "masters", study_option_id="finance")
@@ -69,10 +83,10 @@ class CatalogCostTests(unittest.TestCase):
         self.assertEqual("whole_program", costs["tuition"]["billing_period"])
         self.assertIsNone(costs["annual_total"])
         self.assertIsNone(universities._catalog_cost_range_usd({"catalog_costs": costs}, "tuition"))
-        fact["attributes"]["catalog_costs"]["quotes"][0].update(billing_period="academic_year", period_label="Academic year")
+        fields.update(billing_period="academic_year", period_label="Academic year")
         with patch.object(admissions_catalog, "get_institution_summary", side_effect=mock_summary):
             self.assertIsNone(admissions_catalog.catalog_costs("nu", "masters", study_mode="online")["tuition"])
-            fact["attributes"]["catalog_costs"]["quotes"][0]["study_modes"] = ["online"]
+            fields["study_modes"] = ["online"]
             online = admissions_catalog.catalog_costs("nu", "masters", study_mode="online")
         self.assertTrue(online["tuition"]["annual_comparable"])
 
@@ -86,16 +100,17 @@ class CatalogCostTests(unittest.TestCase):
         self.assertIn("insurance", mit["annual_total"]["exclusions"])
         stanford = admissions_catalog.catalog_costs(STANFORD)
         self.assertEqual(97545, stanford["annual_total"]["min"])
-        self.assertEqual(67731, stanford["tuition"]["min"])
+        self.assertEqual(67731, admissions_catalog.catalog_costs(STANFORD, "undergraduate")["tuition"]["min"])
+        # Across all levels the lowest tuition is now the Doerr School graduate rate (21,815 x 3 quarters).
+        self.assertEqual(65445, stanford["tuition"]["min"])
         self.assertIn("one_time_fees", stanford["annual_total"]["exclusions"])
 
     def test_selected_costs_convert_only_annual_quotes_for_budget_comparison(self):
         nu = admissions_catalog.selected_costs("nazarbayev-university-kaz-astana", {
             "study_option_id": "nu-a-study-bachelor-of-science-in-computer-science", "study_level": "undergraduate",
             "application_route_id": "nu-a-route-regular-foundation-undergraduate"})
-        self.assertEqual((18600, 18600), (nu["annual_total"]["min"], nu["annual_total"]["max"]))
-        self.assertEqual("tuition_plus_living_range", nu["annual_total"]["calculation"])
-        self.assertIn("nu-a-fact-living", nu["annual_total"]["fact_ids"])
+        # NU publishes living costs per month only; no yearly total is calculated from them.
+        self.assertIsNone(nu["annual_total"])
         self.assertEqual({"min": 15000, "max": 15000}, nu["tuition"]["usd"])
         self.assertIn("living", nu["tuition"]["exclusions"])
         with patch("app.services.currency.convert", side_effect=lambda amount, source, target: amount * 2):
@@ -108,18 +123,19 @@ class CatalogCostTests(unittest.TestCase):
 
     def test_imperial_does_not_sum_different_years_or_use_placement_year_fees(self):
         costs = admissions_catalog.catalog_costs(IMPERIAL)
-        self.assertEqual(26442, costs["annual_total"]["min"])
-        self.assertEqual(69342, costs["annual_total"]["max"])
+        # The lowest calculated reference is the Digital Chemistry PG Cert (8,200 + the 2026 living estimate).
+        self.assertEqual(24592, costs["annual_total"]["min"])
+        self.assertEqual(78592, costs["annual_total"]["max"])
         self.assertEqual("2026 estimate", costs["annual_total"]["living_reference"])
         self.assertIn("imperial-london-living-2026", costs["annual_total"]["fact_ids"])
-        self.assertEqual(10050, costs["tuition"]["min"])
+        self.assertEqual(8200, costs["tuition"]["min"])
         self.assertGreaterEqual(costs["tuition"]["max"], 47800)
         self.assertEqual("2027 entry", costs["tuition"]["period"])
-        self.assertEqual(["Home fee", "Overseas fee"], costs["tuition"]["fee_statuses"])
+        self.assertEqual(["Home and overseas", "Home fee", "Overseas fee"], costs["tuition"]["fee_statuses"])
 
     def test_level_and_mode_do_not_borrow_undergraduate_or_campus_budgets(self):
         self.assertEqual(109017, admissions_catalog.catalog_costs(MIT, "masters")["annual_total"]["min"])
-        self.assertEqual(118833, admissions_catalog.catalog_costs(STANFORD, "doctoral")["annual_total"]["min"])
+        self.assertEqual(114561, admissions_catalog.catalog_costs(STANFORD, "doctoral")["annual_total"]["min"])
         self.assertIsNone(admissions_catalog.catalog_costs(MIT, study_mode="online")["annual_total"])
 
     def test_price_basis_drives_card_filters_and_sort_without_restoring_legacy_finance(self):
@@ -153,9 +169,9 @@ class CatalogCostTests(unittest.TestCase):
 
     def test_profiled_ranges_filter_individual_prices_and_living_intervals(self):
         costs = admissions_catalog.catalog_costs(IMPERIAL, "undergraduate", profile={})
-        self.assertEqual([10050, 44850, 47800], costs["tuition"]["amounts"])
-        self.assertEqual((26442, 64842), (costs["annual_total"]["min"], costs["annual_total"]["max"]))
-        self.assertEqual(3, len(costs["annual_total"]["intervals"]))
+        self.assertEqual([10050, 44800, 44850, 47800, 61550], costs["tuition"]["amounts"])
+        self.assertEqual((26442, 78592), (costs["annual_total"]["min"], costs["annual_total"]["max"]))
+        self.assertEqual(5, len(costs["annual_total"]["intervals"]))
         home = admissions_catalog.catalog_costs(IMPERIAL, "undergraduate", profile={"fee_status_context": "self_reported_home_domestic"})
         self.assertEqual([10050], home["tuition"]["amounts"])
 
@@ -173,6 +189,54 @@ class CatalogCostTests(unittest.TestCase):
         self.assertEqual(200, points.status_code)
         imperial = next(row for row in points.json()["items"] if row["id"] == IMPERIAL)
         self.assertEqual(26442, imperial["catalog_costs"]["annual_total"]["min"])
+
+    def test_published_living_estimates_stay_yearly_and_nu_monthly_costs_add_no_total(self):
+        index = {row["id"]: row for row in admissions_catalog._load_index()["summaries"].values()}
+        nu = index["nazarbayev-university-kaz-astana"]
+        self.assertEqual([], nu["living_estimates"])
+        monthly = admissions_structured.load_structured_records(admissions_catalog._load_index()["base_dir"] / "structured", [nu["id"]])[nu["id"]]
+        self.assertEqual({("nu-a-fact-living", 400), ("nu-c-monthly-living-reference", 400)},
+                         {(row.fact_id, row.amount) for row in admissions_structured.price_records(monthly) if row.billing_period == "month"})
+        self.assertEqual([(16392, 17042)], [(row["min"], row["max"]) for row in index[IMPERIAL]["living_estimates"]])
+        self.assertEqual([(49116, 49116)], [(row["min"], row["max"]) for row in index[STANFORD]["living_estimates"]])
+        for level in ("undergraduate", "masters", "doctoral"):
+            self.assertIsNone(admissions_catalog.catalog_costs("nazarbayev-university-kaz-astana", level)["annual_total"])
+        self.assertIsNotNone(admissions_catalog.catalog_costs("nazarbayev-university-kaz-astana", "undergraduate")["tuition"])
+
+    def test_stanford_term_tuition_is_marked_as_a_calculation_inside_the_total(self):
+        costs = admissions_catalog.catalog_costs(STANFORD, "masters", study_option_id="stanford-option-me-ms")
+        self.assertEqual("tuition_plus_living_range", costs["annual_total"]["calculation"])
+        self.assertEqual("2026-27", costs["annual_total"]["living_reference"])
+        expected = [{"tuition": 69717, "per_term": 23239, "terms": 3, "currency": "USD"}]
+        self.assertEqual(expected, costs["annual_total"]["term_calculations"])
+        self.assertEqual(expected, costs["tuition"]["term_calculations"])
+        undergraduate = admissions_catalog.catalog_costs(STANFORD, "undergraduate")
+        self.assertEqual([], undergraduate["tuition"]["term_calculations"], "a published price is not called a calculation")
+
+    def test_nu_payment_categories_stay_visible_for_every_fee_status(self):
+        nu = "nazarbayev-university-kaz-astana"
+        cases = {
+            "nu-b-study-master-of-business-administration": ({13000, 16000}, ["company payer", "individual payer"]),
+            "nu-b-study-master-of-science-in-finance": ({14000, 35000}, ["full tuition", "self-paying candidate"]),
+            "nu-b-study-doctor-of-medicine": ({25000, 30000}, ["non-resident", "resident"]),
+        }
+        for option_id, (amounts, categories) in cases.items():
+            for fee in (None, "unknown", "self_reported_home_domestic", "self_reported_international_overseas", "other"):
+                with self.subTest(option=option_id, fee=fee):
+                    tuition = admissions_catalog.catalog_costs(nu, study_option_id=option_id, fee_status_context=fee)["tuition"]
+                    self.assertEqual(amounts, {tuition["min"], tuition["max"]})
+                    self.assertEqual(categories, tuition["fee_statuses"])
+                    self.assertEqual([], tuition["fee_codes"])
+                    self.assertEqual("not_required", tuition["fee_status_match"], "a payment category is not a Home/Overseas status")
+
+    def test_home_and_overseas_codes_still_choose_imperial_panels(self):
+        unknown = admissions_catalog.catalog_costs(IMPERIAL, "undergraduate")["tuition"]
+        self.assertEqual((["Home fee", "Overseas fee"], ["home", "overseas"], "unknown"),
+                         (unknown["fee_statuses"], unknown["fee_codes"], unknown["fee_status_match"]))
+        for fee, code, label in (("self_reported_home_domestic", "home", "Home fee"), ("self_reported_international_overseas", "overseas", "Overseas fee")):
+            tuition = admissions_catalog.catalog_costs(IMPERIAL, "undergraduate", fee_status_context=fee)["tuition"]
+            self.assertEqual(([label], [code], "matched"), (tuition["fee_statuses"], tuition["fee_codes"], tuition["fee_status_match"]))
+        self.assertIsNone(admissions_catalog.catalog_costs(IMPERIAL, "undergraduate", fee_status_context="other")["tuition"])
 
     def test_explicit_overseas_status_cannot_pass_through_home_tariff(self):
         client = TestClient(app)
@@ -196,7 +260,7 @@ class CatalogCostTests(unittest.TestCase):
         costs = admissions_catalog.catalog_costs(IMPERIAL, "masters", major="computer science",
             fee_status_context="self_reported_international_overseas", intended_entry_cycle="Fall 2027")
         self.assertEqual(64692, costs["annual_total"]["min"])
-        self.assertEqual(65342, costs["annual_total"]["max"])
+        self.assertEqual(66692, costs["annual_total"]["max"])
         self.assertEqual(48300, costs["tuition"]["min"])
         self.assertEqual(["Overseas fee"], costs["tuition"]["fee_statuses"])
         self.assertEqual("matched", costs["tuition"]["cycle_status"])
@@ -212,7 +276,7 @@ class CatalogCostTests(unittest.TestCase):
         self.assertIn("undergraduate", costs["tuition"]["levels"])
         profiled = admissions_catalog.catalog_costs(IMPERIAL, profile={})
         self.assertIn("masters", profiled["tuition"]["levels"])
-        self.assertEqual(26442, profiled["annual_total"]["min"])
+        self.assertEqual(24592, profiled["annual_total"]["min"])
         with patch("app.services.currency.convert", side_effect=lambda amount, _source, _target: amount):
             result = universities.list_universities(q="Imperial", study_level="undergraduate", max_tuition=20000, cost_basis="tuition")
         quote = next(row for row in result["items"] if row["id"] == IMPERIAL)["catalog_costs"]["tuition"]
@@ -277,3 +341,129 @@ class CatalogCostTests(unittest.TestCase):
         free = {"id": "free", "finance": {"currency": "USD", "total_cost_year_usd": 0, "costs_breakdown_year_usd": {"Tuition": 0}}}
         self.assertEqual(["free", "a", "b", "unknown"], [row["id"] for row in universities._apply_sort([unknown, total_first, free, tuition_first], "tuition_asc")])
         self.assertEqual(["free", "b", "a", "unknown"], [row["id"] for row in universities._apply_sort([unknown, total_first, free, tuition_first], "tuition_asc", cost_basis="tuition")])
+
+
+class ProgramPriceScopeTests(unittest.TestCase):
+    """A program with its own published tuition never shows the institution's general price."""
+
+    @staticmethod
+    def _institution(facts, routes):
+        options = [{"id": option_id, "title": option_id, "levels": ["masters"]} for option_id in ("finance", "analytics", "physics")]
+        return {"institution": {"id": "test-university", "official_name": "Test University"}, "study_options": options,
+                "application_routes": routes, "sources": [{"id": "official", "url": "https://example.edu/"}], "facts": facts}
+
+    @staticmethod
+    def _fact(fact_id, scope, value):
+        return {"id": fact_id, "publication_status": "published", "review_status": "verified",
+                "normalized_status": {"publication": "published", "review": "verified"}, "source_ids": ["official"],
+                "scope": {"option_ids": [], "route_ids": [], "levels": ["masters"], **scope}, "value": value, "attributes": {}}
+
+    def test_route_scoped_price_stays_on_its_route_and_formats_stay_separate(self):
+        finance = self._fact("finance-tuition", {"route_ids": ["finance-route"]},
+                             {"currency": "USD", "formats": "12-month format 2026-2027 total 96884; 18-month format 133007; whole program totals"})
+        records = [
+            _record(finance, "tuition", 96884, billing_period="whole_program", period_label="12-month format, 2026-2027"),
+            _record(finance, "tuition", 133007, billing_period="whole_program", period_label="18-month format, 2026-2027").model_copy(update={"id": "finance-18"}),
+        ]
+        routes = [{"id": "finance-route", "option_ids": ["finance"]}, {"id": "analytics-route", "option_ids": ["analytics"]}]
+        summary = admissions_index.build_institution_summary(self._institution([finance], routes), records, file_relpath="", file_sha256="")
+        routes_summary = [{**route, "title": route["id"]} for route in routes]
+        with patch.object(admissions_catalog, "get_institution_summary", return_value={**summary, "routes": routes_summary}):
+            own = admissions_catalog.catalog_costs("test-university", "masters", study_option_id="finance")
+            other = admissions_catalog.catalog_costs("test-university", "masters", study_option_id="analytics")
+        self.assertEqual([96884, 133007], own["tuition"]["amounts"])
+        self.assertEqual("whole_program", own["tuition"]["billing_period"])
+        self.assertIsNone(other["tuition"])
+
+    def test_mit_standard_graduate_price_skips_programs_with_their_own_tuition(self):
+        def tuition(option_id):
+            costs = admissions_catalog.selected_costs(MIT, {"study_option_id": option_id, "fee_status_context": "unknown", "intended_entry_cycle": "2027"})
+            quote = costs["tuition"]
+            return quote and (quote["amounts"], quote["billing_period"], quote["period"])
+
+        self.assertEqual(([66720], "academic_year", "2026-2027"), tuition("mit-aero-sm"))
+        self.assertEqual(([91892], "academic_year", "2026-2027"), tuition("mit-sloan-mba-full-time"))
+        self.assertEqual(([91892], "academic_year", "2026-2027"), tuition("mit-sloan-msms"))
+        self.assertEqual(([96884], "academic_year", "2026-2027"), tuition("mit-sloan-mban"))
+        self.assertEqual(([96884, 133007], "whole_program", "12-month format, 2026-2027"), tuition("mit-sloan-mfin"))
+        self.assertEqual(([161663], "academic_year", "2026-2027"), tuition("mit-mit-sloan-fellows-mba-program-mba-mit-grad-mit-sloan-fellows-mba-program"))
+        self.assertEqual(([91892], "academic_year", "2026-2027"), tuition("mit-leaders-for-global-operations-mba-sm-mit-grad-leaders-for-global-operations"))
+        self.assertEqual(([89692], "academic_year", "2026-2027"), tuition("mit-supply-chain-management-meng-mit-grad-supply-chain-management-residential"))
+        self.assertEqual(([98662], "academic_year", "2026-2027"), tuition("mit-real-estate-development-sm-mit-grad-center-for-real-estate"))
+        # Own tuition that is not confirmed for a new entry (or depends on load) shows no price instead of the general one.
+        for option_id in ("mit-mit-sloan-executive-mba-program-mba-mit-grad-mit-sloan-executive-mba-program",
+                          "mit-mit-sloan-evening-mba-program-mba-mit-grad-mit-sloan-evening-mba-program",
+                          "mit-engineering-and-management-sm-mit-grad-system-design-and-management", "mit-scm-blended-meng",
+                          "mit-data-economics-and-design-of-policy-masc-mit-grad-data-economics-and-design-of-policy", "mit-sloan-management-phd"):
+            with self.subTest(option_id=option_id):
+                self.assertIsNone(tuition(option_id))
+                self.assertIsNone(admissions_catalog.selected_costs(MIT, {"study_option_id": option_id})["annual_total"])
+
+    def test_confirmed_course_and_school_prices_reach_their_programs(self):
+        def tuition(institution_id, option_id, fee="unknown"):
+            costs = admissions_catalog.selected_costs(institution_id, {"study_option_id": option_id, "fee_status_context": fee, "intended_entry_cycle": "2027"})
+            quote = costs["tuition"]
+            return quote and (quote["amounts"], quote["billing_period"], quote["period"], [row["tuition"] for row in quote["term_calculations"]])
+
+        self.assertEqual(([49900], "academic_year", "2027 entry", []), tuition(IMPERIAL, "imperial-option-mathematics-finance"))
+        self.assertEqual(([10050, 61550], "academic_year", "2027 entry", []), tuition(IMPERIAL, "imperial-option-medicine"))
+        self.assertEqual(([61550], "academic_year", "2027 entry", []), tuition(IMPERIAL, "imperial-option-medicine", "self_reported_international_overseas"))
+        self.assertEqual(([15900, 44800], "whole_program", "2027 entry, full-time", []), tuition(IMPERIAL, "imperial-option-applied-mathematics"))
+        self.assertEqual(([81000], "whole_program", "Whole program", []), tuition(IMPERIAL, "imperial-option-full-time-mba"))
+        self.assertEqual(([68500], "whole_program", "Whole program", []), tuition(IMPERIAL, "imperial-option-weekend-mba"))
+        self.assertEqual(([54000], "academic_year", "2027 entry", []), tuition(IMPERIAL, "imperial-option-finance", "self_reported_international_overseas"))
+        self.assertEqual(([17100, 49650], "academic_year", "2027 entry", []), tuition(IMPERIAL, "imperial-option-epidemiology"))
+        self.assertEqual(([89187], "academic_year", "2026-27", []), tuition(STANFORD, "stanford-option-gsb-mba"))
+        self.assertEqual(([79779], "academic_year", "2026-27", []), tuition(STANFORD, "stanford-option-law-jd"))
+        # Quarterly prices become a yearly figure only with a published number of quarters, and say it is our calculation.
+        self.assertEqual(([79779], "academic_year", "2026-27", [79779]), tuition(STANFORD, "stanford-option-law-llm"))
+        self.assertEqual(([96136], "academic_year", "2026-27", [96136]), tuition(STANFORD, "stanford-option-med-md"))
+        self.assertEqual(([65445], "academic_year", "2026-27", [65445]), tuition(STANFORD, "stanford-option-energy-ms"))
+        # No quarter count, an earlier class, or a rate the source leaves open: no price rather than a guess.
+        for institution_id, option_id in ((STANFORD, "stanford-option-law-jsd"), (STANFORD, "stanford-option-gsb-msx"),
+                                          ("nazarbayev-university-kaz-astana", "nu-a-study-master-of-engineering-management")):
+            with self.subTest(option_id=option_id):
+                self.assertIsNone(tuition(institution_id, option_id))
+
+    def test_imperial_course_fee_without_a_period_records_the_published_yearly_rule(self):
+        institution = admissions_catalog._load_institution(IMPERIAL)[1]
+        fact = next(row for row in institution["facts"] if row["id"] == "imperial-mathematics-finance-course-profile")
+        self.assertIn("We charge tuition fees for every year that your course lasts", fact["value"]["fee_period_rule"])
+        self.assertIn("imperial-pgt-tuition-fees-page", fact["source_ids"])
+
+    def test_stanford_general_graduate_and_nu_nursing_prices_and_exclusions(self):
+        def tuition(institution_id, option_id):
+            costs = admissions_catalog.selected_costs(
+                institution_id,
+                {"study_option_id": option_id, "fee_status_context": "unknown", "intended_entry_cycle": "2027"},
+            )
+            quote = costs["tuition"]
+            return quote and (quote["amounts"], quote["billing_period"], quote["period"], [row["tuition"] for row in quote["term_calculations"]])
+
+        stanford_general_options = (
+            "stanford-option-aplph-ms", "stanford-option-artp-mfa", "stanford-option-commu-ma",
+            "stanford-option-easst-ma", "stanford-option-ed-ma-pols", "stanford-option-engl-ma",
+            "stanford-option-film-mfa", "stanford-option-frenc-ma", "stanford-option-gerst-ma",
+            "stanford-option-hstry-ma", "stanford-option-ilac-ma", "stanford-option-inpol-ma",
+            "stanford-option-lamer-ma", "stanford-option-philo-ma", "stanford-option-pubpo-ma",
+            "stanford-option-pubpo-mpp", "stanford-option-rees-ma", "stanford-option-slav-ma",
+        )
+        for option_id in stanford_general_options:
+            with self.subTest(option_id=option_id):
+                self.assertEqual(([65445], "academic_year", "2026-27", [65445]), tuition(STANFORD, option_id))
+
+        for excluded_id in (
+            "stanford-option-ed-ms-eds",
+            "stanford-option-ed-ma-gce",
+            "stanford-option-ed-ms-ldt",
+            "stanford-option-epidm-ms",
+            "stanford-option-mla-mla",
+            "stanford-option-stats-ms",
+            "stanford-option-anthr-phd",
+        ):
+            with self.subTest(excluded_id=excluded_id):
+                self.assertIsNone(tuition(STANFORD, excluded_id))
+
+        nu_id = "nazarbayev-university-kaz-astana"
+        self.assertEqual(([6000], "academic_year", "Academic year", []), tuition(nu_id, "nu-a-study-bachelor-in-nursing"))
+        self.assertEqual(([15000], "academic_year", "2026-2027", []), tuition(nu_id, "nu-a-study-bachelor-of-science-in-computer-science"))

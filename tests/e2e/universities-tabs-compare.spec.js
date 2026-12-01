@@ -251,10 +251,10 @@ test("catalog level selector stays clear across themes and desktop/phone layouts
 
       if (viewport.name === "phone") {
         await page.locator("#mobileFilterToggle").click();
-        await expect(page.locator("#uSidebar")).toHaveClass(/is-open/);
+        await expect(page.locator("#filterDialog")).toHaveAttribute("open", "");
       }
 
-      await expect(page.locator("#uSidebar #catalogLevelFilter .custom-select-trigger")).toBeVisible();
+      await expect(page.locator(".u-filter-card #catalogLevelFilter .custom-select-trigger")).toBeVisible();
       const colors = await page.evaluate(() => {
         const valueForToken = (token) => {
           const probe = document.createElement("div");
@@ -548,6 +548,21 @@ test("reviewed comparison opens on shared facts and saves a program chosen in ea
   await expect(page.locator('[data-compare-row="cost"] dd').nth(0)).toContainText("₸");
 });
 
+test("choosing a fee status from the keyboard keeps focus on the choice after the column reloads", async ({ page }) => {
+  await markTourAsSeen(page);
+  await clearCompareState(page);
+  await seedReviewedContexts(page);
+  await page.goto(`/compare.html?lang=eng&ids=${MIT_ID},${IMPERIAL_ID}`);
+  await waitForReviewedComparison(page);
+  const choice = page.locator(`[data-uni-id="${IMPERIAL_ID}"][data-compare-fee="self_reported_international_overseas"]`);
+  await expect(choice).toHaveAttribute("aria-pressed", "false");
+  await choice.focus();
+  await page.keyboard.press("Enter");
+  await expect(choice).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => savedChoice(page, IMPERIAL_ID)).toMatchObject({ feeStatusContext: "self_reported_international_overseas" });
+  await expect(choice).toBeFocused();
+});
+
 test("choosing the shared first year again clears a saved program", async ({ page }) => {
   await markTourAsSeen(page);
   await clearCompareState(page);
@@ -782,7 +797,7 @@ test("global rank sort reorders catalog by rank and displays rank tooltip with v
   const rankMetric = firstCard.locator(".uni-metric--rank");
   await expect(rankMetric).toBeVisible();
   await expect(rankMetric).toContainText("#1");
-  const rankTooltip = firstCard.locator(".uni-metric-tooltip__content");
+  const rankTooltip = firstCard.locator(".uni-metric--rank + .ui-tooltip-bubble");
   await expect(rankTooltip).not.toBeVisible();
 
   // 4. Hover on the rank metric to show verification tooltip, then dismiss it without pinning on click

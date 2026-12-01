@@ -7,15 +7,16 @@ import { escapeHtml, escapeHtmlAttr } from "../../utils/format.js";
 import { getCurrentLanguage, t, tFormat } from "../../i18n.js";
 import { heroIcon } from "../../icons.js";
 import { formatPrice } from "../../currency.js";
-import { translateAdmissionText } from "../../university-translations.js";
+import { translateAdmissionEntry } from "../../university-translations.js";
 import { getExamDisplayName } from "../../utils/config.js";
 import { withoutBracketedText } from "../../utils/text.js";
 import { formatUiNumber, originalPriceDisclosure, safeUrl, toFiniteNumber, trFactSource, trTrackDescription } from "../_shared.js";
 import { admissionsRequest, firstYearSharedRoute, readAdmissionContext } from "./admissions-controller.js";
 import { readForSinglePublishedCycle } from "./admissions-cycle.js";
 import { englishRequirementItems } from "./admissions-english.js";
+import { DOCUMENT_LABEL_KEYS, TEST_ONLY_DOCUMENT } from "./admissions-documents.js";
 import { admissionsCycleLabel, admissionsProgramLabel, admissionsRouteName } from "./admissions-render.js";
-import { costFact, deadlineFact, englishRecommendationItem, fundingPolicyStatement, MARK_ICONS, minimumChecklist, NON_NATIVE_ENGLISH } from "./admissions-key-facts.js";
+import { costFact, deadlineFact, englishRecommendationItem, fundingPolicyStatement, MARK_ICONS, minimumChecklist, requirementRecordsByFact } from "./admissions-key-facts.js";
 import { isReviewedPublished } from "./admissions-status.js";
 import { extractUniversityDeadlines, getUndergraduateCategories } from "./render-sections.js";
 import { loadStaticStudyOptions } from "../../utils/static-snapshot.js";
@@ -25,13 +26,6 @@ const MAX_CHECKLIST_ITEMS = 5;
 const MAX_LEGACY_EXTRAS = 4;
 const TEST_TOPICS = new Set(["academic_tests", "standardized_tests"]);
 const DOCUMENT_TOPICS = new Set(["documents", "application_documents", "application_process"]);
-// Documents the prepared records name verbatim; any other published item keeps its own wording.
-const DOCUMENT_LABEL_KEYS = {
-  "MIT application including essays/activities/academics": "document_application",
-  "Secondary School Report with transcript": "document_school",
-  "Two teacher recommendations": "document_references",
-};
-const TEST_ONLY_DOCUMENT = /^(?:SAT|ACT)(?: or (?:SAT|ACT))*$/i;
 const SALARY_FACTS = [
   ["early_career_salary", "early_career_salary_usd", "salary"],
   ["median_earnings_10yr", "median_earnings_10yr_usd", "earnings"],
@@ -64,32 +58,40 @@ const presenceLabel = presence => t(`university.ux2.needs.presence_${presence}`)
 export function checklistItems(resolved, profile = null) {
   const checks = new Map((resolved?.assessment?.activeChoice?.details?.checks || []).map(check => [check.factId, check]));
   const rows = routeFacts(resolved, ["requirements", "application"]);
-  const item = (kind, row, text, extra = {}) => ({ kind, factId: row.id, mark: markFor(checks.get(row.id), isSoft(row.value?.presence)), text, ...extra });
+  const recordsByFact = requirementRecordsByFact(resolved);
+  const item = (kind, row, text, soft = false, extra = {}) => ({ kind, factId: row.id, mark: markFor(checks.get(row.id), soft), text, ...extra });
   const structured = { tests: [], language: [], documents: [] };
   const plain = { tests: [], documents: [] };
   for (const row of rows) {
+    const record = recordsByFact.get(row.id);
+    if (record?.category === "exam_presence") {
+      const soft = isSoft(record.presence_kind || record.presence);
+      const exams = listOr(record.alternatives.map(examName));
+      structured.tests.push(item("tests", row, record.presence === "required" || !record.presence
+        ? tFormat("university.ux2.needs.test", { exams })
+        : tFormat("university.ux2.needs.test_other", { exams, presence: presenceLabel(record.presence) }), soft));
+      continue;
+    }
+    if (record?.category === "language_recommendation") {
+      const english = tFormat("university.ux2.needs.english", { presence: presenceLabel(record.presence) });
+      // A recommendation that applies only when English is not the first language says so beside the test.
+      const condition = isSoft(record.presence) && record.non_native_english_only ? `, ${label("needs.if_not_native")}` : "";
+      structured.language.push(item("language", row, `${english}${condition}`, isSoft(record.presence)));
+      continue;
+    }
     const value = row.value;
     if (value && typeof value === "object" && !Array.isArray(value)) {
-      if (Array.isArray(value.alternatives) && value.alternatives.length && value.alternatives.every(isString)) {
-        const exams = listOr(value.alternatives.map(examName));
-        structured.tests.push(item("tests", row, value.presence === "required" || !value.presence
-          ? tFormat("university.ux2.needs.test", { exams })
-          : tFormat("university.ux2.needs.test_other", { exams, presence: presenceLabel(value.presence) })));
-      } else if (Array.isArray(value.minima_and_recommendations) && value.presence) {
-        const english = tFormat("university.ux2.needs.english", { presence: presenceLabel(value.presence) });
-        // A recommendation that applies only when English is not the first language says so beside the test.
-        const condition = isSoft(value.presence) && (row.conditions || []).some(entry => NON_NATIVE_ENGLISH.test(entry?.when || "")) ? `, ${label("needs.if_not_native")}` : "";
-        structured.language.push(item("language", row, `${english}${condition}`));
-      } else if (Array.isArray(value.required) && value.required.every(isString) && DOCUMENT_TOPICS.has(row.topic)) {
-        for (const document of value.required.filter(entry => !TEST_ONLY_DOCUMENT.test(entry))) {
+      if (Array.isArray(value.required) && value.required.every(isString) && DOCUMENT_TOPICS.has(row.topic)) {
+        for (const [index, document] of value.required.entries()) {
+          if (TEST_ONLY_DOCUMENT.test(document)) continue;
           const key = DOCUMENT_LABEL_KEYS[document];
-          structured.documents.push(item("documents", row, key ? t(`university.admissions.reading.${key}`) : translateAdmissionText(document, document)));
+          structured.documents.push(item("documents", row, key ? t(`university.admissions.reading.${key}`) : translateAdmissionEntry(row.id ? `${row.id}#/value/required/${index}` : "", document)));
         }
       }
     } else if (isString(value)) {
       // A university that publishes these as one sentence keeps its own (translated) wording.
-      if (TEST_TOPICS.has(row.topic)) plain.tests.push(item("tests", row, translateAdmissionText(value, value), { prose: true }));
-      else if (row.topic === "application_documents") plain.documents.push(item("documents", row, translateAdmissionText(value, value), { prose: true }));
+      if (TEST_TOPICS.has(row.topic)) plain.tests.push(item("tests", row, translateAdmissionEntry(row.id ? `${row.id}#/value` : "", value), false, { prose: true }));
+      else if (row.topic === "application_documents") plain.documents.push(item("documents", row, translateAdmissionEntry(row.id ? `${row.id}#/value` : "", value), false, { prose: true }));
     }
   }
   const tests = structured.tests.slice(0, 1).concat(structured.tests.length ? [] : plain.tests.slice(0, 1));
@@ -226,10 +228,13 @@ export function costCard(fact, policy = "") {
   if (!fact.amount) return { ...base, answerKind: "text", headline: fact.text, lines: [] };
   const lines = fact.status === "not_annual" ? [] : [
     [label("cost.before_aid"), fact.period ? tFormat("university.admissions.key_facts.cost_period", {
-      period: /\bentry\b/i.test(fact.period) ? admissionsCycleLabel(fact.period) || fact.period : fact.period }) : ""].filter(Boolean).join(" "),
+      period: /\bentry\b/i.test(fact.period) ? admissionsCycleLabel(fact.period, { id: fact.periodId || "" }) || fact.period : fact.period }) : ""].filter(Boolean).join(" "),
     fact.referenceNote,
+    fact.termNote,
+    fact.livingYearNote,
     fact.originalPriceNote,
     fact.basis === "tuition" ? label("cost.living_extra") : "",
+    fact.livingMonthlyNote,
   ].filter(Boolean);
   const aside = [];
   if (fact.flag) aside.push({ text: fact.flag.text, tone: fact.flag.tone });
@@ -333,7 +338,7 @@ function renderPeopleSources(items) {
     <summary class="overview-summary__sources-summary">
       ${heroIcon("document-check", "ui-icon ui-icon--16")}
       <span>${escapeHtml(summaryLabel)}</span>
-      <span class="overview-summary__sources-count">${entries.length}</span>
+      <span class="ui-counter">${entries.length}</span>
       ${heroIcon("chevron-down", "ui-icon ui-icon--14 overview-summary__sources-chevron")}
     </summary>
     <ul class="overview-summary__sources-list">${rows.join("")}</ul>

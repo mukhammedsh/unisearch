@@ -2,6 +2,7 @@
 
 import copy
 import functools
+import hashlib
 import json
 import re
 import threading
@@ -10,19 +11,17 @@ from pathlib import Path
 from typing import Any
 
 from app.core.paths import DATA_DIR
-from app.services import admissions_index
+from app.services import admissions_index, admissions_structured
 from app.services import search as search_service
 from app.services.university_tracks import _canonical_major, _major_tags_from_text, _normalize_major_text
 
 CATALOG_PATH = DATA_DIR / "admissions" / "index.json"
 MAX_LOADED_INSTITUTIONS = 6
-INSTITUTION_IDS = {"mit-usa-cambridge", "imperial-college-london-uk", "stanford-university-usa-ca", "nazarbayev-university-kaz-astana"}
 LEVELS = {"preparation", "undergraduate", "masters", "doctoral", "professional", "residency", "non_degree"}
 # Closed values prepared from backend/data/drafts/integration/vocabulary.json.
 PUBLICATION_STATES = {"published", "published_with_limits", "partially_published", "not_yet_published", "not_found",
                       "conflicting", "historical", "unknown"}
 REVIEW_STATES = {"verified", "verified_with_limits", "partially_verified", "carried_forward", "conflicting", "needs_resolution", "superseded", "not_recorded"}
-RESEARCH_SUPERSEDED_STATUS = "superseded_by_completed_research"
 ENTRY_VALUES = {"external", "external_restricted", "internal", "no_admission", "closed", "unresolved"}
 LEVEL_ALIASES = {"bachelor": "undergraduate", "master": "masters", "doctorate": "doctoral", "phd": "doctoral", "foundation": "preparation", "non-degree": "non_degree"}
 _SHA256_RE = re.compile(r"[a-f0-9]{64}")
@@ -30,6 +29,7 @@ _LOCK = threading.Lock()
 _CACHE: dict[str, Any] = {
     "signature": None,
     "revision": None,
+    "structured_revision": None,
     "base_dir": None,
     "summaries": {},
     "file_paths": {},
@@ -77,6 +77,18 @@ DOMAIN_TOKENS = {
 }
 
 
+# Years in a price period label; the rest of a dated label names a format, not an entry year.
+_PERIOD_YEARS = re.compile(r"20\d{2}(?:\s*[-/–]\s*(?:20)?\d{2})?")
+
+
+def _period_format(period):
+    """The format a dated period label names beside its year ("12-month format" in "12-month format, 2026-2027"), else ""."""
+    text = str(period or "")
+    if not _PERIOD_YEARS.search(text):
+        return ""
+    return _PERIOD_YEARS.sub("", text).strip(" ,;").removesuffix("entry").strip(" ,;")
+
+
 def _topic_domains(topic):
     if topic in DOMAINS:
         return DOMAINS[topic]
@@ -104,6 +116,7 @@ def clear_cache() -> None:
         _CACHE = {
             "signature": None,
             "revision": None,
+            "structured_revision": None,
             "base_dir": None,
             "summaries": {},
             "file_paths": {},
@@ -146,7 +159,7 @@ def _validate_and_index_institution(
         raise AdmissionsCatalogError("Invalid normalized admissions entity structure")
     try:
         declared_id = institution["institution"]["id"]
-        if declared_id != institution_id or declared_id not in INSTITUTION_IDS:
+        if declared_id != institution_id:
             raise AdmissionsCatalogError("Invalid normalized institution membership")
         entities: dict[str, Any] = {
             key: _records(institution[key], key)
@@ -198,7 +211,7 @@ def _validate_index_entry(entry: object, base_dir: Path) -> tuple[str, dict[str,
     if not isinstance(entry, dict):
         raise AdmissionsCatalogError("Invalid normalized admissions index entry")
     institution_id = entry.get("id")
-    if not isinstance(institution_id, str) or institution_id not in INSTITUTION_IDS:
+    if not isinstance(institution_id, str) or not institution_id:
         raise AdmissionsCatalogError("Invalid normalized institution membership")
     relpath = entry.get("file")
     sha256 = entry.get("sha256")
@@ -212,6 +225,8 @@ def _validate_index_entry(entry: object, base_dir: Path) -> tuple[str, dict[str,
     routes = entry.get("routes")
     quotes = entry.get("cost_quotes")
     living = entry.get("living_estimates")
+    structured_relpath = entry.get("structured_file")
+    structured_sha256 = entry.get("structured_sha256")
     source_urls = entry.get("source_urls")
     formats = entry.get("formats")
     if (
@@ -221,6 +236,9 @@ def _validate_index_entry(entry: object, base_dir: Path) -> tuple[str, dict[str,
         or not isinstance(routes, list)
         or not isinstance(quotes, list)
         or not isinstance(living, list)
+        or structured_relpath != f"{admissions_structured.STRUCTURED_DIR_NAME}/{institution_id}.json"
+        or not isinstance(structured_sha256, str)
+        or not _SHA256_RE.fullmatch(structured_sha256)
         or not isinstance(source_urls, dict)
         or not isinstance(formats, list)
     ):
@@ -254,7 +272,7 @@ def _load_index_unlocked() -> dict[str, Any]:
     if not isinstance(data, dict) or data.get("schema_version") != "admissions-storage-1.0" or data.get("runtime_active") is not True:
         raise AdmissionsCatalogError("Unsupported normalized admissions catalog contract")
     raw_institutions = data.get("institutions")
-    if not isinstance(raw_institutions, list):
+    if not isinstance(raw_institutions, list) or not raw_institutions:
         raise AdmissionsCatalogError("Invalid normalized admissions entity structure")
     base_dir = resolved_path.parent
     summaries: dict[str, dict[str, Any]] = {}
@@ -265,12 +283,19 @@ def _load_index_unlocked() -> dict[str, Any]:
             raise AdmissionsCatalogError("Invalid normalized institution membership")
         summaries[institution_id] = summary
         file_paths[institution_id] = file_path
-    if set(summaries) != INSTITUTION_IDS:
-        raise AdmissionsCatalogError("Normalized admissions catalog must contain every accepted institution")
+    structured_revision = hashlib.sha256(
+        json.dumps(
+            [[institution_id, summaries[institution_id]["structured_sha256"]] for institution_id in summaries],
+            ensure_ascii=True,
+            separators=(",", ":"),
+        ).encode("utf-8")
+    ).hexdigest()
     _CACHE = {
         "signature": signature,
         "revision": admissions_index.content_sha256(raw),
+        "structured_revision": structured_revision,
         "base_dir": base_dir,
+        "institution_ids": frozenset(summaries),
         "summaries": summaries,
         "file_paths": file_paths,
         "loaded": OrderedDict(),
@@ -290,17 +315,30 @@ def _load_institution(institution_id: str) -> tuple[str, dict[str, Any], dict[st
         if summary is None:
             raise InstitutionNotFoundError("Reviewed admissions institution not found")
         file_path = cached["file_paths"][institution_id]
+        structured_path = cached["base_dir"] / summary["structured_file"]
         try:
             stat = file_path.stat()
+            structured_stat = structured_path.stat()
         except OSError as error:
             raise AdmissionsCatalogError("Normalized admissions institution is unavailable") from error
-        file_sig = (str(file_path), stat.st_mtime_ns, stat.st_ctime_ns, stat.st_size)
-        loaded: OrderedDict[str, tuple[tuple[str, int, int, int], dict[str, Any], dict[str, Any]]] = cached["loaded"]
+        file_sig = (str(file_path), stat.st_mtime_ns, stat.st_ctime_ns, stat.st_size,
+                    structured_stat.st_mtime_ns, structured_stat.st_ctime_ns, structured_stat.st_size)
+        loaded: OrderedDict[str, tuple[tuple[str | int, ...], dict[str, Any], dict[str, Any]]] = cached["loaded"]
         existing = loaded.get(institution_id)
         if existing is not None and existing[0] == file_sig:
             loaded.move_to_end(institution_id)
             return cached["revision"], existing[1], existing[2]
         institution, entities = _validate_and_index_institution(institution_id, file_path, summary["sha256"])
+        try:
+            # The reviewed price, date, and minimum records travel with the full institution data and share its cache entry.
+            structured_records = admissions_structured.read_runtime_records(
+                structured_path, summary["structured_sha256"], institution_id)
+            entities["structured_records"] = structured_records
+            entities["minimum_records"] = {
+                row["fact_id"]: row for row in structured_records if row.get("kind") == "minimum"
+            }
+        except admissions_structured.RuntimeRecordsError as error:
+            raise AdmissionsCatalogError("Reviewed admissions records are unavailable") from error
         loaded[institution_id] = (file_sig, institution, entities)
         loaded.move_to_end(institution_id)
         cap = max(1, int(MAX_LOADED_INSTITUTIONS))
@@ -310,20 +348,35 @@ def _load_institution(institution_id: str) -> tuple[str, dict[str, Any], dict[st
 
 
 def validate_all_institutions() -> dict[str, dict[str, Any]]:
-    """Validate every split institution file and confirm index.json matches each record."""
+    """Validate every split institution file and its price and date records, and confirm index.json matches the rebuild.
+
+    Audit-only: this is the one place outside preparation and the index rebuild that runs the strict record models on
+    `structured/*.json`. Request handling reads those files too, but only with an institution's full data, checked by
+    the SHA-256 in index.json and without the models (`read_runtime_records`).
+    """
     cached = _load_index()
     indexes: dict[str, dict[str, Any]] = {}
+    entries = []
     for institution_id, summary in cached["summaries"].items():
         file_path = cached["file_paths"][institution_id]
         institution, entities = _validate_and_index_institution(institution_id, file_path, summary["sha256"])
-        expected_summary = admissions_index.build_institution_summary(
-            institution,
-            file_relpath=summary["file"],
-            file_sha256=summary["sha256"],
-        )
-        if summary != expected_summary:
-            raise AdmissionsCatalogError(f"Admissions index entry out of sync for {institution_id}")
+        entries.append((summary["file"], file_path.read_bytes(), institution))
         indexes[institution_id] = entities
+        try:
+            admissions_structured.read_runtime_records(cached["base_dir"] / summary["structured_file"], summary["structured_sha256"], institution_id)
+        except admissions_structured.RuntimeRecordsError as error:
+            raise AdmissionsCatalogError(f"Admissions records file is not the one index.json names: {error}") from error
+    try:
+        records = admissions_structured.load_structured_records(
+            cached["base_dir"] / admissions_structured.STRUCTURED_DIR_NAME, cached["summaries"])
+        expected = admissions_index.build_index_payload(entries, records, schema_version="admissions-storage-1.0", runtime_active=True)
+    except admissions_structured.StructuredRecordsError as error:
+        raise AdmissionsCatalogError(f"Admissions price or date records are invalid: {error}") from error
+    for summary in expected["institutions"]:
+        stored = cached["summaries"][summary["id"]]
+        if stored != summary:
+            stale = sorted(key for key in summary.keys() | stored.keys() if summary.get(key) != stored.get(key))
+            raise AdmissionsCatalogError(f"Admissions index entry out of sync for {summary['id']}: {', '.join(stale)}")
     return indexes
 
 
@@ -332,8 +385,26 @@ def _references(values, index):
         raise AdmissionsCatalogError("Broken normalized admissions reference")
 
 
+def institution_ids() -> frozenset[str]:
+    """Return membership from the active index without loading full institution records."""
+    return _load_index()["institution_ids"]
+
+
 def get_revision() -> str:
     return _load_index()["revision"]
+
+
+def get_structured_revision() -> str:
+    return _load_index()["structured_revision"]
+
+
+def get_minimum_records(institution_id: str) -> dict[str, dict[str, Any]]:
+    """Return cached minimum records indexed by fact_id for one reviewed institution."""
+    cached = _load_index()
+    if institution_id not in cached["summaries"]:
+        raise InstitutionNotFoundError("Reviewed admissions institution not found")
+    _, _institution, entities = _load_institution(institution_id)
+    return entities["minimum_records"]
 
 
 def get_institution_summary(institution_id: str) -> dict[str, Any] | None:
@@ -380,6 +451,12 @@ def matching_study_options(institution_id, major=None, study_level=None):
     return _filter_study_options(summary["study_options"], major=major, study_level=study_level)
 
 
+def _route_options(routes, route_ids):
+    """Options of the routes a route-scoped price names; such a price never reaches an option outside them."""
+    wanted = set(route_ids)
+    return {option_id for route in routes if route["id"] in wanted for option_id in route["option_ids"]}
+
+
 def catalog_costs(institution_id, study_level=None, study_mode="any", profile=None, *, major=None,
                   fee_status_context=None, intended_entry_cycle=None, study_option_id=None,
                   application_route_id=None):
@@ -417,8 +494,10 @@ def catalog_costs(institution_id, study_level=None, study_mode="any", profile=No
     fee_context = (fee_status_context if fee_status_context is not None else choice.get("feeStatusContext", (profile or {}).get("fee_status_context"))) or None
     fee_status_context = fee_context
     intended_entry_cycle = intended_entry_cycle if intended_entry_cycle is not None else choice.get("intendedEntryCycle", (profile or {}).get("intended_entry_cycle"))
-    selected_fee = {"self_reported_home_domestic": "Home fee",
-                    "self_reported_international_overseas": "Overseas fee"}.get(fee_context)
+    # Only a price coded Home or Overseas depends on the self-reported fee status; other categories (such as
+    # "company payer" or "resident") stay visible because their meaning is not guessed.
+    selected_fee_code = {"self_reported_home_domestic": "home",
+                         "self_reported_international_overseas": "overseas"}.get(fee_context)
     quotes = []
     summary["scope"] = {"study_level": level, "major": major,
                         "option_ids": sorted(candidate_ids),
@@ -432,7 +511,9 @@ def catalog_costs(institution_id, study_level=None, study_mode="any", profile=No
             continue
         if study_mode not in (None, "any", "online") and study_modes and study_mode not in study_modes:
             continue
-        scoped_options = set(raw_quote["option_ids"])
+        scoped_options = set(raw_quote["option_ids"]) or _route_options(inst_summary["routes"], raw_quote["route_ids"])
+        if raw_quote["route_ids"] and not scoped_options:
+            continue
         if not candidate_ids or (scoped_options and not candidate_ids.intersection(scoped_options)):
             continue
         if application_route_id and raw_quote["route_ids"] and application_route_id not in raw_quote["route_ids"]:
@@ -443,7 +524,8 @@ def catalog_costs(institution_id, study_level=None, study_mode="any", profile=No
         if not set(levels).intersection(candidate_levels):
             continue
         fee_status = raw_quote["fee_status"]
-        if fee_status and fee_context not in (None, "unknown") and fee_status != selected_fee:
+        fee_code = raw_quote.get("fee_code")
+        if fee_code and fee_context not in (None, "unknown") and fee_code != selected_fee_code:
             continue
         billing_period = raw_quote["billing_period"]
         quotes.append({
@@ -457,6 +539,9 @@ def catalog_costs(institution_id, study_level=None, study_mode="any", profile=No
             "source_year": raw_quote["source_year"],
             "levels": levels,
             "fee_status": fee_status,
+            "fee_code": fee_code,
+            "term_amount": raw_quote.get("term_amount"),
+            "terms_per_year": raw_quote.get("terms_per_year"),
             "exclusions": list(raw_quote["exclusions"]),
             "option_ids": sorted(
                 option_id for option_id in candidate_ids
@@ -511,10 +596,11 @@ def catalog_costs(institution_id, study_level=None, study_mode="any", profile=No
             continue
         if not selected_option and any(quote["annual_comparable"] for quote in candidates):
             candidates = [quote for quote in candidates if quote["annual_comparable"]]
-        # Keep one published period per priced variant, so a variant is never counted for two entry years.
+        # Keep one published period per priced variant, so a variant is never counted for two entry years. A period
+        # label that also names a format ("12-month format, 2026-2027") is its own variant.
         variants = {}
         for quote in candidates:
-            key = (tuple(quote["option_ids"]), quote["fee_status"], quote["campus"])
+            key = (tuple(quote["option_ids"]), quote["fee_status"], quote["campus"], _period_format(quote["period"]))
             if key not in variants or period_rank(quote) > period_rank(variants[key]):
                 variants[key] = quote
         latest = max(variants.values(), key=period_rank)
@@ -534,7 +620,14 @@ def catalog_costs(institution_id, study_level=None, study_mode="any", profile=No
                          "campuses": sorted({quote["campus"] for quote in candidates if quote.get("campus")}),
                          "source_year": latest.get("source_year"),
                          "fee_statuses": sorted({quote["fee_status"] for quote in candidates if quote["fee_status"]}),
-                         "fee_status_match": ("not_required" if not any(quote["fee_status"] for quote in candidates)
+                         "fee_codes": sorted({quote["fee_code"] for quote in candidates if quote["fee_code"]}),
+                         # Tuition this site multiplies from a published per-term price; published prices are not listed.
+                         "term_calculations": [
+                             {"tuition": per_term * terms, "per_term": per_term, "terms": terms, "currency": currency}
+                             for per_term, terms, currency in sorted({(quote["term_amount"], quote["terms_per_year"], quote["currency"])
+                                                                      for quote in candidates if quote.get("term_amount") is not None})
+                         ],
+                         "fee_status_match": ("not_required" if not any(quote["fee_code"] for quote in candidates)
                                               else "unknown" if fee_status_context in (None, "unknown") else "matched"),
                          "cycle_status": "matched" if period_matches(latest) else "dated_reference" if intended_entry_cycle else "unspecified",
                          "levels": sorted({value for quote in candidates for value in quote["levels"]}),
@@ -565,6 +658,52 @@ def catalog_costs(institution_id, study_level=None, study_mode="any", profile=No
     return summary
 
 
+# Record fields the pages never read: the review hashes and the reference to the evidence for a term count.
+_PAGE_EXCLUDED_FIELDS = {
+    "price": frozenset({"kind", "fact_sha256", "terms_evidence"}),
+    "date": frozenset({"kind", "fact_sha256"}),
+    "requirement": frozenset({"kind", "fact_sha256"}),
+}
+
+
+def _context_records(institution_id, resolved, kind):
+    """Reviewed records of one kind for the facts in one resolved context, copied from the institution's cache entry.
+
+    A record with its own option list applies only when the selected option is on it; a record that excludes options
+    does not apply to them. The cached rows are never changed.
+    """
+    _revision, _institution, entities = _load_institution(institution_id)
+    fact_ids = {row["id"] for row in resolved.get("facts") or []}
+    option_id = (resolved.get("selected_option") or {}).get("id")
+    excluded = _PAGE_EXCLUDED_FIELDS[kind]
+    records = []
+    for record in entities["structured_records"]:
+        if record["kind"] != kind or record["fact_id"] not in fact_ids:
+            continue
+        if ("option_ids" in record and option_id not in record["option_ids"]) or option_id in record.get("exclude_option_ids", ()):
+            continue
+        row = {key: copy.deepcopy(value) for key, value in record.items() if key not in excluded}
+        if isinstance(row.get("time_source"), dict):
+            row["time_source"] = {"fact_id": row["time_source"]["fact_id"]}
+        records.append(row)
+    return records
+
+
+def context_price_records(institution_id, resolved):
+    """Reviewed price records of the facts in one resolved context, for the page to show."""
+    return _context_records(institution_id, resolved, "price")
+
+
+def context_date_records(institution_id, resolved):
+    """Reviewed date records of the facts in one resolved context, for the page's dates, calendar and countdown."""
+    return _context_records(institution_id, resolved, "date")
+
+
+def context_requirement_records(institution_id, resolved):
+    """Reviewed non-assessed requirement and language guidance records of the facts in one resolved context."""
+    return _context_records(institution_id, resolved, "requirement")
+
+
 def _usd_range(quote):
     """Convert an annual quote for budget comparison; other billing periods stay unconverted."""
     if not quote.get("annual_comparable"):
@@ -587,10 +726,6 @@ def selected_costs(institution_id, context):
         if isinstance(costs.get(basis), dict):
             costs[basis]["usd"] = _usd_range(costs[basis])
     return costs
-
-
-def _living_estimates(institution):
-    return admissions_index.extract_living_estimates(institution)
 
 
 def get_public_contract(institution_id):
@@ -652,7 +787,7 @@ def _reference_labels(indexed):
 # applicant pages never read the fields below, so the responses omit them. Project only after the assessment has
 # hashed the full facts, and never mutate the cached catalog records (the callers pass copies).
 RECORD_INTERNAL_KEYS = frozenset({"provenance", "index_attributes", "related_fact_ids", "content_reviewed_at"})
-PUBLIC_RECORD_ATTRIBUTES = ("catalog_costs", "deadline_events")
+PUBLIC_RECORD_ATTRIBUTES: tuple[str, ...] = ()
 ASSESSMENT_DUPLICATE_KEYS = frozenset({"choices", "selectedContext", "unknowns", "sources"})
 RESPONSE_SHAPE = "public-2"
 
@@ -971,6 +1106,8 @@ def resolve_context(institution_id, profile=None, context=None):
     for key, result in (("facts", facts), ("unknowns", unknowns)):
         for row in institution[key]:
             applicability = _fact_applicability(row, effective, statuses, shared_route_ids)
+            # This inventory gap is editorial. Other professional gaps still describe applicant-facing uncertainty.
+            # The accepted scope dimension is the only marker for this distinction.
             editorial_inventory = (key == "unknowns" and "professional_apprenticeship_inventory" in
                                    row["scope"]["additional_dimensions"].get("level_context", []))
             if editorial_inventory:
@@ -982,8 +1119,8 @@ def resolve_context(institution_id, profile=None, context=None):
                 continue
             dated_reference = (row.get("attributes", {}).get("retain_as_dated_history") and applicability["cycle"] == "mismatched"
                                and all(value != "mismatched" for axis, value in applicability.items() if axis not in {"cycle", "status"}))
-            # Research-process notes superseded by completed research are internal; their applicant facts live in current records.
-            if key == "unknowns" and _history(row) and row.get("review_status") == RESEARCH_SUPERSEDED_STATUS:
+            # Superseded unknowns are internal review records; their applicant facts live in current records.
+            if key == "unknowns" and row["normalized_status"]["review"] == "superseded":
                 excluded[key].append({"id": row["id"], "applicability": applicability})
                 continue
             if _history(row) or dated_reference:

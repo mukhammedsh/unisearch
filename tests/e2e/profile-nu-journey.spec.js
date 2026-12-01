@@ -136,9 +136,10 @@ test("a saved NU Foundation choice can be compared with another university on a 
   await expect(page.locator(`.compare-reviewed__head[data-uni-id="${NU}"]`)).toHaveAttribute("data-scope", "program");
   await expect(page.locator(`.compare-reviewed__head[data-uni-id="${stanford}"]`)).toHaveAttribute("data-scope", "institution");
   const comparedCost = page.locator('[data-compare-row="cost"] dd').first();
-  await expect(comparedCost).toContainText("15,600");
-  // The calculated total names its parts, so it is not read as a published figure.
-  await expect(comparedCost).toContainText(/Tuition \$12,000 \+ living ≈ \$3,600/);
+  // NU publishes tuition per year and living costs per month; the page never adds them into a calculated yearly total.
+  await expect(comparedCost).toContainText(/\$12,000 a year, tuition only/);
+  await expect(comparedCost).toContainText(/about \$400 a month/);
+  await expect(comparedCost).not.toContainText(/15,600|3,600|≈ \$/);
   await expect(comparison).toContainText("Stanford");
   await expect(comparison.getByRole("alert")).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
@@ -164,9 +165,9 @@ test("an unadded academic report survives translation, blocks false saving, and 
   await expect(page.locator("[data-breakdown-fixed-row='NUET_MATH'] input")).toHaveValue("60");
   await expect(page.locator("#profileModal")).not.toContainText("{max}");
   await page.locator("#profileCloseBtn").click();
-  await expect(page.locator("#profileUnsavedModal")).toHaveClass(/is-open/);
+  await expect(page.locator("#profileUnsavedModal")).toHaveAttribute("open", "");
   await page.locator("#profileSaveAndCloseBtn").click();
-  await expect(page.locator("#profileUnsavedModal")).not.toHaveClass(/is-open/);
+  await expect(page.locator("#profileUnsavedModal")).not.toHaveAttribute("open", "");
   await expect(page.locator("#addExamBtn")).toBeFocused();
   await page.locator("#examScoreInput").press("Enter");
   await expect(page.locator("#examList .profile-exam-item")).toHaveCount(1);
@@ -265,7 +266,7 @@ for (const language of [false, true]) {
       await expect(add).toBeDisabled();
       await page.locator("#resetProfileBtn").click();
       await page.locator("#profileResetConfirmBtn").click();
-      await expect(page.locator("#profileResetModal")).not.toHaveClass(/is-open/);
+      await expect(page.locator("#profileResetModal")).not.toHaveAttribute("open", "");
       releaseResponse();
       await expect(add).toBeEnabled();
       await expect(page.locator("#examList .profile-exam-item, #langList .lang-item")).toHaveCount(0);

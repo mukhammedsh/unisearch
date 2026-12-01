@@ -710,7 +710,7 @@
       "id": "source-4e157c9609cfc765",
       "url": "https://www.imperial.ac.uk/study/apply/undergraduate/process/deadlines/",
       "title": "Deadlines | Study | Imperial College London",
-      "checked_at": "2026-10-01",
+      "checked_at": "2026-12-01",
       "access": {
         "http_status": 200,
         "final_url": "https://www.imperial.ac.uk/study/apply/undergraduate/process/deadlines/"
@@ -722,7 +722,7 @@
           "id": "source-4e157c9609cfc765",
           "url": "https://www.imperial.ac.uk/study/apply/undergraduate/process/deadlines/",
           "title": "Deadlines | Study | Imperial College London",
-          "checked_at": "2026-10-01",
+          "checked_at": "2026-12-01",
           "access": {
             "http_status": 200,
             "final_url": "https://www.imperial.ac.uk/study/apply/undergraduate/process/deadlines/"
@@ -6473,6 +6473,26 @@
       ]
     },
     {
+      "id": "imperial-pgt-tuition-fees-page",
+      "url": "https://www.imperial.ac.uk/study/fees-and-funding/postgraduate-taught/tuition-fees/",
+      "title": "Tuition fees | Postgraduate taught | Imperial College London",
+      "checked_at": "2026-12-01",
+      "access": "accessible",
+      "content_review": "Read 2026-12-01: \"We charge tuition fees for every year that your course lasts.\"",
+      "source_kind": "official_fees_page",
+      "evidence_records": [
+        {
+          "id": "imperial-pgt-tuition-fees-page",
+          "url": "https://www.imperial.ac.uk/study/fees-and-funding/postgraduate-taught/tuition-fees/",
+          "title": "Tuition fees | Postgraduate taught | Imperial College London",
+          "checked_at": "2026-12-01",
+          "access": "accessible",
+          "content_review": "Read 2026-12-01: \"We charge tuition fees for every year that your course lasts.\"",
+          "source_kind": "official_fees_page"
+        }
+      ]
+    },
+    {
       "id": "imperial_page_ai_economics_policy",
       "url": "https://www.imperial.ac.uk/study/courses/postgraduate-taught/2027/ai-economics-policy/",
       "title": "AI, Economics and Policy | Study | Imperial College London",
@@ -6584,7 +6604,7 @@
       "id": "imperial_page_executive_mba",
       "url": "https://www.imperial.ac.uk/study/courses/postgraduate-taught/2027/executive-mba/",
       "title": "Executive MBA | Study | Imperial College London",
-      "checked_at": "2026-10-01",
+      "checked_at": "2026-12-01",
       "access_status": "official_course_content_parsed",
       "review_note": "Official individual course page reviewed in cached visible content: entry qualifications/exceptions, English level, tests and selection, application route/materials/dates, ATAS, fee status/amounts, award levels/progression, funding panel and career statement. Shared institutional rules are separately referenced conditionally.",
       "evidence_records": [
@@ -6592,7 +6612,7 @@
           "id": "imperial_page_executive_mba",
           "url": "https://www.imperial.ac.uk/study/courses/postgraduate-taught/2027/executive-mba/",
           "title": "Executive MBA | Study | Imperial College London",
-          "checked_at": "2026-10-01",
+          "checked_at": "2026-12-01",
           "access_status": "official_course_content_parsed",
           "review_note": "Official individual course page reviewed in cached visible content: entry qualifications/exceptions, English level, tests and selection, application route/materials/dates, ATAS, fee status/amounts, award levels/progression, funding panel and career statement. Shared institutional rules are separately referenced conditionally."
         }
@@ -6656,7 +6676,7 @@
       "id": "imperial_page_full_time_mba",
       "url": "https://www.imperial.ac.uk/study/courses/postgraduate-taught/2027/full-time-mba/",
       "title": "Full-Time MBA | Study | Imperial College London",
-      "checked_at": "2026-10-01",
+      "checked_at": "2026-12-01",
       "access_status": "official_course_content_parsed",
       "review_note": "Official individual course page reviewed in cached visible content: entry qualifications/exceptions, English level, tests and selection, application route/materials/dates, ATAS, fee status/amounts, award levels/progression, funding panel and career statement. Shared institutional rules are separately referenced conditionally.",
       "evidence_records": [
@@ -6664,7 +6684,7 @@
           "id": "imperial_page_full_time_mba",
           "url": "https://www.imperial.ac.uk/study/courses/postgraduate-taught/2027/full-time-mba/",
           "title": "Full-Time MBA | Study | Imperial College London",
-          "checked_at": "2026-10-01",
+          "checked_at": "2026-12-01",
           "access_status": "official_course_content_parsed",
           "review_note": "Official individual course page reviewed in cached visible content: entry qualifications/exceptions, English level, tests and selection, application route/materials/dates, ATAS, fee status/amounts, award levels/progression, funding panel and career statement. Shared institutional rules are separately referenced conditionally."
         }
@@ -6980,7 +7000,7 @@
       "id": "imperial_ug_deadlines",
       "url": "https://www.imperial.ac.uk/study/apply/undergraduate/process/deadlines/",
       "title": "Deadlines | Study | Imperial College London",
-      "checked_at": "2026-10-01",
+      "checked_at": "2026-12-01",
       "access_status": "official_content_reviewed",
       "review_note": "Visible official-page content checked; evidence is limited to the facts referencing this source.",
       "evidence_records": [
@@ -6988,7 +7008,7 @@
           "id": "imperial_ug_deadlines",
           "url": "https://www.imperial.ac.uk/study/apply/undergraduate/process/deadlines/",
           "title": "Deadlines | Study | Imperial College London",
-          "checked_at": "2026-10-01",
+          "checked_at": "2026-12-01",
           "access_status": "official_content_reviewed",
           "review_note": "Visible official-page content checked; evidence is limited to the facts referencing this source."
         }
@@ -7014,17 +7034,17 @@
     },
     {
       "id": "imperial_english_rules",
-      "url": "https://www.imperial.ac.uk/study/apply/english-language-requirements/",
+      "url": "https://www.imperial.ac.uk/study/apply/english-language/",
       "title": "English language requirements | Study | Imperial College London",
-      "checked_at": "2026-10-01",
+      "checked_at": "2026-12-02",
       "access_status": "official_content_reviewed",
       "review_note": "Visible official-page content checked; evidence is limited to the facts referencing this source.",
       "evidence_records": [
         {
           "id": "imperial_english_rules",
-          "url": "https://www.imperial.ac.uk/study/apply/english-language-requirements/",
+          "url": "https://www.imperial.ac.uk/study/apply/english-language/",
           "title": "English language requirements | Study | Imperial College London",
-          "checked_at": "2026-10-01",
+          "checked_at": "2026-12-02",
           "access_status": "official_content_reviewed",
           "review_note": "Visible official-page content checked; evidence is limited to the facts referencing this source."
         }
@@ -7070,7 +7090,7 @@
       "id": "imperial_pgt_deadlines",
       "url": "https://www.imperial.ac.uk/study/apply/postgraduate-taught/application-process/deadlines/",
       "title": "Dates and deadlines | Study | Imperial College London",
-      "checked_at": "2026-10-01",
+      "checked_at": "2026-12-01",
       "access_status": "official_content_reviewed",
       "review_note": "Visible official-page content checked; evidence is limited to the facts referencing this source.",
       "evidence_records": [
@@ -7078,7 +7098,7 @@
           "id": "imperial_pgt_deadlines",
           "url": "https://www.imperial.ac.uk/study/apply/postgraduate-taught/application-process/deadlines/",
           "title": "Dates and deadlines | Study | Imperial College London",
-          "checked_at": "2026-10-01",
+          "checked_at": "2026-12-01",
           "access_status": "official_content_reviewed",
           "review_note": "Visible official-page content checked; evidence is limited to the facts referencing this source."
         }
@@ -8403,6 +8423,46 @@
           "relationship_source_ids": [
             "imperial_page_medicine_graduate_entry"
           ]
+        }
+      ]
+    },
+    {
+      "id": "imperial-ug-tuition-fees-page",
+      "url": "https://www.imperial.ac.uk/study/fees-and-funding/undergraduate/tuition-fees/",
+      "title": "Tuition fees | Undergraduate | Imperial College London",
+      "checked_at": "2026-12-01",
+      "access": "accessible",
+      "content_review": "Read 2026-12-01: \"We charge tuition fees for every year that your course lasts.\"",
+      "source_kind": "official_fees_page",
+      "evidence_records": [
+        {
+          "id": "imperial-ug-tuition-fees-page",
+          "url": "https://www.imperial.ac.uk/study/fees-and-funding/undergraduate/tuition-fees/",
+          "title": "Tuition fees | Undergraduate | Imperial College London",
+          "checked_at": "2026-12-01",
+          "access": "accessible",
+          "content_review": "Read 2026-12-01: \"We charge tuition fees for every year that your course lasts.\"",
+          "source_kind": "official_fees_page"
+        }
+      ]
+    },
+    {
+      "id": "imperial-weekend-mba-programme-page",
+      "url": "https://www.imperial.ac.uk/business-school/study/mba/weekend-mba/",
+      "title": "Weekend MBA | Imperial Business School | Imperial College London",
+      "checked_at": "2026-12-01",
+      "access": "accessible",
+      "content_review": "Read 2026-12-01: \"Duration 23 months, Part-time ... Tuition fee £68,500\"; \"The non-refundable confirmation deposit counts towards the cost of the programme.\"",
+      "source_kind": "official_fees_page",
+      "evidence_records": [
+        {
+          "id": "imperial-weekend-mba-programme-page",
+          "url": "https://www.imperial.ac.uk/business-school/study/mba/weekend-mba/",
+          "title": "Weekend MBA | Imperial Business School | Imperial College London",
+          "checked_at": "2026-12-01",
+          "access": "accessible",
+          "content_review": "Read 2026-12-01: \"Duration 23 months, Part-time ... Tuition fee £68,500\"; \"The non-refundable confirmation deposit counts towards the cost of the programme.\"",
+          "source_kind": "official_fees_page"
         }
       ]
     },
@@ -9970,7 +10030,7 @@
       "id": "source-ef36b4a0c7c51884",
       "url": "https://www.mfccdt.ac.uk/how-to-apply/",
       "title": "How To Apply - MFC CDT | EPSRC Mathematics for our Future Climate CDT",
-      "checked_at": "2026-10-03",
+      "checked_at": "2026-12-01",
       "access": {
         "http_status": 200,
         "final_url": "https://www.mfccdt.ac.uk/how-to-apply/"
@@ -9990,7 +10050,7 @@
           "id": "source-ef36b4a0c7c51884",
           "url": "https://www.mfccdt.ac.uk/how-to-apply/",
           "title": "How To Apply - MFC CDT | EPSRC Mathematics for our Future Climate CDT",
-          "checked_at": "2026-10-03",
+          "checked_at": "2026-12-01",
           "access": {
             "http_status": 200,
             "final_url": "https://www.mfccdt.ac.uk/how-to-apply/"

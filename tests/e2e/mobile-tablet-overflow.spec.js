@@ -139,10 +139,10 @@ for (const viewport of viewports) {
       const filterBtn = page.locator("#mobileFilterToggle");
       await expect(filterBtn).toBeVisible();
       await filterBtn.click();
-      await expect(page.locator("#uSidebar")).toHaveClass(/is-open/);
+      await expect(page.locator("#filterDialog")).toHaveAttribute("open", "");
       await expectNoHorizontalOverflow(page, `universities filters ${viewport.name}`);
       await page.locator("#closeMobileFilters").click();
-      await expect(page.locator("#uSidebar")).not.toHaveClass(/is-open/);
+      await expect(page.locator("#filterDialog")).not.toHaveAttribute("open", "");
     }
 
     await page.goto("/compare.html?ids=mit-usa-cambridge,imperial-college-london-uk");
@@ -201,7 +201,8 @@ for (const viewport of viewports) {
     await expect(page.locator("#tab-finance .finance-box")).toBeVisible();
     await expectNoHorizontalOverflow(page, `university finance tab ${viewport.name}`);
 
-    await page.click("#profileBtn");
+    // Phones reach Profile from the bottom tab bar; wider screens from the header.
+    await page.locator("#profileBtn:visible, #bottomNav [data-bottom-nav-tab='profile']:visible").first().click();
     await expect(page.locator("#profileModal")).toHaveClass(/is-open/);
     await expectNoHorizontalOverflow(page, `profile modal ${viewport.name}`);
   });

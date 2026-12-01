@@ -24,7 +24,7 @@ function suggestToken(colorStr) {
   if (c === "#18191b") return "var(--surface-solid)";
   if (c === "#111827" || c === "#f3f4f6") return "var(--text)";
   if (c === "#64748b" || c === "#94a3b8") return "var(--text-muted)";
-  if (c.includes("57, 21, 219") || c.includes("93, 23, 235") || c === "#5715db" || c === "#5d17eb" || c === "#9d5eff" || c === "#8b5cf6" || c === "#4f46e5") return "var(--accent)";
+  if (c.includes("57, 21, 219") || c.includes("93, 23, 235") || c === "#5715db" || c === "#5d17eb" || c === "#9d5eff" || c === "#8b5cf6" || c === "#4f46e5" || c === "#0f5c6e" || c === "#1f7a8c") return "var(--accent)";
   if (c === "#16a34a" || c === "#15803d" || c === "#a7f3d0" || c.includes("16, 185, 129")) return "var(--color-success)";
   if (c === "#dc2626" || c === "#fca5a5" || c.includes("239, 68, 68")) return "var(--color-danger)";
   if (c === "#b45309" || c === "#fde68a" || c.includes("245, 158, 11")) return "var(--color-warning)";

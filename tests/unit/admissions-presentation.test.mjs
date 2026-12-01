@@ -1,15 +1,18 @@
 import "./setup.mjs";
+import { initTestI18n } from "./helpers/i18n-test-loader.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { readAdmissionsCatalog } from "./admissions-catalog-fixture.mjs";
+import { contextDateRecords, readAdmissionsCatalog } from "./admissions-catalog-fixture.mjs";
 
 global.fetch = async url => ({ ok: true, text: () => readFile(new URL(`../../frontend/${String(url).split("?")[0]}`, import.meta.url), "utf8") });
-const { initI18n, setLanguage, t } = await import("../../frontend/javascript/i18n.js");
-const { formatPublishedDate, renderApplicantSection, sourceDistinguishingHints } = await import("../../frontend/javascript/pages/university/admissions-presentation.js");
+const i18n = await import("../../frontend/javascript/i18n.js");
+const { setLanguage, t } = i18n;
+const { formatPublishedDate, publishedTuitionQuotes, renderApplicantSection, sourceDistinguishingHints } = await import("../../frontend/javascript/pages/university/admissions-presentation.js");
 const { renderAdmissionsKeyFacts, requirementsCheckDetails } = await import("../../frontend/javascript/pages/university/admissions-key-facts.js");
+const { getReviewedDeadlineEvents } = await import("../../frontend/javascript/pages/university/reviewed-dates.js");
 const { admissionsCycleLabel, admissionsRouteName, admissionDeadlineTitle, renderStudyOptionOverview, renderAdmissionsAssessment, renderAdmissionsValue } = await import("../../frontend/javascript/pages/university/admissions-render.js");
-await initI18n();
+await initTestI18n(i18n);
 
 test("integrated undergraduate MEng explanations never apply to MIT internal master's options", () => {
   setLanguage("eng", { emit: false });
@@ -40,11 +43,19 @@ test("Stanford internal and external route labels explain their access without r
   }
 });
 
-function context(rows, groups) {
+function context(rows, groups, dateRecords = [], requirementRecords = []) {
   return { selected_option: { id: "cs", title: "Computer Science" }, selected_route: { id: "first-year", shared_policy_context_ids: [] },
     facts: rows, fact_groups: groups, sources: [{ id: "official", title: "Official policy", url: "https://example.edu/admissions" }],
-    unknowns: [], assessment: {}, history: {} };
+    unknowns: [], assessment: {}, history: {}, date_records: dateRecords, requirement_records: requirementRecords };
 }
+
+/**
+ * A strict date record of one fact, as the admissions-context response carries it.
+ * @param {string} factId
+ * @param {object} fields The record fields (event, name, date or month_day or text, group, option_ids, ...).
+ * @returns {object}
+ */
+const dateRecord = (factId, fields) => ({ id: `${factId}--${fields.event}-${fields.name || ""}-${fields.date || fields.month_day || fields.text || ""}`, fact_id: factId, ...fields });
 
 test("key facts carry the single requirements-match summary and the Sources disclosure keeps how each check was made", () => {
   setLanguage("eng", { emit: false });
@@ -92,9 +103,13 @@ test("missing evidence and unassessed rules give distinct localized next steps w
 
 test("excerpts cite numbered sources that match one de-duplicated list with real titles", () => {
   setLanguage("rus", { emit: false });
-  const rows = [fact("tests", { presence: "required", alternatives: ["SAT", "ACT"] }, { source_ids: ["a", "b"] }),
-    fact("docs", { presence: "required", alternatives: ["IELTS"] }, { source_ids: ["b", "c", "unsafe"] })];
-  const resolved = { ...context(rows, { requirements: rows.map(row => row.id) }), sources: [
+  const rows = [fact("tests", {}, { source_ids: ["a", "b"] }),
+    fact("docs", {}, { source_ids: ["b", "c", "unsafe"] })];
+  const reqRecords = [
+    { id: "tests-req", category: "exam_presence", fact_id: "tests", presence: "required", presence_kind: "required", alternatives: ["SAT", "ACT"] },
+    { id: "docs-req", category: "exam_presence", fact_id: "docs", presence: "required", presence_kind: "required", alternatives: ["IELTS"] },
+  ];
+  const resolved = { ...context(rows, { requirements: rows.map(row => row.id) }, [], reqRecords), sources: [
     { id: "a", title: "Testing policy", url: "https://example.edu/tests", checked_at: "2026-10-01" },
     { id: "b", title: "Application", url: "https://example.edu/apply" },
     { id: "c", title: "Application copy", url: "https://example.edu/apply" },
@@ -120,8 +135,10 @@ test("excerpts cite numbered sources that match one de-duplicated list with real
 test("source lists fall back to a fact check date and identify an unrecorded date", () => {
   setLanguage("eng", { emit: false });
   const render = checkedAt => {
-    const row = fact("test-policy", { presence: "required", alternatives: ["SAT"] }, { source_ids: ["sat-policy"], checked_at: checkedAt });
-    const resolved = context([row], { requirements: [row.id] });
+    const row = fact("test-policy", {}, { source_ids: ["sat-policy"], checked_at: checkedAt });
+    const resolved = context([row], { requirements: [row.id] }, [], [
+      { id: "test-policy-req", category: "exam_presence", fact_id: "test-policy", presence: "required", presence_kind: "required", alternatives: ["SAT"] },
+    ]);
     resolved.sources = [{ id: "sat-policy", title: "SAT policy", url: "https://example.edu/tests" }];
     return renderApplicantSection(resolved, ["requirements"]).split('<details class="admissions-reading__references motion-disclosure"')[0];
   };
@@ -142,8 +159,9 @@ test("reading summaries disclose a carried-forward source review", () => {
 test("official pages that share a title get a short URL hint in the numbered list, unique titles stay unchanged", () => {
   setLanguage("eng", { emit: false });
   const page = "Application and Essays | Stanford Undergraduate Admission";
-  const rows = [fact("first", { presence: "required", alternatives: ["SAT"] }, { source_ids: ["first", "transfer", "other", "same-host"] })];
-  const resolved = { ...context(rows, { requirements: ["first"] }), sources: [
+  const rows = [fact("first", {}, { source_ids: ["first", "transfer", "other", "same-host"] })];
+  const reqRecords = [{ id: "first-req", category: "exam_presence", fact_id: "first", presence: "required", presence_kind: "required", alternatives: ["SAT"] }];
+  const resolved = { ...context(rows, { requirements: ["first"] }, [], reqRecords), sources: [
     { id: "first", title: page, url: "https://admission.stanford.edu/apply/first-year/apply.html" },
     { id: "transfer", title: page, url: "https://admission.stanford.edu/apply/transfer/apply.html" },
     { id: "other", title: "Financial aid", url: "https://example.edu/aid" },
@@ -168,7 +186,7 @@ test("periods are plain text: an entry year is stated once when shared, beside e
   setLanguage("eng", { emit: false });
   const { loadUniversityTranslationsForLanguage } = await import("../../frontend/javascript/university-translations.js");
   const originalFetch = global.fetch;
-  global.fetch = async () => ({ ok: true, json: async () => ({ lang: "eng", data: { admission_summaries: { "Rule A": { requirements: "Rule A" }, "Rule B": { requirements: "Rule B" } } } }) });
+  global.fetch = async () => ({ ok: true, json: async () => ({ lang: "eng", data: { admissions_summaries: { a: { requirements: "Rule A" }, b: { requirements: "Rule B" } } } }) });
   try { await loadUniversityTranslationsForLanguage("eng", true); } finally { global.fetch = originalFetch; }
   const same = [fact("a", "Rule A", { period: { label: "Current published policy; year not stated" } }), fact("b", "Rule B", { period: { label: "Current published policy; year not stated" } })];
   const shared = renderApplicantSection(context(same, { requirements: ["a", "b"] }), ["requirements"]).split('<details class="admissions-reading__references')[0];
@@ -187,8 +205,9 @@ test("periods are plain text: an entry year is stated once when shared, beside e
 
 test("official sources, full records, additional references and unresolved information sit behind one closed Sources disclosure", () => {
   setLanguage("eng", { emit: false });
-  const rows = [fact("tests", { presence: "required", alternatives: ["SAT", "ACT"] }), fact("internal", "Graduate residence policy", { scope: { option_ids: [], route_ids: [] }, topic: "funding" })];
-  const resolved = { ...context(rows, { requirements: ["tests", "internal"] }), unknowns: [{ id: "gap", reason: "Interview policy is not published.", scope: {}, source_ids: ["official"] }] };
+  const rows = [fact("tests", {}), fact("internal", "Graduate residence policy", { scope: { option_ids: [], route_ids: [] }, topic: "funding" })];
+  const reqRecords = [{ id: "tests-req", category: "exam_presence", fact_id: "tests", presence: "required", presence_kind: "required", alternatives: ["SAT", "ACT"] }];
+  const resolved = { ...context(rows, { requirements: ["tests", "internal"] }, [], reqRecords), unknowns: [{ id: "gap", reason: "Interview policy is not published.", scope: {}, source_ids: ["official"] }] };
   const html = renderApplicantSection(resolved, ["requirements"]);
   const disclosures = html.split('<details class="admissions-reading__references admissions-reading__provenance motion-disclosure" data-all-records');
   assert.equal(disclosures.length, 2);
@@ -206,11 +225,11 @@ function fact(id, value, extra = {}) {
 }
 
 test("normalized tuition keeps campus-specific whole-program and credit prices in localized primary reading", () => {
-  const row = fact("joint-cost", "The published price applies to its named campus and billing period.", { topic: "costs", publication_status: "published_reference_amounts_year_unspecified", normalized_status: { publication: "published_with_limits", review: "verified" }, attributes: { catalog_costs: { quotes: [
-    { basis: "tuition", amount: 24000, currency: "USD", period_label: "2025-26", billing_period: "whole_program", campus: "Astana", study_years: [1, 2], reference_only: true },
-    { basis: "tuition", amount: 500, currency: "HKD", period_label: "2025-26", billing_period: "per_credit", campus: "Hong Kong" },
-  ] } } });
-  const resolved = context([row], { costs: [row.id] });
+  const row = fact("joint-cost", "The published price applies to its named campus and billing period.", { topic: "costs", publication_status: "published_reference_amounts_year_unspecified", normalized_status: { publication: "published_with_limits", review: "verified" } });
+  const resolved = { ...context([row], { costs: [row.id] }), price_records: [
+    { fact_id: row.id, basis: "tuition", amount: 24000, currency: "USD", period_label: "2025-26", billing_period: "whole_program", campus: "Astana", study_years: [1, 2], reference_only: true },
+    { fact_id: row.id, basis: "tuition", amount: 500, currency: "HKD", period_label: "2025-26", billing_period: "per_credit", campus: "Hong Kong" },
+  ] };
   for (const [language, totalLabel] of [["eng", "for the whole program"], ["rus", "за всю программу"], ["kaz", "толық бағдарлама үшін"]]) {
     setLanguage(language, { emit: false });
     const primary = renderApplicantSection(resolved, ["costs"]).split('<details class="admissions-reading__references motion-disclosure"')[0];
@@ -222,12 +241,30 @@ test("normalized tuition keeps campus-specific whole-program and credit prices i
   setLanguage("eng", { emit: false });
 });
 
+test("the tuition table reads price records but leaves published budgets and per-term prices to the cost answer", () => {
+  setLanguage("eng", { emit: false });
+  const budget = fact("budget", { currency: "USD", tuition: 66720, total_before_aid: 92760 }, { topic: "costs" });
+  const term = fact("term", { quarterly: 23239 }, { topic: "costs" });
+  const records = [
+    { fact_id: "budget", basis: "tuition", amount: 66720, currency: "USD", billing_period: "academic_year", period_label: "2026-2027" },
+    { fact_id: "budget", basis: "annual_total", amount: 92760, currency: "USD", billing_period: "academic_year", period_label: "2026-2027" },
+    { fact_id: "term", basis: "tuition", amount: 23239, currency: "USD", billing_period: "term", terms_per_year: 3, period_label: "2026-27" },
+  ];
+  assert.deepEqual(publishedTuitionQuotes(budget, undefined, records), []);
+  assert.deepEqual(publishedTuitionQuotes(term, undefined, records), []);
+  const primary = renderApplicantSection({ ...context([budget, term], { costs: ["budget", "term"] }), price_records: records }, ["costs"])
+    .split('<details class="admissions-reading__references')[0];
+  assert.doesNotMatch(primary, /data-course-tuition|23,239/);
+  assert.match(primary, /data-budget-total/);
+});
+
 test("an undated whole-program quote never gains an invented entry or source year", () => {
   setLanguage("eng", { emit: false });
-  const row = fact("finance-price", "The source gives no price year.", { topic: "costs", attributes: { catalog_costs: { quotes: [
-    { basis: "tuition", amount: 14000, currency: "USD", period_label: "Whole program", source_year: null, billing_period: "whole_program" },
-  ] } } });
-  const primary = renderApplicantSection(context([row], { costs: [row.id] }), ["costs"]).split('<details class="admissions-reading__references motion-disclosure"')[0];
+  const row = fact("finance-price", "The source gives no price year.", { topic: "costs" });
+  const resolved = { ...context([row], { costs: [row.id] }), price_records: [
+    { fact_id: row.id, basis: "tuition", amount: 14000, currency: "USD", period_label: "Whole program", billing_period: "whole_program" },
+  ] };
+  const primary = renderApplicantSection(resolved, ["costs"]).split('<details class="admissions-reading__references motion-disclosure"')[0];
   assert.match(primary, /\$14,000 for the whole program/);
   assert.match(primary, /data-label="Source period and wording">Not stated here/);
   assert.doesNotMatch(primary, /Whole program|2026|2027|per year/);
@@ -252,7 +289,8 @@ test("published support test projections appear in dates even when the original 
   const row = fact("support-date", "The support application deadline remains TBA.", { publication_status: "published_aid_categories_deadlines_TBA", normalized_status: { publication: "published_with_limits", review: "verified" }, topic: "funding", attributes: { deadline_events: [
     { date: "2026-12-05", deadline_type: "test_date", exam_id: "SAT", application_category: "financial_support", publication_status: "published", cycle: "2027/28" },
   ] } });
-  const resolved = context([row], { funding: [row.id] });
+  const resolved = context([row], { funding: [row.id] }, [dateRecord(row.id, { event: "test", name: "2027/28", date: "2026-12-05", exam_id: "SAT",
+    application_category: "financial_support", cycle: "2027/28", group: "events" })]);
   for (const [language, text] of [["eng", "Last SAT test date for funding consideration"], ["rus", "Последняя дата сдачи SAT для отбора на финансирование"], ["kaz", "Қаржыландыруға іріктеу үшін SAT тапсырудың соңғы күні"]]) {
     setLanguage(language, { emit: false });
     const primary = renderApplicantSection(resolved, ["deadlines"]).split('<details class="admissions-reading__references motion-disclosure"')[0];
@@ -266,9 +304,10 @@ test("published support test projections appear in dates even when the original 
 test("shared institutional facts remain primary reading content without a selected major", () => {
   setLanguage("eng", { emit: false });
   const row = fact("shared-dates", { windows: [{ name: "Regular Action", application_due: "January 5" }] }, { topic: "application_windows", scope: { option_ids: [], route_ids: [], levels: ["undergraduate"] } });
-  const resolved = { ...context([row], { deadlines: [row.id] }), selected_option: null, reading_scope: "institution_route" };
+  const resolved = { ...context([row], { deadlines: [row.id] }, [dateRecord(row.id, { event: "application", name: "Regular Action", month_day: "01-05", group: "rounds" })]),
+    selected_option: null, reading_scope: "institution_route" };
   const html = renderApplicantSection(resolved, ["deadlines"]);
-  assert.match(html, /January 5/);
+  assert.match(html.split('<details class="admissions-reading__references motion-disclosure"')[0], /January 5/);
   assert.doesNotMatch(html, /data-general-references/);
   assert.ok(html.includes('href="https://example.edu/admissions"'));
 });
@@ -276,21 +315,36 @@ test("shared institutional facts remain primary reading content without a select
 test("program-keyed dates require a resolved exact program label and do not borrow another degree's date", () => {
   setLanguage("eng", { emit: false });
   const row = fact("dates", { deadlines: { "source-ms": "2026-12-08", "source-phd": "2026-12-01" } }, { topic: "application_deadlines" });
-  const resolved = { ...context([row], { deadlines: [row.id] }), selected_option: { id: "cs-ms", title: "Computer Science (MS)" },
+  // Each program date names the study option it belongs to; the response keeps only the selected option's dates.
+  const records = [dateRecord(row.id, { event: "application", date: "2026-12-08", option_ids: ["cs-ms"], group: "programs" }),
+    dateRecord(row.id, { event: "application", date: "2026-12-01", option_ids: ["cs-phd"], group: "programs" })];
+  const base = { ...context([row], { deadlines: [row.id] }), selected_option: { id: "cs-ms", title: "Computer Science (MS)" },
     reference_labels: { "source-ms": "Computer Science (MS)", "source-phd": "Computer Science (PhD)" } };
+  const resolved = { ...base, date_records: contextDateRecords(records, base) };
   const html = renderApplicantSection(resolved, ["deadlines"]);
   assert.match(html, /data-program-deadlines/);
   assert.match(html.split('<details class="admissions-reading__references motion-disclosure"')[0], /December 8, 2026/);
   assert.doesNotMatch(html.split('<details class="admissions-reading__references motion-disclosure"')[0], /December 1, 2026/);
-  assert.doesNotMatch(renderApplicantSection({ ...resolved, reference_labels: {} }, ["deadlines"]), /data-program-deadlines/);
+  // An option no program date is mapped to gets no program table and borrows no other degree's date.
+  const unmapped = { ...base, selected_option: { id: "cs-meng", title: "Computer Science (MEng)" }, reference_labels: {} };
+  const unmappedHtml = renderApplicantSection({ ...unmapped, date_records: contextDateRecords(records, unmapped) }, ["deadlines"]);
+  assert.doesNotMatch(unmappedHtml, /data-program-deadlines/);
+  assert.doesNotMatch(unmappedHtml.split('<details class="admissions-reading__references motion-disclosure"')[0], /December [18], 2026/);
 });
 
 test("yearless deadlines are localized without inventing a year and keep their source", () => {
-  const resolved = context([fact("dates", { windows: [{ name: "Early Action", application_due: "November 1", aid_due: "November 30", decision: "mid-December" }] }, { topic: "application_windows" })], { deadlines: ["dates"] });
-  for (const [language, month] of [["eng", "November"], ["rus", "ноября"], ["kaz", "қараша"]]) {
+  const records = [dateRecord("dates", { event: "application", name: "Early Action", month_day: "11-01", group: "rounds" }),
+    dateRecord("dates", { event: "funding", name: "Early Action", month_day: "11-30", group: "rounds" }),
+    dateRecord("dates", { event: "decision", name: "Early Action", text: "mid-December", group: "rounds" })];
+  const resolved = context([fact("dates", { windows: [{ name: "Early Action", application_due: "November 1", aid_due: "November 30", decision: "mid-December" }] }, { topic: "application_windows" })], { deadlines: ["dates"] }, records);
+  for (const [language, month, approximate] of [["eng", "November", "Mid-December"], ["rus", "ноября", "Середина декабря"], ["kaz", "қараша", "желтоқсан айының ортасы"]]) {
     setLanguage(language, { emit: false });
     const html = renderApplicantSection(resolved, ["deadlines"]);
-    assert.ok(html.includes(month));
+    const primary = html.split('<details class="admissions-reading__references motion-disclosure"')[0];
+    assert.ok(primary.includes(month), language);
+    assert.ok(primary.includes(formatPublishedDate("November 30")), language);
+    assert.ok(primary.toLowerCase().includes(approximate.toLowerCase()), `${language}: ${approximate}`);
+    assert.doesNotMatch(primary.match(/<table[\s\S]*?<\/table>/)[0], /20\d\d/);
     assert.match(html, /<caption>.+<\/caption>/);
     assert.ok([...html.matchAll(/\shref="([^"]*)"/g)].some(([, href]) => href === "https://example.edu/admissions"));
     assert.doesNotMatch(formatPublishedDate("November 1"), /2000|2027/);
@@ -335,9 +389,11 @@ test("a known NU dates announcement replaces the generic empty state and retains
 test("scholarship consideration dates are not labelled general application dates", () => {
   setLanguage("eng", { emit: false });
   const row = fact("scholarship", { deadline_kind: "admissions_for_scholarship_consideration", deadlines: { source: "2027-04-28" } }, { topic: "funding" });
-  const resolved = { ...context([row], { deadlines: [row.id] }), reference_labels: { source: "Computer Science" } };
+  const resolved = { ...context([row], { deadlines: [row.id] }, [dateRecord(row.id, { event: "funding_consideration", date: "2027-04-28", option_ids: ["cs"], group: "programs" })]),
+    reference_labels: { source: "Computer Science" } };
   const primary = renderApplicantSection(resolved, ["deadlines"]).split('<details class="admissions-reading__references motion-disclosure"')[0];
   assert.match(primary, /Application deadline for scholarship consideration/);
+  assert.match(primary, /April 28, 2027/);
   assert.doesNotMatch(primary, /Application dates/);
 });
 
@@ -346,7 +402,9 @@ test("yearless dates stay clean in primary dates while full records retain recur
     { topic: "application_windows", period: { label: "Recurring first-year dates; page does not specify entry year" } }));
   for (const language of ["eng", "rus", "kaz"]) {
     setLanguage(language, { emit: false });
-    const html = renderApplicantSection(context(rows, { deadlines: rows.map(row => row.id) }), ["deadlines"]);
+    const records = rows.flatMap(row => [dateRecord(row.id, { event: "application", name: row.id, month_day: "11-01", annual: true, group: "rounds" }),
+      dateRecord(row.id, { event: "reply", month_day: "05-01", group: "rounds" })]);
+    const html = renderApplicantSection(context(rows, { deadlines: rows.map(row => row.id) }, records), ["deadlines"]);
     const primary = html.split('<details class="admissions-reading__references motion-disclosure"')[0];
     assert.doesNotMatch(primary, new RegExp(t("university.admissions.reading.yearless_period")));
     assert.ok(primary.includes(formatPublishedDate("November 1")));
@@ -360,7 +418,7 @@ test("identical source versions share a summary without losing scope, conditions
   setLanguage("eng", { emit: false });
   const { loadUniversityTranslationsForLanguage } = await import("../../frontend/javascript/university-translations.js");
   const originalFetch = global.fetch;
-  global.fetch = async () => ({ ok: true, json: async () => ({ lang: "eng", data: { admission_summaries: { "Published rule": { requirements: "Published rule" } } } }) });
+  global.fetch = async () => ({ ok: true, json: async () => ({ lang: "eng", data: { admissions_summaries: { one: { requirements: "Published rule" }, two: { requirements: "Published rule" }, condition: { requirements: "Published rule" }, period: { requirements: "Published rule" } } } }) });
   try { await loadUniversityTranslationsForLanguage("eng", true); } finally { global.fetch = originalFetch; }
   const rows = [fact("one", "Published rule", { source_ids: ["a"], checked_at: "2026-01-01" }),
     fact("two", "Published rule", { source_ids: ["b"], checked_at: "2026-02-01" }),
@@ -427,9 +485,13 @@ test("UCAS Medicine and other courses retain separate published deadlines", () =
   setLanguage("eng", { emit: false });
   const row = fact("ucas", { medicine_deadline: { date: "2026-10-15", time: "18:00", timezone: "Europe/London" },
     other_course_equal_consideration: { date: "2027-01-13", time: "18:00", timezone: "Europe/London" } });
+  const london = { time: "18:00", timezone: "Europe/London", timezone_label: "Europe/London", group: "ucas" };
+  const records = [dateRecord(row.id, { event: "application", date: "2026-10-15", option_ids: ["imperial-option-medicine"], ...london }),
+    dateRecord(row.id, { event: "application", date: "2027-01-13", exclude_option_ids: ["imperial-option-medicine"], ...london })];
   for (const [id, date, other] of [["cs", "January 13, 2027", "October 15, 2026"], ["imperial-option-medicine", "October 15, 2026", "January 13, 2027"]]) {
     const resolved = context([row], { deadlines: [row.id] });
     resolved.selected_option.id = id;
+    resolved.date_records = contextDateRecords(records, resolved);
     const html = renderApplicantSection(resolved, ["deadlines"]);
     const summary = html.split('<details class="admissions-reading__references motion-disclosure"')[0];
     assert.ok(summary.includes(date));
@@ -440,29 +502,37 @@ test("UCAS Medicine and other courses retain separate published deadlines", () =
 
 test("requirements distinguish required alternatives from conditional language recommendations", () => {
   setLanguage("rus", { emit: false });
-  const rows = [fact("sat", { presence: "required", alternatives: ["SAT", "ACT"], cutoff: null }),
-    fact("english", { presence: "strongly_recommended", minima_and_recommendations: [{ exam: "IELTS Academic", minimum: 7, recommended: 7.5 }] }, {
-      topic: "language_tests", conditions: [{ when: "Non-native English speaker AND (using English for fewer than five years OR not speaking English at home or school)", effect: "Strong recommendation" }],
-    })];
-  const html = renderApplicantSection(context(rows, { requirements: ["sat", "english"] }), ["requirements"]);
+  const rows = [fact("sat", {}), fact("english", {}, { topic: "language_tests" })];
+  const reqRecords = [
+    { id: "sat-req", category: "exam_presence", fact_id: "sat", presence: "required", presence_kind: "required", alternatives: ["SAT", "ACT"], no_numeric_cutoff: true },
+    { id: "english-req", category: "language_recommendation", fact_id: "english", presence: "strongly_recommended", non_native_english_only: true,
+      exams: [{ exam_id: "IELTS", label: "IELTS Academic", minimum: 7, recommended: 7.5 }] },
+  ];
+  const html = renderApplicantSection(context(rows, { requirements: ["sat", "english"] }, [], reqRecords), ["requirements"]);
   assert.match(html, /SAT или ACT/);
+  assert.match(html, /Проходного балла нет/);
   assert.match(html, /Настоятельно рекомендуется/);
   assert.match(html, /менее пяти лет/);
   assert.match(html, /IELTS Academic/);
   assert.match(html, /7,5/);
+  // Without requirement_records (legacy API payload) reading degrades safely without throwing.
+  const degraded = renderApplicantSection({ ...context(rows, { requirements: ["sat", "english"] }), requirement_records: undefined }, ["requirements"]);
+  assert.ok(degraded.includes("admissions-reading"));
 });
 
 test("covered requirement fact ids skip duplicate reading blocks while keeping sources and filtering test-only documents", () => {
   setLanguage("eng", { emit: false });
   const rows = [
-    fact("sat", { presence: "required", alternatives: ["SAT", "ACT"], cutoff: null }, { source_ids: ["official"] }),
-    fact("english", { presence: "strongly_recommended", minima_and_recommendations: [{ exam: "IELTS Academic", minimum: 7, recommended: 7.5 }] }, {
-      topic: "language_tests", source_ids: ["official"],
-      conditions: [{ when: "Non-native English speaker AND (using English for fewer than five years OR not speaking English at home or school)", effect: "Strong recommendation" }],
-    }),
+    fact("sat", {}, { source_ids: ["official"] }),
+    fact("english", {}, { topic: "language_tests", source_ids: ["official"] }),
     fact("docs", { required: ["MIT application including essays/activities/academics", "SAT or ACT"] }, { topic: "documents", source_ids: ["official"] }),
   ];
-  const html = renderApplicantSection(context(rows, { requirements: ["sat", "english", "docs"] }), ["requirements"], { coveredFactIds: new Set(["sat", "english"]) });
+  const reqRecords = [
+    { id: "sat-req", category: "exam_presence", fact_id: "sat", presence: "required", presence_kind: "required", alternatives: ["SAT", "ACT"], no_numeric_cutoff: true },
+    { id: "english-req", category: "language_recommendation", fact_id: "english", presence: "strongly_recommended", non_native_english_only: true,
+      exams: [{ exam_id: "IELTS", label: "IELTS Academic", minimum: 7, recommended: 7.5 }] },
+  ];
+  const html = renderApplicantSection(context(rows, { requirements: ["sat", "english", "docs"] }, [], reqRecords), ["requirements"], { coveredFactIds: new Set(["sat", "english"]) });
   const visible = html.split('<details class="admissions-reading__references')[0];
   assert.doesNotMatch(visible, /<h3>Academic tests<\/h3>/);
   assert.doesNotMatch(visible, /Strongly recommended|not speak it at home or at school/);
@@ -501,11 +571,14 @@ test("reference budgets keep zero, period and currency and funding is summarized
   assert.doesNotMatch(noBudget, /No comparable budget is confirmed/);
 });
 
-test("structured catalog cost references retain original prose and expose their dated budget", () => {
+test("a prose budget's price records expose its dated budget while the original prose stays", () => {
   setLanguage("eng", { emit: false });
-  const row = fact("budget", "Official source prose and conditional fees remain available.", { topic: "cost_of_attendance",
-    attributes: { catalog_costs: { currency: "USD", academic_year: "2026-2027", tuition: 67731, total_before_aid: 97545, exclusions: ["insurance", "one_time_fees"] } } });
-  const resolved = context([row], { costs: [row.id] });
+  const row = fact("budget", "Official source prose and conditional fees remain available.", { topic: "cost_of_attendance" });
+  const common = { fact_id: row.id, currency: "USD", billing_period: "academic_year", period_label: "2026-2027" };
+  const resolved = { ...context([row], { costs: [row.id] }), price_records: [
+    { ...common, basis: "tuition", amount: 67731 },
+    { ...common, basis: "annual_total", amount: 97545, exclusions: ["insurance", "one_time_fees"] },
+  ] };
   const html = renderApplicantSection(resolved, ["costs"]);
   assert.match(html, /\$97,545/);
   assert.match(html, /2026[-‑–]2027/);
@@ -554,4 +627,40 @@ test("period labels read as an entry cycle, an academic year or a plain year-not
   assert.equal(plainPeriodLabel("Department deadlines differ; dual deadline unknown."), "");
   assert.equal(plainPeriodLabel("Official program guidance reviewed 2026-10-20"), "");
   assert.equal(plainPeriodLabel(""), "");
+});
+
+test("a monthly living estimate published by two facts is shown once with both sources and their own conditions", () => {
+  setLanguage("eng", { emit: false });
+  const living = (id, source, levels) => fact(id, { amount: 400, currency: "USD", period: "month" }, { topic: "living_cost_estimate",
+    source_ids: [source], conditions: [`${id} condition`], scope: { option_ids: [], route_ids: [], levels, applicant_categories: [] } });
+  const rows = [living("campus-living", "official", []), living("graduate-living", "graduate-source", ["masters"])];
+  const records = rows.map(row => ({ fact_id: row.id, basis: "living", amount: 400, currency: "USD", billing_period: "month" }));
+  const base = context(rows, { costs: rows.map(row => row.id) });
+  const sources = [...base.sources, { id: "graduate-source", url: "https://example.edu/graduate" }];
+  const masters = renderApplicantSection({ ...base, sources, price_records: records, selected_option: { id: "msc", title: "MSc", levels: ["masters"] } }, ["costs"]);
+  assert.equal((masters.match(/data-living-monthly/g) || []).length, 1);
+  assert.match(masters, /campus-living condition/);
+  assert.match(masters, /graduate-living condition/);
+  const bachelor = renderApplicantSection({ ...base, sources, price_records: records, selected_option: { id: "bsc", title: "BSc", levels: ["undergraduate"] } }, ["costs"])
+    .split('<details class="admissions-reading__references')[0];
+  assert.match(bachelor, /campus-living condition/);
+  assert.doesNotMatch(bachelor, /graduate-living condition/, "a graduate estimate does not apply to a bachelor's choice");
+  assert.doesNotMatch(bachelor + masters, /3,600/);
+});
+
+test("a dated reference kept off the calendar is listed in the Dates table and never becomes a calendar event", () => {
+  setLanguage("eng", { emit: false });
+  // Filed with requirements, yet its dated reference belongs on the Dates tab.
+  const row = fact("reference", { application_deadline: "2026-03-01", expected_start: "September 2026" }, { topic: "admissions_overview" });
+  const records = [dateRecord(row.id, { event: "application", date: "2026-03-01", calendar: false, group: "dated_reference" }),
+    dateRecord(row.id, { event: "start", text: "September 2026", group: "dated_reference" })];
+  const resolved = { ...context([row], { requirements: [row.id] }, records), selected_route: { id: "first-year", title: "First-year", shared_policy_context_ids: [] } };
+  const primary = renderApplicantSection(resolved, ["deadlines"]).split('<details class="admissions-reading__references motion-disclosure"')[0];
+  assert.match(primary, /data-dated-source-reference/);
+  assert.match(primary, /March 1, 2026/);
+  assert.match(primary, /September 2026/);
+  assert.deepEqual(getReviewedDeadlineEvents(resolved), []);
+  // The same record on the calendar would be an event, so the exclusion comes from `calendar: false` alone.
+  const onCalendar = { ...resolved, date_records: [{ ...records[0], calendar: undefined }, records[1]] };
+  assert.deepEqual(getReviewedDeadlineEvents(onCalendar).map(event => event.deadline), ["2026-03-01"]);
 });

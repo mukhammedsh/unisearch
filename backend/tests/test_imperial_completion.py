@@ -33,7 +33,8 @@ class ImperialCompletionTests(unittest.TestCase):
                          ["Full-time: £35,880 total fee", "Part-time: £17,940 per year"])
         gap_id = "imperial-conservation-science-practice-overseas-fee-2027-tuition"
         self.assertNotIn(gap_id, [row["id"] for row in result["unknowns"]])
-        self.assertIn(gap_id, result["history"]["unknown_ids"])
+        self.assertNotIn(gap_id, result["history"]["unknown_ids"])
+        self.assertIn(gap_id, [row["id"] for row in result["excluded"]["unknowns"]])
         self.assertTrue(price["attributes"]["previous_reviews"])
 
     def test_inspires_course_class_cutoff_is_separate_from_invited_form_window(self):

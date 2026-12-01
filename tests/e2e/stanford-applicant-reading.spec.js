@@ -56,9 +56,9 @@ async function program(page, id, search = "Computer Science") {
     return url.pathname.endsWith("/study-options") && response.request().method() === "GET"
       && url.searchParams.get("search") === search && (url.searchParams.get("study_level") || "") === level;
   });
-  await page.locator("#admissionsSearchSubmit").click();
+  await page.locator("#admissionsSearch").press("Enter");
   expect((await response).ok()).toBe(true);
-  await expect(page.locator("#admissionsSearchSubmit")).toBeEnabled();
+  await expect(page.locator("#admissionsProgramList")).not.toHaveAttribute("aria-busy", "true");
   const option = page.locator(`[data-study-option="${id}"]`);
   await revealRestrictedProgram(option);
   await expect(option).toBeVisible();
@@ -297,9 +297,9 @@ test("Stanford retries failures and keeps selection through an empty search", as
     const url = new URL(response.url());
     return url.pathname.endsWith("/study-options") && url.searchParams.get("search") === "Computer Science";
   });
-  await page.locator("#admissionsSearchSubmit").click();
+  await page.locator("#admissionsSearch").press("Enter");
   expect((await searchResponse).ok()).toBe(true);
-  await expect(page.locator("#admissionsSearchSubmit")).toBeEnabled();
+  await expect(page.locator("#admissionsProgramList")).not.toHaveAttribute("aria-busy", "true");
   failSelectedContext = true;
   await page.locator('[data-select-study-option="stanford-option-cs-ms"]').click();
   await expect(page.locator("#admissionsContext")).toHaveAttribute("data-state", "error");
@@ -310,7 +310,7 @@ test("Stanford retries failures and keeps selection through an empty search", as
   await route(page, "directory-evidence:stanford-graduate-cs-ms");
   await tab(page, "programs");
   await page.locator("#admissionsSearch").fill("no such published course 123");
-  await page.locator("#admissionsSearchSubmit").click();
+  await page.locator("#admissionsSearch").press("Enter");
   await expect(page.locator("#admissionsProgramList [data-study-option]")).toHaveCount(0);
   await expect(page.locator("#admissionsSelectedProgram")).toBeVisible();
   await expect(page.locator("#admissionsReferenceSummary")).toContainText("MS");
@@ -388,7 +388,7 @@ test("Stanford catalog and map retain the chosen cost basis, currency and study 
   await expect(page.locator(".u-state-card--empty")).toBeVisible();
   await select(page, "costBasisSelect", "tuition");
   await expect(card).toBeVisible();
-  await expect(card.locator('[data-cost-basis="tuition"]')).toContainText(/67[\s,]?731/);
+  await expect(card.locator('[data-cost-basis="tuition"]')).toContainText(/65[\s,]?445/);
   await expect(card.locator('[data-cost-basis="annual_total"]')).toHaveCount(0);
   await select(page, "sortSelect", "tuition_asc");
   await expect(card).toBeVisible();
@@ -399,11 +399,11 @@ test("Stanford catalog and map retain the chosen cost basis, currency and study 
   await select(page, "studyLevelSelect", "bachelor");
   await expect(card).toBeVisible();
   await page.locator("#settingsBtn").click();
-  await expect(page.locator("#settingsModal")).toHaveClass(/is-open/);
+  await expect(page.locator("#settingsModal")).toHaveAttribute("open", "");
   await select(page, "settingPreferredCurrency", "KZT");
   await select(page, "settingCurrencyDisplay", "preferred");
   await page.locator("#settingsCloseBtn").click();
-  await expect(page.locator("#settingsModal")).not.toHaveClass(/is-open/);
+  await expect(page.locator("#settingsModal")).not.toHaveAttribute("open", "");
   await expect(card.locator('[data-cost-basis="tuition"]')).toContainText(/₸|KZT/);
   await page.reload();
   await expect(card).toBeVisible();

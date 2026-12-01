@@ -69,17 +69,16 @@ test.describe("Profile overview follows saved answers", () => {
   });
 });
 
-for (const [language, moreResults, funding] of [
-  ["eng", "4 more results", "Grant only"],
-  ["rus", "ещё 4 результата", "Только грант"],
-  ["kaz", "тағы 4 нәтиже", "Тек грант"],
+for (const [language, moreResults] of [
+  ["eng", "4 more results"],
+  ["rus", "ещё 4 результата"],
+  ["kaz", "тағы 4 нәтиже"],
 ]) {
-  test(`profile overview summarizes saved exams and funding in ${language}`, async ({ page }) => {
+  test(`profile overview summarizes saved exams in ${language}`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 700 });
     await mockAllExpensiveEndpoints(page);
     await seedProfile(page, {
       _v: 2,
-      fundingType: "grant",
       gpa: 3.8,
       gpaScale: 4,
       exams: ["SAT", "ACT", "GRE", "UNT", "NUET"].map((exam) => ({ exam, score: 30 })),
@@ -89,7 +88,6 @@ for (const [language, moreResults, funding] of [
     const scores = tabState(page, "scores");
     await expect(scores).toContainText("SAT");
     await expect(scores).toContainText(moreResults);
-    await expect(tabState(page, "preferences")).toContainText(funding);
     await expect(scores).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   });

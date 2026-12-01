@@ -302,7 +302,7 @@ test("profile controls follow the shared interaction contract in light and dark 
     await expect(scoresTab).toHaveAttribute("aria-current", "true");
     await expect(scoresTab).toHaveClass(/is-active/);
     await expect(page.locator('[data-profile-section="scores"]')).toBeVisible();
-    const infoButton = page.locator('[data-profile-section="scores"] .profile-info').first();
+    const infoButton = page.locator('[data-profile-section="scores"] .ui-tooltip-trigger--info').first();
     await expect(infoButton).toBeVisible();
     await expectColor(infoButton, mutedColor);
     await infoButton.hover();
@@ -502,7 +502,9 @@ test("shared .ui-switch controls unify size, label-left order, full-row clickabi
   }
 
   await page.click("#settingsBtn");
-  await expect(page.locator("#settingsModal")).toHaveClass(/is-open/);
+  await expect(page.locator("#settingsModal")).toHaveAttribute("open", "");
+  // Measure after the shared top-layer entrance (a short scale-up) has settled.
+  await expect.poll(() => page.locator("#settingsModal").evaluate((node) => node.getAnimations().length)).toBe(0);
   const settingsRow = page.locator(".settings-row--switch").first();
   const settingsLabel = settingsRow.locator(".settings-switch");
   const settingsTitle = settingsRow.locator(".settings-copy__title");

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { readAdmissionsCatalog } from "./admissions-catalog-fixture.mjs";
+import { initTestI18n } from "./helpers/i18n-test-loader.mjs";
 
 const { renderOverviewSection, universityStudyFormats } = await import("../../frontend/javascript/pages/university/render-content.js");
 
@@ -27,13 +28,10 @@ test("MIT's reviewed program formats do not describe the university as an evenin
 });
 
 test("the campus area is stated in hectares with an everyday comparison and its source", async () => {
-  global.fetch = async (url) => String(url).split("?")[0].endsWith("Localization/eng")
-    ? { ok: true, async text() { return readFile(new URL("../../frontend/Localization/eng", import.meta.url), "utf8"); } }
-    : { ok: false, async text() { return ""; } };
-  const { initI18n, setLanguage } = await import("../../frontend/javascript/i18n.js");
+  const i18n = await import("../../frontend/javascript/i18n.js");
   const { campusAreaFact } = await import("../../frontend/javascript/pages/_shared.js");
-  await initI18n();
-  setLanguage("eng", { persist: false, emit: false });
+  await initTestI18n(i18n, { languages: ["eng"], namespaces: ["common", "university"] });
+  i18n.setLanguage("eng", { persist: false, emit: false });
   assert.equal(campusAreaFact({ size: "medium" }), null);
   const mit = campusAreaFact({ campus_area_m2: 679968, size_source_url: "https://facts.mit.edu/mit-campus/", size_is_approximate: true,
     size_source_title: "MIT Facts — Campus", size_checked_at: "2026-11-20", size_scope: "Cambridge campus" });
@@ -50,12 +48,9 @@ test("the campus area is stated in hectares with an everyday comparison and its 
 });
 
 test("the overview links metric sources and shows recorded check dates", async () => {
-  global.fetch = async (url) => String(url).split("?")[0].endsWith("Localization/eng")
-    ? { ok: true, async text() { return readFile(new URL("../../frontend/Localization/eng", import.meta.url), "utf8"); } }
-    : { ok: false, async text() { return ""; } };
-  const { initI18n, setLanguage } = await import("../../frontend/javascript/i18n.js");
-  await initI18n();
-  setLanguage("eng", { persist: false, emit: false });
+  const i18n = await import("../../frontend/javascript/i18n.js");
+  await initTestI18n(i18n, { languages: ["eng"], namespaces: ["common", "university"] });
+  i18n.setLanguage("eng", { persist: false, emit: false });
   const container = { innerHTML: "" };
   renderOverviewSection({
     container,
@@ -90,12 +85,9 @@ test("the overview links metric sources and shows recorded check dates", async (
 });
 
 test("study formats without a linked official source are not shown", async () => {
-  global.fetch = async (url) => String(url).split("?")[0].endsWith("Localization/eng")
-    ? { ok: true, async text() { return readFile(new URL("../../frontend/Localization/eng", import.meta.url), "utf8"); } }
-    : { ok: false, async text() { return ""; } };
-  const { initI18n, setLanguage } = await import("../../frontend/javascript/i18n.js");
-  await initI18n();
-  setLanguage("eng", { persist: false, emit: false });
+  const i18n = await import("../../frontend/javascript/i18n.js");
+  await initTestI18n(i18n, { languages: ["eng"], namespaces: ["common", "university"] });
+  i18n.setLanguage("eng", { persist: false, emit: false });
   const render = (verified_sources) => {
     const container = { innerHTML: "" };
     renderOverviewSection({ container, includeAdmissionRate: false, officialRank: true,

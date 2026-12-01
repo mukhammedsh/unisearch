@@ -127,12 +127,12 @@ test("search suggestions appear instantly with reduced motion", async ({ page })
 });
 
 function filterTooltips(page) {
-  const wraps = page.locator(":is(.u-info-wrap, .ui-tooltip-wrap, .uni-status-tooltip):visible");
+  const wraps = page.locator(".ui-tooltip-wrap:visible");
   return { first: wraps.nth(0), second: wraps.nth(1) };
 }
 
 function bubbleOf(wrap) {
-  return wrap.locator(":scope > :is(.u-tooltip, .ui-tooltip-bubble, .uni-status-tooltip__content)");
+  return wrap.locator(":scope > .ui-tooltip-bubble");
 }
 
 async function bubbleDelay(wrap) {
@@ -243,7 +243,7 @@ test("compare program picker fades out before it is removed", async ({ page }) =
   await expect(page.locator('[data-compare-pick="stanford-university-usa-ca"]')).toBeFocused();
 });
 
-test("compare program picker keeps its bottom-sheet entrance on phones", async ({ page }) => {
+test("compare program picker rises as a bottom sheet on phones", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.addInitScript(() => {
@@ -252,6 +252,8 @@ test("compare program picker keeps its bottom-sheet entrance on phones", async (
   });
   await page.goto("/compare.html?ids=stanford-university-usa-ca,nazarbayev-university-kaz-astana");
   await page.locator('[data-compare-pick="stanford-university-usa-ca"]').click();
-  const names = await page.locator("dialog.compare-picker").evaluate((el) => el.getAnimations().map((a) => a.animationName || a.transitionProperty));
-  expect(names).toContain("motion-sheet-in");
+  const dialog = page.locator("dialog.compare-picker[open]");
+  const entrance = await dialog.evaluate((el) => el.getAnimations().map((a) => a.transitionProperty));
+  expect(entrance).toContain("translate");
+  await expect.poll(() => dialog.evaluate((el) => Math.round(window.innerHeight - el.getBoundingClientRect().bottom))).toBe(0);
 });

@@ -23,7 +23,7 @@ test("NU guest discovers Foundation, reads its own price and searches without an
   await expect(page.locator("#admissionsContext")).toHaveAttribute("data-state", "ready");
   await showTab(page, "programs");
   await page.locator("#admissionsSearch").fill("Foundation");
-  await page.locator("#admissionsSearchSubmit").click();
+  await page.locator("#admissionsSearch").press("Enter");
   const foundation = page.locator(`[data-study-option='${FOUNDATION}']`).locator("xpath=..");
   await foundation.locator(`[data-study-option='${FOUNDATION}']`).click();
   await expect(foundation.locator("[data-study-overview]")).toContainText("one academic year");
@@ -44,7 +44,7 @@ test("NU guest discovers Foundation, reads its own price and searches without an
   await expect(tuition).not.toContainText("15,000");
   await showTab(page, "programs");
   await page.locator("#admissionsSearch").fill("Nursing");
-  await page.locator("#admissionsSearchSubmit").click();
+  await page.locator("#admissionsSearch").press("Enter");
   await expect(page.locator("#admissionsProgramList")).toContainText("Bachelor in Nursing");
   await expect(page.locator("#admissionsSelectedProgram [data-study-option]")).toHaveAttribute("aria-expanded", "false");
   await expect(page.locator("#admissionsStudyDetails")).toBeHidden();
@@ -158,8 +158,8 @@ test("NU program readers can discover the separate institution-wide mid-year pat
   await expect(page.locator("#admissionsAdvanced")).toBeHidden();
   expect(new URL(page.url()).searchParams.get("admission_cycle")).toBe("Spring 2027");
   await showTab(page, "deadlines");
-  // The Dates tab answers first with the path's own application period.
-  await expect(page.locator('#detailDeadlines [data-tab-answers="deadlines"]')).toContainText(/2026[-‑]11[-‑]28/);
+  // The Dates tab answers first with the path's own dates: the mid-year window closed on November 28, 2026 (exact records).
+  await expect(page.locator('#detailDeadlines [data-tab-answers="deadlines"]')).toContainText("November 28, 2026");
 });
 
 test("comparison language changes keep its stage and the two independent saved contexts", async ({ page }) => {
@@ -447,9 +447,9 @@ test("NU refreshes a legacy cache, resets only its old choice, retries an outage
   for (const level of ["preparation", "undergraduate", "masters", "doctoral", "professional", "residency", "non_degree"]) {
     const selected = page.locator(".custom-select-wrapper:has(#admissionsStudyLevel)");
     await selected.locator(".custom-select-trigger").click();
-    await selected.locator(`.custom-option[data-value='${level}']`).click();
+    // Choosing a level starts the search on its own.
     const ready = page.waitForResponse(item => item.url().includes(`/universities/${NU}/study-options?`) && new URL(item.url()).searchParams.get("study_level") === level);
-    await page.locator("#admissionsSearchSubmit").click();
+    await selected.locator(`.custom-option[data-value='${level}']`).click();
     const result = await (await ready).json();
     expect(result.total).toBeGreaterThan(0);
     expect(result.items.every(option => option.levels.includes(level))).toBe(true);

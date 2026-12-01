@@ -167,10 +167,11 @@ test.describe("Responsive Layout and Overflow Verification", () => {
       const nav = document.querySelector(".navbar").getBoundingClientRect();
       const logo = document.querySelector(".navbar-left .logo").getBoundingClientRect();
       const searchBtn = document.getElementById("navbarSearchToggle").getBoundingClientRect();
-      const profileBtn = document.getElementById("profileBtn").getBoundingClientRect();
+      // Profile lives in the bottom tab bar on phones, so Settings is the last header action.
+      const lastAction = document.getElementById("settingsBtn").getBoundingClientRect();
       const navCenter = (nav.left + nav.right) / 2;
       const logoCenter = (logo.left + logo.right) / 2;
-      const actionsCenter = (searchBtn.left + profileBtn.right) / 2;
+      const actionsCenter = (searchBtn.left + lastAction.right) / 2;
       return {
         logoOffset: Math.abs(logoCenter - navCenter),
         actionsOffset: Math.abs(actionsCenter - navCenter),
@@ -254,8 +255,8 @@ test.describe("Responsive Layout and Overflow Verification", () => {
     await expect(mobileFilterToggle).not.toBeVisible();
     await expect(sidebar).not.toBeVisible();
 
-    // Navigate to profile page
-    await page.locator("#profileBtn").click();
+    // Navigate to profile page (from the bottom tab bar on phones)
+    await page.locator("#bottomNav [data-bottom-nav-tab='profile']").click();
     await page.waitForSelector("#profilePage");
     await expect(mobileFilterToggle).not.toBeVisible();
     await expect(sidebar).not.toBeVisible();
@@ -492,17 +493,17 @@ test.describe("Responsive Layout and Overflow Verification", () => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       const filterToggle = page.locator("#mobileFilterToggle");
       await filterToggle.click();
-      await expect(page.locator("#uSidebar")).toHaveClass(/is-open/);
+      await expect(page.locator("#filterDialog")).toHaveAttribute("open", "");
       await expect(filterToggle).toBeVisible();
       await expect(filterToggle).toHaveClass(/is-active/);
       await expect(filterToggle).toHaveAttribute("aria-expanded", "true");
 
       const overlay = await page.evaluate(() => {
-        const sidebar = document.getElementById("uSidebar");
+        const sidebar = document.getElementById("filterDialog");
         const card = sidebar.querySelector(".u-filter-card");
         const sr = sidebar.getBoundingClientRect();
         const cr = card.getBoundingClientRect();
-        const ccs = getComputedStyle(card);
+        const ccs = getComputedStyle(sidebar);
         return {
           innerHeight: window.innerHeight,
           sidebarBottom: sr.bottom,
@@ -525,7 +526,7 @@ test.describe("Responsive Layout and Overflow Verification", () => {
       }
 
       await page.locator("#closeMobileFilters").click();
-      await expect(page.locator("#uSidebar")).not.toHaveClass(/is-open/);
+      await expect(page.locator("#filterDialog")).not.toHaveAttribute("open", "");
     }
   });
 });

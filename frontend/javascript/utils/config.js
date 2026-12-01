@@ -1,3 +1,4 @@
+// @ts-check
 import { API_BASE } from "./runtime.js";
 import { formatPlural } from "./format.js";
 import { getUiLanguageForApi, normalizeUiLanguageForApi } from "./locale.js";
@@ -5,6 +6,70 @@ import { createSafeStorage } from "./safe-storage.js";
 import { loadStaticConfig } from "./static-snapshot.js";
 import { t } from "../i18n.js";
 
+/**
+ * @typedef {"eng" | "rus" | "kaz"} UiLocaleCode
+ * @typedef {"locations" | "exams-config" | "languages-config"} StaticConfigName
+ * @typedef {{ value: number, short_label: string }} ExamLevelBand
+ * @typedef {{
+ *   subject_count_min?: number,
+ *   subject_count_max?: number,
+ *   best_of?: number,
+ *   grades?: string[],
+ *   grade_points?: Record<string, number>,
+ *   total_strategy?: string,
+ * }} ExamGradeScheme
+ * @typedef {{
+ *   fixed_components?: string[],
+ *   total_strategy?: string,
+ *   parent_score_label?: string,
+ *   best_of?: number,
+ * }} ExamBreakdownScheme
+ * @typedef {{
+ *   label?: string,
+ *   labels?: Partial<Record<UiLocaleCode, string>>,
+ *   hidden?: boolean,
+ *   input_mode?: string,
+ *   min?: number,
+ *   max?: number,
+ *   type?: string,
+ *   step?: number,
+ *   breakdown_scheme?: ExamBreakdownScheme,
+ *   grade_scheme?: ExamGradeScheme,
+ *   level_scheme?: { bands?: ExamLevelBand[] },
+ * }} ExamConfigEntry
+ * @typedef {{
+ *   id?: string,
+ *   exam?: string,
+ *   score?: number | string | null,
+ *   raw_value?: string,
+ *   rawValue?: string,
+ *   display_value?: string,
+ *   displayValue?: string,
+ *   scale?: number | string,
+ *   gpaScale?: number | string,
+ *   details?: {
+ *     components?: ExamScoreEntry[],
+ *     extra_scores?: ExamScoreEntry[],
+ *   } | null,
+ * }} ExamScoreEntry
+ * @typedef {{
+ *   locale?: string,
+ *   lang?: string,
+ *   uiLang?: string,
+ *   langCode?: string,
+ *   context?: string,
+ *   includeLevelPrefix?: boolean,
+ *   includeScale?: boolean,
+ *   scale?: number | string,
+ *   gpaScale?: number | string,
+ * }} ExamFormatOptions
+ * @typedef {{ added: string, required: string, level: string, total: string, points: string[] }} ExamValueWordPack
+ * @typedef {{ id?: string, label?: string, min?: number, max?: number, step?: number }} LangExamRow
+ * @typedef {{ language_exams?: Record<string, LangExamRow[]>, [key: string]: unknown }} LangConfigData
+ * @typedef {{ min?: number | string, max?: number | string, step?: number | string }} NumericLimits
+ */
+
+/** @type {Record<string, ExamConfigEntry>} */
 const DEFAULT_EXAM_CONFIG = {
   GRE: { label: "GRE General Test", labels: { eng: "GRE General Test", rus: "GRE General Test" }, input_mode: "subject_breakdown", type: "float", breakdown_scheme: { fixed_components: ["GRE_VERBAL", "GRE_QUANTITATIVE", "GRE_ANALYTICAL_WRITING"], total_strategy: "components_only" } },
   GRE_VERBAL: { label: "GRE Verbal Reasoning", labels: { eng: "GRE Verbal Reasoning", rus: "GRE: вербальное мышление" }, hidden: true, input_mode: "number", min: 130, max: 170, type: "int", step: 1 },
@@ -66,6 +131,7 @@ const DEFAULT_EXAM_CONFIG = {
   OSSD_CERT: { label: "OSSD (Ontario Secondary School Diploma)", labels: { eng: "OSSD (Ontario Secondary School Diploma)", rus: "OSSD (диплом о среднем образовании Онтарио)" }, input_mode: "flag", min: 0, max: 1, type: "bool", step: 1 },
 };
 
+/** @type {Record<string, string[]>} */
 const EXAM_KEY_ALIASES = {
   NUET: ["NUET_TOTAL", "NUETTOTAL"],
   NUET_TOTAL: ["NUET", "NUETTOTAL"],
@@ -76,12 +142,14 @@ const EXAM_KEY_ALIASES = {
   HKDSE_WEIGHTED_TOTAL: ["WEIGHTED_TOTAL"],
 };
 
+/** @type {Record<UiLocaleCode, ExamValueWordPack>} */
 const EXAM_VALUE_LABELS = {
   eng: { added: "Added", required: "Required", level: "Level", total: "Total", points: ["pt", "pts"] },
   rus: { added: "Добавлено", required: "Требуется", level: "Уровень", total: "Общий балл", points: ["балл", "балла", "баллов"] },
   kaz: { added: "Қосылды", required: "Міндетті", level: "Деңгей", total: "Жалпы ұпай", points: ["ұпай", "ұпай"] },
 };
 
+/** @type {Record<string, string>} */
 const EXAM_LABEL_OVERRIDES = {
   SAT: "SAT Total",
   SAT_MATH: "SAT Math",
@@ -131,6 +199,7 @@ const EXAM_LABEL_OVERRIDES = {
   TOPIK_Level: "TOPIK Level",
 };
 
+/** @type {Record<UiLocaleCode, Record<string, string>>} */
 const EXAM_LABELS_I18N = {
   eng: {
     SAT: "SAT",
@@ -324,6 +393,7 @@ export const MAJOR_OPTIONS = [
   "Agriculture",
 ];
 
+/** @type {Record<string, NumericLimits>} */
 export const FALLBACK_LANG_LIMITS = {
   IELTS: { min: 0, max: 9, step: 0.5 },
   TOEFL: { min: 0, max: 120, step: 1 },
@@ -335,28 +405,46 @@ export const FALLBACK_LANG_LIMITS = {
   PTE: { min: 10, max: 90, step: 1 },
 };
 
+/** @returns {Record<string, ExamConfigEntry>} */
 function cloneDefaultExamConfig() {
   return structuredClone(DEFAULT_EXAM_CONFIG);
 }
 
+/** @type {Record<string, ExamConfigEntry>} */
 export const EXAM_CONFIG = cloneDefaultExamConfig();
+/** @type {LangConfigData} */
 export const LANG_CONFIG = {};
+/** @type {Record<string, string[]>} */
 export const CITY_OPTIONS_BY_COUNTRY = {};
 
+/** @type {Promise<Record<string, ExamConfigEntry>> | null} */
 let examConfigPromise = null;
+/** @type {Promise<LangConfigData> | null} */
 let langConfigPromise = null;
+/** @type {Promise<Record<string, string[]>> | null} */
 let cityDbPromise = null;
 
 const configCacheStorage = createSafeStorage("local");
 const CONFIG_CACHE_PREFIX = "unisearch_config_cache_v2";
 const CONFIG_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 
+/**
+ * @param {string} key
+ * @returns {string}
+ */
 function configCacheKey(key) {
   return `${CONFIG_CACHE_PREFIX}:${key}`;
 }
 
+/**
+ * @param {string} key
+ * @param {{ allowStale?: boolean }} [options]
+ * @returns {unknown}
+ */
 function readConfigCache(key, options = {}) {
-  const record = configCacheStorage.getJson(configCacheKey(key), null);
+  const record = /** @type {{ savedAt?: unknown, data?: unknown } | null} */ (
+    configCacheStorage.getJson(configCacheKey(key), null)
+  );
   if (!record || typeof record !== "object") return null;
   const savedAt = Number(record.savedAt || 0);
   if (!options.allowStale && (!savedAt || Date.now() - savedAt > CONFIG_CACHE_TTL_MS)) {
@@ -365,6 +453,10 @@ function readConfigCache(key, options = {}) {
   return record.data ?? null;
 }
 
+/**
+ * @param {string} key
+ * @param {unknown} data
+ */
 function writeConfigCache(key, data) {
   configCacheStorage.setJson(configCacheKey(key), {
     savedAt: Date.now(),
@@ -372,6 +464,12 @@ function writeConfigCache(key, data) {
   });
 }
 
+/**
+ * @param {string} key
+ * @param {string} url
+ * @param {StaticConfigName | ""} [staticName]
+ * @returns {Promise<unknown>}
+ */
 async function fetchJsonWithConfigCache(key, url, staticName = "") {
   if (staticName) {
     const staticData = await loadStaticConfig(staticName).catch(() => null);
@@ -393,14 +491,26 @@ async function fetchJsonWithConfigCache(key, url, staticName = "") {
   }
 }
 
+/**
+ * @param {unknown} value
+ * @returns {string}
+ */
 function canonicalExamKey(value) {
   return String(value || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
 }
 
+/**
+ * @param {string} [value]
+ * @returns {UiLocaleCode}
+ */
 function examConfigLocale(value = "") {
   return normalizeUiLanguageForApi(value) || getUiLanguageForApi();
 }
 
+/**
+ * @param {unknown} examId
+ * @returns {string}
+ */
 export function canonicalizeExamId(examId) {
   const raw = String(examId || "").trim().toUpperCase();
   if (!raw) return "";
@@ -423,6 +533,10 @@ export function canonicalizeExamId(examId) {
   return raw;
 }
 
+/**
+ * @param {unknown} examId
+ * @returns {ExamConfigEntry | null}
+ */
 export function getExamConfig(examId) {
   const raw = String(examId || "").trim();
   if (!raw) return null;
@@ -430,6 +544,10 @@ export function getExamConfig(examId) {
   return EXAM_CONFIG?.[id] || EXAM_CONFIG?.[raw] || EXAM_CONFIG?.[raw.toUpperCase()] || null;
 }
 
+/**
+ * @param {unknown} examId
+ * @returns {string}
+ */
 export function getExamInputMode(examId) {
   const config = getExamConfig(examId);
   const raw = String(config?.input_mode || "").trim().toLowerCase();
@@ -438,11 +556,20 @@ export function getExamInputMode(examId) {
   return "number";
 }
 
+/**
+ * @param {unknown} examId
+ * @returns {ExamLevelBand[]}
+ */
 export function getExamLevelBands(examId) {
   const bands = getExamConfig(examId)?.level_scheme?.bands;
   return Array.isArray(bands) ? bands : [];
 }
 
+/**
+ * @param {unknown} examId
+ * @param {unknown} value
+ * @returns {string}
+ */
 export function getExamBandShortLabel(examId, value) {
   const numericValue = Number(value);
   if (!Number.isFinite(numericValue)) return "";
@@ -454,8 +581,10 @@ export async function ensureExamConfig() {
   if (!examConfigPromise) {
     examConfigPromise = (async () => {
       try {
-        const raw = await fetchJsonWithConfigCache("exams_v3", `${API_BASE}/exams/config`, "exams-config");
-        const loaded = raw?.exams ? raw.exams : raw;
+        const raw = /** @type {{ exams?: Record<string, ExamConfigEntry> } | Record<string, ExamConfigEntry> | null} */ (
+          await fetchJsonWithConfigCache("exams_v3", `${API_BASE}/exams/config`, "exams-config")
+        );
+        const loaded = raw && typeof raw === "object" && "exams" in raw && raw.exams ? raw.exams : raw;
         Object.keys(EXAM_CONFIG).forEach((k) => delete EXAM_CONFIG[k]);
         if (loaded && typeof loaded === "object") Object.assign(EXAM_CONFIG, loaded);
         window.dispatchEvent(new Event("examConfigLoaded"));
@@ -505,16 +634,27 @@ export async function ensureCityDatabase() {
   return cityDbPromise;
 }
 
-// Letter grade of a single-subject exam whose grade points are known ("A*" for A_LEVEL_MATHEMATICS 6).
+/**
+ * Letter grade of a single-subject exam whose grade points are known ("A*" for A_LEVEL_MATHEMATICS 6).
+ * @param {string} examId
+ * @param {unknown} score
+ * @returns {string}
+ */
 function singleSubjectGradeLabel(examId, score) {
-  const scheme = getExamConfig(examId)?.grade_scheme || {};
+  const scheme = getExamConfig(examId)?.grade_scheme;
   const points = scheme?.grade_points;
   if (!points || typeof points !== "object") return "";
   return Object.entries(points).find(([, value]) => Number(value) === Number(score))?.[0] || "";
 }
 
-// "A*A*A" for a "best N grades" total (A-Level): the applicant's own grades, not the internal points sum.
-// Empty when any component has no letter grade or the grades do not add up to the stored total.
+/**
+ * "A*A*A" for a "best N grades" total (A-Level): the applicant's own grades, not the internal points sum.
+ * Empty when any component has no letter grade or the grades do not add up to the stored total.
+ * @param {ExamBreakdownScheme} scheme
+ * @param {ExamScoreEntry[]} components
+ * @param {number} total
+ * @returns {string}
+ */
 function bestOfGradesLabel(scheme, components, total) {
   if (String(scheme?.total_strategy || "").trim().toLowerCase() !== "best_of_sum") return "";
   const count = Number(scheme?.best_of);
@@ -529,6 +669,13 @@ function bestOfGradesLabel(scheme, components, total) {
   return best.map((item) => item.grade).join("");
 }
 
+/**
+ * @param {string} examId
+ * @param {ExamScoreEntry | null} entry
+ * @param {ExamValueWordPack} words
+ * @param {ExamFormatOptions} [options]
+ * @returns {string}
+ */
 function formatCompositeExamValue(examId, entry, words, options = {}) {
   if (!entry || typeof entry !== "object") return "";
   const scheme = getExamConfig(examId)?.breakdown_scheme;
@@ -543,9 +690,11 @@ function formatCompositeExamValue(examId, entry, words, options = {}) {
   const totalLabel = /^(total|overall)$/i.test(totalLabelRaw)
     ? (words.total || "Total")
     : (totalLabelRaw || words.total || "Total");
+  /** @type {string[]} */
   const parts = [];
   // A section name repeats its test ("SAT: Math") only where the test is not named right before it.
   const parentName = getExamDisplayName(examId, options);
+  /** @param {string} childExam */
   const sectionName = (childExam) => {
     const name = getExamDisplayName(childExam, options);
     return parentName && name.startsWith(`${parentName}: `) ? name.slice(parentName.length + 2) : name;
@@ -568,6 +717,12 @@ function formatCompositeExamValue(examId, entry, words, options = {}) {
   return parts.length ? `${totalText} (${parts.join(", ")})` : totalText;
 }
 
+/**
+ * @param {string} examId
+ * @param {ExamScoreEntry | number | string | null | undefined} valueOrEntry
+ * @param {ExamFormatOptions} [options]
+ * @returns {string}
+ */
 export function formatExamValue(examId, valueOrEntry, options = {}) {
   const locale = examConfigLocale(options?.locale || options?.lang || "");
   const words = EXAM_VALUE_LABELS[locale] || EXAM_VALUE_LABELS.eng;
@@ -586,7 +741,7 @@ export function formatExamValue(examId, valueOrEntry, options = {}) {
   if (rawValue) return rawValue;
   if (score == null || String(score).trim() === "") return "";
   if (mode === "grade_combo" && Number.isFinite(Number(score))) {
-    const scheme = getExamConfig(examId)?.grade_scheme || {};
+    const scheme = getExamConfig(examId)?.grade_scheme;
     const isSingleSubject = Number(scheme?.subject_count_min) === 1 && Number(scheme?.subject_count_max) === 1 && Number(scheme?.best_of) === 1;
     if (isSingleSubject && scheme?.grade_points && typeof scheme.grade_points === "object") {
       const inverted = Object.entries(scheme.grade_points).find(([, pts]) => Number(pts) === Number(score));
@@ -618,6 +773,11 @@ export function formatExamValue(examId, valueOrEntry, options = {}) {
   return String(score ?? "").trim();
 }
 
+/**
+ * @param {string} examId
+ * @param {string} [locale]
+ * @returns {string}
+ */
 function localizedExamLabel(examId, locale = "") {
   const lang = normalizeUiLanguageForApi(locale) || getUiLanguageForApi();
   const pack = EXAM_LABELS_I18N[lang] || EXAM_LABELS_I18N.eng;
@@ -637,6 +797,10 @@ function localizedExamLabel(examId, locale = "") {
   return "";
 }
 
+/**
+ * @param {string} examId
+ * @returns {string}
+ */
 function humanizeExamId(examId) {
   return String(examId || "").trim()
     .replaceAll("_", " ")
@@ -652,6 +816,11 @@ function humanizeExamId(examId) {
     .replace(/\bDalf\b/g, "DALF");
 }
 
+/**
+ * @param {string} examId
+ * @param {string} [langCode]
+ * @returns {string}
+ */
 function getLangExamLabel(examId, langCode = "") {
   const targetId = String(examId || "").trim();
   if (!targetId) return "";
@@ -671,6 +840,11 @@ function getLangExamLabel(examId, langCode = "") {
   return "";
 }
 
+/**
+ * @param {string} examId
+ * @param {ExamFormatOptions} [options]
+ * @returns {string}
+ */
 export function getExamDisplayName(examId, options = {}) {
   const raw = String(examId || "").trim();
   if (!raw) return "";
@@ -691,6 +865,11 @@ export function getExamDisplayName(examId, options = {}) {
   return EXAM_LABEL_OVERRIDES[id] || EXAM_LABEL_OVERRIDES[raw] || EXAM_LABEL_OVERRIDES[raw.toUpperCase()] || humanizeExamId(raw);
 }
 
+/**
+ * @param {string} examId
+ * @param {LangConfigData} [langConfig]
+ * @returns {NumericLimits | null}
+ */
 export function getLangExamLimits(examId, langConfig = LANG_CONFIG) {
   const exams = langConfig?.language_exams;
   if (!exams) return null;
@@ -703,6 +882,11 @@ export function getLangExamLimits(examId, langConfig = LANG_CONFIG) {
   return null;
 }
 
+/**
+ * @param {unknown} value
+ * @param {NumericLimits | null | undefined} limits
+ * @returns {number | null}
+ */
 export function clampNumberToLimits(value, limits) {
   const amount = Number(value);
   if (!Number.isFinite(amount)) return null;

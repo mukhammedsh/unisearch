@@ -53,9 +53,26 @@ test("calendar animates closing with Escape and restores focus", async ({ page }
   await expect(month).toHaveAttribute("aria-expanded", "false");
   await expect(calendar).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(calendar).toHaveClass(/is-closing/);
+  await expect(calendar).not.toHaveAttribute("open", "");
   await expect(calendar).not.toBeVisible();
   await expect(trigger).toBeFocused();
+});
+
+test("calendar ignores a selection drag that ends outside and closes on an outside click", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/profile.html?lang=eng");
+  await openProfileTab(page, "scores");
+  await page.locator("#examTakenOnInput + button").click();
+  const calendar = page.locator("dialog.profile-calendar");
+  await expect(calendar).toBeVisible();
+  const year = await calendar.getByRole("spinbutton").boundingBox();
+  await page.mouse.move(year.x + 4, year.y + year.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(5, 5, { steps: 4 });
+  await page.mouse.up();
+  await expect(calendar).toHaveAttribute("open", "");
+  await page.mouse.click(5, 5);
+  await expect(calendar).not.toHaveAttribute("open", "");
 });
 
 test("profile dates and university deadlines share the calendar controls on a narrow screen", async ({ page }) => {

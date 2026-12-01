@@ -50,6 +50,8 @@ Hosted frontend runtime config:
 UNISEARCH_API_BASE_URL=/api
 ```
 
+For hosted deployments, build the minified production bundle with `npm run build:frontend` (output: `dist/frontend/`) after generating `frontend/env.js`. Firebase Hosting deploys `dist/frontend` directly via `firebase.json` with `public, max-age=31536000, immutable` on `/assets/**` and `/fonts/**`, `stale-while-revalidate` on `/images/**`, and `no-cache` on HTML routes, `/env.js`, and `/sw.js`. Self-hosted reverse proxies below can serve `dist/frontend` (recommended) or `frontend` directly.
+
 ## Caddy example
 
 This example serves the static frontend from `/srv/unisearch/frontend` and proxies `/api/*` to a local backend on `127.0.0.1:8000`. The private operational endpoints are hidden at the proxy layer.

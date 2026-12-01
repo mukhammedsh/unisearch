@@ -1,7 +1,6 @@
 import { escapeHtml, escapeHtmlAttr } from "../../utils.js";
 import { t } from "../../i18n.js";
 import { translateWord } from "../../university-translations.js";
-import { bindInfoTooltips } from "../../tooltip.js";
 import {
   campusAreaFact,
   formatUiNumber,
@@ -100,7 +99,7 @@ function renderFactSources(groups) {
     <summary class="d-facts-sources__summary">
       ${renderInlineIcon("document-check", 16, "d-facts-sources__icon")}
       <span>${escapeHtml(summaryLabel)}</span>
-      <span class="d-facts-sources__count">${totalCount}</span>
+      <span class="ui-counter">${totalCount}</span>
       ${renderInlineIcon("chevron-down", 14, "d-facts-sources__chevron")}
     </summary>
     <div class="d-facts-sources__panel">
@@ -133,12 +132,12 @@ export function renderOverviewSection({
     const rankVerifiedAt = String(rankMeta.verified_at || "").trim();
     const rankInfoTitle = escapeHtml(rankLabel);
     const rankTooltip = rankSource && !rankSourceUrl ? `
-      <span class="d-info-wrap">
-        <button type="button" class="d-info" aria-label="${rankInfoTitle}" title="${rankInfoTitle}">${renderInlineIcon("information-circle", 14, "d-info-icon")}</button>
-        <span class="d-tooltip" role="tooltip">
-          <strong>${rankInfoTitle}</strong>
-          <span>${escapeHtml(rankSource)}</span>
-          ${rankVerifiedAt ? `<span>${escapeHtml(t("university.admissions.checked", "Checked"))}: ${escapeHtml(rankVerifiedAt)}</span>` : ""}
+      <span class="ui-tooltip-wrap">
+        <button type="button" class="ui-tooltip-trigger ui-tooltip-trigger--info" aria-label="${rankInfoTitle}" aria-expanded="false">${renderInlineIcon("information-circle", 14)}</button>
+        <span class="ui-tooltip-bubble ui-tooltip-bubble--wide" role="tooltip">
+          <span class="ui-tooltip-title">${rankInfoTitle}</span>
+          <span class="ui-tooltip-text">${escapeHtml(rankSource)}</span>
+          ${rankVerifiedAt ? `<span class="ui-tooltip-text">${escapeHtml(t("university.admissions.checked", "Checked"))}: ${escapeHtml(rankVerifiedAt)}</span>` : ""}
         </span>
       </span>
     ` : "";
@@ -174,16 +173,16 @@ export function renderOverviewSection({
       ? t("ranking.acceptance_undergraduate", "Undergraduate acceptance rate")
       : t("ranking.acceptance", "Acceptance Rate");
     const acceptanceTooltip = acceptanceSourceUrl ? `
-      <span class="d-info-wrap">
-        <button type="button" class="d-info" aria-label="${acceptanceInfoTitle}" title="${acceptanceInfoTitle}">${renderInlineIcon("information-circle", 14, "d-info-icon")}</button>
-        <span class="d-tooltip" role="tooltip">
-          <strong>${acceptanceInfoTitle}</strong>
-          <span>${escapeHtml(acceptanceSourceLabel)}</span>
-          ${acceptanceChecked ? `<span>${escapeHtml(t("university.admissions.checked", "Checked"))}: ${escapeHtml(acceptanceChecked)}</span>` : ""}
-          ${acceptanceCycle ? `<span>${escapeHtml(t("university.admissions.cycle", "Cycle"))}: ${escapeHtml(acceptanceCycle)}</span>` : ""}
-          ${acceptanceApplicants !== null ? `<span>${escapeHtml(t("university.admissions.counts.applicants", "Applicants"))}: ${escapeHtml(formatUiNumber(acceptanceApplicants))}</span>` : ""}
-          ${acceptanceAdmitted !== null ? `<span>${escapeHtml(t("university.admissions.counts.admitted", "Admitted"))}: ${escapeHtml(formatUiNumber(acceptanceAdmitted))}</span>` : ""}
-          <span><a href="${escapeHtmlAttr(acceptanceSourceUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t("university.admissions.open_source", "Open source"))}</a></span>
+      <span class="ui-tooltip-wrap">
+        <button type="button" class="ui-tooltip-trigger ui-tooltip-trigger--info" aria-label="${acceptanceInfoTitle}" aria-expanded="false">${renderInlineIcon("information-circle", 14)}</button>
+        <span class="ui-tooltip-bubble ui-tooltip-bubble--wide" role="tooltip">
+          <span class="ui-tooltip-title">${acceptanceInfoTitle}</span>
+          <span class="ui-tooltip-text">${escapeHtml(acceptanceSourceLabel)}</span>
+          ${acceptanceChecked ? `<span class="ui-tooltip-text">${escapeHtml(t("university.admissions.checked", "Checked"))}: ${escapeHtml(acceptanceChecked)}</span>` : ""}
+          ${acceptanceCycle ? `<span class="ui-tooltip-text">${escapeHtml(t("university.admissions.cycle", "Cycle"))}: ${escapeHtml(acceptanceCycle)}</span>` : ""}
+          ${acceptanceApplicants !== null ? `<span class="ui-tooltip-text">${escapeHtml(t("university.admissions.counts.applicants", "Applicants"))}: ${escapeHtml(formatUiNumber(acceptanceApplicants))}</span>` : ""}
+          ${acceptanceAdmitted !== null ? `<span class="ui-tooltip-text">${escapeHtml(t("university.admissions.counts.admitted", "Admitted"))}: ${escapeHtml(formatUiNumber(acceptanceAdmitted))}</span>` : ""}
+          <span class="ui-tooltip-text"><a href="${escapeHtmlAttr(acceptanceSourceUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t("university.admissions.open_source", "Open source"))}</a></span>
         </span>
       </span>
     ` : "";
@@ -309,7 +308,6 @@ export function renderOverviewSection({
   container.hidden = false;
   container.innerHTML = `${renderFactsStrip(facts)}${renderFactSources(sourceGroups)}`;
   syncAboutBox(container);
-  bindInfoTooltips({ wrapSelector: ".d-info-wrap", buttonSelector: ".d-info" });
 }
 
 export function renderExtraSection({ container, university }) {

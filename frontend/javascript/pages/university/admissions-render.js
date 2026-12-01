@@ -1,15 +1,18 @@
 import { escapeHtml, escapeHtmlAttr } from "../../utils/format.js";
-import { getCurrentLanguage, t, tFormat } from "../../i18n.js";
+import { getCurrentLanguage, t, tFormat, tPlural } from "../../i18n.js";
 import { heroIcon } from "../../icons.js";
 import { routeGuideSection } from "../../routes.js";
 import { formatExamValue, getExamConfig, getExamDisplayName } from "../../utils/config.js";
-import { translateAdmissionSummary, translateAdmissionText, translateFactSource, translateProgramName } from "../../university-translations.js";
+import { translateAdmissionEntry, translateAdmissionField, translateAdmissionSummary, translateFactSource, translateProgramName } from "../../university-translations.js";
 import { localizeDuration, safeUrl as safeSharedUrl, trProgramLanguage, trStudyMode } from "../_shared.js";
 import { hasReviewWarning, isPublished, needsResolution, publicationState, PUBLICATION_LABEL_KEYS, reviewState, REVIEW_LABEL_KEYS } from "./admissions-status.js";
+import { datedReferenceLabel, deadlineEntryName } from "./deadline-names.js";
 
 const PREFIX = "university.admissions.catalog.";
+const escapePointer = segment => String(segment).replace(/~/g, "~0").replace(/\//g, "~1");
+const entryPointer = (prefix, segment) => (prefix ? `${prefix}/${escapePointer(segment)}` : "");
 
-export function admissionsCycleLabel(value) {
+export function admissionsCycleLabel(value, { id = "" } = {}) {
   const raw = String(value || "");
   const month = raw.match(/^(January|February|March|April|May|June|July|August|September|October|November|December) (20\d{2})$/);
   if (month) {
@@ -18,7 +21,7 @@ export function admissionsCycleLabel(value) {
   }
   // Source cycles are published as "2027 entry", "2027-28 entry" and occasionally "2027/28entry".
   const entry = raw.match(/^(Fall|Spring|Summer|Winter)? ?(20\d{2}(?:-(?:\d{2}|20\d{2})|\/\d{2}(?= ?entry))?)(?: ?entry)?(?: \((January|February|March|April|May|June|July|August|September|October|November|December)\))?$/);
-  if (!entry) return translateAdmissionSummary(raw) || raw;
+  if (!entry) return (id ? translateAdmissionEntry(id, raw) : "") || raw;
   const cycle = tFormat(`university.admissions.reading.${entry[1] ? `entry_${entry[1].toLowerCase()}` : "entry_year"}`, { year: entry[2] });
   const monthIndex = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"].indexOf(entry[3]) + 1;
   return monthIndex ? `${cycle} (${t(`university.admissions.reading.month_standalone.${monthIndex}`)})` : cycle;
@@ -31,7 +34,7 @@ export function admissionsProgramLabel(option, { includeAward = false } = {}) {
   const award = suffix && option.awards?.some(award => award.toLowerCase() === suffix[1].toLowerCase());
   const name = courseCode || award ? officialTitle.slice(0, suffix.index) : officialTitle;
   const qualification = includeAward && !award && option?.catalog_classification === "ucas_course_choice" ? option.awards?.join(" / ") : "";
-  return { title: translateProgramName(name) + (award ? ` (${suffix[1]})` : qualification ? ` (${qualification})` : ""), officialTitle, courseCode };
+  return { title: translateProgramName(name, name, { optionId: option?.id, preferBase: true }) + (award ? ` (${suffix[1]})` : qualification ? ` (${qualification})` : ""), officialTitle, courseCode };
 }
 
 function label(key) {
@@ -89,7 +92,7 @@ const ENUM_LABELS = {
   first_year: "applicant.first_year", transfer: "applicant.transfer", graduate: "applicant.graduate",
   self_reported_home_domestic: "fee.home", self_reported_international_overseas: "fee.overseas",
   required: "enum.required", not_required: "enum.not_required", recommended: "enum.recommended",
-  unknown: "unknown", not_published: "not_published", needs_review: "needs_review",
+  unknown: "unknown", published: "published", unassessed: "unassessed", not_published: "not_published", needs_review: "needs_review",
   enrolled: "enum.enrolled", completed: "enum.completed", in_progress: "enum.in_progress", not_started: "enum.not_started",
   overall: "enum.overall", technical: "enum.technical", major: "enum.major",
   required_coursework: "enum.required_coursework", study_period_or_pathway: "enum.study_period_or_pathway",
@@ -113,9 +116,9 @@ const localizeCodeTokens = text => String(text).replace(CODE_IN_TEXT, code => co
 
 const safeUrl = (value) => safeSharedUrl(value, { allowImplicitHttps: false });
 
-function sourceLink(url, title = label("source")) {
+function sourceLink(url, title = label("source"), { sourceId = "", pretranslated = false } = {}) {
   const safe = safeUrl(url);
-  const localizedTitle = translateFactSource(title, title);
+  const localizedTitle = pretranslated ? title : translateFactSource(title, title, { sourceId });
   return safe ? `<a href="${escapeHtmlAttr(safe)}" target="_blank" rel="noopener noreferrer">${escapeHtml(localizedTitle)}${heroIcon("arrow-top-right-on-square", "ui-icon ui-icon--16 admissions-catalog__source-icon")}</a>` : "";
 }
 
@@ -130,16 +133,16 @@ const publishedScopeList = (key, entry) => key === "scope" && Array.isArray(entr
 
 function fieldLabel(key, referenceLabels = {}) {
   if (key === "assessment_state") return escapeHtml(label("field.status"));
-  if (Object.hasOwn(referenceLabels, key)) return escapeHtml(translateProgramName(referenceLabels[key]));
+  if (Object.hasOwn(referenceLabels, key)) return escapeHtml(translateProgramName(referenceLabels[key], referenceLabels[key], { optionId: key }));
   if (getExamConfig(key)) return escapeHtml(getExamDisplayName(key, { locale: getCurrentLanguage() }));
   const localized = t(`${PREFIX}field.${key}`);
   if (localized) return escapeHtml(localized);
   const text = key.replace(/([a-z])([A-Z])/g, "$1 $2").replaceAll("_", " ");
   const field = text.charAt(0).toUpperCase() + text.slice(1);
-  return escapeHtml(translateAdmissionSummary(field) || field);
+  return escapeHtml(translateAdmissionField(key, field));
 }
 
-function scalar(value, referenceLabels = {}) {
+function scalar(value, referenceLabels = {}, entryId = "") {
   if (value === null || value === undefined) return escapeHtml(label("unknown"));
   if (typeof value === "boolean") return escapeHtml(label(value ? "yes" : "no"));
   if (typeof value === "number") {
@@ -149,7 +152,7 @@ function scalar(value, referenceLabels = {}) {
     return new Intl.NumberFormat(locale, { maximumFractionDigits: fractionDigits }).format(value);
   }
   const text = String(value);
-  if (Object.hasOwn(referenceLabels, text)) return escapeHtml(translateProgramName(referenceLabels[text]));
+  if (Object.hasOwn(referenceLabels, text)) return escapeHtml(translateProgramName(referenceLabels[text], referenceLabels[text], { optionId: text }));
   const languageKinds = { education: "Education", employment: "Work experience", primary_language: "First language" };
   if (Object.hasOwn(languageKinds, text)) return escapeHtml(t(`profile.evidence.language_kind.${text}`, languageKinds[text]));
   if (/^(?:source-[a-f0-9]+|[a-f0-9]{32,}|[a-f0-9-]{36})$/i.test(text)) return "";
@@ -159,10 +162,13 @@ function scalar(value, referenceLabels = {}) {
   if (/^https?:\/\//i.test(text)) return sourceLink(text);
   if (CODE_VALUE.test(text)) return escapeHtml(codeLabel(text));
   const localized = localizeCodeTokens(text);
-  const summary = translateAdmissionSummary(text);
-  if (summary) return escapeHtml(summary === text ? localized : summary);
-  const program = translateProgramName(text);
-  return escapeHtml(program !== text ? program : translateAdmissionText(localized, localized));
+  const translated = entryId ? translateAdmissionEntry(entryId, "") : "";
+  if (translated) return escapeHtml(translated);
+  if (!entryId) {
+    const program = translateProgramName(text);
+    if (program !== text) return escapeHtml(program);
+  }
+  return escapeHtml(translateAdmissionEntry("", localized));
 }
 
 // Published round names that have a localized label; any other published name is shown as published.
@@ -175,16 +181,16 @@ const WINDOW_NAME_KEYS = {
 export const admissionWindowName = name => WINDOW_NAME_KEYS[name] ? t(`university.admissions.reading.${WINDOW_NAME_KEYS[name]}`) : name;
 
 export function admissionDeadlineTitle(event) {
-  if (!event.kind) return translateAdmissionText(event.title, event.title);
+  if (!event.kind) return translateAdmissionEntry(event.nameId || "", event.title);
   const kind = t(`university.deadlines.kind.${event.kind}`);
   const round = event.name?.match(/^Round (\d+)$/);
   const name = round ? tFormat("university.deadlines.round", { number: round[1] })
     : event.name === "Early Action" ? t("university.admissions.reading.early_action")
       : event.name === "Regular Action" ? t("university.admissions.reading.regular_action")
-        : event.name === "MBA Early" ? t("university.deadlines.mba_early") : admissionsCycleLabel(event.name);
+        : event.name === "MBA Early" ? t("university.deadlines.mba_early") : deadlineEntryName(event.name, { id: event.nameId }) || admissionsCycleLabel(event.name, { id: event.nameId });
   const title = event.kind === "test" && event.applicationCategory === "financial_support" && event.examId
     ? tFormat("university.deadlines.test_for_funding", { exam: getExamDisplayName(event.examId) }) : name ? `${kind} · ${name}` : kind;
-  return event.publicationStatus === "published_dated_reference" ? `${title} · ${t("university.deadlines.dated_reference")}` : title;
+  return event.publicationStatus === "published_dated_reference" ? `${title} · ${datedReferenceLabel(event.cycle, { id: event.cycleId })}` : title;
 }
 
 // Prepared bulletin notes can embed a Python dict literal, e.g. "...: {'externalAdmissions': True}.".
@@ -205,17 +211,17 @@ function pythonDictFlags(text) {
   return { note: trimmed.slice(0, start).trim().replace(/:$/, "").trim(), flags };
 }
 
-export function renderAdmissionsValue(value, referenceLabels = {}) {
+export function renderAdmissionsValue(value, referenceLabels = {}, idPrefix = "") {
   if (typeof value === "string") {
     const dict = pythonDictFlags(value);
     if (dict) {
-      const note = dict.note ? `<p>${escapeHtml(translateAdmissionText(dict.note, dict.note))}</p>` : "";
+      const note = dict.note ? `<p>${escapeHtml(translateAdmissionEntry("", dict.note))}</p>` : "";
       return `${note}${renderAdmissionsValue(dict.flags, referenceLabels)}`;
     }
   }
   if (Array.isArray(value)) {
     // Identical rendered items add no information, so each is shown once.
-    const items = [...new Set(value.map(item => renderAdmissionsValue(item, referenceLabels)).filter(Boolean))];
+    const items = [...new Set(value.map((item, idx) => renderAdmissionsValue(item, referenceLabels, entryPointer(idPrefix, idx))).filter(Boolean))];
     return items.length ? `<ul class="admissions-catalog__items">${items.map(item => `<li>${item}</li>`).join("")}</ul>` : "";
   }
   if (value && typeof value === "object") {
@@ -223,12 +229,12 @@ export function renderAdmissionsValue(value, referenceLabels = {}) {
       || publishedScopeList(key, entry)
       || (key === "applicant_routes" && Array.isArray(entry) && entry.some(item => item && typeof item === "object"))).map(([key, entry]) => {
       const content = key === "score" && Number.isFinite(entry) && getExamConfig(value.exam)
-        ? escapeHtml(formatExamValue(value.exam, value, { locale: getCurrentLanguage() })) : renderAdmissionsValue(entry, referenceLabels);
+        ? escapeHtml(formatExamValue(value.exam, value, { locale: getCurrentLanguage() })) : renderAdmissionsValue(entry, referenceLabels, entryPointer(idPrefix, key));
       return content ? `<div class="admissions-catalog__entry"><dt>${fieldLabel(key, referenceLabels)}</dt><dd>${content}</dd></div>` : "";
     }).filter(Boolean);
     return entries.length ? `<dl class="admissions-catalog__values">${entries.join("")}</dl>` : "";
   }
-  return scalar(value, referenceLabels);
+  return scalar(value, referenceLabels, idPrefix);
 }
 
 function reviewedStudyRows(resolved) {
@@ -252,19 +258,22 @@ function studyDescriptionRow(resolved) {
   return reviewedStudyRows(resolved).find(studyDescriptionEntry);
 }
 
-const STUDY_FIELD_FORMATTERS = { duration: localizeDuration, mode: trStudyMode, language: trProgramLanguage, start_date: admissionsCycleLabel };
+const STUDY_FIELD_FORMATTERS = { duration: localizeDuration, mode: trStudyMode, language: trProgramLanguage, start_date: (value, id) => admissionsCycleLabel(value, { id }) };
 const STUDY_FIELD_KEYS = { duration: "duration", mode: "mode", language: "language", location: "location", department: "department", start_date: "start_date",
   Duration: "duration", "Study mode": "mode", Language: "language", Location: "location", "Delivered by": "department", "Start date": "start_date" };
 
-function displayedStudyValue(key, value) {
+function displayedStudyValue(key, value, idPrefix = "") {
   if (typeof value !== "string" && !(Array.isArray(value) && value.every(item => typeof item === "string"))) return "";
-  const entries = (Array.isArray(value) ? value : [value]).filter(item => !["not_stated", "not_specified", "unknown", "unconfirmed"].includes(item.trim().toLowerCase().replace(/[\s-]+/g, "_")));
-  return entries.map(item => {
-    const formatted = STUDY_FIELD_FORMATTERS[key] ? STUDY_FIELD_FORMATTERS[key](item) : item;
+  const isArray = Array.isArray(value);
+  const rawList = isArray ? value : [value];
+  const entries = rawList.map((item, idx) => ({ item, entryId: isArray ? entryPointer(idPrefix, idx) : idPrefix }))
+    .filter(({ item }) => !["not_stated", "not_specified", "unknown", "unconfirmed"].includes(item.trim().toLowerCase().replace(/[\s-]+/g, "_")));
+  return entries.map(({ item, entryId }) => {
+    const formatted = STUDY_FIELD_FORMATTERS[key] ? STUDY_FIELD_FORMATTERS[key](item, entryId) : item;
     if (getCurrentLanguage() === "eng") return formatted;
     const simpleDuration = key === "duration" && /^\d+(?:\.\d+)?\s*(?:years?|yrs?|months?|weeks?|days?|semesters?)$/i.test(item);
     if (formatted !== item && (key !== "duration" || simpleDuration)) return formatted;
-    return translateAdmissionSummary(item) || formatted;
+    return (entryId ? translateAdmissionEntry(entryId, "") : "") || formatted;
   }).join(", ");
 }
 
@@ -273,7 +282,7 @@ export function studyOverviewCoverage(resolved) {
   if (!row) return null;
   const essentials = new Map(studyOptionEssentials(resolved));
   const valueKeys = [studyDescriptionEntry(row)[0], ...Object.entries(row.value)
-    .filter(([key, value]) => STUDY_FIELD_KEYS[key] && displayedStudyValue(STUDY_FIELD_KEYS[key], value) === essentials.get(STUDY_FIELD_KEYS[key]))
+    .filter(([key, value]) => STUDY_FIELD_KEYS[key] && displayedStudyValue(STUDY_FIELD_KEYS[key], value, `${row.id}#/value/${escapePointer(key)}`) === essentials.get(STUDY_FIELD_KEYS[key]))
     .map(([key]) => key)];
   return { factId: row.id, valueKeys };
 }
@@ -289,14 +298,41 @@ function programDetailTitle(row) {
 
 export function studyOptionEssentials(resolved) {
   const rows = reviewedStudyRows(resolved);
+  const option = resolved?.selected_option;
   const publishedKeys = { duration: "Duration", mode: "Study mode", location: "Location", start_date: "Start date", department: "Delivered by", language: "Language" };
   return ["duration", "mode", "language", "location", "department", "start_date"].flatMap(key => {
-    const catalogLanguage = key === "language" ? resolved?.selected_option?.format?.language : null;
-    const value = (catalogLanguage && catalogLanguage !== "not_stated" ? catalogLanguage : null)
-      ?? rows.map(row => row.value[key] ?? row.value[publishedKeys[key]]).find(value => value != null && value !== "")
-      ?? resolved?.selected_option?.format?.[key]
-      ?? (key === "location" ? resolved?.selected_option?.format?.campus : undefined);
-    const formatted = displayedStudyValue(key, value);
+    let entryId = "";
+    let value;
+    const catalogLanguage = key === "language" ? option?.format?.language : null;
+    if (catalogLanguage && catalogLanguage !== "not_stated") {
+      value = catalogLanguage;
+      entryId = option?.id ? `${option.id}#/format/language` : "";
+    } else {
+      for (const row of rows) {
+        const direct = row.value[key];
+        const pub = row.value[publishedKeys[key]];
+        if (direct != null && direct !== "") {
+          value = direct;
+          entryId = `${row.id}#/value/${escapePointer(key)}`;
+          break;
+        }
+        if (pub != null && pub !== "") {
+          value = pub;
+          entryId = `${row.id}#/value/${escapePointer(publishedKeys[key])}`;
+          break;
+        }
+      }
+      if (value === undefined) {
+        if (option?.format?.[key] != null && option.format[key] !== "") {
+          value = option.format[key];
+          entryId = option.id ? `${option.id}#/format/${escapePointer(key)}` : "";
+        } else if (key === "location" && option?.format?.campus != null && option.format.campus !== "") {
+          value = option.format.campus;
+          entryId = option.id ? `${option.id}#/format/campus` : "";
+        }
+      }
+    }
+    const formatted = displayedStudyValue(key, value, entryId);
     return formatted ? [[key, formatted]] : [];
   });
 }
@@ -304,11 +340,19 @@ export function studyOptionEssentials(resolved) {
 export function renderStudyOptionOverview(resolved, { includeSources = true } = {}) {
   const option = resolved?.selected_option;
   if (!option) return "";
-  const overview = option.overviews?.find(row => typeof row.text === "string" && row.text.trim());
+  const overviews = Array.isArray(option.overviews) ? option.overviews : [];
+  const overviewIndex = overviews.findIndex(row => typeof row.text === "string" && row.text.trim());
+  const overview = overviewIndex >= 0 ? overviews[overviewIndex] : null;
   const descriptionRow = studyDescriptionRow(resolved);
-  const description = studyDescriptionEntry(descriptionRow)?.[1] || overview?.text || option.description;
-  const summary = translateAdmissionSummary(description, { section: "study" });
-  const translatedDescription = summary || translateAdmissionSummary(description);
+  const descriptionEntry = studyDescriptionEntry(descriptionRow);
+  const description = descriptionEntry?.[1] || overview?.text || option.description;
+  const descriptionId = descriptionEntry
+    ? `${descriptionRow.id}#/value/${escapePointer(descriptionEntry[0])}`
+    : overview
+      ? `${option.id}#/overviews/${overviewIndex}/text`
+      : option.description ? `${option.id}#/description` : "";
+  const summary = descriptionId ? translateAdmissionSummary(descriptionId, { section: "study" }) : "";
+  const translatedDescription = summary || (descriptionId ? translateAdmissionEntry(descriptionId, getCurrentLanguage() === "eng" ? description : "") : "");
   const hasStudyRecords = (resolved.fact_groups?.study || []).some(id => resolved.facts?.some(row =>
     row.id === id && row.scope?.option_ids?.includes(option.id) && row.applicability?.status !== "mismatched"));
   const descriptionHtml = description ? `<p class="program-card__description"><span${translatedDescription ? "" : ' lang="en"'}>${escapeHtml(translatedDescription || description)}</span></p><p class="admissions-programs__admission-note">${escapeHtml(t("university.admissions.catalog.requirements_tab_hint"))}</p>`
@@ -332,11 +376,12 @@ export function renderStudyOptionSources(resolved, { includeStudyInfo = false } 
   const overviewSourceIds = descriptionRow?.source_ids || overview?.source_ids || reviewedStudyRows(resolved)[0]?.source_ids || option.source_ids || [];
   const sourceRows = (resolved.sources || []).filter(source => overviewSourceIds.includes(source.id));
   const sourcesByUrl = new Map(sourceRows.map(source => {
-    const title = source.title?.startsWith(`${option.title} | `) ? source.title.slice(option.title.length + 3) : source.title;
-    return [safeUrl(source.url), { link: sourceLink(source.url, title || label("source")), checkedAt: source.checked_at || descriptionRow?.checked_at }];
+    const hasPrefix = Boolean(source.title?.startsWith(`${option.title} | `));
+    const title = hasPrefix ? source.title.slice(option.title.length + 3) : source.title;
+    return [safeUrl(source.url), { link: sourceLink(source.url, title || label("source"), { sourceId: hasPrefix ? "" : source.id }), checkedAt: source.checked_at || descriptionRow?.checked_at }];
   }).filter(([url, entry]) => url && entry.link));
   const courseUrl = safeUrl(option.course_url);
-  if (courseUrl && !sourcesByUrl.has(courseUrl)) sourcesByUrl.set(courseUrl, { link: sourceLink(courseUrl, label("official_course_page")), checkedAt: descriptionRow?.checked_at });
+  if (courseUrl && !sourcesByUrl.has(courseUrl)) sourcesByUrl.set(courseUrl, { link: sourceLink(courseUrl, label("official_course_page"), { pretranslated: true }), checkedAt: descriptionRow?.checked_at });
   const entries = [...sourcesByUrl.values()];
   if (!entries.length && !includeStudyInfo) return "";
   const factAttrs = descriptionRow?.id ? `data-admissions-fact="${escapeHtmlAttr(descriptionRow.id)}" data-admissions-domain="study"` : "";
@@ -355,7 +400,7 @@ function sources(row, resolved) {
     if (!url) continue;
     if (!byUrl.has(url)) byUrl.set(url, { titles: new Set(), dates: new Set() });
     const entry = byUrl.get(url);
-    if (source.title) entry.titles.add(source.title);
+    if (source.title) entry.titles.add(translateFactSource(source.title, source.title, { sourceId: source.id }));
     if (source.checked_at) entry.dates.add(source.checked_at);
   }
   const caption = escapeHtml(t("university.admissions.checked", "Last checked"));
@@ -365,7 +410,7 @@ function sources(row, resolved) {
     if (!byUrl.size) return `<div>${meta([row.checked_at])}</div>`;
     for (const entry of byUrl.values()) if (!entry.dates.size) entry.dates.add(row.checked_at);
   }
-  return [...byUrl].map(([url, entry]) => `<div>${sourceLink(url, [...entry.titles].join(" · ") || label("source"))}${meta([...entry.dates])}</div>`).join("");
+  return [...byUrl].map(([url, entry]) => `<div>${sourceLink(url, [...entry.titles].join(" · ") || label("source"), { pretranslated: true })}${meta([...entry.dates])}</div>`).join("");
 }
 
 const sourcesBlock = html => html ? `<div class="admissions-catalog__sources">${html}</div>` : "";
@@ -373,8 +418,12 @@ const sourcesBlock = html => html ? `<div class="admissions-catalog__sources">${
 // Conditions, combined conditions-and-exceptions and exceptions often repeat the same sentence; show each once.
 function recordConditions(row, resolved) {
   const seen = new Set();
-  return [row.conditions, row.conditions_and_exceptions, row.exceptions].filter(value => value !== null && value !== undefined)
-    .map(value => renderAdmissionsValue(value, resolved.reference_labels)).filter(html => html && !seen.has(html) && seen.add(html)).join("");
+  return [
+    [row.conditions, row.id ? `${row.id}#/conditions` : ""],
+    [row.conditions_and_exceptions, row.id ? `${row.id}#/conditions_and_exceptions` : ""],
+    [row.exceptions, row.id ? `${row.id}#/exceptions` : ""],
+  ].filter(([value]) => value !== null && value !== undefined)
+    .map(([value, prefix]) => renderAdmissionsValue(value, resolved.reference_labels, prefix)).filter(html => html && !seen.has(html) && seen.add(html)).join("");
 }
 
 // Baseline states (published, verified) are not repeated per record; only deviations and scope applicability are listed.
@@ -400,9 +449,9 @@ function scope(row, resolved) {
     ...(declared.option_ids?.includes(resolved.selected_option?.id) ? { study: admissionsProgramLabel(resolved.selected_option).title } : {}),
     ...(declared.route_ids?.includes(resolved.selected_route?.id) ? { application: admissionsRouteName(resolved.selected_route, { presentation: getCurrentLanguage() === "eng" ? undefined : "simple" }) } : {}),
     ...Object.fromEntries(["levels", "applicant_categories", "cycle", "fee_status", "additional_dimensions"].filter(key => declared[key] && (!Array.isArray(declared[key]) || declared[key].length))
-      .map(key => [key, key === "cycle" && typeof declared.cycle === "string" ? admissionsCycleLabel(declared.cycle) || declared.cycle : declared[key]])),
+      .map(key => [key, key === "cycle" && typeof declared.cycle === "string" ? admissionsCycleLabel(declared.cycle, { id: row.id ? `${row.id}#/scope/cycle` : "" }) || declared.cycle : declared[key]])),
   };
-  return Object.keys(names).length ? `<div class="admissions-catalog__scope"><strong>${escapeHtml(label("scope"))}</strong>${renderAdmissionsValue(names, resolved.reference_labels)}</div>` : "";
+  return Object.keys(names).length ? `<div class="admissions-catalog__scope"><strong>${escapeHtml(label("scope"))}</strong>${renderAdmissionsValue(names, resolved.reference_labels, row.id ? `${row.id}#/scope` : "")}</div>` : "";
 }
 
 function publicationLabel(row, historical) {
@@ -415,22 +464,32 @@ function reviewLabel(row) {
 }
 
 function factTitle(row, resolved, domain) {
-  const titles = [row.title, row.label, row.value?.title, row.value?.label, row.value?.heading];
-  const title = titles.find(value => typeof value === "string" && value.trim());
-  if (title) return translateAdmissionSummary(title) || translateAdmissionText(title, title);
+  const titleEntry = [
+    [row.title, "/title"],
+    [row.label, "/label"],
+    [row.value?.title, "/value/title"],
+    [row.value?.label, "/value/label"],
+    [row.value?.heading, "/value/heading"],
+  ].find(([value]) => typeof value === "string" && value.trim());
+  if (titleEntry) return translateAdmissionEntry(row.id ? `${row.id}#${titleEntry[1]}` : "", titleEntry[0]);
   if (domain === "requirements" && row.value && typeof row.value === "object") {
     if (row.value.IELTS_Academic) return label("topic.language");
     if (row.value.NAT) return `${label("topic.academic")} · NAT`;
     if (row.value.NUFYP || row.value.undergraduate || row.value.academic_alternatives) return label("topic.academic");
   }
   const genericIdentities = new Set(["rule", "requirement", "requirements", "test", "exam", "qualification", "required", "not_required", "unknown", "not_published"]);
-  const identity = [row.value?.test, row.value?.exam, row.value?.qualification, row.value?.name].find(value => typeof value === "string" && value.trim() && !genericIdentities.has(value.trim().toLowerCase()));
-  if (identity) return translateAdmissionSummary(identity) || translateAdmissionText(identity, identity);
+  const identityEntry = [
+    [row.value?.test, "/value/test"],
+    [row.value?.exam, "/value/exam"],
+    [row.value?.qualification, "/value/qualification"],
+    [row.value?.name, "/value/name"],
+  ].find(([value]) => typeof value === "string" && value.trim() && !genericIdentities.has(value.trim().toLowerCase()));
+  if (identityEntry) return translateAdmissionEntry(row.id ? `${row.id}#${identityEntry[1]}` : "", identityEntry[0]);
   const sourceIds = row.source_ids || row.sourceIds || [];
   if (sourceIds.length === 1) {
     const source = (resolved.sources || []).find(item => item.id === sourceIds[0]);
     const sourceFacts = [...(resolved.facts || []), ...(resolved.history?.facts || [])].filter(fact => (fact.source_ids || fact.sourceIds || []).includes(sourceIds[0]));
-    if (source?.title && sourceFacts.length === 1) return translateFactSource(source.title, source.title);
+    if (source?.title && sourceFacts.length === 1) return translateFactSource(source.title, source.title, { sourceId: source.id });
   }
   const tokens = new Set([row.topic || "", ...(row.topics || [])].join(" ").toLowerCase().split(/[_\s-]+/));
   const headings = TOPIC_HEADINGS.filter(([, words]) => words.some(word => tokens.has(word))).map(([key]) => key);
@@ -475,7 +534,7 @@ function factStatusBadges(row) {
 }
 
 function renderStatusBadges(values) {
-  return [...new Set(values)].map(value => `<span class="admissions-catalog__status">${escapeHtml(value)}</span>`).join("");
+  return [...new Set(values)].map(value => `<span class="ui-badge ui-badge--accent admissions-catalog__status">${escapeHtml(value)}</span>`).join("");
 }
 
 function renderQualificationTable(row, resolved) {
@@ -497,9 +556,9 @@ function renderQualificationTable(row, resolved) {
   }).filter(Boolean);
   const remaining = { ...Object.fromEntries(Object.entries(row.value).filter(([key]) => !["labelled_qualifications", "interpretation"].includes(key))),
     ...(residual.length ? { labelled_qualifications: residual } : {}) };
-  const remainingHtml = renderAdmissionsValue(remaining, resolved.reference_labels);
+  const remainingHtml = renderAdmissionsValue(remaining, resolved.reference_labels, row.id ? `${row.id}#/value` : "");
   return `<details class="admissions-catalog__fact admissions-catalog__qualification-table motion-disclosure" data-admissions-fact="${escapeHtmlAttr(row.id || "")}" open>
-    <summary class="admissions-catalog__heading"><span>${escapeHtml(label("published_qualification_table"))}</span><span class="admissions-catalog__status">${escapeHtml(label("qualification_count").replace("{count}", String(qualifications.length)))}</span>${badges}</summary>
+    <summary class="admissions-catalog__heading"><span>${escapeHtml(label("published_qualification_table"))}</span><span class="ui-badge ui-badge--accent admissions-catalog__status">${escapeHtml(tPlural(`${PREFIX}qualification_count`, qualifications.length, { count: String(qualifications.length) }, `${qualifications.length} qualifications`))}</span>${badges}</summary>
     <div class="admissions-catalog__body">${note}${conditions ? `<div><strong>${escapeHtml(label("conditions"))}</strong>${conditions}</div>` : ""}<div class="admissions-catalog__qualification-list">${qualifications.map(item => `<details class="admissions-catalog__qualification motion-disclosure"><summary>${escapeHtml(item.qualification_or_country)}</summary>
       ${(Array.isArray(item.tables) ? item.tables.map(table => renderPublishedTable(table, item.qualification_or_country)).join("") : "")}
       ${item.published_text ? `<details class="admissions-catalog__evidence motion-disclosure"><summary>${escapeHtml(label("full_source_text"))}${heroIcon("chevron-down", "admissions-disclosure-icon")}</summary><p class="admissions-catalog__source-text">${escapeHtml(item.published_text)}</p></details>` : ""}
@@ -514,7 +573,9 @@ function conflictExplanation(row) {
   if (!needsResolution(row)) return "";
   const reason = typeof row.reason === "string" ? row.reason : "";
   const next = typeof row.official_next_step === "string" ? row.official_next_step : "";
-  return `${reason ? `<p>${escapeHtml(translateAdmissionSummary(reason) || reason)}</p>` : ""}${next ? `<p><strong>${escapeHtml(label("next_step"))}:</strong> ${escapeHtml(translateAdmissionSummary(next) || next)}</p>` : ""}`;
+  const reasonText = reason ? translateAdmissionEntry(row.id ? `${row.id}#/reason` : "", reason) : "";
+  const nextText = next ? translateAdmissionEntry(row.id ? `${row.id}#/official_next_step` : "", next) : "";
+  return `${reasonText ? `<p>${escapeHtml(reasonText)}</p>` : ""}${nextText ? `<p><strong>${escapeHtml(label("next_step"))}:</strong> ${escapeHtml(nextText)}</p>` : ""}`;
 }
 
 function applicantFactValue(row) {
@@ -529,7 +590,7 @@ function renderGroupedFact(row, resolved, domain, { withSources = true } = {}) {
   const inline = ["deadlines", "costs", "funding"].includes(domain);
   return `<div class="admissions-catalog__group-record" data-admissions-fact="${escapeHtmlAttr(row.id || "")}">
     ${renderStatusBadges(factStatusBadges(row))}
-    ${renderAdmissionsValue(applicantFactValue(row), resolved.reference_labels)}
+    ${renderAdmissionsValue(applicantFactValue(row), resolved.reference_labels, row.id ? `${row.id}#/value` : "")}
     ${conflictExplanation(row)}
     ${conditions ? `<div><strong>${escapeHtml(label("conditions"))}</strong>${conditions}</div>` : ""}
     ${inline ? scope(row, resolved) : ""}${periodLine(row)}
@@ -542,6 +603,7 @@ function renderFact(row, resolved, domain = "other", historical = false, simple 
   const title = simple ? factTitle(row, resolved, domain) : row.title || row.label;
   const topic = escapeHtml(label(`domain.${domain}`));
   const value = applicantFactValue(row);
+  const valuePrefix = row.id ? `${row.id}#/value` : "";
   const conditions = recordConditions(row, resolved);
   const period = periodOf(row);
   const publication = publicationLabel(row, historical);
@@ -551,9 +613,9 @@ function renderFact(row, resolved, domain = "other", historical = false, simple 
     const inline = ["deadlines", "costs", "funding"].includes(domain);
     // Scope and period appear once: inline for dates, costs and funding, otherwise inside the source details.
     return `<details class="admissions-catalog__fact motion-disclosure" data-admissions-fact="${escapeHtmlAttr(row.id || "")}" ${inline ? "open" : ""}>
-    <summary class="admissions-catalog__heading"><span>${escapeHtml(title)}</span>${historical || !isPublished(row) ? `<span class="admissions-catalog__status">${escapeHtml(publication)}</span>` : ""}${!historical && reviewWarning && review !== publication ? `<span class="admissions-catalog__status">${escapeHtml(review)}</span>` : ""}</summary>
+    <summary class="admissions-catalog__heading"><span>${escapeHtml(title)}</span>${historical || !isPublished(row) ? `<span class="ui-badge ui-badge--accent admissions-catalog__status">${escapeHtml(publication)}</span>` : ""}${!historical && reviewWarning && review !== publication ? `<span class="ui-badge ui-badge--accent admissions-catalog__status">${escapeHtml(review)}</span>` : ""}</summary>
     <div class="admissions-catalog__body">
-      ${renderAdmissionsValue(value, resolved.reference_labels)}
+      ${renderAdmissionsValue(value, resolved.reference_labels, valuePrefix)}
       ${conflictExplanation(row)}
       ${conditions ? `<div><strong>${escapeHtml(label("conditions"))}</strong>${conditions}</div>` : ""}
       ${inline ? scope(row, resolved) : ""}${periodLine(row)}
@@ -564,11 +626,11 @@ function renderFact(row, resolved, domain = "other", historical = false, simple 
   }
   const links = sources(row, resolved);
   return `<details class="admissions-catalog__fact motion-disclosure" data-admissions-fact="${escapeHtmlAttr(row.id || "")}">
-    <summary class="admissions-catalog__heading"><span>${title ? escapeHtml(title) : topic}</span><span class="admissions-catalog__status">${escapeHtml(publicationLabel(row, historical))}</span>${!historical ? `<span class="admissions-catalog__status">${escapeHtml(label(row.applicability?.status === "matched" ? "matched" : "conditional"))}</span>` : ""}</summary>
+    <summary class="admissions-catalog__heading"><span>${title ? escapeHtml(title) : topic}</span><span class="ui-badge ui-badge--accent admissions-catalog__status">${escapeHtml(publicationLabel(row, historical))}</span>${!historical ? `<span class="ui-badge ui-badge--accent admissions-catalog__status">${escapeHtml(label(row.applicability?.status === "matched" ? "matched" : "conditional"))}</span>` : ""}</summary>
     <div class="admissions-catalog__body">
       ${!historical ? `<p class="admissions-catalog__meta">${escapeHtml(label(row.applicability?.status === "matched" ? "matched" : "conditional"))}</p>` : ""}
       <p class="admissions-catalog__meta">${escapeHtml(label("review"))}: ${escapeHtml(reviewLabel(row))}</p>
-      ${renderAdmissionsValue(value, resolved.reference_labels)}
+      ${renderAdmissionsValue(value, resolved.reference_labels, valuePrefix)}
       ${conflictExplanation(row)}
       ${conditions ? `<div><strong>${escapeHtml(label("conditions"))}</strong>${conditions}</div>` : ""}
       ${scope(row, resolved)}
@@ -640,7 +702,11 @@ export const renderAdmissionsUnknowns = resolved => renderUnknowns(resolved, res
 
 function renderUnknowns(resolved, unknowns = resolved.unknowns || [], simple = false) {
   if (!unknowns.length) return "";
-  const rows = `<div class="admissions-catalog__list">${unknowns.map(row => `<div class="admissions-catalog__unknown"><p>${escapeHtml(localizeCodeTokens(translateAdmissionSummary(row.reason) || row.reason || label("unknown")))}</p>${row.official_next_step ? `<p><strong>${escapeHtml(label("next_step"))}:</strong> ${escapeHtml(localizeCodeTokens(translateAdmissionSummary(row.official_next_step) || row.official_next_step))}</p>` : ""}${scope(row, resolved)}${sourcesBlock(sources(row, resolved))}</div>`).join("")}</div>`;
+  const rows = `<div class="admissions-catalog__list">${unknowns.map(row => {
+    const reason = row.reason ? translateAdmissionEntry(row.id ? `${row.id}#/reason` : "", "") || localizeCodeTokens(row.reason) : label("unknown");
+    const next = row.official_next_step ? translateAdmissionEntry(row.id ? `${row.id}#/official_next_step` : "", "") || localizeCodeTokens(row.official_next_step) : "";
+    return `<div class="admissions-catalog__unknown"><p>${escapeHtml(reason)}</p>${next ? `<p><strong>${escapeHtml(label("next_step"))}:</strong> ${escapeHtml(next)}</p>` : ""}${scope(row, resolved)}${sourcesBlock(sources(row, resolved))}</div>`;
+  }).join("")}</div>`;
   return simple ? `<details class="admissions-catalog__fact admissions-catalog__unknowns motion-disclosure"><summary class="admissions-catalog__heading">${escapeHtml(label("unknowns"))} (${unknowns.length})${heroIcon("chevron-down", "admissions-disclosure-icon")}</summary><div class="admissions-catalog__body">${rows}</div></details>` : `<section class="admissions-catalog__section"><h3>${escapeHtml(label("unknowns"))}</h3>${rows}</section>`;
 }
 
@@ -704,10 +770,10 @@ function evidenceLine(row, resolved) {
       row.country, qualification, row.started_on, row.completed_on, entirely].filter(Boolean).join(" · ");
   }
   const credential = row.kind === "credential"
-    ? [row.credential_id && resolved.reference_labels?.[row.credential_id] ? translateProgramName(resolved.reference_labels[row.credential_id]) : text("credential_other"),
+    ? [row.credential_id && resolved.reference_labels?.[row.credential_id] ? translateProgramName(resolved.reference_labels[row.credential_id], resolved.reference_labels[row.credential_id], { optionId: row.credential_id }) : text("credential_other"),
       row.score_percent !== null && row.score_percent !== undefined ? `${row.score_percent}%` : ""].filter(Boolean).join(" ") : "";
   return [text(`institution_kind.${row.kind}`, row.kind),
-    row.study ? `${label("field.study")}: ${translateProgramName(row.study)}` : "",
+    row.study ? `${label("field.study")}: ${translateProgramName(row.study, row.study, { optionId: row.program_id })}` : "",
     row.kind === "gpa" ? `${text(`metric.${row.metric}`, row.metric)}: ${row.value}/${row.scale}` : "", credential,
     row.kind !== "gpa" && row.status ? text(`status.${row.status}`, row.status) : "",
     detail("degree_units", row.units), detail("major_units", row.major_units), detail("major_subjects_short", row.completed_major_subjects),
@@ -809,12 +875,25 @@ function assessmentParts(resolved, { recordDomains = [], keyFacts = false } = {}
       const rule = renderAssessmentRule(check.rule, resolved.reference_labels);
       const recorded = hasRecord(check.factId);
       const seenConditions = new Set();
-      const conditions = (recorded ? [check.conditions] : [check.conditions, check.sourceRule?.conditions, check.sourceRule?.conditions_and_exceptions, check.sourceRule?.exceptions])
-        .filter(value => value !== null && value !== undefined).map(value => renderAdmissionsValue(value, resolved.reference_labels))
+      const translateCheckConditions = cond => {
+        if (!Array.isArray(cond) || !check.factId) return cond;
+        return cond.map(item => (item && item.kind === "remaining_conditions" && Array.isArray(item.conditions)
+          ? { ...item, conditions: item.conditions.map((entry, idx) => translateAdmissionEntry(`${check.factId}#/remaining_conditions/${idx}`, entry)) }
+          : item));
+      };
+      const conditions = (recorded
+        ? [[translateCheckConditions(check.conditions), ""]]
+        : [
+            [translateCheckConditions(check.conditions), ""],
+            [check.sourceRule?.conditions, check.sourceRule?.id ? `${check.sourceRule.id}#/conditions` : ""],
+            [check.sourceRule?.conditions_and_exceptions, check.sourceRule?.id ? `${check.sourceRule.id}#/conditions_and_exceptions` : ""],
+            [check.sourceRule?.exceptions, check.sourceRule?.id ? `${check.sourceRule.id}#/exceptions` : ""],
+          ])
+        .filter(([value]) => value !== null && value !== undefined).map(([value, prefix]) => renderAdmissionsValue(value, resolved.reference_labels, prefix))
         .filter(html => html && !seenConditions.has(html) && seenConditions.add(html)).join("");
       // The full source record, its status, period, scope and conditions live in the records list; the check keeps only its own result.
       const sourceRecord = !recorded && check.sourceRule ? `${(() => {
-        const sourceRule = renderAdmissionsValue(check.sourceRule.value, resolved.reference_labels);
+        const sourceRule = renderAdmissionsValue(check.sourceRule.value, resolved.reference_labels, check.sourceRule.id ? `${check.sourceRule.id}#/value` : "");
         return sourceRule ? `<div><strong>${escapeHtml(label("source_rule"))}</strong>${sourceRule}</div>` : "";
       })()}${recordStatusLine(check.sourceRule)}${periodLine(check.sourceRule)}` : "";
       const body = `<div class="admissions-catalog__body${grouped ? " admissions-catalog__check" : ""}">
@@ -830,10 +909,10 @@ function assessmentParts(resolved, { recordDomains = [], keyFacts = false } = {}
         ${recorded ? `<p><button type="button" class="admissions-catalog__record-link" data-admissions-record-link="${escapeHtmlAttr(check.factId)}">${escapeHtml(label("record_link"))}</button></p>` : ""}
         ${sourcesBlock(sources({ ...check, checked_at: check.checked_at ?? check.sourceRule?.checked_at }, resolved))}
       </div>`;
-      return grouped ? body : `<details class="admissions-catalog__fact admissions-catalog__check motion-disclosure"><summary class="admissions-catalog__heading"><span>${escapeHtml(title)}</span><span class="admissions-catalog__status">${escapeHtml(label(status))}</span></summary>${body}</details>`;
+      return grouped ? body : `<details class="admissions-catalog__fact admissions-catalog__check motion-disclosure"><summary class="admissions-catalog__heading"><span>${escapeHtml(title)}</span><span class="ui-badge ui-badge--accent admissions-catalog__status">${escapeHtml(label(status))}</span></summary>${body}</details>`;
   };
   const guideLink = `<a class="admissions-catalog__guide-link" href="${escapeHtmlAttr(routeGuideSection("guide-unichance"))}">${escapeHtml(label("guide_link"))}</a>`;
-  const detail = `<p class="admissions-catalog__meta">${escapeHtml(label("assessment_meaning"))} ${guideLink}</p><p class="admissions-catalog__meta">${escapeHtml(label("self_reported"))}</p>${keyFacts ? (!available && nextStep ? `<p>${escapeHtml(label(`assessment_next_${nextStep}`))}</p>` : "") : assessment.reason && hasLabel(`reason.${assessment.reason}`) ? `<p>${escapeHtml(reason)}</p>` : ""}${sourceOnly && checks.some(check => check.status === "unassessed") ? `<p class="admissions-catalog__meta">${escapeHtml(label("assessment_next_unassessed"))}</p>` : ""}${["missing", "unassessed"].filter(status => checks.some(check => check.status === status)).map(status => `<p class="admissions-catalog__meta">${escapeHtml(t(`${PREFIX}check_next_${status}`))}</p>`).join("")}<div class="admissions-catalog__list">${displayChecks.map(group => group.length === 1 ? renderCheck(group[0]) : `<details class="admissions-catalog__fact admissions-catalog__check motion-disclosure"><summary class="admissions-catalog__heading"><span>${escapeHtml(group[0].title)} (${escapeHtml(tFormat(`${PREFIX}check_group_count`, { count: group.length }))})</span><span class="admissions-catalog__status">${escapeHtml(label("unassessed"))}</span></summary><div class="admissions-catalog__body">${group.map(item => renderCheck(item, true)).join("")}</div></details>`).join("")}</div>
+  const detail = `<p class="admissions-catalog__meta">${escapeHtml(label("assessment_meaning"))} ${guideLink}</p><p class="admissions-catalog__meta">${escapeHtml(label("self_reported"))}</p>${keyFacts ? (!available && nextStep ? `<p>${escapeHtml(label(`assessment_next_${nextStep}`))}</p>` : "") : assessment.reason && hasLabel(`reason.${assessment.reason}`) ? `<p>${escapeHtml(reason)}</p>` : ""}${sourceOnly && checks.some(check => check.status === "unassessed") ? `<p class="admissions-catalog__meta">${escapeHtml(label("assessment_next_unassessed"))}</p>` : ""}${["missing", "unassessed"].filter(status => checks.some(check => check.status === status)).map(status => `<p class="admissions-catalog__meta">${escapeHtml(t(`${PREFIX}check_next_${status}`))}</p>`).join("")}<div class="admissions-catalog__list">${displayChecks.map(group => group.length === 1 ? renderCheck(group[0]) : `<details class="admissions-catalog__fact admissions-catalog__check motion-disclosure"><summary class="admissions-catalog__heading"><span>${escapeHtml(group[0].title)} (${escapeHtml(tPlural(`${PREFIX}check_group_count`, group.length))})</span><span class="ui-badge ui-badge--accent admissions-catalog__status">${escapeHtml(label("unassessed"))}</span></summary><div class="admissions-catalog__body">${group.map(item => renderCheck(item, true)).join("")}</div></details>`).join("")}</div>
     ${reportedRows.length ? `<details class="admissions-catalog__fact motion-disclosure"><summary class="admissions-catalog__heading">${escapeHtml(label("provided"))}</summary><div class="admissions-catalog__body"><p class="admissions-catalog__meta">${escapeHtml(label("self_reported"))}</p>${renderEvidenceList(reportedRows, resolved)}</div></details>` : ""}`;
   return { summary, detail };
 }

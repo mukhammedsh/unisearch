@@ -3,6 +3,7 @@ import { getCurrentLanguage, t } from "../../i18n.js";
 import { isPlainObject } from "../../university-detail-helpers.js";
 import { translateAdmissionText } from "../../university-translations.js";
 import { parseExactDeadlineDate } from "./deadline-calendar.js";
+import { renderFilterTabs } from "../../components/tabs.js";
 import { formatStudyLevelCounts, trProgramName } from "../_shared.js";
 
 export const GENERAL_PROGRAM_KEY = "__general__";
@@ -155,22 +156,15 @@ export function getAvailableStudyLevels(categories) {
 
 export function renderStudyLevelFilter(availableLevels, activeLevelKey, totalCategories) {
   if (!availableLevels.length || availableLevels.length <= 1) return "";
-  return `
-    <div class="admissions-level-filter" role="group" aria-label="${escapeHtmlAttr(t("university.admissions.filter_by_level", "Filter admission tracks by degree level"))}">
-      <button
-        type="button"
-        class="admissions-level-tab${activeLevelKey === "all" ? " is-active" : ""}"
-        data-admission-level="all"
-      >${escapeHtml(t("university.admissions.all_levels", "All Degrees"))} (${totalCategories})</button>
-      ${availableLevels.map((lvl) => `
-        <button
-          type="button"
-          class="admissions-level-tab${activeLevelKey === lvl.key ? " is-active" : ""}"
-          data-admission-level="${escapeHtmlAttr(lvl.key)}"
-        >${escapeHtml(lvl.label)} (${lvl.count})</button>
-      `).join("")}
-    </div>
-  `;
+  return renderFilterTabs({
+    label: t("university.admissions.filter_by_level", "Filter admission tracks by degree level"),
+    attr: "data-admission-level",
+    activeKey: activeLevelKey,
+    items: [
+      { key: "all", label: `${t("university.admissions.all_levels", "All Degrees")} (${totalCategories})` },
+      ...availableLevels.map((lvl) => ({ key: lvl.key, label: `${lvl.label} (${lvl.count})` })),
+    ],
+  });
 }
 
 export function selectAdmissionProgram(university, program) {

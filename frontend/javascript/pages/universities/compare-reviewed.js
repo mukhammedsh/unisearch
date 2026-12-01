@@ -9,10 +9,14 @@
 // value per university, with a compact sticky strip of names while the heads are out of view.
 import { API_BASE, bindImageFallbacks, debounce, loadProfile, loadProfileForApi, markMotionEnter, replayMotion, saveSelectedAdmissionChoice } from "../../utils.js";
 import { loadStaticCatalog } from "../../utils/static-snapshot.js";
+import { bindSearchFieldControls, renderSearchFieldHtml } from "../../utils/search-field.js";
+import { filterUniversitySearchEntries } from "./snapshot-filter.js";
 import { escapeHtml, escapeHtmlAttr } from "../../utils/format.js";
 import { getCurrentLanguage, t, tFormat } from "../../i18n.js";
 import { heroIcon } from "../../icons.js";
-import { enableDialogLightDismissFallback } from "../../components/dialog-light-dismiss.js";
+import { bindDialogDismiss, closeDialog, openDialog, settleDialogMotion } from "../../components/dialog.js";
+import { renderFilterTabs } from "../../components/tabs.js";
+import { setupSlidingIndicator } from "../../utils/selects.js";
 import { navigateToAppRoute, routeCompareSelection, routeUniversityDetail } from "../../routes.js";
 import { COMPARE_UNIVERSITIES_KEY, fetchUniversityDetailCached, formatUiNumber, safeUrl, shouldOpenUniversitiesInNewTab, toFiniteNumber, trFactSource, writeIdListStorage } from "../_shared.js";
 import { compareCampusHtml, compareLocationText, compareRankText, compareUniversityName, fetchCompareAdmissionContext, fetchCompareStudyOptions, soleCompatibleRoute } from "./compare-helpers.js";
@@ -22,7 +26,11 @@ import { admissionsCycleLabel, admissionsProgramLabel, admissionsRouteName, stud
 import { costFact, deadlineFact, fundingFact, MARK_ICONS } from "../university/admissions-key-facts.js";
 import { isEvidenceReviewed, isPublished } from "../university/admissions-status.js";
 import { billingPeriodLabel } from "../university/admissions-presentation.js";
-import { translateAdmissionText } from "../../university-translations.js";
+import {
+  loadAdmissionsTranslationsForUniversities,
+  loadAdmissionsTranslationsForUniversity,
+  translateAdmissionEntry,
+} from "../../university-translations.js";
 import { checklistItems, costCard, deadlineCard, firstYearSharedRoute, peopleItems } from "../university/overview-summary.js";
 import { comparisonPdfButton, pdfDeadlineItems, printComparisonPdf } from "./compare-pdf.js";
 
@@ -225,7 +233,8 @@ function fundingPrograms(resolved) {
   const unique = new Map(rows.map((row) => [JSON.stringify([row.value.funding_program, row.value.availability]), row]));
   return [...unique.values()].map((row) => {
     const name = row.value.funding_program === "Need-based Aid"
-      ? t("university.admissions.reading.aid_title") : translateAdmissionText(row.value.funding_program, row.value.funding_program);
+      ? t("university.admissions.reading.aid_title")
+      : translateAdmissionEntry(row.id ? `${row.id}#/value/funding_program` : "", row.value.funding_program);
     // A possible award is named alone; the policy note above already says that nothing is awarded or deducted.
     const status = FUNDING_AVAILABILITY[row.value.availability];
     return { factId: row.id, text: status ? `${name}: ${t(`university.admissions.reading.${status}`)}` : name };
@@ -244,11 +253,20 @@ function feeStatusControl(column) {
   const quote = costs.annual_total || costs.tuition;
   const current = column.context.fee_status_context || "unknown";
   // Only a Home/Overseas split maps onto these choices; other published categories stay in the price range and its note.
-  const homeOverseas = ["home", "overseas"].every(kind => (quote?.fee_statuses || []).some(status => new RegExp(kind, "i").test(status)));
+  const homeOverseas = ["home", "overseas"].every(code => (quote?.fee_codes || []).includes(code));
   if (!homeOverseas && current === "unknown") return "";
-  return `<div class="compare-reviewed__fee" role="group" aria-label="${escapeHtmlAttr(label("fee.label"))}">
-    <span class="compare-reviewed__fee-label">${escapeHtml(label("fee.label"))}</span>
-    ${FEE_STATUSES.map(([value, key]) => `<button type="button" class="compare-reviewed__fee-option" data-compare-fee="${escapeHtmlAttr(value)}" data-uni-id="${escapeHtmlAttr(column.id)}" aria-pressed="${current === value ? "true" : "false"}">${escapeHtml(label(key))}</button>`).join("")}
+  // A filter-tab bar (not a connected segmented control) still fits a phone-width comparison column: it scrolls.
+  const options = renderFilterTabs({
+    label: label("fee.label"),
+    attr: "data-compare-fee",
+    activeKey: current,
+    items: FEE_STATUSES.map(([value, key]) => ({ key: value, label: label(key) })),
+    itemAttrs: `data-uni-id="${escapeHtmlAttr(column.id)}"`,
+    className: "compare-reviewed__fee-options",
+  });
+  return `<div class="compare-reviewed__fee">
+    <span class="compare-reviewed__fee-label" aria-hidden="true">${escapeHtml(label("fee.label"))}</span>
+    ${options}
   </div>`;
 }
 
@@ -270,6 +288,7 @@ function costRows(budgetUsd, { forPdf = false } = {}) {
           value.kind = "";
           value.details = [t("university.ux2.cost.before_aid"), ...(fact.basis === "tuition" ? [t("university.ux2.cost.living_extra")] : [])];
         }
+        if (fact.feeCategoryNote) value.details.push(fact.feeCategoryNote);
         // The missing-budget hint is said once under the section, not in every column.
         value.details = value.details.filter((entry) => (typeof entry === "string" ? entry : entry.text) !== budgetMissing);
         // Where the price depends on a fee status the university assigns, say so and link its own explanation.
@@ -457,31 +476,16 @@ function loadingHtml() {
   </div>`;
 }
 
-/**
- * Removes a closed `.motion-top-layer` dialog once its fade-out has finished (at once with reduced
- * motion or when nothing is running), so the exit transition is not cut off.
- * @param {HTMLDialogElement} dialog
- */
-function removeAfterExitTransition(dialog) {
-  const running = typeof dialog.getAnimations === "function" ? dialog.getAnimations() : [];
-  if (!running.length) {
-    dialog.remove();
-    return;
-  }
-  void Promise.allSettled(running.map((animation) => animation.finished)).then(() => {
-    if (!dialog.open) dialog.remove();
-  });
-}
-
 function createPickerDialog({ labelledBy, trigger, onClose } = {}) {
   const dialog = document.createElement("dialog");
-  dialog.className = "compare-picker motion-top-layer";
+  dialog.className = "ui-dialog ui-dialog--sheet compare-picker motion-top-layer";
   dialog.setAttribute("closedby", "any");
   dialog.setAttribute("aria-labelledby", labelledBy);
-  enableDialogLightDismissFallback(dialog);
+  bindDialogDismiss(dialog);
   dialog.addEventListener("close", () => {
     onClose?.();
-    removeAfterExitTransition(dialog);
+    // Removed once its fade-out has finished, so the exit is not cut off.
+    void settleDialogMotion(dialog).then(() => { if (!dialog.open) dialog.remove(); });
     if (trigger?.isConnected) trigger.focus();
   });
   return dialog;
@@ -489,24 +493,28 @@ function createPickerDialog({ labelledBy, trigger, onClose } = {}) {
 
 function pickerPanelHtml({ titleId, title, subtitle = "", body }) {
   const close = label("picker.close");
-  return `<div class="compare-picker__panel">
-    <header class="compare-picker__head">
-      <div class="compare-picker__heading">
-        <h2 id="${escapeHtmlAttr(titleId)}">${escapeHtml(title)}</h2>
-        ${subtitle ? `<p>${escapeHtml(subtitle)}</p>` : ""}
+  return `<header class="ui-dialog__header">
+      <div class="ui-dialog__heading">
+        <h2 class="ui-dialog__title" id="${escapeHtmlAttr(titleId)}">${escapeHtml(title)}</h2>
+        ${subtitle ? `<p class="ui-dialog__description">${escapeHtml(subtitle)}</p>` : ""}
       </div>
-      <button type="button" class="ui-btn ui-btn--icon compare-picker__close" data-picker-close aria-label="${escapeHtmlAttr(close)}" title="${escapeHtmlAttr(close)}">${heroIcon("x-mark", "ui-icon ui-icon--18")}</button>
+      <button type="button" class="ui-btn ui-btn--icon ui-btn--ghost ui-dialog__close" data-dialog-close aria-label="${escapeHtmlAttr(close)}" title="${escapeHtmlAttr(close)}">${heroIcon("x-mark", "ui-icon ui-icon--18")}</button>
     </header>
-    <div class="compare-picker__body">${body}</div>
-  </div>`;
+    <div class="ui-dialog__body compare-picker__body">${body}</div>`;
 }
 
 function pickerSearchHtml({ inputId, placeholder, value = "" }) {
-  return `<form class="ui-input-composite compare-picker__search" data-picker-search role="search">
-    <label class="sr-only" for="${escapeHtmlAttr(inputId)}">${escapeHtml(placeholder)}</label>
-    ${heroIcon("magnifying-glass", "ui-icon ui-icon--16")}
-    <input id="${escapeHtmlAttr(inputId)}" class="ui-input" type="search" maxlength="200" autocomplete="off" placeholder="${escapeHtmlAttr(placeholder)}" value="${escapeHtmlAttr(value)}">
-  </form>`;
+  return renderSearchFieldHtml({
+    tag: "form",
+    size: "lg",
+    wrapperClass: "compare-picker__search",
+    wrapperAttrs: 'data-picker-search role="search"',
+    leadingHtml: `<label class="sr-only" for="${escapeHtmlAttr(inputId)}">${escapeHtml(placeholder)}</label>`,
+    id: inputId,
+    value,
+    placeholder,
+    clearLabel: t("universities.search_clear", "Clear search"),
+  });
 }
 
 function pickerStateHtml(status, retryAttr) {
@@ -521,25 +529,21 @@ export function openUniversitySwapDialog({ currentUni, otherId = "", trigger, re
   let request = null;
   let search = "";
   let status = "loading";
-  let items = [];
+  let entries = [];
   const dialog = createPickerDialog({
     labelledBy: "compareSwapTitle",
     trigger,
     onClose: () => request?.abort(),
   });
 
-  const matchesQuery = (item, query) => {
-    if (!query) return true;
-    const haystack = [compareUniversityName(item), compareLocationText(item), item.name, item.id].filter(Boolean).join(" ").toLowerCase();
-    return haystack.includes(query);
-  };
-
   const resultsHtml = () => {
     if (status === "error" || status === "loading") return pickerStateHtml(status, "data-swap-retry");
-    const query = search.toLowerCase();
-    const filtered = items.filter((item) => matchesQuery(item, query));
+    const filtered = filterUniversitySearchEntries(entries, search, {
+      extraNames: (card) => [compareUniversityName(card), compareLocationText(card)],
+    });
     if (!filtered.length) return `<p class="compare-picker__state">${escapeHtml(t("universities.compare.swap_empty"))}</p>`;
-    return `<ul class="compare-picker__list">${filtered.map((item) => {
+    return `<ul class="compare-picker__list">${filtered.map((entry) => {
+      const item = entry.card;
       const location = compareLocationText(item);
       return `<li><button type="button" class="compare-picker__option" data-swap-option="${escapeHtmlAttr(item.id)}">
         <span class="compare-picker__option-text"><strong>${escapeHtml(compareUniversityName(item))}</strong>${location ? `<small>${escapeHtml(location)}</small>` : ""}</span>
@@ -563,19 +567,20 @@ export function openUniversitySwapDialog({ currentUni, otherId = "", trigger, re
         if (err?.name === "AbortError") throw err;
         return null;
       });
-      let rawItems;
+      let rawEntries;
       if (staticCatalog) {
-        rawItems = staticCatalog.items.map((entry) => entry.card);
+        rawEntries = staticCatalog.items;
       } else {
         const response = await fetch(`${API_BASE}/universities?limit=200&lang=${encodeURIComponent(lang)}`, { signal: current.signal });
         if (!response.ok) throw new Error(`Failed to load universities: ${response.status}`);
         const data = await response.json();
-        rawItems = Array.isArray(data?.items) ? data.items : [];
+        rawEntries = (Array.isArray(data?.items) ? data.items : []).map((card) => ({ card }));
       }
       if (current !== request) return;
       const currentId = String(currentUni?.id || "");
       const excludedId = String(otherId || "");
-      items = rawItems.filter((item) => {
+      entries = rawEntries.filter((entry) => {
+        const item = entry?.card;
         if (!item || item.id == null) return false;
         const isReviewed = item?.admissions_catalog?.availability === "reviewed";
         if (reviewedOnly ? !isReviewed : isReviewed) return false;
@@ -594,12 +599,11 @@ export function openUniversitySwapDialog({ currentUni, otherId = "", trigger, re
   dialog.addEventListener("click", (event) => {
     const target = event.target.closest("button");
     if (!target) return;
-    if (target.matches("[data-picker-close]")) dialog.close();
-    else if (target.matches("[data-swap-retry]")) void loadUniversities();
+    if (target.matches("[data-swap-retry]")) void loadUniversities();
     else if (target.matches("[data-swap-option]")) {
-      const selected = items.find((item) => String(item.id) === target.dataset.swapOption);
+      const selected = entries.find((entry) => String(entry.card.id) === target.dataset.swapOption)?.card;
       if (selected) {
-        dialog.close();
+        void closeDialog(dialog);
         void onChoose?.(selected);
       }
     }
@@ -619,8 +623,17 @@ export function openUniversitySwapDialog({ currentUni, otherId = "", trigger, re
     title: tFormat("universities.compare.swap_title", { name: compareUniversityName(currentUni) }),
     body: `${pickerSearchHtml({ inputId: "compareSwapSearch", placeholder: t("universities.compare.swap_search") })}<div class="compare-picker__results" data-swap-results>${resultsHtml()}</div>`,
   });
-  dialog.showModal();
-  dialog.querySelector("#compareSwapSearch")?.focus();
+  const swapInput = dialog.querySelector("#compareSwapSearch");
+  bindSearchFieldControls({
+    input: swapInput,
+    clearBtn: dialog.querySelector(".compare-picker__search .ui-search__clear"),
+    onClear: () => {
+      search = "";
+      renderResults();
+    },
+  });
+  openDialog(dialog);
+  swapInput?.focus();
   void loadUniversities();
   return dialog;
 }
@@ -680,9 +693,13 @@ function openPicker({ column, trigger, onApply }) {
       ${usingShared ? heroIcon("check", "ui-icon ui-icon--16") : ""}
     </button>` : ""}
     ${pickerSearchHtml({ inputId: "comparePickerSearch", placeholder: label("picker.search"), value: picker.search })}
-    ${levels.length > 1 ? `<div class="compare-picker__levels" role="group" aria-label="${escapeHtmlAttr(catalogLabel("level_label"))}">
-      ${["", ...levels].map((level) => `<button type="button" class="compare-picker__level" data-picker-level="${escapeHtmlAttr(level)}" aria-pressed="${picker.level === level ? "true" : "false"}">${escapeHtml(level ? catalogLabel(`level.${level}`) : catalogLabel("all_levels"))}</button>`).join("")}
-    </div>` : ""}
+    ${levels.length > 1 ? renderFilterTabs({
+      label: catalogLabel("level_label"),
+      attr: "data-picker-level",
+      activeKey: picker.level,
+      items: ["", ...levels].map((level) => ({ key: level, label: level ? catalogLabel(`level.${level}`) : catalogLabel("all_levels") })),
+      className: "compare-picker__levels",
+    }) : ""}
     <p class="compare-picker__count" aria-live="polite" data-picker-count>${picker.status === "ready" ? escapeHtml(tFormat("universities.compare.reviewed.picker.count", { total: formatUiNumber(picker.total) })) : ""}</p>
     <div class="compare-picker__results" data-picker-results>${listHtml()}</div>`;
 
@@ -706,11 +723,23 @@ function openPicker({ column, trigger, onApply }) {
       subtitle: compareUniversityName(column.university),
       body,
     });
+    const searchInput = dialog.querySelector("#comparePickerSearch");
+    if (searchInput) {
+      bindSearchFieldControls({
+        input: searchInput,
+        clearBtn: dialog.querySelector(".compare-picker__search .ui-search__clear"),
+        onClear: () => {
+          picker.search = "";
+          picker.request?.abort();
+          void loadPrograms();
+        },
+      });
+    }
+    setupSlidingIndicator(dialog.querySelector(".compare-picker__levels"), ".ui-tabs__tab");
     if (animate) replayMotion(dialog.querySelector(".compare-picker__body"), "motion-panel-enter");
-    if (keepSearchFocus) {
-      const input = dialog.querySelector("#comparePickerSearch");
-      input?.focus();
-      input?.setSelectionRange(input.value.length, input.value.length);
+    if (keepSearchFocus && searchInput) {
+      searchInput.focus();
+      searchInput.setSelectionRange(searchInput.value.length, searchInput.value.length);
     }
   };
 
@@ -734,8 +763,9 @@ function openPicker({ column, trigger, onApply }) {
       picker.items = append ? [...picker.items, ...data.items] : data.items;
       picker.total = data.total;
       picker.status = "ready";
-    } catch {
+    } catch (error) {
       if (request.signal.aborted || request !== picker.request) return;
+      console.warn("Failed to load comparison study options:", error);
       picker.status = "error";
     }
     if (picker.step === "programs") {
@@ -772,9 +802,10 @@ function openPicker({ column, trigger, onApply }) {
         return;
       }
       onApply(context, resolved);
-      dialog.close();
-    } catch {
+      void closeDialog(dialog);
+    } catch (error) {
       if (!dialog.open) return;
+      console.warn("Failed to apply comparison program:", error);
       picker.step = "programs";
       picker.status = "error";
       render();
@@ -789,9 +820,10 @@ function openPicker({ column, trigger, onApply }) {
       const resolved = await readColumnContext(column.id, context);
       if (!dialog.open) return;
       onApply(context, resolved);
-      dialog.close();
-    } catch {
+      void closeDialog(dialog);
+    } catch (error) {
       if (!dialog.open) return;
+      console.warn("Failed to apply comparison route:", error);
       picker.step = "routes";
       render();
     }
@@ -802,8 +834,7 @@ function openPicker({ column, trigger, onApply }) {
   dialog.addEventListener("click", (event) => {
     const target = event.target.closest("button");
     if (!target) return;
-    if (target.matches("[data-picker-close]")) dialog.close();
-    else if (target.matches("[data-picker-shared]")) { onApply(null, null); dialog.close(); }
+    if (target.matches("[data-picker-shared]")) { onApply(null, null); void closeDialog(dialog); }
     else if (target.matches("[data-picker-level]")) {
       const levelChanged = picker.level !== target.dataset.pickerLevel;
       picker.level = target.dataset.pickerLevel;
@@ -834,7 +865,7 @@ function openPicker({ column, trigger, onApply }) {
 
   document.body.append(dialog);
   render();
-  dialog.showModal();
+  openDialog(dialog);
   (dialog.querySelector("#comparePickerSearch") || dialog.querySelector("[data-picker-route]"))?.focus();
   void loadPrograms();
   return dialog;
@@ -862,13 +893,17 @@ export function mountReviewedComparison(container, universities, photos) {
     const request = column.request = new AbortController();
     column.status = "loading";
     try {
+      const translationsPromise = loadAdmissionsTranslationsForUniversity(column.id).catch(() => null);
       if (!column.routesLoaded) {
         const data = await fetchCompareStudyOptions(column.id, { page: 1 }, { apiBase: API_BASE, signal: request.signal });
         column.sharedRoute = firstYearSharedRoute(data.shared_routes);
         column.routesLoaded = true;
       }
       const context = readableContext(column);
-      const resolved = context ? await readColumnContext(column.id, context, request.signal) : null;
+      const [resolved] = await Promise.all([
+        context ? readColumnContext(column.id, context, request.signal) : Promise.resolve(null),
+        translationsPromise,
+      ]);
       if (request !== column.request || disposed) return;
       column.resolved = resolved;
       column.status = "ready";
@@ -994,8 +1029,14 @@ export function mountReviewedComparison(container, universities, photos) {
     if (fee) {
       const column = columns.find((entry) => entry.id === fee.dataset.uniId);
       if (!column || column.status === "loading" || (column.context.fee_status_context || "unknown") === fee.dataset.compareFee) return;
-      column.context = { ...column.context, fee_status_context: fee.dataset.compareFee };
+      const { uniId, compareFee } = fee.dataset;
+      const hadFocus = document.activeElement === fee;
+      column.context = { ...column.context, fee_status_context: compareFee };
       void reloadColumn(column).then(() => {
+        // Loading removes the pressed button; return focus to it unless the reader has moved on.
+        if (hadFocus && document.activeElement === document.body) {
+          container.querySelector(`[data-uni-id="${CSS.escape(uniId)}"][data-compare-fee="${CSS.escape(compareFee)}"]`)?.focus({ preventScroll: true });
+        }
         // A chosen program keeps its fee status with the saved choice; the shared default route is not saved.
         if (hasSelection(column.context) && column.status === "ready") persistChoice(column, column.context, column.resolved);
       });
@@ -1022,7 +1063,10 @@ export function mountReviewedComparison(container, universities, photos) {
 
   return {
     ready,
-    rerender: render,
+    async rerender() {
+      await loadAdmissionsTranslationsForUniversities(columns.map((column) => column.id)).catch(() => null);
+      render();
+    },
     // Saved choices, budget or exam results changed elsewhere: read them again unless this page made the change.
     onProfileUpdated() {
       if (saving || disposed) return;

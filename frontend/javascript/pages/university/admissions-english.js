@@ -1,32 +1,12 @@
 // The English requirement a path publishes outside the measured checks: an English test that is not required (Stanford)
-// and the course's Standard or Higher level with its IELTS band and section minimum (Imperial). Both read facts that are
-// already in the catalog, so the requirement is visible without opening a source record. Nothing here is a pass or fail.
+// and the course's Standard or Higher level with its IELTS band and section minimum (Imperial). Both read strict
+// requirement records delivered with the context response, so the requirement is visible without parsing fact prose.
 import { t, tFormat } from "../../i18n.js";
 import { isReviewedPublished } from "./admissions-status.js";
 import { minimumNumber } from "./admissions-minimums.js";
 
-const NOT_REQUIRED = /English[- ]proficiency (?:exams?|tests?)\b[^.;]*?\bnot required/i;
 const label = key => t(`university.admissions.key_facts.${key}`);
-// A sentence that exempts only some applicants is not a statement that no test is needed.
-const CONDITIONAL = /\b(?:unless|except|waive[sd]?|exempt\w*|if you|applicants who)\b/i;
 const readable = row => isReviewedPublished(row) && row.applicability?.status !== "mismatched";
-const strings = value => typeof value === "string" ? [value] : Array.isArray(value) ? value.flatMap(strings)
-  : value && typeof value === "object" ? Object.values(value).flatMap(strings) : [];
-
-// The level a course designates ("standard university requirement", "Higher level"); "" when the course page does not say.
-function designatedLevel(facts) {
-  const text = facts.flatMap(row => strings(row.value?.course_english_language_requirement_level)).join(" ");
-  if (/\bhigher\b/i.test(text)) return "higher";
-  return /\bstandard\b/i.test(text) ? "standard" : "";
-}
-
-// IELTS Academic bands the university publishes per level: the overall band and the band every section needs.
-function ieltsLevels(facts) {
-  const row = facts.find(fact => fact.topic === "language_tests" && /ielts/i.test(fact.id) && fact.value?.standard?.overall && fact.value?.higher?.overall);
-  if (!row) return null;
-  const band = level => ({ overall: row.value[level].overall, section: row.value[level].each_element });
-  return { factId: row.id, standard: band("standard"), higher: band("higher") };
-}
 
 const bands = ({ overall, section }) => Number.isFinite(section)
   ? tFormat("university.admissions.key_facts.english_bands", { overall: minimumNumber("IELTS", overall), section: minimumNumber("IELTS", section) })
@@ -38,15 +18,17 @@ const bands = ({ overall, section }) => Number.isFinite(section)
  * @returns {Array<{kind: string, factId: string, mark: string, text: string, note?: string}>} Checklist items; empty when none applies.
  */
 export function englishRequirementItems(resolved) {
-  const facts = (resolved?.facts || []).filter(readable);
-  const statesNotRequired = text => text.split(/(?<=\.)\s+/).some(sentence => NOT_REQUIRED.test(sentence) && !CONDITIONAL.test(sentence));
-  const notRequired = facts.find(row => strings(row.value).some(statesNotRequired));
-  if (notRequired) return [{ kind: "language", factId: notRequired.id, mark: "note", text: label("english_not_required") }];
-  const ielts = ieltsLevels(facts);
-  if (!ielts) return [];
-  const level = designatedLevel(facts);
+  const readableIds = new Set((resolved?.facts || []).filter(readable).map(row => row.id));
+  const records = (Array.isArray(resolved?.requirement_records) ? resolved.requirement_records : [])
+    .filter(record => readableIds.has(record.fact_id));
+  const notRequired = records.find(record => record.category === "english_not_required");
+  if (notRequired) return [{ kind: "language", factId: notRequired.fact_id, mark: "note", text: label("english_not_required") }];
+  const ielts = records.find(record => record.category === "ielts_levels");
+  if (!ielts?.standard || !ielts?.higher) return [];
+  const level = records.find(record => record.category === "course_english_level")?.level || "";
+  const selectedBand = level ? ielts[level] : null;
   const note = label("english_other_tests");
-  return [{ kind: "language", factId: ielts.factId, mark: "note", note,
-    text: level ? tFormat("university.admissions.key_facts.english_level", { level: label(`english_level_${level}`), bands: bands(ielts[level]) })
+  return [{ kind: "language", factId: ielts.fact_id, mark: "note", note,
+    text: selectedBand ? tFormat("university.admissions.key_facts.english_level", { level: label(`english_level_${level}`), bands: bands(selectedBand) })
       : tFormat("university.admissions.key_facts.english_levels", { standard: bands(ielts.standard), higher: bands(ielts.higher) }) }];
 }

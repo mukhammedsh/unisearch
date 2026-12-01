@@ -7,11 +7,12 @@ Use this document as the source of truth for new UI work. Global tokens and shar
 ## Design Direction
 
 - Build working screens first. Catalog, ranking, guide, profile, and university detail pages should solve the task immediately, not behave like decorative landing pages.
-- Favor restrained academic/product UI over generic SaaS styling. Avoid plastic gradients, loud AI-style visuals, and one-off decorative effects.
-- Reference archetypes: Align UI work with three core aesthetic archetypes (available as reference specifications in `awesome-design-md`):
-  - **Linear (`linear.app`)** for data-dense productivity: catalog grids, search & filter toolbars, comparison matrices, metric indicators, and compact sorting controls. Emphasizes tight layout discipline, micro-elevation, and zero box borders.
-  - **Notion (`notion`)** for structured academic content: university detail pages, study options, admission routes, policy condition lists, deadline schedules, and explanatory callouts. Emphasizes clean typographic hierarchy, comfortable reading rhythm, and distraction-free content blocks.
-  - **Cal.com (`cal`)** for focused applicant workflows: applicant profile inputs (GPA, test scores, financial budgets), modal dialogs, and interactive selection sheets. Emphasizes clean borderless form fields, distinct focus outlines, and frictionless task completion.
+- Favor a quiet, practical academic tool over generic SaaS task trackers or editorial newspaper styling. Keep the unified `Inter` type system and the Deep Atlas Teal + warm paper palette; avoid plastic gradients, loud AI-style visuals, and one-off decorative effects.
+- Design philosophy — **Academic Atlas & Admissions Handbook**: UniSearch draws its structural habits from four domain-fit product references rather than generic SaaS templates:
+  - **GOV.UK / UCAS** — structural clarity for admission rules, eligibility conditions, exceptions, deadlines, and step-by-step selection controls, reducing cognitive load for applicants comparing unfamiliar education systems.
+  - **Stripe Docs** — clean technical hierarchy for long reading sections, constrained prose columns (`~65–72ch`), clear subheadings, and quiet inline footnotes and links to official university sources.
+  - **Airbnb / Booking** — catalog cards and split map discovery where the 16:9 campus photograph is the primary visual anchor, surrounding chrome stays quiet, and 3–4 core facts scan in a couple of seconds without competing badges or box clutter.
+  - **Wise** — transparent presentation of tuition, currencies, one-time fees, and side-by-side comparisons with aligned tabular figures (`font-variant-numeric: tabular-nums`) and honest scope notes.
 - Borderless surface hierarchy: UniSearch intentionally avoids visible box borders. Cards, panels, inputs, chips, badges, and buttons are borderless in resting, hover, active, and selected states. Use semantic surface contrast (`var(--surface-soft)`, `var(--surface-solid)`), restrained micro-elevation (`var(--shadow-xs)`, `var(--shadow-micro)`), and disciplined whitespace instead. The main catalog search and filter bar is the visual reference for this modern, minimal clarity.
 - Keep visual hierarchy clear and never let two adjacent visible components share an indistinguishable surface: page background -> solid working surfaces -> soft nested controls -> selectively raised controls or overlays.
 - Use real university media where it helps identify a university. Do not use atmospheric imagery when the user needs to inspect a concrete university.
@@ -22,21 +23,21 @@ Use this document as the source of truth for new UI work. Global tokens and shar
 
 Use existing CSS variables instead of new hard-coded palettes. All colors in components and pages must reference these tokens:
 
-- Fonts: `--font-sans` and `--font-display` both use `Inter` as a unified sans-serif family. Do not mix secondary geometric display fonts (`Plus Jakarta Sans`, etc.).
+- Fonts: `--font-sans` and `--font-display` both use self-hosted variable `Inter` as a unified sans-serif family (`latin`, `latin-ext`, `cyrillic`, and `cyrillic-ext` subsets covering English, Russian, and all 9 Kazakh Cyrillic letters). Do not mix secondary display fonts (`Plus Jakarta Sans`, serif pairings, etc.). Use `font-variant-numeric: tabular-nums` on prices, ranks, percentages, counters, comparison table cells, numeric inputs, and calendar dates so numbers align cleanly.
 - Font weights: `--font-weight-regular` (`400`) for body copy, `--font-weight-medium` (`500`) for controls and compact labels, and `--font-weight-semibold` (`600`) for page headings and deliberately emphasized values. Product UI must not use weights above `600`.
 - Type Scale: `--text-xs` (11px), `--text-sm` (13px), `--text-base` (14px), `--text-md` (16px), `--text-lg` (18px), `--text-xl` (20px), `--text-2xl` (24px), `--text-3xl` (28px).
 - Line Heights: `--leading-tight` (1.25), `--leading-normal` (1.5), `--leading-loose` (1.7).
-- Spacing uses shared `--space-*` primitives from 1px to 96px and semantic aliases (`--layout-page-gutter`, `--layout-section-gap`, `--component-card-padding`, `--component-card-gap`, and `--component-control-gap`) for repeated roles and responsive changes.
-- Accent: `--accent` (`#4F46E5` light / `#5850EC` dark, reserved for solid fills and indicators), `--accent-text` (`#4338CA` light / `#A5B4FC` dark, for foreground text and icons), `--accent-strong`, `--accent-press`, `--accent-soft`, `--accent-faint`, `--accent-panel`, `--accent-active-surface`, `--accent-active-hover-surface`, `--accent-active-press-surface`. Browser chrome reads `--accent` through `theme-init.js`; external SVG logos mirror `#4F46E5` (`whitelogo.svg`, `minilogo.svg`) and `#818CF8` (`darklogo.svg`) because they do not inherit CSS custom properties.
+- Spacing uses shared `--space-*` primitives from 1px to 96px and semantic aliases (`--layout-page-gutter`, `--layout-section-gap`, `--component-card-padding`, and `--component-control-gap`) for repeated roles and responsive changes.
+- Accent: Deep Atlas Teal — `--accent` (`#0F5C6E` light / `#1F7A8C` dark, reserved for solid fills and indicators), `--accent-text` (`#0B4A59` light / `#67C5D6` dark, for foreground text and icons), `--accent-strong`, `--accent-press`, `--accent-soft`, `--accent-faint`, `--accent-panel`, `--accent-active-surface`, `--accent-active-hover-surface`, `--accent-active-press-surface`. Browser chrome reads `--accent` through `theme-init.js`; external SVG logos mirror `#0F5C6E` (`whitelogo.svg`, light `minilogo.svg`) and `#67C5D6` (`darklogo.svg`, dark `prefers-color-scheme` branch of `minilogo.svg`) because they do not inherit CSS custom properties.
 - Interaction states: `--interaction-hover-text`, `--interaction-hover-surface`, `--interaction-press-surface`, `--interaction-active-text`, `--interaction-active-surface`, `--focus-ring`, and `--interaction-disabled-opacity`. Reusable links, tabs, buttons, and icon controls must use these tokens instead of choosing local hover, press, focus, or disabled values. Semantic danger, warning, and success controls keep their matching status tokens.
 - Backgrounds & Surfaces: `--bg`, `--bg-soft`, `--surface-solid` (alias `--card`), `--surface`, `--surface-soft`, `--surface-raised`, `--surface-raised-hover`, `--surface-raised-press`, plus context-scoped `--control-bg`, `--control-shadow`, `--interaction-hover-surface`, and `--interaction-press-surface` (defaulting to `--surface-soft` / `none` on `--surface-solid` and flipping automatically to `--surface-raised` / `--shadow-xs` / `--surface-raised-hover` / `--surface-raised-press` inside soft containers).
 - Text: `--text`, `--text-muted`.
-- Lines & state rings: `--line`, `--line-strong`, `--line-faint`, `--line-accent`, `--line-grant`, `--line-warning`, `--line-danger`, `--line-info`. These tokens are reserved for focus outlines, separators, and non-box state rings; they must not reintroduce default card or control borders.
+- Lines & state rings: `--line`, `--line-strong`, `--line-faint`, `--line-accent`, `--line-grant`, `--line-danger`. These tokens are reserved for focus outlines, separators, and non-box state rings; they must not reintroduce default card or control borders.
 - Statuses:
-  - Success: `--color-success`, `--color-success-muted`, `--color-success-bg`.
-  - Warning: `--color-warning`, `--color-warning-bright`, `--color-warning-bg`.
+  - Success: `--color-success`, `--color-success-bg`.
+  - Warning: `--color-warning`, `--color-warning-bg`.
   - Danger: `--color-danger`, `--color-danger-muted`, `--color-danger-bg`.
-  - Info: `--color-info`, `--color-info-muted`, `--color-info-bg`.
+  - Info: `--color-info`, `--color-info-bg`.
 - Skeletons: `--skeleton-base`, `--skeleton-highlight`.
 - Selection: `--selection-bg`, `--selection-text`.
 - Radius: `--radius-xs` (4px), `--radius-sm` (8px), `--radius-md` (10px), `--radius-base` (12px), `--radius-lg` (16px), `--radius-xl` (20px), `--radius-full` (999px for progress/switches), `--radius-circle` (50%).
@@ -46,31 +47,32 @@ Use existing CSS variables instead of new hard-coded palettes. All colors in com
 
 | Semantic Token | Light (`:root`) | Dark (`:root[data-theme="dark"]`) | Purpose |
 | :--- | :--- | :--- | :--- |
-| `--bg` | `#F5F6F8` | `#0B0C0E` | Page body background |
-| `--bg-soft` | `#ECEEF3` | `#111317` | Toolbar, filter bar, secondary background |
-| `--surface-solid` (`--card`) | `#FFFFFF` | `#15181D` | Main cards, modals, lists |
+| `--bg` | `#F6F5F2` | `#0D1013` | Page body background (warm paper in light, slate neutral in dark) |
+| `--bg-soft` | `#EFECE6` | `#12161B` | Toolbar, filter bar, secondary background |
+| `--surface-solid` (`--card`) | `#FFFFFF` | `#151A1F` | Main cards, modals, lists |
 | `--dropdown-surface` | `var(--surface-solid)` | `var(--surface-soft)` | Open select triggers and dropdown panels (with `--shadow-dropdown-trigger` / `--shadow-dropdown` so they stay separated from cards) |
-| `--surface` | `rgba(255, 255, 255, 0.90)` | `rgba(21, 24, 29, 0.88)` | Translucent header, floating docked bars |
-| `--surface-soft` | `#ECEFF4` | `#20242B` | Form inputs, chip/tag pills, nested controls |
-| `--surface-raised` | `var(--surface-solid)` | `#2B303A` | Nested controls and pills elevated above `--surface-soft` |
-| `--surface-raised-hover` | `var(--interaction-hover-surface)` | `#343A46` | Hover fill for `--surface-raised` controls inside soft containers |
-| `--surface-raised-press` | `var(--interaction-press-surface)` | `#252A33` | Press (`:active`) fill for `--surface-raised` controls inside soft containers |
+| `--surface` | `rgba(255, 255, 255, 0.90)` | `rgba(21, 26, 31, 0.88)` | Translucent header, floating docked bars |
+| `--surface-soft` | `#ECEAE4` | `#1F262D` | Form inputs, chip/tag pills, nested controls |
+| `--surface-raised` | `var(--surface-solid)` | `#29323B` | Nested controls and pills elevated above `--surface-soft` |
+| `--surface-raised-hover` | `var(--interaction-hover-surface)` | `#323D48` | Hover fill for `--surface-raised` controls inside soft containers |
+| `--surface-raised-press` | `var(--interaction-press-surface)` | `#222931` | Press (`:active`) fill for `--surface-raised` controls inside soft containers |
 | `--surface-control-on-bg` | `var(--surface-solid)` | `var(--surface-soft)` | Neutral interactive buttons and segmented shells sitting directly on `--bg` |
 | `--control-badge-bg` | `var(--surface-soft)` | `var(--surface-raised)` | Count badges inside `--surface-control-on-bg` controls at rest |
 | `--control-badge-hover-bg` | `var(--surface-solid)` | `var(--surface-raised-hover)` | Count badges inside `--surface-control-on-bg` controls on hover or open |
 | `--dropdown-surface` | `var(--surface-solid)` | `var(--surface-soft)` | Floating menu surface shared by `.custom-options`, `.u-recent-popover`, `.navbar-search-suggestions`, and `.uni-status-overflow-popover` |
 | `--dropdown-radius` | `var(--radius-base)` | `var(--radius-base)` | Shared corner radius for floating menus and select triggers (`12px`) |
 | `--dropdown-row-height` | `36px` (`44px` coarse) | `36px` (`44px` coarse) | Shared minimum row block-size inside dropdowns and floating menus |
-| `--text` | `#111827` | `#F3F4F6` | Primary high-contrast typography |
-| `--text-muted` | `#525D70` | `#9AA4B4` | Secondary labels, descriptions, captions |
-| `--interaction-hover-surface` | `#E6E9F0` | `#282C34` | Neutral hover fill and open menu/popover trigger fill |
-| `--interaction-press-surface` | `#DCE0E9` | `#1B1E24` | Neutral deeper press (`:active`) fill |
+| `--text` | `#14181F` | `#F2F4F6` | Primary high-contrast typography |
+| `--text-muted` | `#525864` | `#99A3AE` | Secondary labels, descriptions, captions |
+| `--interaction-hover-surface` | `#E5E2DA` | `#262E36` | Neutral hover fill and open menu/popover trigger fill |
+| `--interaction-press-surface` | `#DBD7CD` | `#1A2026` | Neutral deeper press (`:active`) fill |
 | `--line` | `rgba(15, 23, 42, 0.16)` | `rgba(255, 255, 255, 0.16)` | Focus ring or structural separator, never a default component box |
 | `--line-strong` | `rgba(15, 23, 42, 0.28)` | `rgba(255, 255, 255, 0.28)` | Prominent structural separator or non-box state ring |
 | `--line-faint` | `rgba(15, 23, 42, 0.08)` | `rgba(255, 255, 255, 0.08)` | Subtle separator where whitespace alone cannot express structure |
-| `--accent` | `#4F46E5` | `#5850EC` | Primary action button fill, active indicator |
-| `--accent-text` | `#4338CA` | `#A5B4FC` | Accent foreground text and icons on light or dark surfaces |
-| `--accent-press` | `#312E81` | `#4338CA` | Primary CTA `:active` press fill |
+| `--accent` | `#0F5C6E` | `#1F7A8C` | Primary action button fill, active indicator (Deep Atlas Teal) |
+| `--accent-text` | `#0B4A59` | `#67C5D6` | Accent foreground text and icons on light or dark surfaces |
+| `--accent-strong` | `#0A4352` | `#227F91` | Primary CTA `:hover` fill (WCAG AA >= 4.5:1 with `--text-inverse` in both themes) |
+| `--accent-press` | `#083945` | `#165D6B` | Primary CTA `:active` press fill |
 | `--accent-soft` | `color-mix(in oklab, var(--accent) 12%, transparent)` | `color-mix(in oklab, var(--accent) 22%, transparent)` | Active row highlight, soft badge background |
 | `--accent-active-surface` | `color-mix(in oklab, var(--accent) 16%, var(--surface-solid))` | `color-mix(in oklab, var(--accent) 26%, var(--surface-solid))` | Persistent selected control fill (toggles, active radio segments) |
 | `--accent-active-hover-surface` | `color-mix(in oklab, var(--accent) 22%, var(--surface-solid))` | `color-mix(in oklab, var(--accent) 33%, var(--surface-solid))` | Hover fill for interactive selected toggles |
@@ -84,10 +86,10 @@ Use existing CSS variables instead of new hard-coded palettes. All colors in com
 | `--color-danger-bg` | `#fef2f2` | `rgba(239, 68, 68, 0.14)` | Error badge/banner background |
 | `--color-info` | `#1d4ed8` | `#93c5fd` | Informational note, exam group badge |
 | `--color-info-bg` | `#eff6ff` | `rgba(59, 130, 246, 0.14)` | Info badge/banner background |
-| `--skeleton-base` | `#e5e7eb` | `#222427` | Base layer of loading placeholder |
+| `--skeleton-base` | `#E6E3DC` | `#22282F` | Base layer of loading placeholder |
 | `--skeleton-highlight` | `rgba(255, 255, 255, 0.65)` | `rgba(255, 255, 255, 0.08)` | Shimmer wave of loading placeholder |
 | `--selection-bg` | `color-mix(var(--accent) 16%)` | `color-mix(var(--accent) 35%)` | User mouse text selection background |
-| `--selection-text` | `#111827` | `#ffffff` | User mouse text selection color |
+| `--selection-text` | `#14181F` | `#ffffff` | User mouse text selection color |
 
 When a page has older local tokens or arbitrary HEX/RGB values, map them back toward the shared tokens rather than expanding the local palette. Hardcoding colors in page-specific CSS files is strictly prohibited.
 
@@ -105,7 +107,6 @@ Use this structure for catalog-like or data-heavy pages:
 Good references:
 
 - `frontend/css/universities/*` catalog toolbar, filters, and university cards.
-- `frontend/css/ranking.css` ranking list.
 - `frontend/css/guide.css` guide sidebar and content sections.
 
 Guide articles use a constrained reading column and mark the current contents link with a selected surface and a stronger font weight. Underline links to related articles in the body text so they remain identifiable without color.
@@ -142,7 +143,7 @@ UniSearch uses a shared spacing scale with compact 2px and 6px steps, a regular 
 | `--space-10` / `--space-12` | 40px / 48px | Major page-level separation |
 | `--space-16` / `--space-20` / `--space-24` | 64px / 80px / 96px | Rare top-level breathing room |
 
-Use `--layout-page-gutter`, `--layout-section-gap`, `--component-card-padding`, `--component-card-gap`, and `--component-control-gap` for repeated layout roles. Their mobile overrides live in the shared foundation stylesheet.
+Use `--layout-page-gutter`, `--layout-section-gap`, `--component-card-padding`, and `--component-control-gap` for repeated layout roles. Their mobile overrides live in the shared foundation stylesheet.
 
 ### 1. Layout Ownership Principle
 - Reusable components (cards, badges, list items, buttons) must have zero external margins (`margin: 0`).
@@ -167,6 +168,12 @@ Use shared `var(--space-*)` or semantic aliases in margin, padding, gap, and scr
 - `declaration-block-no-duplicate-properties` and `declaration-block-no-shorthand-property-overrides`: a property repeated in one block, or a shorthand that resets a longhand above it. An intentional fallback (for example `100vh` before `100dvh`) carries a `stylelint-disable-next-line ... -- reason` comment.
 - `scale-unlimited/declaration-strict-value`: colors, `font-size`, `font-weight` and radii must use a token, a function or a keyword; raw values live only in `shared/01-foundation.css`.
 
+Custom property ownership and selector discipline:
+
+- **Global tokens live in `frontend/css/shared/01-foundation.css`:** Palette, typography, spacing, radius, elevation, z-index, layout (`--nav-height`, `--mobile-safe-gutter`, `--layout-*`, `--bottom-nav-*`), and motion (`--motion-*`) tokens belong exclusively in `shared/01-foundation.css` `:root` / `:root[data-theme="dark"]`. Do not add `:root` token blocks in other stylesheets.
+- **Component-scoped and runtime custom properties stay local:** Component hooks (such as `--ui-dialog-width`, `--ui-counter-bg`, `--control-bg`, `--motion-layer-translate`) and JS-measured layout/position variables (such as `--guide-navbar-height`, `--tour-spot-*`, `--recenter-*`, `--tradeoff-fill-*`, `--guide-preview-*`) belong on their owning component selector rather than `:root`, and must reference shared tokens for their fallbacks instead of duplicating raw global dimensions.
+- **Keep selector specificity flat:** Wrap incidental structural filters (long `:has(...)` predicates, `:not(...)` guards, or remote ancestor contexts) in `:where(...)` so selectors compete only on meaningful component and state classes instead of escalating to `0,6,0+`. Avoid `:root` specificity prefixes unless a documented `@starting-style` or top-level override requires them.
+
 ### 3. Responsive Spacing
 - On desktop, page container padding uses `var(--layout-page-gutter)`; it resolves to 24px.
 - At `<= 768px`, the page gutter and card padding resolve to 16px. At `<= 480px`, the page gutter resolves to 12px. Keep responsive overrides in semantic aliases rather than page-specific pixel values.
@@ -187,11 +194,30 @@ Breakpoints must describe available content space, not a device name. Keep a non
 
 ## Components
 
+### Component registry
+
+Check this table before building a UI element. Extend the shared component with a modifier instead of adding a page-level copy. When a copy is merged into a shared component, add the retired class to `RETIRED_COMPONENT_CLASSES` in `scripts/check-ui-primitives.mjs`; `npm run check:ui-primitives` (run in CI) then rejects it in frontend HTML, JS, and CSS.
+
+| Need | Shared component | Behavior |
+| --- | --- | --- |
+| Action button, icon button | `.ui-btn` (+ size and tone modifiers) | — |
+| Text, number, date, textarea field | `.ui-input`, `.ui-input-composite` | — |
+| Search field | `.ui-search` | `utils/search-field.js` |
+| Select, dropdown | `.ui-select`, `.custom-select-trigger` | `utils/selects.js` |
+| On/off setting | `.ui-switch` | — |
+| Icon toggle group (list/map, photo/map) | `.ui-segmented` | — |
+| Section tabs, text filter choice | `.ui-tabs`, `.ui-tabs__tab`, `.ui-tabs--sm` | `components/tabs.js`, `setupSlidingIndicator` |
+| Info hint `(i)`, status explanation | `.ui-tooltip-wrap`, `.ui-tooltip-trigger`, `.ui-tooltip-bubble` | `tooltip.js` (bound once in `main.js`) |
+| Modal, confirmation, phone bottom sheet, filter drawer | `<dialog class="ui-dialog">`, `.ui-dialog--sheet`, `.ui-dialog__close` | `components/dialog.js` |
+| Status, funding, or level label | `.ui-badge` (+ tone modifiers) | `components/badge.js` (`badgeClass`) |
+| Number count | `.ui-counter`, `.ui-counter--accent` | — |
+| Month calendar | `shared/11-calendar.css` | — |
+
 ### Buttons
 
 - Shared primitives & control scale (defined globally in `frontend/css/shared/01-foundation.css`):
   - Scale tokens: `--control-height-sm` (`32px` / `--control-radius-sm` `8px`), `--control-height-md` (`40px` / `--control-radius-md` `12px`), and `--control-height-lg` (`44px` / `--control-radius-md` `12px`).
-  - Use `.ui-btn` (with optional `.ui-btn--sm` / `.ui-btn--lg`, `.ui-btn--icon`, and `.ui-btn--primary`, `.ui-btn--on-bg`, `.ui-btn--ghost`, `.ui-btn--subtle`, or `.ui-btn--danger-soft`) for standard buttons/CTAs and `.ui-segmented` + `.ui-segmented__item` for connected segmented toggles; page classes only supply local layout or page-specific rules without redefining the base primitive in page stylesheets.
+  - Use `.ui-btn` (with optional `.ui-btn--sm` / `.ui-btn--lg`, `.ui-btn--icon`, and `.ui-btn--primary`, `.ui-btn--on-bg`, `.ui-btn--ghost`, `.ui-btn--subtle`, or `.ui-btn--danger-soft`) for standard buttons/CTAs and `.ui-segmented` + `.ui-segmented__item` for connected segmented toggles (`aria-pressed`, icon-only; a single-choice text filter uses the `.ui-tabs` filter bar below, because a connected segmented row cannot wrap or scroll in a narrow column); page classes only supply local layout or page-specific rules without redefining the base primitive in page stylesheets.
 - Primary: filled accent (`--accent`), `--text-inverse`, `var(--control-height-lg)` (`44px`) for standalone/footer CTAs or `var(--control-height-md)` (`40px`) in compact toolbars, `var(--control-radius-md)` (`12px`), medium/semibold label.
 - Secondary: `var(--control-bg)` (`--surface-soft`, or `--surface-control-on-bg` when sitting directly on `--bg`), no border, text color `var(--text)`. Add `var(--shadow-xs)` or `var(--shadow-micro)` only when its parent surface would otherwise make the control disappear.
 - Subtle / utility: no border, `background: var(--control-bg)`, and `box-shadow: var(--control-shadow)` (`none` on `--surface-solid`, stepping up to `--surface-raised` with `--shadow-xs` inside soft containers). Avoid heavy outlines where soft surface contrast already defines the element cleanly.
@@ -211,6 +237,7 @@ Use the shared calendar stylesheet for month grids, weekday labels, day states, 
 - Focus: `--focus-ring` outline (`2px solid var(--focus-ring)` with `2px` offset on `:focus-visible` / `:focus-within`); do not add a border only for focus.
 - Never show raw API/network errors in visible form messages.
 - Composite fields with an embedded icon, unit, clear button, reveal button, or similar action use one `.ui-input-composite` surface (with `.ui-input-composite--lg` for `44px` fields). The container owns hover, focus-within, invalid, and disabled states; its inner `.ui-input` remains transparent. Hovering or focusing an embedded action must preserve the state of the full field, while the action may use `--interaction-active-surface` as a local cue.
+- Search fields share one `.ui-search` primitive built on `.ui-input-composite` (rendered and wired via `frontend/javascript/utils/search-field.js`): leading magnifying-glass icon (`.ui-search__icon`, highlighted on hover and `:focus-within`), transparent `.ui-input.ui-search__input` with native WebKit cancel buttons suppressed and `autocomplete="off"` / `autocorrect="off"` / `autocapitalize="none"` / `spellcheck="false"` / `enterkeyhint="search"`, and an embedded `.ui-btn.ui-btn--icon.ui-btn--ghost.ui-search__clear` button shown while the input has text. Use `.ui-search--lg` (`44px`) in headers, program toolbars, and modal pickers, and `.ui-search--sm` (`36px`) inside searchable custom selects.
 
 ### Switches
 
@@ -238,17 +265,37 @@ Use the shared calendar stylesheet for month grids, weekday labels, day states, 
 
 ### Tabs
 
+- Every underline tab bar is `.ui-tabs` with `.ui-tabs__tab` buttons (`.ui-tabs--sm` for secondary filters inside a section, such as study level), styled from ARIA state, never a page class.
+- Switching sections (university tabs, requirement profiles) is a `role="tablist"` wired by `setupTabs(tablist, { onSelect })` from `frontend/javascript/components/tabs.js`: `aria-selected`, roving `tabindex`, Arrow keys, Home and End, with selection following focus. Panels are `role="tabpanel"` with `aria-labelledby`. Narrowing one list or view (study level filters, the All/Saved scope, the comparison fee status) is a `role="group"` of `aria-pressed` buttons from `renderFilterTabs()`. Choosing a study level looks the same everywhere it is a tab choice.
+- A bar re-rendered on each choice wraps the render in `renderKeepingFocus()` so keyboard focus returns to the chosen control.
 - Prefer underlined tabs for primary page sections.
-- Keep tabs horizontally scrollable on mobile.
-- Active state: accent text and a 2px pill-rounded accent underline (`height: 2px`, `border-radius: var(--radius-full)`, `background: var(--accent)`, `bottom: 0`).
-- Sliding indicator: interactive tab bars use `setupSlidingIndicator` to smoothly transition the 2px pill indicator between hovered and active tabs. Fallback `::after` underlines match this exact 2px pill specification.
+- Keep tabs on one row, horizontally scrollable on mobile with faded edges; do not wrap them.
+- Active state: accent text and a 2px pill-rounded accent underline (`border-block-end: 2px solid var(--accent)`, `border-radius: var(--radius-full)`, `bottom: 0`); a border, unlike a background, survives Forced Colors Mode.
+- Sliding indicator: bars updated in place use `setupSlidingIndicator(element | selector, ".ui-tabs__tab")` to transition the 2px pill indicator between hovered and active tabs (it follows `aria-selected`/`aria-pressed`). Bars re-rendered on every choice keep the static `::after` underline, which matches this exact 2px pill specification.
 - Avoid filled pill tabs for major page navigation unless the local pattern already requires it.
+
+### Badges and counters
+
+- Every compact, non-interactive label (status, funding, study level, metadata tag) is `.ui-badge`: `--space-6` (`24px`) minimum height, `--space-1` / `--space-2` padding, `--radius-sm`, `--text-xs` at `500`, tabular numbers, and wrapping text. Render a leading Heroicon inside it with `renderInlineIcon()` / `heroIcon()` at `12-14px`.
+- Tones map to semantic tokens only: neutral (default, `--control-bg` + `--control-shadow` with `--text-muted`, so it steps up inside soft containers), `--accent` (`--accent-panel` + `--interaction-active-text`), `--success`, `--warning`, `--danger`, and `--info` (`--color-*-bg` + `--color-*`). Renderers that carry a data-driven tone use `badgeClass(tone, extraClass)` from `frontend/javascript/components/badge.js`, which also accepts the aliases `warn`, `good`, `positive`, and `muted`; never interpolate a tone into a page-specific modifier.
+- `.ui-badge--raised` puts the tone on an opaque `--surface-solid` with `--shadow-sm` for badges over imagery, such as the catalog card status triggers (`.uni-status-trigger` keeps only its round size and tooltip role).
+- Numeric counts are `.ui-counter` (a `--space-5` round pill on `--control-badge-bg`) or `.ui-counter--accent` (`--accent` with `--text-inverse`) for navigation, filter, and map cluster counts. A parent may set `--ui-counter-size` (compact toolbars) or `--ui-counter-bg` (its own hover or open surface). When the number alone is ambiguous, give its control an accessible name that includes the count, for example `Saved (3)`, and mark the visual counter `aria-hidden="true"`.
+- The words carry the meaning; color is never the only cue. Both primitives draw a `1px` outline in Forced Colors Mode. Page CSS may add placement only (gaps, margins, `width: fit-content`, absolute position), never a badge surface, radius, or type.
 
 ### Tooltips and Floating UI
 
 - Tooltips use dark neutral surfaces with compact text and `cursor: help` triggers.
+- Open tooltip bubbles enter the browser top layer as `popover="manual"` (with `--z-tooltip` as the non-popover fallback) and position against the viewport, flipping above their trigger when space below is tight so scroll containers, masks, sticky headers, and open `<dialog>` modals never clip them.
 - On mouse pointers (`pointerType === "mouse"`), tooltips open transiently via `:hover` (and `:focus-within` for keyboard navigation) without pinning `.is-open` or pressing on click, and clicking a tooltip trigger on a catalog or map-list university card passes through to open or focus that university; touch and stylus taps (`pointerType === "touch" | "pen"`) toggle `.is-open` without navigating and dismiss on outside tap or `Escape`.
 - Modals and drawers are floating layers: they may use stronger shadows and backdrop blur.
+
+### Dialogs
+
+- Every modal is a native `<dialog>` opened with `openDialog()` and closed with `closeDialog()` from `frontend/javascript/components/dialog.js`. `bindDialogDismiss()` routes Escape, `closedby="any"` light dismiss, buttons marked `data-dialog-close`, and (where `closedby` is missing, or for a full-viewport dialog that passes `isOutside`) a press that starts and ends outside the dialog to one handler; pass `onDismiss` to guard unsaved changes. A drag that ends outside never dismisses.
+- One surface: `.ui-dialog` (`--radius-xl`, `--surface-solid`, `--shadow-md`, `--backdrop` with a `2px` blur), `.ui-dialog--sm` for confirmations, and `--ui-dialog-width` for a content-specific width. Structure content with `.ui-dialog__header`, `.ui-dialog__heading`, `.ui-dialog__title`, `.ui-dialog__description`, `.ui-dialog__body` (the scroll area), and `.ui-dialog__footer`. Add `.ui-dialog--sheet` when the dialog should become a bottom sheet on phones (`<= 640px`); other dialogs stay centered cards at every width.
+- Catalog filters use one card in two places: the desktop column (`#uSidebar`) and, at 1024px and below, `#filterDialog`, which takes the card while it is open. It is a full-height drawer on tablets and a sheet on phones.
+- A message that must stay visible over an open modal joins the top layer as a manual popover. The connection banner also moves back on top when a dialog opens after it.
+- Close buttons are `ui-btn ui-btn--icon ui-btn--ghost ui-dialog__close` with the `x-mark` icon at `ui-icon--18` and a localized `aria-label`. The dark full-viewport photo viewer keeps its `d-gallery-button` controls because they sit on imagery.
 - Floating UI must remain keyboard accessible and respect `prefers-reduced-motion`.
 
 ## Type Scale
@@ -325,13 +372,11 @@ To eliminate the "Z-Index escalation race" (`z-index: 15`, `60`, `80`, `100`, `4
 2. **Local Layers:** Within an isolated context, only micro-layers (`-1`, `0`, `1`, `2`) are permitted for pseudo-elements and sticky columns/headers.
 3. **Global Semantic Layers:** Cross-component layering must use the standard tokens declared in `frontend/css/shared/01-foundation.css`:
    - `--z-nav` (`1000`): Sticky page header and primary navigation bar.
-   - `--z-dropdown` (`1200`): Search suggestions, autocomplete popups, custom select menus, and tooltips (`calc(var(--z-dropdown) + 1)` for active tooltip wrappers).
-   - `--z-docked-control` (`1300`): Floating action buttons, docked bottom comparison bar.
-   - `--z-drawer` (`2000`): Slide-over filter drawers on tablet/mobile.
-   - `--z-tray` (`1400`): Sticky bottom sheet notifications.
+   - `--z-dropdown` (`1200`): Search suggestions, autocomplete popups, and custom select menus.
+   - `--z-tray` (`1400`): Sticky bottom sheet notifications and docked comparison bar.
    - `--z-modal` (`8000`): Modal dialogs and dark backdrops.
-   - `--z-modal-raised` (`8200`): Secondary nested dialogs or confirm prompts.
    - `--z-toast` (`9000`): Global toast alerts and notification banners.
+   - `--z-tooltip` (`9200`): Info tooltips fallback layer (top-layer `popover="manual"` where supported).
    - `--z-loading-bar` (`9400`): Top progress bar during page navigation.
    - `--z-initial-loader` (`10000`): First-paint loading splash screen.
 
@@ -347,7 +392,7 @@ Raw numeric z-indices outside `[-1, 0, 1, 2]` are strictly forbidden and guarded
 
 ## Motion
 
-- Use the shared tokens in `frontend/css/shared/06-motion-accessibility.css`: `--motion-instant`, `--motion-snappy`, `--motion-fast`, `--motion-medium`, `--motion-slow`, and the shared easing variables.
+- Use the shared motion tokens in `frontend/css/shared/01-foundation.css`: `--motion-instant`, `--motion-snappy`, `--motion-fast`, `--motion-medium`, `--motion-slow`, and the shared easing variables.
 - Use global motion classes before adding component-specific keyframes: `.motion-panel-enter`, `.motion-list-item-enter`, `.motion-row-exit`, `.motion-chip-remove`, `.motion-card-remove`, `.motion-icon-*`, and `.motion-state-pulse`.
 - Page and panel motion should be short fade/lift transitions. Lists may use limited stagger for the first visible items only. Save, compare, remove, and switch feedback should target the icon, thumb, or removed node.
 - Use the shared 240 ms crossfade for page navigation and theme changes. Initialize each route as soon as its markup is replaced. Keep the navbar steady during navigation and include it in the palette change when switching themes.
@@ -358,13 +403,13 @@ Raw numeric z-indices outside `[-1, 0, 1, 2]` are strictly forbidden and guarded
 - Always include or preserve `prefers-reduced-motion` fallbacks; reduced motion must leave final UI state visible and usable.
 - Move only what the user acted on and its immediate neighbours. Never animate many cards at once, slide whole views in, or shift layout; see `docs/superpowers/specs/2026-11-25-motion-system-design.md`.
 - Floating layers keep enter timing on the open rule and exit timing on the closed rule: enter with `--motion-snappy`/`--motion-fast` and `--motion-ease-enter`, exit one step shorter with `--motion-ease-exit`, offset `--motion-offset-sm` (4px). Show/hide through `display` uses `@starting-style` and `transition-behavior: allow-discrete`; the closed state sets `pointer-events: none`.
-- Native `<dialog>` and `[popover]` layers opt into `.motion-top-layer` (add `.motion-top-layer--fade` for full-screen layers); it also transitions `overlay` so the layer stays painted while it fades out.
+- Native `<dialog>` and `[popover]` layers opt into `.motion-top-layer` (add `.motion-top-layer--fade` for full-screen layers); it also transitions `overlay` so the layer stays painted while it fades out. Browsers without `overlay` play the same exit through `[data-closing]`, which `closeDialog()` sets before closing. Bottom sheets set `--motion-layer-translate` to rise from their edge; do not add dialog-specific keyframes or close timers.
 - Custom select panels unfold from the edge they are attached to (`scale: 1 0.96` with `transform-origin` on that edge); `open-up` stays on a closed panel until the next open recalculates it.
 - Tooltips opened by hover wait `--motion-tooltip-delay` (200ms); keyboard focus, touch taps and a pointer arriving from a neighbouring tooltip (`html.tooltips-warm`) open at once; explicit dismissal (`.is-closed`) hides instantly.
 - Elements that JS shows or hides inside a column (dependent filters, notices) use `setRevealed()` from `frontend/javascript/utils/motion-reveal.js`: height and opacity grow or shrink, collapsing content is `inert`, and restores on page load pass `{ instant: true }`. `<details>` disclosures opt into `.motion-disclosure` (`::details-content` with `interpolate-size`; other browsers open instantly).
 - View switches (catalog list ↔ map) crossfade the incoming view in place with `fadeIn()`; nothing moves. Changing counts use `setTextWithFade()`.
 - In multi-item containers move only what changed: the compare tray enters and leaves once, a new chip enters on its own, a removed chip fades before the re-render. Card grids never replay their entrance as a side effect.
-- Panel switchers (university tabs, comparison steps) use `.motion-tab-forward` / `.motion-tab-back`: a fade with an 8px offset from the side the user moved toward. Re-rendering the same panel (a choice changed) plays no motion.
+- Panel switchers (university tabs, comparison steps, catalog tour steps) use `.motion-tab-forward` / `.motion-tab-back`: a fade with an 8px offset from the side the user moved toward. Re-rendering the same panel (a choice changed) plays no motion.
 - Opening a university from a catalog card names the card photo and a stand-in in the loading cover `uni-cover` for the router View Transition (`frontend/javascript/components/cover-transition.js`); the gallery replaces the stand-in when the full photo loads. The loading skeleton cover mirrors the real cover box so the swap never changes height. Back navigation keeps the plain fade.
 - Re-rendered lists give rows a `data-row-key` and use `readRowKeys()` / `enterNewRows()` so only new or changed rows enter; a removed row collapses with `setRevealed(row, false, { onHidden })` before the data changes. The first render after load is still.
 - Content `<details>` opt into `.motion-disclosure`. Leave it off disclosures inside containers that animate their own height (program cards) and off route/context controls that code opens and reads at once.
@@ -377,6 +422,7 @@ Raw numeric z-indices outside `[-1, 0, 1, 2]` are strictly forbidden and guarded
 - Toolbars should wrap into clear rows instead of shrinking text until it overlaps.
 - Fixed-format UI such as tabs, cards, icon buttons, and filter controls need stable dimensions.
 - Long university names, city names, program names, and translated Russian text must wrap cleanly.
+- Phones (up to 640px) get a bottom tab bar, `frontend/javascript/components/bottom-nav.js`: Universities · Saved (`?saved=1`) · Profile. The Profile button leaves the header there; search, language, and settings stay, because the default language is Kazakh and a hidden switcher would trap Russian-speaking newcomers. The bar hides while a full-screen editor owns the bottom of the screen: the profile section editor, the comparison setup, the filter sheet, and the open search. Fixed or sticky bottom controls add `--bottom-nav-space` (bar height plus safe area, `0px` wherever the bar is hidden) to their offset, so the compare tray and toasts sit above the bar.
 
 ## Implementation Checklist
 

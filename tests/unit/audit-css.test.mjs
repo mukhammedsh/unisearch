@@ -7,6 +7,7 @@ import {
   ALLOWED_ID_SELECTORS,
   analyzeDuplicateMediaBlocks,
   analyzeIdSelectors,
+  analyzeUnusedCustomProperties,
   extractSelectorIds,
   findDuplicateMediaBlocks,
   findIdSelectors,
@@ -145,5 +146,44 @@ test("ALLOWED_ID_SELECTORS keys use normalized relFile::selector format with doc
   for (const [key, reason] of ALLOWED_ID_SELECTORS.entries()) {
     assert.match(key, /^frontend\/css\/.+\.css::.+$/);
     assert.ok(typeof reason === "string" && reason.trim().length > 10, `Missing reason for ${key}`);
+  }
+});
+
+test("analyzeUnusedCustomProperties detects unused CSS variables while respecting CSS var() and JS reads", () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "unisearch-audit-css-vars-"));
+  const cssPath = path.join(tmpDir, "sample.css");
+  const jsPath = path.join(tmpDir, "sample.js");
+  fs.writeFileSync(
+    cssPath,
+    `
+      :root {
+        --used-in-css: 12px;
+        --read-in-js: 4px;
+        --inline-var-in-js: 16px;
+        --written-only-in-js: 0px;
+        --dead-token: #000;
+      }
+      .box { padding: var(--used-in-css); }
+    `,
+    "utf8"
+  );
+  fs.writeFileSync(
+    jsPath,
+    `
+      const a = getComputedStyle(el).getPropertyValue("--read-in-js");
+      el.style.setProperty("--written-only-in-js", "8px");
+      el.style.setProperty("top", "calc(10px + var(--inline-var-in-js))");
+    `,
+    "utf8"
+  );
+
+  try {
+    const unused = analyzeUnusedCustomProperties([cssPath], [jsPath]);
+    assert.deepEqual(
+      unused.map((entry) => entry.prop),
+      ["--dead-token", "--written-only-in-js"]
+    );
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });

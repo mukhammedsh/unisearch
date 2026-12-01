@@ -1,8 +1,11 @@
 import { escapeHtml, escapeHtmlAttr, markMotionEnter, motionPress } from "../../utils.js";
+import { renderFilterTabs, renderKeepingFocus } from "../../components/tabs.js";
 import { t } from "../../i18n.js";
 import { applyPercentWidths } from "../../university-detail-helpers.js";
 import { translateWord } from "../../university-translations.js";
 import { loadProfile } from "../../utils/persistence.js";
+import { bindSearchFieldControls, renderSearchFieldHtml } from "../../utils/search-field.js";
+import { matchesSearchQuery } from "../../utils/search-match.js";
 import {
   admissionsDataTypeKey,
   admissionsDataTypeLabel,
@@ -170,7 +173,7 @@ function renderValueCell(label, key, rawValue, formattedValue, universityId = ""
     }
     return `
       <div class="program-card-tags">
-        ${translatedItems.map((item) => `<span class="program-tag">${escapeHtml(String(item))}</span>`).join("")}
+        ${translatedItems.map((item) => `<span class="ui-badge">${escapeHtml(String(item))}</span>`).join("")}
       </div>
     `;
   }
@@ -182,7 +185,7 @@ function renderValueCell(label, key, rawValue, formattedValue, universityId = ""
       return `
         <div class="program-acceptance">
           <div class="program-acceptance-head">
-            <span class="program-pill program-pill--accent">${escapeHtml(`${Math.round(pct * 100) / 100}%`)}</span>
+            <span class="ui-badge ui-badge--accent">${escapeHtml(`${Math.round(pct * 100) / 100}%`)}</span>
           </div>
           <div class="program-acceptance-track" aria-hidden="true">
             <div class="program-acceptance-fill" data-width-pct="${pct}"></div>
@@ -355,7 +358,9 @@ function bindProgramCardEvents({
       motionPress(btn);
       const lvl = String(btn.getAttribute("data-program-level") || "").trim() || "all";
       programStudyLevelSelectionByUniversity.set(universityKey, lvl);
-      renderProgramsSection({ admissionsData, container, university, profileMajor, coverageProgram, selectedProgram, onProgramAdmissionSelected });
+      renderKeepingFocus(container, "data-program-level", lvl, () => {
+        renderProgramsSection({ admissionsData, container, university, profileMajor, coverageProgram, selectedProgram, onProgramAdmissionSelected });
+      });
     });
   });
 }
@@ -366,11 +371,11 @@ function bindProgramSearchEvents({ container, universityKey }) {
   const searchEmpty = container.querySelector("[data-program-empty]");
   const searchForm = container.querySelector("[data-program-search-form]");
   const applyProgramFilter = () => {
-    const queryTokens = tokenizeName(searchInput ? searchInput.value : "");
+    const rawQuery = searchInput ? searchInput.value : "";
     let visibleCount = 0;
     container.querySelectorAll(".program-card").forEach((card) => {
       const haystack = String(card.getAttribute("data-search") || "");
-      const visible = !queryTokens.length || queryTokens.every((token) => haystack.includes(token));
+      const visible = matchesSearchQuery(haystack, rawQuery);
       if (visible) {
         card.removeAttribute("hidden");
         visibleCount += 1;
@@ -382,10 +387,6 @@ function bindProgramSearchEvents({ container, universityKey }) {
       if (visibleCount > 0) searchEmpty.setAttribute("hidden", "");
       else searchEmpty.removeAttribute("hidden");
     }
-    if (searchClear) {
-      if (searchInput && String(searchInput.value || "").trim()) searchClear.removeAttribute("hidden");
-      else searchClear.setAttribute("hidden", "");
-    }
   };
   searchForm?.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -393,27 +394,21 @@ function bindProgramSearchEvents({ container, universityKey }) {
   });
   if (searchInput) {
     searchInput.value = programSearchQueryByUniversity.get(universityKey) || "";
+    const clearSearch = () => {
+      programSearchQueryByUniversity.set(universityKey, "");
+      applyProgramFilter();
+    };
+    const controls = bindSearchFieldControls({
+      input: searchInput,
+      clearBtn: searchClear,
+      onClear: clearSearch,
+    });
     searchInput.addEventListener("input", () => {
       programSearchQueryByUniversity.set(universityKey, searchInput.value);
       applyProgramFilter();
     });
-    searchInput.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && String(searchInput.value || "")) {
-        searchInput.value = "";
-        programSearchQueryByUniversity.set(universityKey, "");
-        applyProgramFilter();
-      }
-    });
-    if (searchClear) {
-      searchClear.addEventListener("click", () => {
-        motionPress(searchClear);
-        searchInput.value = "";
-        programSearchQueryByUniversity.set(universityKey, "");
-        applyProgramFilter();
-        searchInput.focus();
-      });
-    }
     applyProgramFilter();
+    controls.sync();
   }
 }
 
@@ -513,14 +508,15 @@ export function renderProgramsSection({
       ? items.filter((item) => programMatchesStudyLevel(item.program, activeLevelKey))
       : items;
     const levelFilterHtml = availableLevels.length > 1
-      ? `
-        <div class="programs-level-filter" role="group" aria-label="${escapeHtmlAttr(t("university.programs.filter_by_level", "Filter programs by degree level"))}">
-          <button type="button" class="programs-level-tab${activeLevelKey === "all" ? " is-active" : ""}" data-program-level="all">${escapeHtml(t("university.programs.all_levels", "All levels"))} (${programs.length})</button>
-          ${availableLevels.map((lvl) => `
-            <button type="button" class="programs-level-tab${activeLevelKey === lvl.key ? " is-active" : ""}" data-program-level="${escapeHtmlAttr(lvl.key)}">${escapeHtml(lvl.label)} (${lvl.count})</button>
-          `).join("")}
-        </div>
-      `
+      ? renderFilterTabs({
+        label: t("university.programs.filter_by_level", "Filter programs by degree level"),
+        attr: "data-program-level",
+        activeKey: activeLevelKey,
+        items: [
+          { key: "all", label: `${t("university.programs.all_levels", "All levels")} (${programs.length})` },
+          ...availableLevels.map((lvl) => ({ key: lvl.key, label: `${lvl.label} (${lvl.count})` })),
+        ],
+      })
       : "";
 
     container.innerHTML = `
@@ -528,23 +524,19 @@ export function renderProgramsSection({
       <form class="admissions-programs__toolbar admissions-programs__toolbar--catalog" data-program-search-form>
         <div class="admissions-context__field">
           <label for="program-search-input">${escapeHtml(t("university.admissions.catalog.search_label", "Study option or subject"))}</label>
-          <span class="ui-input-composite ui-input-composite--lg program-search">
-            ${renderInlineIcon("magnifying-glass", 18, "program-search__icon")}
-            <input
-              type="search"
-              id="program-search-input"
-              class="ui-input program-search__input"
-              maxlength="200"
-              placeholder="${escapeHtmlAttr(t("university.programs.search_placeholder", "Search programs..."))}"
-              autocomplete="off"
-              data-program-search
-            />
-            <button type="button" class="ui-btn ui-btn--sm ui-btn--icon ui-btn--ghost program-search__clear" data-program-search-clear hidden aria-label="${escapeHtmlAttr(t("university.programs.search_clear", "Clear search"))}">
-              ${renderInlineIcon("x-mark", 16)}
-            </button>
-          </span>
+          ${renderSearchFieldHtml({
+            tag: "span",
+            size: "lg",
+            wrapperClass: "program-search",
+            id: "program-search-input",
+            inputClass: "program-search__input",
+            inputAttrs: "data-program-search",
+            placeholder: t("university.programs.search_placeholder", "Search programs..."),
+            clearClass: "program-search__clear",
+            clearAttrs: "data-program-search-clear",
+            clearLabel: t("university.programs.search_clear", "Clear search"),
+          })}
         </div>
-        <button type="submit" class="ui-btn ui-btn--lg ui-btn--primary" data-program-search-submit>${escapeHtml(t("university.admissions.catalog.search", "Search"))}</button>
       </form>
       <div class="program-list" role="list">
         ${displayItems.map((item, displayIdx) => {
@@ -627,6 +619,10 @@ export function renderProgramsSection({
           const sourceDate = String(program.verified_at || "").trim();
 
           const toggleLabel = `${isOpen ? collapseLabel : expandLabel}${title ? `: ${title}` : ""}`;
+          const admissionActionLabel = item.isSelected
+            ? t("university.admissions.catalog.open_admission", "Open admission")
+            : t("university.admissions.catalog.select_program", "See admission for this program");
+          const admissionActionAria = title ? `${admissionActionLabel}: ${title}` : admissionActionLabel;
 
           return `
             <article class="program-card${isOpen ? " is-open" : ""}" role="listitem" data-program-key="${escapeHtmlAttr(key)}" data-search="${escapeHtmlAttr(haystack)}">
@@ -643,7 +639,7 @@ export function renderProgramsSection({
                   <span class="program-card__title">${escapeHtml(title)}</span>
                   ${original ? `<span class="admissions-programs__original" lang="en">${escapeHtml(original)}</span>` : ""}
                 </span>
-                <span class="program-card__chevron" aria-hidden="true">${renderInlineIcon("chevron-right", 16)}</span>
+                <span class="program-card__chevron" aria-hidden="true">${renderInlineIcon("chevron-down", 16)}</span>
               </button>
               <div class="program-card__body" id="${bodyId}" role="region" aria-label="${escapeHtmlAttr(title)}" aria-hidden="${!isOpen}"${isOpen ? "" : " hidden inert"}>
                 <div class="program-card__body-inner">
@@ -656,9 +652,9 @@ export function renderProgramsSection({
                   ${signalsHtml || sourceLinks.trim() ? `<div class="admissions-programs__sources"><details class="admissions-programs__references"><summary>${escapeHtml(t("university.admissions.reading.source_and_date"))}${renderInlineIcon("chevron-down", 16, "admissions-disclosure-icon")}</summary><div class="admissions-programs__references-body">${signalsHtml}${sourceLinks.trim() ? `<div class="program-card__actions">${sourceLinks}</div>` : ""}${sourceLinks.trim() && sourceDate ? `<p class="program-signal__meta">${escapeHtml(t("university.admissions.checked"))}: ${escapeHtml(sourceDate)}</p>` : ""}</div></details></div>` : ""}
                 </div>
               </div>
-              <div class="program-card__select-actions">${item.isSelected
-                ? `<span class="program-card__selection-state" data-selected-program role="status">${renderInlineIcon("check", 16)}${escapeHtml(t("admission.choice.selected"))}</span>`
-                : `<button type="button" class="ui-btn ui-btn--sm program-card__admission-action" data-program-admission="${escapeHtmlAttr(selectionToken)}">${escapeHtml(t("university.admissions.catalog.select_program"))}</button>`}</div>
+              <div class="program-card__select-actions"><button type="button" class="ui-btn ui-btn--sm program-card__admission-action${item.isSelected ? " is-selected-program" : ""}" data-program-admission="${escapeHtmlAttr(selectionToken)}" aria-label="${escapeHtmlAttr(admissionActionAria)}">${escapeHtml(admissionActionLabel)}${item.isSelected ? renderInlineIcon("chevron-right", 16) : ""}</button>${item.isSelected
+                ? `<span class="ui-badge ui-badge--accent program-card__selection-state" data-selected-program role="status">${renderInlineIcon("check", 14)}${escapeHtml(t("university.admissions.catalog.selected_for_admission", "Selected for admission"))}</span>`
+                : ""}</div>
             </article>
           `;
         }).join("")}
@@ -709,7 +705,7 @@ export function renderProgramsSection({
       ? university.academics.majors.map((major) => String(major || "").trim()).filter(Boolean)
       : [];
     const majorsHtml = majors.length
-      ? majors.map((major) => `<span class="program-major-chip">${escapeHtml(trProgramName(major))}</span>`).join(" ")
+      ? majors.map((major) => `<span class="ui-badge program-major-chip">${escapeHtml(trProgramName(major))}</span>`).join(" ")
       : `<div class="program-empty">${escapeHtml(unknownFieldText("placeholder.field.programs", "Programs"))}</div>`;
     container.innerHTML = `${majorsHtml}${renderSignalRows(signalRows, admissionsData, institutionWideOnly)}<div data-program-coverage-host>${renderProgramCoverage(university?.coverage_by_program, coverageProgram)}</div>`;
   }

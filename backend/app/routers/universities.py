@@ -269,15 +269,15 @@ def list_universities_ai_sort(payload: UniversitiesAiSortRequest, request: Reque
         if fmt:
             effective_profile["studyMode"] = fmt
 
-        raw_study_level = effective_profile.get("study_level")
-        resolved_study_level = raw_study_level if isinstance(raw_study_level, str) else None
+        # Only the catalog's visible level filter narrows the list. The profile level still
+        # guides scoring (prices and requirements for that level) but never hides universities.
         base = uni_service.list_universities(
             q=q,
             country=country,
             city=city,
             region=region,
             major=None,
-            study_level=resolved_study_level,
+            study_level=study_level or None,
             profile=effective_profile,
             funding_type=funding_type,
             format=fmt,

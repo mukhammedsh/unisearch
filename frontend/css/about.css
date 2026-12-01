@@ -28,6 +28,7 @@ body[data-page="about"] {
   font-size: var(--text-3xl);
   font-weight: var(--font-weight-semibold);
   line-height: var(--leading-tight);
+  text-wrap: balance;
 }
 
 .about-header p {
@@ -52,6 +53,7 @@ body[data-page="about"] {
   font-size: var(--text-xl);
   font-weight: var(--font-weight-semibold);
   line-height: var(--leading-tight);
+  text-wrap: balance;
 }
 
 .about-team-list,

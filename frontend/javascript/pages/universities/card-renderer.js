@@ -12,7 +12,8 @@ import {
   getGrantsFromCategories,
 } from "../../university-detail-helpers.js";
 import { heroIcon } from "../../icons.js";
-import { getCurrentLanguage, t, tFormat } from "../../i18n.js";
+import { badgeClass } from "../../components/badge.js";
+import { getCurrentLanguage, t, tFormat, tPlural } from "../../i18n.js";
 import { convert, formatMoney, getPreferredCurrency } from "../../currency.js";
 import { routeUniversityDetail } from "../../routes.js";
 import {
@@ -39,6 +40,15 @@ import {
   reviewedMissingInputs,
   unmetMinimums,
 } from "./unifit-explanation.js";
+
+/** Shared badge tone for each catalog card status; the icon and accessible label carry the meaning. */
+const STATUS_BADGE_TONES = Object.freeze({
+  match: "accent",
+  warning: "warning",
+  budget: "warning",
+  requirements: "success",
+  aid: "success",
+});
 
 const tooltipMoney = (usd) => {
   const code = getPreferredCurrency();
@@ -73,7 +83,7 @@ export function reviewedCardIndicators(match, budget) {
     // Name how many programs match and what choosing one unlocks, instead of restating the label.
     const count = Array.isArray(match.subjectMatch.option_ids) ? match.subjectMatch.option_ids.length : 0;
     const detail = programSelected ? t("universities.tip.subject_selected")
-      : count ? tFormat("universities.tip.subject_options", { count }) : t("universities.match.subject_matched_detail");
+      : count ? tPlural("universities.tip.subject_options", count) : t("universities.match.subject_matched_detail");
     add("academic-cap", "match", t("universities.match.subject_matched"), detail, 2, "", "subject_matched");
   }
   const mismatch = match.preferenceMismatch == null ? Number.NaN : Number(match.preferenceMismatch);
@@ -186,14 +196,14 @@ export function renderUniversityCard(u, myBudget, idx = 99, options = {}, ctx = 
     const cleanDetail = String(detail || "").trim();
     const ariaText = cleanDetail ? `${cleanLabel}: ${cleanDetail}` : cleanLabel;
     const tooltipHtml = cleanDetail
-      ? `<strong class="uni-status-tooltip__title">${escapeHtml(cleanLabel)}</strong><span class="uni-status-tooltip__text">${escapeHtml(cleanDetail)}</span>`
-      : `<strong class="uni-status-tooltip__title">${escapeHtml(cleanLabel)}</strong>`;
+      ? `<strong class="ui-tooltip-title">${escapeHtml(cleanLabel)}</strong><span class="ui-tooltip-text">${escapeHtml(cleanDetail)}</span>`
+      : `<strong class="ui-tooltip-title">${escapeHtml(cleanLabel)}</strong>`;
     statusIndicators.push(`
-      <span class="uni-status-tooltip">
-        <button class="uni-status-trigger uni-status-trigger--${tone}${value ? " uni-status-trigger--score" : ""}" type="button"${legend ? ` data-legend="${escapeHtmlAttr(legend)}"` : ""} aria-label="${escapeHtmlAttr(ariaText)}" aria-expanded="false">
+      <span class="ui-tooltip-wrap ui-tooltip-wrap--card">
+        <button class="ui-tooltip-trigger ${badgeClass(STATUS_BADGE_TONES[tone], `ui-badge--raised uni-status-trigger${value ? " uni-status-trigger--score" : ""}`)}" type="button"${legend ? ` data-legend="${escapeHtmlAttr(legend)}"` : ""} aria-label="${escapeHtmlAttr(ariaText)}" aria-expanded="false">
           <span class="uni-status-icon-wrap" aria-hidden="true">${renderInlineIcon(iconName, 16, "uni-status-icon")}</span>${value ? `<span class="uni-status-value" aria-hidden="true">${escapeHtml(value)}</span>` : ""}
         </button>
-        <span class="u-tooltip uni-status-tooltip__content" role="tooltip">${tooltipHtml}</span>
+        <span class="ui-tooltip-bubble ui-tooltip-bubble--end" role="tooltip">${tooltipHtml}</span>
       </span>
     `);
   };
@@ -287,7 +297,7 @@ export function renderUniversityCard(u, myBudget, idx = 99, options = {}, ctx = 
     const visible = statusIndicators.slice(0, MAX_VISIBLE_BADGES - 1);
     const hidden = statusIndicators.slice(MAX_VISIBLE_BADGES - 1);
     const hiddenCount = hidden.length;
-    const overflowLabel = tFormat("universities.badge.overflow_more", { count: String(hiddenCount) }, `+${hiddenCount} more badges`);
+    const overflowLabel = tPlural("universities.badge.overflow_more", hiddenCount, { count: String(hiddenCount) }, `+${hiddenCount} more badges`);
     const overflowAria = t("universities.badge.overflow_label", "Additional status indicators");
     const overflowHtml = `
       <span class="uni-status-overflow">
@@ -334,11 +344,11 @@ export function renderUniversityCard(u, myBudget, idx = 99, options = {}, ctx = 
     metricsHtml = `
     <div class="uni-metrics" aria-label="${escapeHtml(t("universities.card.metrics", "Key metrics"))}">
       ${sourceTooltip ? `
-      <span class="ui-tooltip-wrap uni-metric-tooltip">
-        <button type="button" class="ui-tooltip-trigger uni-metric uni-metric--rank uni-metric-trigger" aria-label="${escapeHtmlAttr(rankAriaLabel)}" aria-expanded="false">
+      <span class="ui-tooltip-wrap">
+        <button type="button" class="ui-tooltip-trigger uni-metric uni-metric--rank" aria-label="${escapeHtmlAttr(rankAriaLabel)}" aria-expanded="false">
 ${rankInnerHtml}
         </button>
-        <span class="ui-tooltip-bubble uni-metric-tooltip__content" role="tooltip">
+        <span class="ui-tooltip-bubble" role="tooltip">
           <strong class="ui-tooltip-title">${rankLabel}</strong>
           <span class="ui-tooltip-text">${escapeHtml(sourceTooltip)}</span>
         </span>

@@ -1,20 +1,36 @@
+// @ts-check
+/**
+ * @typedef {(key: string, fallback?: string) => string} RuntimeTranslator
+ */
+
 const inferredApiBase = `${window.location?.protocol || "http:"}//${window.location?.hostname || "127.0.0.1"}:8000`;
 
 export const API_BASE = window.API_BASE_URL || inferredApiBase;
+/** @type {Record<string, string>} */
 const AI_DEFAULTS = { fit: "UniFit", chance: "Minimum requirements match" };
+/** @type {Record<string, string | undefined>} */
 const AI_FUNCTIONS = {
   ...AI_DEFAULTS,
   ...(window.AI_FUNCTIONS && typeof window.AI_FUNCTIONS === "object" ? window.AI_FUNCTIONS : null),
 };
+/**
+ * @param {string} id
+ * @returns {HTMLElement | null}
+ */
 export const $ = (id) => document.getElementById(id);
 
+/** @type {RuntimeTranslator | null} */
 let runtimeTranslator = null;
 
+/**
+ * @param {RuntimeTranslator | null} translator
+ */
 export function registerRuntimeTranslator(translator) {
   runtimeTranslator = typeof translator === "function" ? translator : null;
 }
 
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+/** @type {WeakMap<HTMLElement, () => void>} */
 const motionReplays = new WeakMap();
 const GLOBAL_LOADING_OVERLAY_ID = "globalLoadingOverlay";
 const GLOBAL_LOADING_SHOW_DELAY_MS = 120;
@@ -27,6 +43,10 @@ let globalHideTimer = 0;
 let globalVisible = false;
 let globalVisibleAt = 0;
 
+/**
+ * @param {string} key
+ * @returns {string}
+ */
 export function aiName(key) {
   const normalized = String(key || "").trim().toLowerCase();
   if (normalized === "chance") {
@@ -37,6 +57,10 @@ export function aiName(key) {
   return AI_FUNCTIONS[normalized] || AI_DEFAULTS[normalized] || "AI Function";
 }
 
+/**
+ * @param {string} [path]
+ * @returns {string}
+ */
 export function frontendStaticAsset(path = "") {
   const cleanPath = String(path || "").replace(/^\/+/, "");
   const currentPath = String(window.location.pathname || "");
@@ -51,6 +75,11 @@ export function prefersReducedMotion() {
   return window.matchMedia(REDUCED_MOTION_QUERY).matches;
 }
 
+/**
+ * @param {HTMLElement | null | undefined} node
+ * @param {string} className
+ * @param {{ timeoutMs?: number }} [options]
+ */
 export function replayMotion(node, className, options = {}) {
   if (!node || !className || prefersReducedMotion()) return;
   const timeoutMs = Number(options.timeoutMs || 560);
@@ -58,6 +87,7 @@ export function replayMotion(node, className, options = {}) {
   node.classList.remove(className);
   void node.offsetWidth;
   node.classList.add(className);
+  /** @param {Event} [event] */
   const cleanup = (event) => {
     if ((event && event.target !== node) || motionReplays.get(node) !== cleanup) return;
     node.removeEventListener("animationend", cleanup);
@@ -74,6 +104,11 @@ export function motionPress() {
   // Button activation uses color feedback only; it must not move or scale the control.
 }
 
+/**
+ * @param {ParentNode | HTMLElement | null | undefined} root
+ * @param {string} [selector]
+ * @param {{ className?: string, staggerMs?: number, limit?: number }} [options]
+ */
 export function markMotionEnter(root, selector = "", options = {}) {
   if (!root || prefersReducedMotion()) return;
   const className = String(options.className || "motion-list-item-enter");
@@ -99,6 +134,11 @@ export function markMotionEnter(root, selector = "", options = {}) {
   });
 }
 
+/**
+ * @param {HTMLElement | null | undefined} node
+ * @param {(() => void) | null | undefined} callback
+ * @param {{ className?: string, timeoutMs?: number }} [options]
+ */
 export function animateElementOut(node, callback, options = {}) {
   if (!node || prefersReducedMotion()) {
     if (typeof callback === "function") callback();
@@ -119,93 +159,45 @@ export function animateElementOut(node, callback, options = {}) {
   window.setTimeout(finish, timeoutMs);
 }
 
-export function closeMotionLayer(node, finish, options = {}) {
-  if (!node) {
-    if (typeof finish === "function") finish();
-    return;
-  }
-
-  const className = String(options.className || "is-closing");
-  const timeoutMs = Number(options.timeoutMs || 180);
-  const shouldAnimate = !prefersReducedMotion() && node.classList.contains("is-open");
-
-  if (!shouldAnimate) {
-    if (typeof finish === "function") finish();
-    return;
-  }
-
-  let done = false;
-  const complete = () => {
-    if (done) return;
-    done = true;
-    node.classList.remove(className);
-    if (typeof finish === "function") finish();
-  };
-
-  node.classList.add(className);
-  window.setTimeout(complete, timeoutMs);
-}
-
+/**
+ * @template {unknown[]} TArgs
+ * @param {(...args: TArgs) => void} fn
+ * @param {number} [ms]
+ * @returns {(...args: TArgs) => void}
+ */
 export function debounce(fn, ms = 250) {
-  let timer = null;
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let timer;
   return (...args) => {
     clearTimeout(timer);
     timer = setTimeout(() => fn(...args), ms);
   };
 }
 
+/**
+ * @param {URLSearchParams} params
+ */
 export function setUrlParams(params) {
   const url = new URL(window.location.href);
   url.search = params.toString();
   window.history.replaceState({}, "", url.toString());
 }
 
-export function trapFocus(container) {
-  if (!container || typeof container.querySelectorAll !== "function") return () => {};
-
-  const focusableSelector = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
-  const getFocusable = () => {
-    return Array.from(container.querySelectorAll(focusableSelector)).filter((el) => {
-      return el.offsetWidth > 0 || el.offsetHeight > 0 || el.getClientRects().length > 0;
-    });
-  };
-
-  const handleKeydown = (e) => {
-    if (e.key !== "Tab") return;
-    const focusable = getFocusable();
-    if (!focusable.length) {
-      e.preventDefault();
-      return;
-    }
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-
-    if (e.shiftKey) {
-      if (document.activeElement === first || !container.contains(document.activeElement)) {
-        e.preventDefault();
-        last.focus();
-      }
-    } else {
-      if (document.activeElement === last || !container.contains(document.activeElement)) {
-        e.preventDefault();
-        first.focus();
-      }
-    }
-  };
-
-  container.addEventListener("keydown", handleKeydown);
-  return () => {
-    container.removeEventListener("keydown", handleKeydown);
-  };
-}
-
+/**
+ * @param {RequestInfo | URL} input
+ * @returns {string}
+ */
 function getRequestUrl(input) {
   if (typeof input === "string") return input;
+  if (input instanceof URL) return input.href;
   if (input && typeof input.url === "string") return input.url;
   return "";
 }
 
+/**
+ * @param {RequestInfo | URL} input
+ * @returns {boolean}
+ */
 function isBackendApiRequest(input) {
   const raw = getRequestUrl(input);
   if (!raw) return false;
@@ -240,6 +232,9 @@ function ensureGlobalLoadingOverlayNode() {
   return node;
 }
 
+/**
+ * @param {boolean} visible
+ */
 function setGlobalLoadingVisible(visible) {
   const node = ensureGlobalLoadingOverlayNode();
   if (!node) return;
@@ -312,26 +307,14 @@ export function initGlobalApiLoadingIndicator() {
   };
 }
 
+/**
+ * @param {number} value
+ * @param {number} min
+ * @param {number} max
+ * @returns {number}
+ */
 export function clamp(value, min, max) {
   return Math.max(min, Math.min(value, max));
-}
-
-export function bindDialogLightDismiss(modal, card, onDismiss) {
-  if (!modal) return;
-  modal.addEventListener("cancel", (event) => {
-    event.preventDefault();
-    onDismiss();
-  });
-  let pressedBackdrop = false;
-  modal.addEventListener("pointerdown", (event) => {
-    pressedBackdrop = Boolean((modal.open || modal.classList.contains("is-open")) && card && event.target === modal);
-  });
-  modal.addEventListener("pointerup", (event) => {
-    if (pressedBackdrop && (modal.open || modal.classList.contains("is-open")) && card && event.target === modal) {
-      onDismiss();
-    }
-    pressedBackdrop = false;
-  });
 }
 
 export function setManualScrollRestoration() {
@@ -346,6 +329,11 @@ export function setManualScrollRestoration() {
   }
 }
 
+/**
+ * @param {{ focus?: (options?: FocusOptions) => void } | null | undefined} element
+ * @param {FocusOptions} [options]
+ * @returns {boolean}
+ */
 export function safeFocus(element, options) {
   if (!element || typeof element.focus !== "function") return false;
   try {
@@ -357,6 +345,10 @@ export function safeFocus(element, options) {
   }
 }
 
+/**
+ * @param {{ blur?: () => void } | null | undefined} element
+ * @returns {boolean}
+ */
 export function safeBlur(element) {
   if (!element || typeof element.blur !== "function") return false;
   try {
@@ -364,5 +356,55 @@ export function safeBlur(element) {
     return true;
   } catch {
     return false;
+  }
+}
+
+/**
+ * Dispatch a standard or custom DOM event safely when the target is available.
+ * @param {string} type
+ * @param {unknown} [detail]
+ * @param {EventTarget | null} [target]
+ * @returns {boolean}
+ */
+export function safeDispatchEvent(type, detail = undefined, target = typeof window !== "undefined" ? window : null) {
+  if (!target || typeof target.dispatchEvent !== "function") return false;
+  try {
+    const event = detail === undefined
+      ? new Event(type)
+      : new CustomEvent(type, { detail });
+    target.dispatchEvent(event);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Update the current history entry URL without throwing in restricted origins or sandboxes.
+ * @param {string} url
+ * @param {unknown} [state=null]
+ * @returns {boolean}
+ */
+export function safeReplaceHistoryState(url, state = null) {
+  if (typeof window === "undefined" || typeof window.history?.replaceState !== "function") return false;
+  try {
+    window.history.replaceState(state, "", url);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Parse a URL string without throwing on malformed input.
+ * @param {string | URL} raw
+ * @param {string | URL} [base]
+ * @returns {URL | null}
+ */
+export function safeParseUrl(raw, base = typeof window !== "undefined" ? window.location?.href : undefined) {
+  try {
+    return base !== undefined ? new URL(raw, base) : new URL(raw);
+  } catch {
+    return null;
   }
 }

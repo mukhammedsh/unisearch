@@ -1,19 +1,20 @@
-"""Compact catalog index extraction and per-institution split storage for reviewed admissions."""
+"""Compact catalog index built from reviewed facts and strict records, and per-institution split storage.
+
+The index carries catalog prices projected from the price records and, for each institution, the path and SHA-256 of
+its records file. The records themselves are loaded only with the institution's full data.
+"""
 
 from __future__ import annotations
 
 import hashlib
 import json
-import math
-import re
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-_CURRENCY_RE = re.compile(r"[A-Z]{3}")
-_GBP_PER_YEAR_RE = re.compile(r"£([\d,]+(?:\.\d+)?) per year")
-_GBP_ONE_YEAR_RE = re.compile(r"£([\d,]+(?:\.\d+)?)")
-_LIVING_VERIFIED_RE = re.compile(r"verified|reviewed")
-_LIVING_EXCLUDED_RE = re.compile(r"superseded|conflict|partial|pending")
+from app.schemas.admissions_structured import PriceRecord
+from app.services import admissions_structured
+from app.services.admissions_structured import Record
 
 
 def content_sha256(raw: bytes) -> str:
@@ -50,214 +51,94 @@ def _uniq_non_empty(values: list[str]) -> list[str]:
     return out
 
 
-def extract_living_estimates(institution: dict[str, Any]) -> list[dict[str, Any]]:
-    """Read published non-tuition estimates and express them for one nine-month academic year."""
-    estimates: list[dict[str, Any]] = []
-    for row in institution.get("facts") or []:
-        if not isinstance(row, dict):
-            continue
-        review_status = str(row.get("review_status") or "")
-        if (
-            not str(row.get("publication_status") or "").startswith("published")
-            or not _LIVING_VERIFIED_RE.search(review_status)
-            or _LIVING_EXCLUDED_RE.search(review_status)
-        ):
-            continue
-        value = row.get("value")
-        if not isinstance(value, dict):
-            continue
-        if isinstance(value.get("average_9months"), dict):
-            low = value["average_9months"].get("min")
-            high = value["average_9months"].get("max")
-            exclusions = ["insurance", "travel"]
-        elif "three_quarter_non_tuition_total" in value:
-            low = high = value["three_quarter_non_tuition_total"]
-            exclusions = ["travel"]
-        elif (
-            "living" in str(row.get("topic") or "")
-            and value.get("period") == "month"
-            and isinstance(value.get("amount"), (int, float))
-        ):
-            low = high = value["amount"] * 9
-            exclusions = ["travel"]
-        else:
-            continue
-        if (
-            any(
-                isinstance(amount, bool) or not isinstance(amount, (int, float)) or not math.isfinite(amount)
-                for amount in (low, high)
-            )
-            or not 0 <= low <= high
-            or not _CURRENCY_RE.fullmatch(str(value.get("currency") or ""))
-        ):
-            continue
-        reference = value.get("cycle") or value.get("year") or value.get("academic_year")
-        if not reference:
-            period = row.get("period")
-            reference = period.get("label") if isinstance(period, dict) else period
-        scope = _as_dict(row.get("scope"))
-        estimates.append({
-            "min": low,
-            "max": high,
-            "currency": value["currency"],
-            "exclusions": exclusions,
-            "levels": list(scope.get("levels") or []),
-            "option_ids": list(scope.get("option_ids") or []),
-            "fact_id": row.get("id", ""),
-            "source_ids": list(row.get("source_ids") or []),
-            "reference": str(reference or ""),
-        })
-    return estimates
-
-
-def extract_cost_quotes(institution: dict[str, Any]) -> list[dict[str, Any]]:
-    """Extract normalized candidate cost quotes from verified facts for index-backed catalog pricing."""
-    options = {
+def _options(institution: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    return {
         option["id"]: option
         for option in (institution.get("study_options") or [])
         if isinstance(option, dict) and isinstance(option.get("id"), str)
     }
+
+
+def _facts(institution: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    return {row["id"]: row for row in (institution.get("facts") or []) if isinstance(row, dict) and isinstance(row.get("id"), str)}
+
+
+def index_living_estimates(institution: Mapping[str, Any], records: Sequence[PriceRecord]) -> list[dict[str, Any]]:
+    """Living estimates the source publishes for one academic year, from reviewed living records in file order.
+
+    A monthly estimate is never multiplied into a year: it stays a monthly price record for the page to show.
+    """
+    facts = _facts(institution)
+    estimates: list[dict[str, Any]] = []
+    for record in records:
+        if record.basis != "living" or record.billing_period != "academic_year":
+            continue
+        fact = facts[record.fact_id]
+        scope = _as_dict(fact.get("scope"))
+        estimates.append({
+            "min": record.amount,
+            "max": record.amount_max if record.amount_max is not None else record.amount,
+            "currency": record.currency,
+            "exclusions": list(record.exclusions),
+            "levels": list(scope.get("levels") or []),
+            "option_ids": list(scope.get("option_ids") or []),
+            "fact_id": record.fact_id,
+            "source_ids": list(fact.get("source_ids") or []),
+            "reference": record.period_label or "",
+        })
+    return estimates
+
+
+def index_cost_quotes(institution: Mapping[str, Any], records: Sequence[PriceRecord]) -> list[dict[str, Any]]:
+    """Catalog price quotes from reviewed price records in file order; reference-only prices stay out."""
+    facts = _facts(institution)
+    options = _options(institution)
     quotes: list[dict[str, Any]] = []
-
-    def add(
-        row: dict[str, Any],
-        basis: str,
-        amount: object,
-        currency: object,
-        period: object,
-        fee_status: str = "",
-        exclusions: list[str] | tuple[str, ...] = (),
-        *,
-        billing_period: str = "academic_year",
-        study_modes: list[str] | tuple[str, ...] = (),
-        campus: str | None = None,
-        source_year: object = None,
-        option_ids: list[str] | None = None,
-    ) -> None:
-        if isinstance(amount, bool) or not isinstance(amount, (int, float)) or not math.isfinite(amount) or amount < 0:
-            return
-        if not isinstance(currency, str) or not _CURRENCY_RE.fullmatch(currency) or not period:
-            return
-        scope = _as_dict(row.get("scope"))
-        scoped_options = sorted(set(option_ids if option_ids is not None else (scope.get("option_ids") or [])))
-        option_levels = sorted({
-            value
-            for option_id in scoped_options
-            for value in (options.get(option_id, {}).get("levels") or [])
-        })
-        levels = option_levels if option_ids is not None else list(scope.get("levels") or [])
-        levels = sorted(set(levels or option_levels))
+    for record in records:
+        if record.basis == "living" or record.reference_only:
+            continue
+        fact = facts[record.fact_id]
+        option_ids, levels = admissions_structured.resolve_record_scope(record, fact, options)
+        term = record.billing_period == "term"
         quotes.append({
-            "basis": basis,
-            "amount": amount,
-            "currency": currency,
-            "period": period,
-            "billing_period": billing_period,
-            "fee_status": fee_status,
-            "exclusions": list(exclusions),
-            "study_modes": list(study_modes),
-            "campus": campus,
-            "source_year": source_year,
-            "option_ids": scoped_options,
-            "route_ids": list(scope.get("route_ids") or []),
+            "basis": record.basis,
+            "amount": record.amount * record.terms_per_year if term and record.terms_per_year else record.amount,
+            "currency": record.currency,
+            "period": record.period_label,
+            "billing_period": "academic_year" if term else record.billing_period,
+            "fee_status": record.fee_category.label if record.fee_category else "",
+            "fee_code": record.fee_category.code if record.fee_category else None,
+            # A per-term price keeps its published amount and term count beside our yearly calculation.
+            **({"term_amount": record.amount, "terms_per_year": record.terms_per_year} if term else {}),
+            "exclusions": list(record.exclusions),
+            "study_modes": list(record.study_modes),
+            "campus": record.campus,
+            "source_year": record.source_year,
+            "option_ids": option_ids,
+            "route_ids": list(_as_dict(fact.get("scope")).get("route_ids") or []),
             "levels": levels,
-            "fact_id": row.get("id", ""),
-            "source_ids": list(row.get("source_ids") or []),
+            "fact_id": record.fact_id,
+            "source_ids": list(fact.get("source_ids") or []),
         })
-
-    for row in institution.get("facts") or []:
-        if not isinstance(row, dict):
-            continue
-        status = _as_dict(row.get("normalized_status"))
-        attributes = _as_dict(row.get("attributes"))
-        if (
-            status.get("publication") != "published" and not attributes.get("catalog_costs")
-        ) or status.get("review") not in {"verified", "verified_with_limits", "carried_forward"}:
-            continue
-        value = attributes.get("catalog_costs") or row.get("value")
-        if not isinstance(value, dict):
-            continue
-        for quote in value.get("quotes", []):
-            if not isinstance(quote, dict) or quote.get("reference_only"):
-                continue
-            basis = quote.get("basis")
-            billing_period = quote.get("billing_period")
-            if basis not in {"tuition", "annual_total"} or billing_period not in {
-                "academic_year",
-                "whole_program",
-                "per_credit",
-            }:
-                continue
-            add(
-                row,
-                basis,
-                quote.get("amount"),
-                quote.get("currency"),
-                quote.get("period_label"),
-                str(quote.get("fee_status", "")),
-                quote.get("exclusions", []),
-                billing_period=billing_period,
-                study_modes=quote.get("study_modes", []),
-                campus=quote.get("campus"),
-                source_year=quote.get("source_year"),
-                option_ids=quote.get("option_ids"),
-            )
-        period = value.get("academic_year") or (
-            row.get("period", {}).get("label") if isinstance(row.get("period"), dict) else None
-        )
-        if value.get("period") == "Academic year":
-            add(row, "tuition", value.get("tuition"), value.get("currency"), period)
-            add(
-                row,
-                "annual_total",
-                value.get("total_before_aid"),
-                value.get("currency"),
-                period,
-                exclusions=value.get("exclusions", ["insurance", "travel"] if value.get("health_insurance") else []),
-            )
-        for budget in value.get("budgets") or []:
-            if isinstance(budget, dict) and budget.get("months") == 9 and "tuition" in budget and "total" in budget:
-                add(row, "tuition", budget["tuition"], value.get("currency"), period)
-                add(row, "annual_total", budget["total"], value.get("currency"), period)
-        quarterly = (value.get("graduate_engineering_quarterly_tuition") or {}).get("11-18_units")
-        if isinstance(quarterly, (int, float)) and not isinstance(quarterly, bool):
-            add(row, "tuition", quarterly * 3, value.get("currency"), value.get("academic_year"))
-        panels = value.get("course_page_tuition_fees")
-        if not isinstance(panels, dict):
-            continue
-        for fee_label in ("Home fee", "Overseas fee"):
-            for panel in panels.get(fee_label, []):
-                if not isinstance(panel, dict) or panel.get("panel_status") != "published":
-                    continue
-                for text in panel.get("amounts_and_periods", []):
-                    if not isinstance(text, str):
-                        continue
-                    annual = _GBP_PER_YEAR_RE.fullmatch(text)
-                    one_year = (
-                        _GBP_ONE_YEAR_RE.fullmatch(text)
-                        if value.get("duration") == "1 year" and value.get("mode") == "Full-time"
-                        else None
-                    )
-                    matched = annual or one_year
-                    if matched:
-                        add(
-                            row,
-                            "tuition",
-                            float(matched[1].replace(",", "")),
-                            panel.get("currency"),
-                            panel.get("panel_cycle_label"),
-                            fee_label,
-                        )
     return quotes
 
 
 def build_institution_summary(
     institution: dict[str, Any],
+    records: Sequence[Record],
     *,
     file_relpath: str,
     file_sha256: str,
 ) -> dict[str, Any]:
-    """Build the lightweight index entry read for catalog browsing, pricing, and search."""
+    """Build the lightweight index entry read for catalog browsing, pricing, and search.
+
+    Prices come only from the institution's reviewed price records; every price and date record must agree with the
+    fact it names. The entry names the records file by the SHA-256 of its canonical text.
+    """
+    admissions_structured.validate_records(institution, list(records))
+    institution_id = str(_as_dict(institution.get("institution")).get("id") or "")
+    structured_text = admissions_structured.serialize_structured_file(institution_id, records)
+    prices = admissions_structured.price_records(records)
     inst_meta = _as_dict(institution.get("institution"))
     raw_options = [row for row in (institution.get("study_options") or []) if isinstance(row, dict)]
     raw_routes = [row for row in (institution.get("application_routes") or []) if isinstance(row, dict)]
@@ -281,8 +162,8 @@ def build_institution_summary(
             formats.append(declared)
         elif isinstance(declared, list):
             formats.extend(value for value in declared if isinstance(value, str))
-    cost_quotes = extract_cost_quotes(institution)
-    living_estimates = extract_living_estimates(institution)
+    cost_quotes = index_cost_quotes(institution, prices)
+    living_estimates = index_living_estimates(institution, prices)
     referenced_sources = {
         source_id for quote in cost_quotes for source_id in quote["source_ids"]
     } | {
@@ -309,47 +190,75 @@ def build_institution_summary(
         ],
         "cost_quotes": cost_quotes,
         "living_estimates": living_estimates,
+        "structured_file": f"{admissions_structured.STRUCTURED_DIR_NAME}/{institution_id}.json",
+        "structured_sha256": content_sha256(structured_text.encode("utf-8")),
         "source_urls": source_urls,
     }
+
+
+def build_index_payload(
+    entries: Sequence[tuple[str, bytes, dict[str, Any]]],
+    structured_records: Mapping[str, Sequence[Record]],
+    *,
+    schema_version: str,
+    runtime_active: bool,
+) -> dict[str, Any]:
+    """The one index builder used by preparation, the rebuild command, and the data audit.
+
+    `entries` holds each institution file's relative path, exact bytes, and parsed record, in index order. Every
+    institution needs its records list (possibly empty); a missing one is an error, never an index without prices.
+    The records file of each institution must be stored in its canonical text, which the index hash names.
+    """
+    institutions = []
+    for relpath, raw, institution in entries:
+        institution_id = str(_as_dict(institution.get("institution")).get("id") or "")
+        if institution_id not in structured_records:
+            raise admissions_structured.StructuredRecordsError(institution_id, ["missing records file"])
+        institutions.append(build_institution_summary(
+            institution,
+            structured_records[institution_id],
+            file_relpath=relpath,
+            file_sha256=content_sha256(raw),
+        ))
+    return {"schema_version": schema_version, "runtime_active": runtime_active, "institutions": institutions}
+
+
+def serialize_index(payload: Mapping[str, Any]) -> str:
+    return dump_records(payload, depth=3) + "\n"
 
 
 def write_split_catalog(
     directory: Path,
     institutions: list[dict[str, Any]],
     *,
+    structured_records: Mapping[str, Sequence[Record]],
     schema_version: str = "admissions-storage-1.0",
     runtime_active: bool = False,
     overwrite: bool = False,
 ) -> Path:
-    """Write per-institution JSON files under institutions/ and the compact index.json manifest."""
-    target_dir = Path(directory)
-    institutions_dir = target_dir / "institutions"
-    institutions_dir.mkdir(parents=True, exist_ok=True)
-    mode = "w" if overwrite else "x"
+    """Write institutions/<id>.json, their price and date records under structured/, and the compact index.json manifest.
 
-    index_entries: list[dict[str, Any]] = []
+    Everything is built and checked in memory first, so a failing record leaves no partial output.
+    """
+    target_dir = Path(directory)
+    files: dict[str, str] = {}
+    entries: list[tuple[str, bytes, dict[str, Any]]] = []
     for institution in institutions:
         institution_id = str(institution["institution"]["id"])
         relpath = f"institutions/{institution_id}.json"
-        file_path = target_dir / relpath
         serialized = dump_records(institution, depth=3) + "\n"
-        encoded = serialized.encode("utf-8")
+        files[relpath] = serialized
+        entries.append((relpath, serialized.encode("utf-8"), institution))
+        if institution_id in structured_records:
+            files[f"{admissions_structured.STRUCTURED_DIR_NAME}/{institution_id}.json"] = (
+                admissions_structured.serialize_structured_file(institution_id, structured_records[institution_id])
+            )
+    payload = build_index_payload(entries, structured_records, schema_version=schema_version, runtime_active=runtime_active)
+    files["index.json"] = serialize_index(payload)
+    mode = "w" if overwrite else "x"
+    for relpath, serialized in files.items():
+        file_path = target_dir / relpath
+        file_path.parent.mkdir(parents=True, exist_ok=True)
         with file_path.open(mode, encoding="utf-8", newline="\n") as stream:
             stream.write(serialized)
-        index_entries.append(
-            build_institution_summary(
-                institution,
-                file_relpath=relpath,
-                file_sha256=content_sha256(encoded),
-            )
-        )
-
-    index_payload = {
-        "schema_version": schema_version,
-        "runtime_active": runtime_active,
-        "institutions": index_entries,
-    }
-    index_path = target_dir / "index.json"
-    with index_path.open(mode, encoding="utf-8", newline="\n") as stream:
-        stream.write(dump_records(index_payload, depth=3) + "\n")
-    return index_path
+    return target_dir / "index.json"

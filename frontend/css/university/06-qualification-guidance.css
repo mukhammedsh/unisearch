@@ -19,28 +19,7 @@
 }
 
 .qualification-guidance__status {
-  display: inline-flex;
-  align-items: center;
   width: fit-content;
-  border-radius: var(--radius-sm);
-  padding: var(--space-1) var(--space-2);
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-medium);
-}
-
-.qualification-guidance__status--accepted {
-  background: var(--color-success-bg);
-  color: var(--color-success);
-}
-
-.qualification-guidance__status--not-accepted {
-  background: var(--color-danger-bg);
-  color: var(--color-danger);
-}
-
-.qualification-guidance__status--review {
-  background: var(--color-warning-bg);
-  color: var(--color-warning);
 }
 
 .qualification-guidance__text,

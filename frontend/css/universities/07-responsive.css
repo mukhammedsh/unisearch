@@ -186,9 +186,22 @@
   }
 }
 
+/* Between the phone sheet and the desktop column, filters open as a full-height drawer. */
+@media (min-width: 641px) and (max-width: 1024px) {
+  dialog.u-filter-dialog {
+    --motion-layer-translate: -100% 0;
+    --motion-layer-scale: none;
+
+    inline-size: min(420px, 92vw);
+    block-size: 100dvh;
+    max-block-size: none;
+    margin: 0 auto 0 0;
+    border-radius: 0;
+  }
+}
+
 @media (max-width: 1024px) {
-  html.sidebar-filters-open,
-  body.sidebar-filters-open {
+  html:has(.u-filter-dialog[open]) {
     overflow: hidden;
   }
 
@@ -211,50 +224,25 @@
     padding-right: var(--mobile-safe-gutter, var(--space-4));
   }
 
+  /* The filter card moves into the dialog on these widths. */
   .u-sidebar {
-    position: fixed;
-    inset: var(--nav-height, 72px) 0 0 0;
-    z-index: var(--z-drawer);
-    background: var(--backdrop);
-    backdrop-filter: blur(6px);
-    display: flex;
-    flex-direction: row;
-    align-items: stretch;
-    align-self: stretch;
-    justify-content: flex-start;
+    display: none;
+  }
+
+  dialog.u-filter-dialog {
     overflow: hidden;
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transition:
-      opacity var(--motion-medium) var(--motion-ease-standard),
-      visibility var(--motion-medium) var(--motion-ease-standard);
   }
 
-  .u-sidebar.is-open {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
-  }
-
-  .u-filter-card {
-    top: 0;
-    width: min(420px, 92vw);
-    height: 100%;
-    max-height: 100%;
-    position: relative;
+  .u-filter-dialog > .u-filter-card {
     display: flex;
+    flex: 1;
     flex-direction: column;
+    min-block-size: 0;
     padding: 0;
     border-radius: 0;
-    overflow-y: auto;
-    overflow-x: hidden;
-    -webkit-overflow-scrolling: touch;
+    box-shadow: none;
+    overflow: hidden auto;
     overscroll-behavior-y: contain;
-    background: var(--card);
-    transform: translateX(-100%);
-    transition: transform var(--motion-medium) var(--motion-ease-enter);
-    box-shadow: var(--shadow-md);
   }
 
   .u-filter-card > *:not(.u-filter-title):not(.u-filter-footer) {
@@ -276,10 +264,6 @@
     margin: 0 0 var(--space-3);
     padding: var(--space-4) var(--space-4) var(--space-3);
     background: var(--card);
-  }
-
-  .u-sidebar.is-open .u-filter-card {
-    transform: translateX(0);
   }
 
   .u-content {
@@ -332,11 +316,6 @@
   .u-mobile-filter-btn:has(.u-mobile-filter-count:not([hidden])) {
     background: var(--accent-soft);
     color: var(--interaction-active-text);
-  }
-
-  .u-mobile-filter-btn:has(.u-mobile-filter-count:not([hidden])) .u-mobile-filter-count {
-    background: var(--accent);
-    color: var(--text-inverse);
   }
 
   .u-mobile-filter-btn:not(.is-active):active {
@@ -414,14 +393,15 @@
   .compare-tray {
     left: var(--mobile-safe-gutter, 16px);
     right: var(--mobile-safe-gutter, 16px);
-    bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
+    /* The tab bar's space already includes the safe area. */
+    bottom: calc(var(--space-3) + max(env(safe-area-inset-bottom), var(--bottom-nav-space)));
     width: auto;
     transform: none;
     flex-wrap: wrap;
   }
 
   body:has(.compare-tray:not([hidden])) {
-    padding-bottom: calc(128px + env(safe-area-inset-bottom));
+    padding-bottom: calc(var(--space-24) + var(--space-8) + max(env(safe-area-inset-bottom), var(--bottom-nav-space)));
   }
 
   /* Names get a full-width row on phones; the count and actions share the row below.
@@ -516,10 +496,6 @@
     padding-right: var(--space-3);
   }
 
-  .u-content {
-    --u-loading-top: 150px;
-  }
-
   .u-unifit-context__info {
     width: 36px;
     height: 36px;
@@ -549,7 +525,7 @@
     width: auto;
   }
 
-  .uni-metric-trigger {
+  .uni-metric--rank.ui-tooltip-trigger {
     min-height: 38px;
     display: inline-flex;
     align-items: center;
@@ -575,6 +551,11 @@
 @media (max-width: 640px) {
   .u-page {
     padding-top: var(--space-3);
+  }
+
+  /* On phones the Saved tab in the bottom bar replaces the "All / Saved" switch. */
+  .u-field--saved-scope {
+    display: none;
   }
 
   .u-section-bar {
@@ -618,32 +599,8 @@
     height: 120px;
   }
 
-  .u-content {
-    --u-loading-top: 240px;
-  }
-
-  .u-sidebar {
-    inset: 0;
-    padding-top: var(--nav-height, var(--space-16));
-    align-items: flex-end;
-    justify-content: center;
-  }
-
-  .u-filter-card {
-    width: 100%;
-    height: min(88dvh, 100%);
-    max-height: min(88dvh, 100%);
-    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-    transform: translateY(100%);
-  }
-
-  .u-sidebar.is-open .u-filter-card {
-    transform: translateY(0);
-  }
-
-  .u-filter-title {
-    border-top-left-radius: var(--radius-xl);
-    border-top-right-radius: var(--radius-xl);
+  dialog.u-filter-dialog {
+    block-size: 88dvh;
   }
 
   .u-recent {
@@ -666,10 +623,6 @@
 }
 
 @media (max-width: 480px) {
-  .u-content {
-    --u-loading-top: 196px;
-  }
-
   .tradeoff-field .u-label--subtle.u-label--between {
     gap: var(--space-2);
     margin-top: var(--space-1-5);
@@ -742,6 +695,7 @@
 @container catalog-toolbar (max-width: 340px) {
   .u-section-meta {
     --u-toolbar-height: 36px;
+    --ui-counter-size: var(--space-4);
   }
 
   .u-section-actions {
@@ -753,12 +707,6 @@
     gap: var(--space-1);
   }
 
-  .u-recent-trigger__count {
-    min-width: var(--space-4);
-    height: var(--space-4);
-    padding: 0 var(--space-1);
-  }
-
   .u-mobile-filter-btn {
     padding: 0 var(--space-2);
     gap: var(--space-1);
@@ -768,12 +716,6 @@
   .u-mobile-filter-btn .ui-icon {
     width: var(--space-4);
     height: var(--space-4);
-  }
-
-  .u-mobile-filter-count {
-    min-width: var(--space-4);
-    height: var(--space-4);
-    padding: 0 var(--space-1);
   }
 
   .view-btn,
@@ -802,10 +744,6 @@
   .u-filter-card,
   .u-tour-spotlight,
   .u-tour-card,
-  .u-tour-modal.is-open::backdrop,
-  .u-tour-modal.is-open .u-tour-card,
-  .u-tour-modal.is-closing::backdrop,
-  .u-tour-modal.is-closing .u-tour-card,
   .u-mobile-filter-btn,
   .u-map-results-list .uni-card,
   .is-skeleton .uni-media,

@@ -57,9 +57,9 @@ async function searchOptions(page, query, level = "") {
     return url.pathname.endsWith("/study-options") && response.request().method() === "GET"
       && url.searchParams.get("search") === query && url.searchParams.get("study_level") === level;
   });
-  await page.locator("#admissionsSearchSubmit").click();
+  await page.locator("#admissionsSearch").press("Enter");
   expect((await response).ok()).toBe(true);
-  await expect(page.locator("#admissionsSearchSubmit")).toBeEnabled();
+  await expect(page.locator("#admissionsProgramList")).not.toHaveAttribute("aria-busy", "true");
 }
 
 async function chooseOption(page, id, query, level) {
@@ -621,7 +621,7 @@ test("nazarbayev university keeps regular admission separate from financial supp
   await openCatalog(page, university, { url: `/university.html?${params}` });
   const regular = await (await regularResponse).json();
   await expect(page.locator("#admissionsRoute")).toHaveValue(regularRoute);
-  await expect(page.locator(".admission-category-card, .requirement-profile-tab, .admission-funding-option")).toHaveCount(0);
+  await expect(page.locator(".admission-category-card, .requirement-profile-tabs [role='tab'], .admission-funding-option")).toHaveCount(0);
   expect(regular.assessment.activeChoice).toBeTruthy();
   expect(regular.assessment.choices).toBeUndefined();
   const academic = regular.facts.find(row => row.id === "nu-a-fact-ug-academic-alternatives");
@@ -692,19 +692,61 @@ test("oxford admission selector narrows program-specific categories without dupl
   await expect(csCard).toBeVisible();
   await csCard.locator("[data-program-toggle]").click();
   await csCard.locator("[data-program-admission]").click();
+  await expect(page.locator("#tab-admission")).toHaveClass(/active/);
+  await page.locator('.d-tab-btn[data-tab="tab-programs"]').click();
   await expect(csCard.locator("[data-selected-program]")).toBeVisible();
-  await page.locator('.d-tab-btn[data-tab="tab-admission"]').click();
+  await expect(csCard.locator("[data-program-admission]")).toBeVisible();
+  await csCard.locator("[data-program-admission]").click();
+  await expect(page.locator("#tab-admission")).toHaveClass(/active/);
   await expect(page.locator("#tab-admission [data-admission-program]")).toHaveCount(0);
   await expect(categories).toHaveCount(1);
   const selectedCategoryIds = await categories.evaluateAll((nodes) => nodes.map((node) => node.dataset.admissionCategory).sort());
   expect(selectedCategoryIds).toEqual([
     "university_of_oxford_uk_oxford_computer_science_undergraduate",
   ]);
-  const selectedProfiles = page.locator(".requirement-profile-tab");
+  const selectedProfiles = page.locator(".requirement-profile-tabs [role='tab']");
   await expect(selectedProfiles).toHaveCount(3);
   const profileIds = await selectedProfiles.evaluateAll((nodes) => nodes.map((node) => node.dataset.requirementProfile));
   expect(new Set(profileIds).size).toBe(profileIds.length);
-  await expect(page.locator(".requirement-profile-tab")).toContainText(["A-Level", "IB", "SAT"]);
+  await expect(page.locator(".requirement-profile-tabs [role='tab']")).toContainText(["A-Level", "IB", "SAT"]);
+});
+
+test("requirement profile tabs follow the keyboard and keep focus through the re-render", async ({ page }) => {
+  await page.goto("/university.html?id=university-of-oxford-uk-oxford");
+  await expect(page.locator("#detailCard")).toHaveClass(/is-mounted/);
+  await page.locator('.d-tab-btn[data-tab="tab-programs"]').click();
+  const csCard = page.locator("#detailPrograms .program-card").filter({
+    has: page.locator(".program-card__title", { hasText: /^Computer Science$/ }),
+  }).first();
+  await csCard.locator("[data-program-toggle]").click();
+  await csCard.locator("[data-program-admission]").click();
+  await expect(page.locator("#tab-admission")).toHaveClass(/active/);
+
+  const tabs = page.locator(".requirement-profile-tabs [role='tab']");
+  const panel = page.locator(".requirement-profile-panel[role='tabpanel']");
+  await expect(tabs).toHaveCount(3);
+  await expect(tabs.nth(0)).toHaveAttribute("aria-selected", "true");
+  // One tab stop: only the selected tab is in the Tab order.
+  expect(await tabs.evaluateAll((nodes) => nodes.map((node) => node.tabIndex))).toEqual([0, -1, -1]);
+
+  await tabs.nth(0).focus();
+  await page.keyboard.press("ArrowRight");
+  // The section re-renders; focus lands on the newly selected tab in the new markup.
+  await expect(tabs.nth(1)).toBeFocused();
+  await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
+  await expect(panel).toHaveAttribute("aria-labelledby", (await tabs.nth(1).getAttribute("id")) || "missing-id");
+
+  await page.keyboard.press("End");
+  await expect(tabs.nth(2)).toBeFocused();
+  await expect(tabs.nth(2)).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("ArrowRight");
+  await expect(tabs.nth(0)).toBeFocused();
+  await expect(tabs.nth(0)).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("ArrowLeft");
+  await expect(tabs.nth(2)).toBeFocused();
+  await page.keyboard.press("Home");
+  await expect(tabs.nth(0)).toBeFocused();
+  expect(await tabs.evaluateAll((nodes) => nodes.map((node) => node.tabIndex))).toEqual([0, -1, -1]);
 });
 
 test("abai university admission card layout invariants", async ({ page }) => {

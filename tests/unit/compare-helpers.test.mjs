@@ -131,7 +131,12 @@ test("comparison context keeps explicit empty overrides and reports HTTP failure
   await assert.rejects(fetchCompareAdmissionContext("reviewed", context, profile, { fetchImpl: async () => response({}, false, 503) }), /HTTP 503/);
 });
 
+const { rememberAdmissionsMembership } = await import("../../frontend/javascript/utils/admissions-membership.js");
+
 test("comparison storage removes old accepted choices including strings while retaining legacy choices", () => {
+  for (const id of ["mit-usa-cambridge", "stanford-university-usa-ca"]) {
+    rememberAdmissionsMembership({ id, admissions_catalog: { availability: "reviewed" } });
+  }
   const original = globalThis.localStorage;
   const originalWindowStorage = window.localStorage;
   const originalDispatch = window.dispatchEvent;
@@ -152,6 +157,7 @@ test("comparison storage removes old accepted choices including strings while re
 });
 
 test("blocked comparison reset persistence still discards old choices and exposes the notice for this session", () => {
+  rememberAdmissionsMembership({ id: "imperial-college-london-uk", admissions_catalog: { availability: "reviewed" } });
   const original = { storage: globalThis.localStorage, windowStorage: window.localStorage, dispatch: window.dispatchEvent, warn: console.warn };
   const warnings = [];
   window.dispatchEvent = () => {};
@@ -647,7 +653,16 @@ test("compare specs produce complete rows, metrics, sources, and accessible tabl
 
 test("spec comparison rejects unsafe, tied, immaterial, and incomparable winners", () => {
   const universities = [{ id: "a", value: 100 }, { id: "b", value: 95 }];
-  assert.equal(compareSpecRawValue({ type: "number", getter: () => { throw new Error("bad"); } }, universities[0]), null);
+  const originalWarn = console.warn;
+  const warnings = [];
+  console.warn = (...args) => warnings.push(args);
+  try {
+    assert.equal(compareSpecRawValue({ key: "broken_metric", type: "number", getter: () => { throw new Error("bad"); } }, universities[0]), null);
+    assert.equal(warnings.length, 1);
+    assert.match(String(warnings[0][0]), /broken_metric/);
+  } finally {
+    console.warn = originalWarn;
+  }
   assert.equal(compareSpecRawValue({ type: "boolean", getter: () => 1 }, universities[0]), true);
   assert.deepEqual([...compareBestIdsForSpec(universities, { type: "number", direction: "higher", getter: (u) => u.value, materiality: 0.1 })], []);
   assert.deepEqual([...compareBestIdsForSpec(universities, { type: "number", direction: "sideways", getter: (u) => u.value })], []);

@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   bindInfoTooltips,
+  computeTooltipViewportPosition,
   computeViewportHorizontalShift,
   shouldConsumeCardTooltipClick,
   shouldPinTooltipOnClick,
@@ -223,5 +224,49 @@ describe("computeViewportHorizontalShift", () => {
       20
     );
     assert.equal(shift, -15);
+  });
+});
+
+describe("computeTooltipViewportPosition", () => {
+  it("aligns end-anchored filter tooltips cleanly inside the viewport without clipping past the left edge", () => {
+    const pos = computeTooltipViewportPosition(
+      { left: 296, right: 320, top: 420, bottom: 444 },
+      { width: 320, height: 64 },
+      { width: 1280, height: 900 },
+      { alignEnd: true },
+    );
+    assert.deepEqual(pos, { left: 12, top: 452, placement: "bottom" });
+  });
+
+  it("flips above the trigger when space below is insufficient and space above is larger", () => {
+    const pos = computeTooltipViewportPosition(
+      { left: 296, right: 320, top: 640, bottom: 664 },
+      { width: 320, height: 72 },
+      { width: 1280, height: 700 },
+      { alignEnd: true },
+    );
+    assert.deepEqual(pos, { left: 12, top: 560, placement: "top" });
+  });
+
+  it("clamps start-anchored tooltips against the right viewport gutter", () => {
+    const pos = computeTooltipViewportPosition(
+      { left: 320, right: 380, top: 200, bottom: 224 },
+      { width: 280, height: 56 },
+      { width: 500, height: 800 },
+      { alignEnd: false },
+    );
+    assert.deepEqual(pos, { left: 208, top: 232, placement: "bottom" });
+  });
+
+  it("returns null for missing or non-positive dimensions", () => {
+    assert.equal(computeTooltipViewportPosition(null, { width: 100, height: 40 }, { width: 800, height: 600 }), null);
+    assert.equal(
+      computeTooltipViewportPosition(
+        { left: 10, right: 34, top: 10, bottom: 34 },
+        { width: 0, height: 40 },
+        { width: 800, height: 600 },
+      ),
+      null,
+    );
   });
 });

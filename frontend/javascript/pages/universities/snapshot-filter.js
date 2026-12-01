@@ -1,5 +1,12 @@
 /* frontend/javascript/pages/universities/snapshot-filter.js */
 
+import {
+  buildSearchTokenSets,
+  flipKeyboardLayout,
+  normalizeSearchText,
+  tokenizeSearchQuery,
+} from "../../utils/search-match.js";
+
 const LEVEL_ALIASES = {
   bachelor: "undergraduate",
   master: "masters",
@@ -9,42 +16,8 @@ const LEVEL_ALIASES = {
   "non-degree": "non_degree",
 };
 
-const QWERTY_TO_JCUKEN = {
-  q: "й", w: "ц", e: "у", r: "к", t: "е", y: "н", u: "г", i: "ш", o: "щ", p: "з",
-  "[": "х", "]": "ъ", a: "ф", s: "ы", d: "в", f: "а", g: "п", h: "р", j: "о", k: "л",
-  l: "д", ";": "ж", "'": "э", z: "я", x: "ч", c: "с", v: "м", b: "и", n: "т", m: "ь",
-  ",": "б", ".": "ю", "`": "ё",
-};
-const JCUKEN_TO_QWERTY = Object.fromEntries(Object.entries(QWERTY_TO_JCUKEN).map(([k, v]) => [v, k]));
-
-const STOP_WORDS = new Set([
-  "in", "at", "the", "of", "for", "a", "an", "and", "or", "on", "by", "with", "to", "best", "top",
-  "в", "во", "на", "и", "или", "с", "со", "из", "по", "для", "о", "об", "топ", "лучший", "лучшие", "топовые",
-]);
-
-function normalizeText(value) {
-  return String(value || "")
-    .toLowerCase()
-    .replaceAll("ё", "е")
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim();
-}
-
-function flipKeyboardLayout(text) {
-  let out = "";
-  for (const ch of String(text || "").toLowerCase()) {
-    out += QWERTY_TO_JCUKEN[ch] || JCUKEN_TO_QWERTY[ch] || ch;
-  }
-  return out;
-}
-
-function tokenizeQuery(raw) {
-  const normalized = normalizeText(raw);
-  if (!normalized) return [];
-  const all = normalized.split(/\s+/).filter(Boolean);
-  const meaningful = all.filter((token) => !STOP_WORDS.has(token));
-  return meaningful.length ? meaningful : all;
-}
+const normalizeText = normalizeSearchText;
+const tokenizeQuery = tokenizeSearchQuery;
 
 function normalizeLevel(value) {
   const clean = String(value || "").trim().toLowerCase();
@@ -140,7 +113,24 @@ function scoreEntrySearch(entry, rawQuery) {
   if (flipped && flipped !== candidates[0].toLowerCase()) candidates.push(flipped);
 
   const search = entry?.meta?.search || {};
-  const card = entry?.card || {};
+  const card = entry?.card || entry || {};
+  const names = [
+    ...(Array.isArray(search.names) ? search.names : []),
+    card.name,
+    card.id,
+  ].filter(Boolean);
+  const cities = [
+    ...(Array.isArray(search.cities) ? search.cities : []),
+    card.location?.city,
+  ].filter(Boolean);
+  const countries = [
+    ...(Array.isArray(search.countries) ? search.countries : []),
+    card.location?.country,
+  ].filter(Boolean);
+  const states = [
+    ...(Array.isArray(search.states) ? search.states : []),
+    card.location?.state,
+  ].filter(Boolean);
   const aliases = [
     ...(Array.isArray(card.search_aliases) ? card.search_aliases : []),
     ...(Array.isArray(card.abbreviations) ? card.abbreviations : []),
@@ -154,11 +144,11 @@ function scoreEntrySearch(entry, rawQuery) {
 
     // Require every meaningful query token to appear somewhere across the university's searchable text.
     const combined = normalizeText([
-      ...(search.names || []),
+      ...names,
       ...aliases,
-      ...(search.cities || []),
-      ...(search.countries || []),
-      ...(search.states || []),
+      ...cities,
+      ...countries,
+      ...states,
       ...(search.majors || []),
       ...(search.tags || []),
       ...(search.programs || []),
@@ -167,18 +157,57 @@ function scoreEntrySearch(entry, rawQuery) {
     if (!allTokensPresent) continue;
 
     const score = Math.max(
-      scoreFieldValues(search.names, queryNorm, tokens, 8.0),
+      scoreFieldValues(names, queryNorm, tokens, 8.0),
       scoreFieldValues(aliases, queryNorm, tokens, 8.0),
-      scoreFieldValues(search.cities, queryNorm, tokens, 4.5),
+      scoreFieldValues(cities, queryNorm, tokens, 4.5),
       scoreFieldValues(search.majors, queryNorm, tokens, 4.5),
-      scoreFieldValues(search.countries, queryNorm, tokens, 4.0),
-      scoreFieldValues(search.states, queryNorm, tokens, 3.5),
+      scoreFieldValues(countries, queryNorm, tokens, 4.0),
+      scoreFieldValues(states, queryNorm, tokens, 3.5),
       scoreFieldValues(search.programs, queryNorm, tokens, 3.5),
       scoreFieldValues(search.tags, queryNorm, tokens, 3.0),
     );
     if (score > bestScore) bestScore = score;
   }
   return bestScore;
+}
+
+/**
+ * Filter and rank university search entries (either static catalog `{ card, meta }` records
+ * or plain university cards) using the same alias, abbreviation, and keyboard-layout matching
+ * used by global navbar search and catalog search.
+ * @param {Array<Record<string, any>>} entries
+ * @param {string} rawQuery
+ * @param {{ extraNames?: (card: Record<string, any>) => string[] }} [options]
+ * @returns {Array<Record<string, any>>}
+ */
+export function filterUniversitySearchEntries(entries, rawQuery, options = {}) {
+  const list = Array.isArray(entries) ? entries : [];
+  const trimmed = String(rawQuery || "").trim();
+  if (!trimmed) return list;
+  const extraNames = typeof options.extraNames === "function" ? options.extraNames : null;
+
+  const scored = [];
+  for (let index = 0; index < list.length; index += 1) {
+    const item = list[index];
+    const card = item?.card || item || {};
+    const extra = extraNames ? extraNames(card).filter(Boolean) : [];
+    const candidate = extra.length
+      ? {
+          card,
+          meta: {
+            ...item?.meta,
+            search: {
+              ...item?.meta?.search,
+              names: [...(item?.meta?.search?.names || []), ...extra],
+            },
+          },
+        }
+      : item;
+    const score = scoreEntrySearch(candidate, trimmed);
+    if (score > 0) scored.push({ item, score, index });
+  }
+  scored.sort((a, b) => (b.score - a.score) || (a.index - b.index));
+  return scored.map((row) => row.item);
 }
 
 function matchesStudyLevel(entry, requestedLevel) {
@@ -480,7 +509,7 @@ export function queryStaticNavbarSearch(catalog, query, limit = 5) {
 /**
  * Filter and paginate a static reviewed institution's study-options payload locally.
  * @param {Record<string, any>} payload
- * @param {{ search?: string, major?: string, study_level?: string, page?: number, limit?: number, translateTitle?: (title: string) => string }} [options]
+ * @param {{ search?: string, major?: string, study_level?: string, page?: number, limit?: number, translateTitle?: (title: string, fallback?: string, options?: { optionId?: string }) => string }} [options]
  * @returns {Record<string, any>}
  */
 export function queryStaticStudyOptions(payload, {
@@ -493,11 +522,7 @@ export function queryStaticStudyOptions(payload, {
 } = {}) {
   const level = normalizeLevel(study_level);
   const majorNorm = normalizeText(major);
-  const searchRaw = String(search || "").trim();
-  const searchVariants = searchRaw ? [searchRaw, flipKeyboardLayout(searchRaw)] : [];
-  const searchTokenSets = searchVariants
-    .map((candidate) => tokenizeQuery(candidate))
-    .filter((tokens) => tokens.length > 0);
+  const searchTokenSets = buildSearchTokenSets(search);
 
   const rawItems = Array.isArray(payload?.items) ? payload.items : [];
   const matched = [];
@@ -510,7 +535,7 @@ export function queryStaticStudyOptions(payload, {
     }
     let score = 0;
     if (searchTokenSets.length) {
-      const localizedTitle = typeof translateTitle === "function" ? translateTitle(option.title) : "";
+      const localizedTitle = typeof translateTitle === "function" ? translateTitle(option.title, option.title, { optionId: option.id }) : "";
       const haystack = normalizeText([
         option.title,
         localizedTitle,

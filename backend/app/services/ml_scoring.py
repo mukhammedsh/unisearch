@@ -320,7 +320,7 @@ class MLRecommender:
                         if p_name:
                             program_names.append(p_name)
 
-            if uni.get("id") in admissions_catalog.INSTITUTION_IDS:
+            if uni.get("id") in admissions_catalog.institution_ids():
                 summary = admissions_catalog.get_institution_summary(uni["id"])
                 program_names = [option["title"] for option in (summary["study_options"] if summary else [])]
             program_text = " ".join(program_names)

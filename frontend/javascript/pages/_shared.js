@@ -13,7 +13,8 @@ import {
 } from "../university-detail-helpers.js";
 
 import { heroIcon, stripLeadingDecorations } from "../icons.js";
-import { getCurrentLanguage, t, tFormat } from "../i18n.js";
+import { badgeClass } from "../components/badge.js";
+import { getCurrentLanguage, t, tFormat, tPlural } from "../i18n.js";
 import { normalizeTranslationKey } from "../utils/text.js";
 import {
   humanizeMachineLabel,
@@ -143,11 +144,6 @@ export function renderInlineIcon(name, size = 14, extraClass = "") {
   const classes = ["ui-icon", `ui-icon--${size}`];
   if (extraClass) classes.push(extraClass);
   return heroIcon(name, classes.join(" "));
-}
-
-export function renderUniPill(iconName, toneClass, text) {
-  const safeText = escapeHtml(cleanDecoratedText(text));
-  return `<span class="uni-pill ${toneClass}" title="${safeText}">${renderInlineIcon(iconName, 14, "uni-pill-icon")}<span class="uni-pill-text">${safeText}</span></span>`;
 }
 
 export function renderScholarshipLine(iconName, toneClass, text) {
@@ -459,12 +455,10 @@ export function campusAreaFact(studentLife) {
   const ha = formatUiNumber(hectares >= 10 ? Math.round(hectares) : Math.round(hectares * 10) / 10, { maximumFractionDigits: 1 });
   const km = area >= 1000000 ? formatUiNumber(Math.round(area / 100000) / 10, { maximumFractionDigits: 1 }) : "";
   const pitches = Math.round(area / FOOTBALL_PITCH_M2);
-  const lang = { eng: "en", rus: "ru", kaz: "kk" }[getCurrentLanguage()] || "en";
-  const form = new Intl.PluralRules(lang).select(pitches);
   return {
     text: `${studentLife?.size_is_approximate ? "≈ " : ""}${tFormat(`university.ux2.campus.${km ? "area_km" : "area_ha"}`, { ha, km })}`,
     comparison: pitches >= 1 && pitches <= MAX_PITCH_COMPARISON
-      ? tFormat(`university.ux2.campus.pitches_${form}`, { count: formatUiNumber(pitches) }) || tFormat("university.ux2.campus.pitches_other", { count: formatUiNumber(pitches) })
+      ? tPlural("university.ux2.campus.pitches", pitches, { count: formatUiNumber(pitches) })
       : "",
     sourceUrl: safeUrl(studentLife?.size_source_url),
     sourceTitle: String(studentLife?.size_source_title || "").trim(),
@@ -489,25 +483,8 @@ export function formatFundingOptionsCount(count) {
   const numericCount = Number(count);
   const safeCount = Number.isFinite(numericCount) ? numericCount : 0;
   const formattedCount = formatUiNumber(safeCount, { maximumFractionDigits: 0 });
-
-  if (getCurrentLanguage() === "rus") {
-    return `${formattedCount} ${ruPlural(
-      safeCount,
-      "вариант финансирования",
-      "варианта финансирования",
-      "вариантов финансирования"
-    )}`;
-  }
-
-  if (getCurrentLanguage() === "kaz") {
-    return tFormat(
-      "admission.track.options_count",
-      { count: formattedCount },
-      `${formattedCount} қаржыландыру нұсқасы`
-    );
-  }
-
-  return `${formattedCount} ${safeCount === 1 ? "funding option" : "funding options"}`;
+  const fallback = `${formattedCount} ${safeCount === 1 ? "funding option" : "funding options"}`;
+  return tPlural("admission.track.options_count", safeCount, { count: formattedCount }, fallback);
 }
 
 export function formatAdmissionsPercent(value) {
@@ -715,7 +692,7 @@ export function renderAdmissionsChipRow(chips) {
   return `
     <div class="admissions-chip-row">
       ${items.map((chip) => `
-        <span class="admissions-chip admissions-chip--${escapeHtml(String(chip.tone || "neutral"))}">${escapeHtml(String(chip.text || ""))}</span>
+        <span class="${badgeClass(chip.tone)}">${escapeHtml(String(chip.text || ""))}</span>
       `).join("")}
     </div>
   `;
@@ -778,7 +755,7 @@ export function renderAdmissionsOverview(admissions) {
   const hasProgramMetrics = programStatus === "official_counts" || programStatus === "official_signals" || programStatus === "competition_ratio_only";
   if (hasProgramMetrics) {
     programValue = formatUiNumber(publishedProgramRows.length);
-    programSub = tFormat("university.admissions.rows_count", { count: formatUiNumber(publishedProgramRows.length) }, `${publishedProgramRows.length} official rows`);
+    programSub = tPlural("university.admissions.rows_count", publishedProgramRows.length, { count: formatUiNumber(publishedProgramRows.length) }, `${publishedProgramRows.length} official rows`);
   } else {
     programSub = programReportedUniversityWide
       ? t(
@@ -808,7 +785,7 @@ export function renderAdmissionsOverview(admissions) {
         <article class="admissions-summary-card">
           <div class="admissions-summary-top">
             <div class="admissions-summary-eyebrow">${escapeHtml(t("university.admissions.university_wide", "University-wide"))}</div>
-            <span class="admissions-chip admissions-chip--${escapeHtml(admissionsStatusTone(universityWide?.status))}">${escapeHtml(admissionsStatusLabel(universityWide?.status))}</span>
+            <span class="${badgeClass(admissionsStatusTone(universityWide?.status))}">${escapeHtml(admissionsStatusLabel(universityWide?.status))}</span>
           </div>
           ${universityRate !== null ? `<div class="admissions-summary-value">${escapeHtml(universityValue)}</div>` : ""}
           <div class="admissions-summary-sub">${escapeHtml(universitySub)}</div>
@@ -819,7 +796,7 @@ export function renderAdmissionsOverview(admissions) {
         <article class="admissions-summary-card">
           <div class="admissions-summary-top">
             <div class="admissions-summary-eyebrow">${escapeHtml(t("university.admissions.program_level", "Program-level"))}</div>
-            <span class="admissions-chip admissions-chip--${escapeHtml(admissionsStatusTone(programLevel?.status))}">${escapeHtml(admissionsStatusLabel(programLevel?.status))}</span>
+            <span class="${badgeClass(admissionsStatusTone(programLevel?.status))}">${escapeHtml(admissionsStatusLabel(programLevel?.status))}</span>
           </div>
           ${hasProgramMetrics ? `<div class="admissions-summary-value">${escapeHtml(programValue)}</div>` : ""}
           <div class="admissions-summary-sub">${escapeHtml(programSub)}</div>
@@ -849,7 +826,7 @@ export function renderProgramAdmissionsSignals(admissions) {
           return `
             <article class="admissions-program-card">
               <div class="admissions-program-head">
-                <span class="admissions-chip admissions-chip--${escapeHtml(typeKey === "verified-null" ? "muted" : "accent")}">${escapeHtml(admissionsDataTypeLabel(typeKey))}</span>
+                <span class="${badgeClass(typeKey === "verified-null" ? "muted" : "accent")}">${escapeHtml(admissionsDataTypeLabel(typeKey))}</span>
               </div>
               <div class="admissions-program-title">${escapeHtml(trProgramName(row?.program_name || "") || t("placeholder.field.program_name", "Program name"))}</div>
               ${renderAdmissionsChipRow(admissionsFactChips(row))}

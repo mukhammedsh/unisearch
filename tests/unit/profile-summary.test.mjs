@@ -14,7 +14,7 @@ test("outline markers follow the section that holds each answer", () => {
   });
   assert.deepEqual(buildSectionFillStates({
     studyMode: "Online",
-    fundingType: "grant",
+    budget: "0",
     gpa: "4",
     languages: [{ code: "ru", kind: "native" }],
     languageEvidence: [{ kind: "primary_language", language: "en" }],

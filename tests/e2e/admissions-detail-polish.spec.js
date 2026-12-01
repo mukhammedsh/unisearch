@@ -13,7 +13,7 @@ async function openUniversity(page, id, { language = "rus", theme = "dark", widt
   await expect(page.locator("body")).toHaveAttribute("data-page", "university");
   await expect(page.locator("#detailCard")).toHaveClass(/is-mounted/);
   await expect(page.locator("#admissionsContext")).toHaveAttribute("data-state", "ready");
-  await expect(page.locator("#admissionsSearchSubmit")).toBeEnabled();
+  await expect(page.locator("#admissionsProgramList")).not.toHaveAttribute("aria-busy", "true");
 }
 
 async function tab(page, name) {
@@ -115,7 +115,7 @@ test(`Imperial course titles distinguish BEng and MEng and retain duration and f
   await openUniversity(page, "imperial-college-london-uk", appearance);
   await tab(page, "programs");
   await page.locator("#admissionsSearch").fill("Computing");
-  await page.locator("#admissionsSearchSubmit").click();
+  await page.locator("#admissionsSearch").press("Enter");
   const beng = page.locator('[data-study-option="imperial-option-computing-beng"]');
   const meng = page.locator('[data-study-option="imperial-option-computing-meng"]');
   await expect(beng.locator(".program-card__title")).toContainText("(BEng)");

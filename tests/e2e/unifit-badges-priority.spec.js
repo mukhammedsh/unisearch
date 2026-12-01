@@ -267,7 +267,7 @@ test("UniFit card caps overlay status icons at four by priority", async ({ page 
   const firstCard = page.locator('.uni-card[data-uni-id="mit-usa-cambridge"]');
   await expect(firstCard).toBeVisible();
 
-  const rowStatuses = firstCard.locator(".uni-card-statuses > .uni-status-tooltip > .uni-status-trigger");
+  const rowStatuses = firstCard.locator(".uni-card-statuses > .ui-tooltip-wrap--card > .uni-status-trigger");
   await expect(rowStatuses).toHaveCount(4);
   await expect(rowStatuses.nth(0)).toHaveAttribute("aria-label", /Exam result needed/);
   await expect(rowStatuses.nth(1)).toHaveAttribute("aria-label", /Below Requirements/);
@@ -466,11 +466,11 @@ test("UniFit card renders Program Not Offered warning badge when selected profil
   const firstCard = page.locator('.uni-card[data-uni-id="mit-usa-cambridge"]');
   await expect(firstCard).toBeVisible();
 
-  const badge = firstCard.locator(".uni-status-trigger--warning");
+  const badge = firstCard.locator(".uni-status-trigger.ui-badge--warning");
   await expect(badge).toBeVisible();
   await expect(badge).toHaveAttribute("aria-label", /Program Not Offered/);
   await badge.hover();
-  await expect(firstCard.locator(".uni-status-tooltip__content")).toContainText("Program Not Offered");
+  await expect(firstCard.locator(".ui-tooltip-wrap--card > .ui-tooltip-bubble")).toContainText("Program Not Offered");
 });
 
 test("UniFit overflow popover toggles on click and dismisses on Escape", async ({ page }) => {

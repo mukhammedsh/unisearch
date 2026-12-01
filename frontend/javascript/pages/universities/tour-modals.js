@@ -1,7 +1,8 @@
 /* frontend/javascript/pages/universities/tour-modals.js */
 
-import { aiName, closeMotionLayer, escapeHtml } from "../../utils.js";
-import { clamp } from "../../utils/runtime.js";
+import { aiName, escapeHtml } from "../../utils.js";
+import { bindDialogDismiss, closeDialog, openDialog } from "../../components/dialog.js";
+import { clamp, replayMotion } from "../../utils/runtime.js";
 import { t, tFormat } from "../../i18n.js";
 import { heroIcon } from "../../icons.js";
 import { navigateToAppRoute, routeProfile } from "../../routes.js";
@@ -16,6 +17,10 @@ const MOBILE_BREAKPOINT_PX = 768;
 
 let universitiesTourModal = null;
 let activeTourCleanup = null;
+
+export function disposeUniversitiesTour() {
+    activeTourCleanup?.({ immediate: true });
+}
 
 function buildTourSteps() {
     const fit = aiName("fit");
@@ -187,17 +192,17 @@ function ensureUniversitiesTourModal() {
 
     const modal = document.createElement("dialog");
     modal.id = "uTourModal";
-    modal.className = "u-tour-modal";
+    modal.className = "u-tour-modal motion-top-layer motion-top-layer--fade";
     modal.setAttribute("closedby", "any");
     modal.setAttribute("aria-labelledby", "uTourTitle");
     modal.innerHTML = `
         <div class="u-tour-spotlight" aria-hidden="true"></div>
-        <div class="u-tour-card">
+        <div class="ui-dialog u-tour-card">
             <div class="u-tour-header">
                 <div id="uTourSteps" class="u-tour-steps" role="tablist"></div>
                 <div class="u-tour-header-end">
                     <p id="uTourProgressLabel" class="u-tour-progress" aria-live="polite"></p>
-                    <button class="ui-btn ui-btn--icon ui-btn--ghost icon-btn u-tour-close" type="button" data-action="close">${heroIcon("x-mark", "ui-icon ui-icon--18")}</button>
+                    <button class="ui-btn ui-btn--icon ui-btn--ghost ui-dialog__close" type="button" data-action="close">${heroIcon("x-mark", "ui-icon ui-icon--18")}</button>
                 </div>
             </div>
             <div id="uTourSlide" class="u-tour-slide" aria-live="polite"></div>
@@ -211,6 +216,15 @@ function ensureUniversitiesTourModal() {
         </div>
     `;
     document.body.appendChild(modal);
+    // The dialog fills the viewport around the spotlight, so a press outside the card dismisses it.
+    const card = modal.querySelector(".u-tour-card");
+    bindDialogDismiss(modal, {
+        isOutside: (event) => {
+            const r = card.getBoundingClientRect();
+            return event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom;
+        },
+        onDismiss: () => activeTourCleanup?.(),
+    });
     universitiesTourModal = modal;
     return modal;
 }
@@ -235,12 +249,10 @@ export function showUniversitiesTour(options = {}) {
         const nextBtn = modal.querySelector("[data-action='next']");
         const skipBtn = modal.querySelector("[data-action='skip']");
         const closeBtn = modal.querySelector("[data-action='close']");
-        const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
         let steps = buildTourSteps();
         let idx = clamp(Number(options.startStep) || 0, 0, steps.length - 1);
         let rafId = 0;
-        let pressedOutside = false;
         let closed = false;
 
         const schedulePositionSync = () => {
@@ -271,6 +283,7 @@ export function showUniversitiesTour(options = {}) {
                         type="button"
                         role="tab"
                         aria-selected="${i === idx ? "true" : "false"}"
+                        tabindex="${i === idx ? "0" : "-1"}"
                         aria-label="${escapeHtml(`${i + 1}. ${item.label}`)}"
                         title="${escapeHtml(item.label)}"
                         data-step-index="${i}"
@@ -288,11 +301,6 @@ export function showUniversitiesTour(options = {}) {
                 ? `<button class="ui-btn ui-btn--sm u-tour-inline-btn" type="button" data-action="open-profile">${heroIcon("user-circle", "ui-icon ui-icon--16")}<span>${escapeHtml(t("tour.open_profile", "Open Profile"))}</span></button>`
                 : "";
 
-            slideEl.classList.remove("is-enter-forward", "is-enter-back");
-            if (direction !== "none") {
-                void slideEl.offsetWidth;
-                slideEl.classList.add(direction === "back" ? "is-enter-back" : "is-enter-forward");
-            }
             slideEl.innerHTML = `
                 <div class="u-tour-step">
                     <p class="u-tour-kicker">${heroIcon(step.icon, "ui-icon ui-icon--16")}<span>${escapeHtml(step.label)}</span></p>
@@ -301,6 +309,7 @@ export function showUniversitiesTour(options = {}) {
                     ${actionHtml}
                 </div>
             `;
+            if (direction !== "none") replayMotion(slideEl, direction === "back" ? "motion-tab-back" : "motion-tab-forward", { timeoutMs: 320 });
 
             prevBtn.hidden = idx === 0;
             prevBtn.textContent = t("tour.back", "Back");
@@ -328,10 +337,7 @@ export function showUniversitiesTour(options = {}) {
             window.removeEventListener("resize", schedulePositionSync);
             window.removeEventListener("scroll", schedulePositionSync, true);
             window.removeEventListener("languageChanged", onLanguageChanged);
-            modal.removeEventListener("cancel", onCancel);
             modal.removeEventListener("close", onNativeClose);
-            modal.removeEventListener("pointerdown", onPointerDown);
-            modal.removeEventListener("pointerup", onPointerUp);
             stepsEl?.removeEventListener("click", onStepsClick);
             stepsEl?.removeEventListener("keydown", onStepsKeydown);
             slideEl?.removeEventListener("click", onSlideClick);
@@ -343,46 +349,21 @@ export function showUniversitiesTour(options = {}) {
             markUniversitiesTourSeen();
 
             const finalizeClose = () => {
-                modal.classList.remove("is-open", "is-closing", "has-no-target");
-                if (typeof modal.close === "function") {
-                    if (modal.open) modal.close();
-                } else if (previouslyFocused && previouslyFocused !== document.body && previouslyFocused.isConnected) {
-                    previouslyFocused.focus({ preventScroll: true });
-                }
+                modal.classList.remove("has-no-target");
                 onClosed?.();
                 resolve();
             };
 
             if (immediate) {
+                modal.removeAttribute("data-closing");
+                if (modal.open) modal.close();
                 finalizeClose();
                 return;
             }
-            closeMotionLayer(modal, finalizeClose);
+            void closeDialog(modal).then(finalizeClose);
         };
 
         activeTourCleanup = cleanup;
-
-        const isOutsideCard = (event) => {
-            if (!card) return false;
-            const r = card.getBoundingClientRect();
-            return event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom;
-        };
-
-        const onPointerDown = (event) => {
-            pressedOutside = event.target === modal && isOutsideCard(event);
-        };
-
-        const onPointerUp = (event) => {
-            if (pressedOutside && event.target === modal && isOutsideCard(event)) {
-                cleanup();
-            }
-            pressedOutside = false;
-        };
-
-        const onCancel = (event) => {
-            event.preventDefault();
-            cleanup();
-        };
 
         const onNativeClose = () => {
             if (!closed) cleanup({ immediate: true });
@@ -449,17 +430,12 @@ export function showUniversitiesTour(options = {}) {
         stepsEl?.addEventListener("click", onStepsClick);
         stepsEl?.addEventListener("keydown", onStepsKeydown);
         slideEl?.addEventListener("click", onSlideClick);
-        modal.addEventListener("cancel", onCancel);
         modal.addEventListener("close", onNativeClose);
-        modal.addEventListener("pointerdown", onPointerDown);
-        modal.addEventListener("pointerup", onPointerUp);
         window.addEventListener("resize", schedulePositionSync);
         window.addEventListener("scroll", schedulePositionSync, true);
         window.addEventListener("languageChanged", onLanguageChanged);
 
-        modal.classList.remove("is-closing");
-        modal.classList.add("is-open");
-        if (typeof modal.showModal === "function" && !modal.open) modal.showModal();
+        openDialog(modal);
         renderStep("none");
         nextBtn?.focus({ preventScroll: true });
     });

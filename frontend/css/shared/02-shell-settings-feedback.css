@@ -130,7 +130,7 @@
     color var(--motion-fast) var(--motion-ease-standard);
 }
 
-.navbar-right .lang-control .custom-select-wrapper.open .custom-select-trigger {
+:where(.navbar-right) .lang-control .custom-select-wrapper.open .custom-select-trigger {
   background: var(--interaction-hover-surface);
   box-shadow: var(--shadow-dropdown-trigger);
   color: var(--text);
@@ -151,18 +151,18 @@
   transition: transform var(--motion-fast) var(--motion-ease-emphasized), opacity var(--motion-fast) var(--motion-ease-standard);
 }
 
-.navbar-right .lang-control .custom-select-wrapper.is-language-loading .custom-select-trigger {
+:where(.navbar-right) .lang-control .custom-select-wrapper.is-language-loading .custom-select-trigger {
   cursor: wait;
   opacity: 0.78;
 }
 
-.navbar-right .lang-control .custom-select-wrapper.open .custom-select-trigger::after {
+:where(.navbar-right) .lang-control .custom-select-wrapper.open .custom-select-trigger::after {
   opacity: 1;
   background-color: currentColor;
   transform: rotate(180deg);
 }
 
-.navbar-right .lang-control .custom-select-wrapper.is-language-loading .custom-select-trigger::after {
+:where(.navbar-right) .lang-control .custom-select-wrapper.is-language-loading .custom-select-trigger::after {
   width: 12px;
   height: 12px;
   border-radius: var(--radius-circle);
@@ -177,7 +177,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .navbar-right .lang-control .custom-select-wrapper.is-language-loading .custom-select-trigger::after {
+  :where(.navbar-right) .lang-control .custom-select-wrapper.is-language-loading .custom-select-trigger::after {
     animation: none;
   }
 }
@@ -240,40 +240,6 @@
   gap: var(--space-2);
 }
 
-.settings-modal.is-open::backdrop {
-  animation: motion-backdrop-in var(--motion-medium) var(--motion-ease-standard) both;
-}
-
-.settings-modal.is-open .settings-card {
-  animation: motion-modal-in var(--motion-medium) var(--motion-ease-enter) both;
-}
-
-.settings-modal.is-closing::backdrop {
-  animation: motion-backdrop-out var(--motion-fast) var(--motion-ease-exit) forwards;
-}
-
-.settings-modal.is-closing .settings-card {
-  animation: motion-modal-out var(--motion-fast) var(--motion-ease-exit) forwards;
-}
-
-.icon-btn{
-  background: var(--surface-soft);
-  color: var(--text-muted);
-  width: 36px;
-  height: 36px;
-  border-radius: var(--control-radius-md);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-
-.icon-btn svg{
-  width: 18px;
-  height: 18px;
-  display: block;
-}
-
 .ui-icon {
   width: 1em;
   height: 1em;
@@ -331,24 +297,32 @@
   transition: z-index 0s var(--motion-ease-linear) var(--motion-fast);
 }
 
-.ui-tooltip-wrap:is(:not(.is-closed):hover, :not(.is-closed):focus-within, .is-open, .is-closed, .is-closing) {
-  z-index: calc(var(--z-dropdown) + 1);
+.ui-tooltip-wrap:is(:not(.is-closed):hover, :not(.is-closed):focus-within, .is-open, .is-closed) {
+  z-index: var(--z-tooltip);
   transition-delay: 0s;
 }
 
 .ui-tooltip-trigger {
   cursor: help;
-  background: none;
-  padding: 0;
-  font: inherit;
-  color: inherit;
   display: inline-flex;
   align-items: center;
 }
 
-:where(.ui-tooltip-bubble, .u-tooltip, .profile-tooltip, .d-tooltip, .uni-status-tooltip__content) {
+/* A badge that opens a tooltip keeps its own surface and type. */
+.ui-tooltip-trigger:where(:not(.ui-badge)) {
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+}
+
+.ui-tooltip-bubble {
   display: none;
   position: absolute;
+  width: max-content;
+  max-width: min(280px, calc(100vw - 32px));
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-xs);
   top: calc(100% + var(--space-2));
   left: 0;
   box-sizing: border-box;
@@ -358,7 +332,7 @@
   line-height: 1.35;
   font-weight: var(--font-weight-medium);
   box-shadow: var(--shadow-sm);
-  z-index: var(--z-dropdown);
+  z-index: var(--z-tooltip);
   opacity: 0;
   visibility: hidden;
   translate: var(--tooltip-shift-x, 0px) 0;
@@ -369,12 +343,13 @@
     opacity var(--motion-snappy) var(--motion-ease-exit),
     visibility var(--motion-snappy) allow-discrete,
     display var(--motion-snappy) allow-discrete,
-    transform var(--motion-snappy) var(--motion-ease-exit);
+    transform var(--motion-snappy) var(--motion-ease-exit),
+    overlay var(--motion-snappy) allow-discrete;
   overflow-wrap: anywhere;
 }
 
 /* Bridges the 8px gap between trigger and bubble so pointers can move onto tooltip content or links without losing :hover. */
-:where(.ui-tooltip-bubble, .u-tooltip, .profile-tooltip, .d-tooltip, .uni-status-tooltip__content)::before {
+.ui-tooltip-bubble::before {
   content: "";
   position: absolute;
   top: calc(-1 * var(--space-2));
@@ -383,15 +358,61 @@
   height: var(--space-2);
 }
 
-.ui-tooltip-bubble {
-  width: max-content;
-  max-width: min(280px, calc(100vw - 32px));
-  padding: var(--space-2) var(--space-3);
-  font-size: var(--text-xs);
+/* Card status chips: stay above neighbouring cards and align to the card's right edge. */
+.ui-tooltip-wrap--card {
+  flex: 0 0 auto;
 }
 
-:is(.ui-tooltip-wrap, .u-info-wrap, .profile-info-wrap, .d-info-wrap, .uni-status-tooltip):not(.is-closed):focus-within > :is(.ui-tooltip-bubble, .u-tooltip, .profile-tooltip, .d-tooltip, .uni-status-tooltip__content),
-:is(.ui-tooltip-wrap, .u-info-wrap, .profile-info-wrap, .d-info-wrap, .uni-status-tooltip).is-open > :is(.ui-tooltip-bubble, .u-tooltip, .profile-tooltip, .d-tooltip, .uni-status-tooltip__content) {
+.ui-tooltip-wrap--card:is(.is-open, .is-closed, :not(.is-closed):hover, :not(.is-closed):focus-within),
+.ui-tooltip-wrap--card > .ui-tooltip-bubble {
+  z-index: var(--z-card-tooltip);
+}
+
+/* Roomier bubble for info-icon triggers; `--end` anchors it to the trigger's right edge. */
+.ui-tooltip-bubble--wide {
+  width: min(320px, calc(100vw - 48px));
+  max-width: calc(100vw - 48px);
+  padding: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.ui-tooltip-bubble--end {
+  left: auto;
+  right: 0;
+}
+
+@media (max-width: 768px) {
+  .ui-tooltip-bubble--wide {
+    left: auto;
+    right: 0;
+  }
+}
+
+/* Top-layer tooltips escape ancestor overflow/mask clipping (filter sidebar, drawers, map lists)
+   and paint above sticky headers, trays, and open <dialog> modals. */
+.ui-tooltip-bubble[popover] {
+  position: fixed;
+  top: var(--tooltip-top);
+  left: var(--tooltip-left);
+  right: auto;
+  bottom: auto;
+  margin: 0;
+  border: none;
+  overflow: visible;
+  translate: none;
+}
+
+.ui-tooltip-bubble--top {
+  transform: translateY(var(--motion-offset-sm));
+}
+
+.ui-tooltip-bubble--top::before {
+  top: auto;
+  bottom: calc(-1 * var(--space-2));
+}
+
+.ui-tooltip-wrap:not(.is-closed):focus-within > .ui-tooltip-bubble,
+.ui-tooltip-wrap.is-open > .ui-tooltip-bubble {
   display: var(--tooltip-display, block);
   opacity: 1;
   visibility: visible;
@@ -401,35 +422,40 @@
     opacity var(--motion-fast) var(--motion-ease-enter),
     visibility var(--motion-fast) allow-discrete,
     display var(--motion-fast) allow-discrete,
-    transform var(--motion-fast) var(--motion-ease-enter);
+    transform var(--motion-fast) var(--motion-ease-enter),
+    overlay var(--motion-fast) allow-discrete;
 }
 
 /* Hover waits briefly so a pointer passing over a trigger does not flash a tooltip. Keyboard focus,
    touch taps and a pointer arriving from a neighbouring tooltip (`.tooltips-warm`) open at once. */
-:is(.ui-tooltip-wrap, .u-info-wrap, .profile-info-wrap, .d-info-wrap, .uni-status-tooltip):not(.is-open, .is-closed, :focus-within):hover > :is(.ui-tooltip-bubble, .u-tooltip, .profile-tooltip, .d-tooltip, .uni-status-tooltip__content) {
-  /* Order follows the hover rule's transition-property list: opacity, visibility, display, transform.
-     `display` flips at once so viewport clamping can measure the bubble during the delay. */
-  transition-delay: var(--motion-tooltip-delay), var(--motion-tooltip-delay), 0s, var(--motion-tooltip-delay);
+.ui-tooltip-wrap:not(.is-open, .is-closed, :focus-within):hover > .ui-tooltip-bubble {
+  /* Order follows the hover rule's transition-property list: opacity, visibility, display, transform, overlay.
+     `display` and `overlay` flip at once so viewport positioning can measure the bubble during the delay. */
+  transition-delay: var(--motion-tooltip-delay), var(--motion-tooltip-delay), 0s, var(--motion-tooltip-delay), 0s;
 }
 
-:root.tooltips-warm :is(.ui-tooltip-wrap, .u-info-wrap, .profile-info-wrap, .d-info-wrap, .uni-status-tooltip):hover > :is(.ui-tooltip-bubble, .u-tooltip, .profile-tooltip, .d-tooltip, .uni-status-tooltip__content) {
+:root.tooltips-warm .ui-tooltip-wrap:hover > .ui-tooltip-bubble {
   transition-delay: 0s;
 }
 
 /* `:root` + `:not(.is-closed)` outrank the open rules (including the later hover media rule),
    otherwise their final values would override these starting values. */
 @starting-style {
-  :root :is(.ui-tooltip-wrap, .u-info-wrap, .profile-info-wrap, .d-info-wrap, .uni-status-tooltip):not(.is-closed):is(:hover, :focus-within, .is-open) > :is(.ui-tooltip-bubble, .u-tooltip, .profile-tooltip, .d-tooltip, .uni-status-tooltip__content) {
+  :root .ui-tooltip-wrap:not(.is-closed):is(:hover, :focus-within, .is-open) > .ui-tooltip-bubble {
     opacity: 0;
     transform: translateY(calc(-1 * var(--motion-offset-sm)));
   }
+
+  :root .ui-tooltip-wrap:not(.is-closed):is(:hover, :focus-within, .is-open) > .ui-tooltip-bubble--top {
+    transform: translateY(var(--motion-offset-sm));
+  }
 }
 
-:is(.ui-tooltip-wrap, .u-info-wrap, .profile-info-wrap, .d-info-wrap, .uni-status-tooltip).is-closed > :is(.ui-tooltip-bubble, .u-tooltip, .profile-tooltip, .d-tooltip, .uni-status-tooltip__content) {
+.ui-tooltip-wrap.is-closed > .ui-tooltip-bubble {
   display: none;
   opacity: 0;
   visibility: hidden;
-  transform: translateY(-4px);
+  transform: translateY(calc(-1 * var(--motion-offset-sm)));
   pointer-events: none;
   transition: none;
 }
@@ -455,40 +481,25 @@
   margin-top: var(--space-1);
 }
 
-/* Elevation of parent containers when an open tooltip is inside */
-.d-kv:has(.ui-tooltip-wrap:is(.is-open, .is-closed, .is-closing, :not(.is-closed):hover, :not(.is-closed):focus-within)) {
+/* Elevation of parent containers when an open tooltip is inside (non-popover fallback). */
+.d-kv:has(.ui-tooltip-wrap:is(.is-open, .is-closed, :not(.is-closed):hover, :not(.is-closed):focus-within)) {
   position: relative;
-  z-index: var(--z-dropdown);
+  z-index: var(--z-tooltip);
 }
 
-/* Shared info-button primitives */
-:where(.u-info-wrap, .profile-info-wrap, .d-info-wrap) {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  z-index: 1;
-  transition: z-index 0s var(--motion-ease-linear) var(--motion-fast);
-}
-
-:where(.u-info-wrap, .profile-info-wrap, .d-info-wrap):is(:hover, :focus-within, .is-open, .is-closed, .is-closing) {
-  z-index: calc(var(--z-dropdown) + 1);
-  transition-delay: 0s;
-}
-
-:where(.u-info, .profile-info, .d-info) {
-  min-width: 22px;
-  min-height: 22px;
+/* Info-icon trigger: the round "i" button that opens a tooltip. */
+.ui-tooltip-trigger--info {
+  width: 24px;
+  height: 24px;
   box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
   justify-content: center;
   vertical-align: middle;
   flex: 0 0 auto;
   line-height: 0;
-  padding: 0;
+  border-radius: var(--radius-md);
   background: var(--surface-soft);
   color: var(--text-muted);
-  cursor: help;
+  box-shadow: var(--shadow-micro);
   appearance: none;
   transition:
     background-color var(--motion-fast) var(--motion-ease-standard),
@@ -496,20 +507,36 @@
     box-shadow var(--motion-fast) var(--motion-ease-standard);
 }
 
-:where(.u-info, .profile-info, .d-info) > * {
-  width: 14px;
-  height: 14px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  line-height: 0;
-}
-
-:where(.u-info, .profile-info, .d-info) .ui-icon {
+.ui-tooltip-trigger--info > *,
+.ui-tooltip-trigger--info .ui-icon {
   width: 14px;
   height: 14px;
   display: block;
+}
+
+.ui-tooltip-trigger--info:focus-visible,
+.ui-tooltip-wrap.is-open > .ui-tooltip-trigger--info {
+  background: var(--interaction-active-surface);
+  color: var(--interaction-active-text);
+}
+
+@media (hover: hover) {
+  .ui-tooltip-trigger--info:not(:focus-visible):hover {
+    background: var(--interaction-hover-surface);
+    color: var(--interaction-hover-text);
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .ui-tooltip-trigger--info {
+    width: 36px;
+    height: 36px;
+  }
+
+  .ui-tooltip-trigger--info:active:not(:disabled) {
+    background: var(--interaction-press-surface);
+    color: var(--text);
+  }
 }
 
 :where(input, select, textarea):not(.ui-input, .ui-select, .ui-input-composite *):user-invalid,
@@ -548,97 +575,105 @@
   gap: var(--space-1);
 }
 
-/* ===== Settings Modal ===== */
-.settings-modal {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  max-height: none;
-  margin: 0;
+/* ===== Shared dialog surface =====
+   One surface for every modal: `<dialog class="ui-dialog">`, or `.ui-dialog` on the card of a
+   full-viewport dialog (the tour). Pages add only layout specific to their content. */
+.ui-dialog {
+  box-sizing: border-box;
+  padding: 0;
   border: none;
-  background: transparent;
-  color: inherit;
-  display: none;
-  align-items: center;
-  justify-content: center;
-  z-index: var(--z-modal);
-  padding: var(--space-4);
-  overflow-y: auto;
+  border-radius: var(--radius-xl);
+  background: var(--surface-solid);
+  box-shadow: var(--shadow-md);
+  color: var(--text);
 }
 
-.settings-modal[open] {
-  display: flex;
-}
-
-.settings-modal::backdrop {
-  background: var(--backdrop);
-}
-
-.settings-card {
-  position: relative;
-  z-index: 1;
-  width: min(520px, calc(100vw - 32px));
+dialog.ui-dialog {
+  inline-size: min(var(--ui-dialog-width, 520px), calc(100% - var(--space-8)));
+  max-inline-size: none;
+  max-block-size: min(720px, calc(100dvh - var(--space-8)));
   margin: auto;
+  overflow: auto;
+}
+
+dialog.ui-dialog[open] {
   display: flex;
   flex-direction: column;
-  background: var(--surface-solid);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-md);
-  overflow: visible;
 }
 
-.settings-header {
+.ui-dialog--sm {
+  --ui-dialog-width: 440px;
+}
+
+dialog.ui-dialog::backdrop {
+  background: var(--backdrop);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+
+.ui-dialog__header {
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-4);
-  padding: var(--space-5) var(--space-6);
-  border-bottom: 1px solid var(--line-faint);
-  flex-shrink: 0;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-5) var(--space-3);
 }
 
-.settings-header h2 {
+.ui-dialog__heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+  min-inline-size: 0;
+}
+
+.ui-dialog__title {
   margin: 0;
-  font-size: var(--text-lg);
-  font-weight: var(--font-weight-medium);
   color: var(--text);
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-semibold);
   line-height: var(--leading-tight);
-  letter-spacing: -0.01em;
 }
 
-.settings-header p {
-  margin: var(--space-1) 0 0;
+.ui-dialog__description {
+  margin: 0;
   color: var(--text-muted);
   font-size: var(--text-sm);
-  font-weight: var(--font-weight-regular);
   line-height: var(--leading-normal);
 }
 
-.settings-close {
-  width: 38px;
-  height: 38px;
-  min-width: 38px;
-  min-height: 38px;
-  border-radius: var(--radius-md);
-  background: var(--surface-soft);
+.ui-dialog__body {
+  min-block-size: 0;
+  margin: 0;
+  padding: 0 var(--space-5) var(--space-5);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+p.ui-dialog__body {
   color: var(--text-muted);
-  display: inline-flex;
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+
+.ui-dialog__footer {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition:
-    background-color var(--motion-fast) var(--motion-ease-standard),
-    color var(--motion-fast) var(--motion-ease-standard);
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: 0 var(--space-5) var(--space-5);
+}
+
+.ui-dialog__close {
+  flex: none;
 }
 
 .settings-list {
   display: flex;
   flex-direction: column;
   padding: 0 var(--space-3) var(--space-5);
-  overflow: visible;
 }
 
 .settings-row {
@@ -795,13 +830,26 @@
 }
 
 @media (max-width: 640px) {
-  .settings-card {
-    width: min(100%, calc(100vw - 24px));
-    border-radius: var(--radius-lg);
+  /* Phones: sheets attach to the bottom edge and slide up from it. */
+  dialog.ui-dialog--sheet {
+    --motion-layer-translate: 0 100%;
+    --motion-layer-scale: none;
+    inline-size: 100%;
+    max-block-size: 88dvh;
+    margin: auto 0 0;
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   }
 
-  .settings-header {
-    padding: var(--space-4);
+  .ui-dialog--sheet > :last-child {
+    padding-block-end: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .ui-dialog__header {
+    padding: var(--space-4) var(--space-4) var(--space-2);
+  }
+
+  :is(.ui-dialog__body, .ui-dialog__footer) {
+    padding-inline: var(--space-4);
   }
 
   .settings-list {
@@ -859,7 +907,7 @@
   position: fixed;
   top: auto;
   left: auto;
-  bottom: var(--space-5);
+  bottom: calc(var(--space-5) + var(--bottom-nav-space));
   right: var(--space-5);
   width: auto;
   height: auto;
@@ -946,28 +994,6 @@
 
 .toast-close {
   margin-left: auto;
-  background: none;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  color: var(--text-muted);
-  padding: 0;
-  min-width: 36px;
-  min-height: 36px;
-  width: 36px;
-  height: 36px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.toast-close .ui-icon{
-  width: 16px;
-  height: 16px;
-}
-
-.toast-close:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
 }
 
 @keyframes motion-toast-in {
@@ -1149,20 +1175,16 @@
   user-select: none;
 }
 
-.custom-option,
-.custom-select-search {
-  padding: var(--space-2) var(--space-3);
-  min-block-size: var(--dropdown-row-height);
-  font-size: var(--text-sm);
-  line-height: var(--leading-tight);
-  color: var(--text);
-  border-radius: var(--radius-sm);
+.custom-select-wrapper.open .custom-options:has(> .custom-select-search-field) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
 }
 
-.custom-select-search {
-  width: 100%;
-  background: var(--bg-soft);
-  border: none;
+.custom-select-search-field {
+  flex: 0 0 auto;
+  --control-bg: var(--dropdown-input-bg);
+  --interaction-hover-surface: var(--dropdown-input-hover-bg);
 }
 
 .custom-option:not([hidden]) {
@@ -1170,6 +1192,12 @@
 }
 
 .custom-option {
+  padding: var(--space-2) var(--space-3);
+  min-block-size: var(--dropdown-row-height);
+  font-size: var(--text-sm);
+  line-height: var(--leading-tight);
+  color: var(--text);
+  border-radius: var(--radius-sm);
   cursor: pointer;
   align-items: center;
   gap: var(--space-2);
@@ -1400,13 +1428,13 @@
   .settings-trigger-btn:hover:not(:active),
   .navbar-search-toggle:hover:not(:active),
   .lang-switch:hover:not(:active),
-  .navbar-right .lang-control .custom-select-trigger:hover:not(:active) {
+  :where(.navbar-right) .lang-control .custom-select-trigger:hover:where(:not(:active)) {
     background: var(--interaction-hover-surface);
     box-shadow: var(--shadow-sm);
     color: var(--interaction-hover-text);
   }
 
-  .navbar-right .lang-control .custom-select-wrapper.open .custom-select-trigger:hover:not(:active) {
+  :where(.navbar-right .lang-control) .custom-select-wrapper.open .custom-select-trigger:hover:where(:not(:active)) {
     background: var(--interaction-hover-surface);
     color: var(--text);
   }
@@ -1416,26 +1444,17 @@
     background-color: currentColor;
   }
 
-  .icon-btn:hover:not(:active) {
-    background: var(--line);
-  }
-
-  :is(.ui-tooltip-wrap, .u-info-wrap, .profile-info-wrap, .d-info-wrap, .uni-status-tooltip):not(.is-closed):hover > :is(.ui-tooltip-bubble, .u-tooltip, .profile-tooltip, .d-tooltip, .uni-status-tooltip__content) {
+  .ui-tooltip-wrap:not(.is-closed):hover > .ui-tooltip-bubble {
     display: var(--tooltip-display, block);
     opacity: 1;
     visibility: visible;
     transform: translateY(0);
     pointer-events: auto;
     /* Longhands on purpose: the shorthand would reset the hover intent delay set above. */
-    transition-property: opacity, visibility, display, transform;
+    transition-property: opacity, visibility, display, transform, overlay;
     transition-duration: var(--motion-fast);
     transition-timing-function: var(--motion-ease-enter);
     transition-behavior: allow-discrete;
-  }
-
-  .settings-close:hover:not(:active) {
-    background: var(--interaction-hover-surface);
-    color: var(--interaction-hover-text);
   }
 
   .settings-switch:hover:not(:active) {
@@ -1443,11 +1462,6 @@
   }
 
   .settings-attribution a:hover {
-    color: var(--interaction-hover-text);
-  }
-
-  .toast-close:hover {
-    background: var(--interaction-hover-surface);
     color: var(--interaction-hover-text);
   }
 
@@ -1475,7 +1489,7 @@
   }
 }
 
-:is(.profile-trigger-btn, .settings-trigger-btn, .navbar-search-toggle, .lang-switch, .settings-close, .icon-btn, .social-links a):active:not(:disabled) {
+:is(.profile-trigger-btn, .settings-trigger-btn, .navbar-search-toggle, .lang-switch, .social-links a):active:not(:disabled) {
   background: var(--interaction-press-surface);
   color: var(--text);
 }
@@ -1484,7 +1498,7 @@
   background: var(--interaction-press-surface);
 }
 
-.navbar-right .lang-control .custom-select-wrapper.open .custom-select-trigger:active {
+:where(.navbar-right .lang-control) .custom-select-wrapper.open .custom-select-trigger:active {
   background: var(--interaction-press-surface);
   color: var(--text);
 }

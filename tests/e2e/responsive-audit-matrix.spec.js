@@ -68,8 +68,8 @@ async function collectResponsiveIssues(page, label) {
       issues.push(`${stepLabel}: horizontal overflow scrollWidth=${scrollWidth} > clientWidth=${clientWidth}${offenders.length ? ` (${offenders.join(", ")})` : ""}`);
     }
 
-    const bubbleSelector = ".ui-tooltip-bubble, .u-tooltip, .profile-tooltip, .d-tooltip, .uni-status-tooltip__content";
-    const wrapSelector = ".ui-tooltip-wrap, .u-info-wrap, .profile-info-wrap, .d-info-wrap, .uni-status-tooltip";
+    const bubbleSelector = ".ui-tooltip-bubble";
+    const wrapSelector = ".ui-tooltip-wrap";
     for (const bubble of document.querySelectorAll(bubbleSelector)) {
       const wrap = bubble.closest(wrapSelector);
       const cs = getComputedStyle(bubble);
@@ -144,10 +144,10 @@ test.describe("Responsive Audit Matrix", () => {
       const filterToggle = page.locator("#mobileFilterToggle");
       if (await filterToggle.isVisible()) {
         await filterToggle.click();
-        await expect(page.locator("#uSidebar")).toHaveClass(/is-open/);
+        await expect(page.locator("#filterDialog")).toHaveAttribute("open", "");
         expect(await collectResponsiveIssues(page, `${prefix}:filter-overlay`)).toEqual([]);
         const overlayMetrics = await page.evaluate(() => {
-          const sidebar = document.getElementById("uSidebar");
+          const sidebar = document.getElementById("filterDialog");
           const card = sidebar?.querySelector(".u-filter-card");
           return {
             innerHeight: window.innerHeight,
@@ -158,7 +158,7 @@ test.describe("Responsive Audit Matrix", () => {
         expect(overlayMetrics.sidebarBottom, `${prefix} filter backdrop reaches bottom`).toBeGreaterThanOrEqual(overlayMetrics.innerHeight - 1);
         expect(overlayMetrics.cardBottom, `${prefix} filter card reaches bottom`).toBeGreaterThanOrEqual(overlayMetrics.innerHeight - 1);
         await page.locator("#closeMobileFilters").click();
-        await expect(page.locator("#uSidebar")).not.toHaveClass(/is-open/);
+        await expect(page.locator("#filterDialog")).not.toHaveAttribute("open", "");
       }
 
       await page.locator("#settingsBtn").click();
@@ -210,7 +210,7 @@ test.describe("Responsive Audit Matrix", () => {
           await tab.click();
           expect(await collectResponsiveIssues(page, `mit@${width}:${lang}:${tabId}:closed`)).toEqual([]);
 
-          const triggers = page.locator("main .ui-tooltip-trigger, main .d-info");
+          const triggers = page.locator("main .ui-tooltip-trigger");
           const triggerCount = await triggers.count();
           for (let t = 0; t < triggerCount; t++) {
             const trigger = triggers.nth(t);

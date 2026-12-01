@@ -6,9 +6,9 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from scripts.prepare_nu_admissions import NU_ID, convert_research_catalog, prepare_nu_institution, build_nu_assessments
+from scripts.prepare_nu_admissions import NU_ID, convert_research_catalog, prepare_nu_institution
 from scripts.prepare_admissions_catalog import load_vocabulary, normalize_institution
-from app.services import admissions_catalog, admissions_assessment, universities
+from app.services import admissions_catalog, admissions_assessment, admissions_structured, universities
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -22,7 +22,11 @@ class NuAdmissionsTests(unittest.TestCase):
         cls.nu = convert_research_catalog(cls.raw)
         normalize_institution(cls.nu, load_vocabulary())
         cls.index = {key: {row["id"]: row for row in cls.nu[key]} for key in ("study_options", "application_routes", "facts", "sources", "unknowns")}
-        cls.records = build_nu_assessments(cls.nu)
+        cls.records = [
+            record.model_dump(mode="json", exclude_defaults=True)
+            for record in admissions_structured.load_structured_records(ROOT / "backend/data/admissions/structured", [NU_ID])[NU_ID]
+            if record.kind == "minimum"
+        ]
 
     def resolve(self, option, route, level, profile=None, cycle=None):
         with patch.object(admissions_catalog, "_institution", return_value=({"revision": "nu-test"}, self.nu, self.index)):
@@ -31,8 +35,11 @@ class NuAdmissionsTests(unittest.TestCase):
         return resolved
 
     def assess(self, resolved, profile):
-        annotations = {(NU_ID, row["fact_id"]): row for row in self.records}
-        with patch.object(admissions_assessment, "_annotations", return_value=(annotations, "nu-test")):
+        annotations = {row["fact_id"]: row for row in self.records}
+        with (
+            patch.object(admissions_assessment, "_minimum_records", return_value=annotations),
+            patch.object(admissions_assessment, "get_assessment_revision", return_value="nu-test"),
+        ):
             return admissions_assessment.assess_resolved_context(resolved, profile)
 
     def test_plain_seasonal_entry_cycle_unlocks_cycle_scoped_minimums(self):
@@ -203,20 +210,29 @@ class NuAdmissionsTests(unittest.TestCase):
         self.assertIsNone(finance["annual_total"])
 
     def test_deadlines_keep_test_support_category_and_no_invented_day(self):
-        events = self.index["facts"]["nu-a-fact-financial-support-eligibility-2027-28"]["attributes"]["deadline_events"]
-        self.assertEqual({"2026-12-05", "2026-11-28"}, {row["date"] for row in events})
-        self.assertTrue(all(row["deadline_type"] == "test_date" and row["application_category"] == "financial_support" for row in events))
-        for ident in ("nu-a-fact-regular-window", "nu-a-fact-midyear-window", "nu-b-mba-windows", "nu-b-joint-soas-dates-cost-support"):
-            self.assertNotIn("deadline_events", self.index["facts"][ident]["attributes"])
+        records = admissions_structured.load_structured_records(
+            Path(admissions_catalog.CATALOG_PATH).parent / "structured", [NU_ID])[NU_ID]
+        support = [record for record in records if record.kind == "date" and record.fact_id == "nu-a-fact-financial-support-eligibility-2027-28"]
+        self.assertEqual({("2026-12-05", "SAT"), ("2026-11-28", "ACT")}, {(record.date, record.exam_id) for record in support})
+        self.assertTrue(all(record.event == "test" and record.application_category == "financial_support" and record.time is None for record in support))
+        # Dates live only in date records; no prepared NU fact carries a derived event list any more.
+        self.assertFalse(any("deadline_events" in row["attributes"] for row in self.index["facts"].values()))
+        periods = {record.fact_id: record for record in records if record.kind == "date" and record.group == "period"}
+        self.assertEqual({"nu-a-fact-regular-window", "nu-a-fact-midyear-window", "nu-b-dba-window-reviewed"}, set(periods))
+        self.assertTrue(periods["nu-b-dba-window-reviewed"].rolling)
+        self.assertTrue(all(record.date is None and record.month_day is None for record in periods.values()), "a period stays published wording")
 
     def test_joint_campus_prices_keep_study_years_and_do_not_assume_a_stage(self):
-        quotes = self.index["facts"]["nu-a-fact-joint-bba-costs"]["attributes"]["catalog_costs"]["quotes"]
-        self.assertEqual([15000, 31900, 93800, 11250], [row["amount"] for row in quotes])
-        self.assertEqual([1, 2], quotes[0]["study_years"])
-        self.assertEqual([3, 4], quotes[1]["study_years"])
-        self.assertEqual("whole_program", quotes[2]["billing_period"])
-        self.assertEqual("2026 intake", quotes[3]["source_year"])
-        self.assertTrue(all(row["reference_only"] for row in quotes))
+        records = admissions_structured.load_structured_records(
+            Path(admissions_catalog.CATALOG_PATH).parent / "structured", [NU_ID])[NU_ID]
+        quotes = [record for record in records if record.fact_id == "nu-a-fact-joint-bba-costs"]
+        self.assertEqual([15000, 31900, 93800, 11250], [row.amount for row in quotes])
+        self.assertEqual([1, 2], quotes[0].study_years)
+        self.assertEqual([3, 4], quotes[1].study_years)
+        self.assertEqual("whole_program", quotes[2].billing_period)
+        self.assertEqual("2026 intake", quotes[3].source_year)
+        self.assertTrue(all(row.reference_only for row in quotes))
+        self.assertNotIn("catalog_costs", self.index["facts"]["nu-a-fact-joint-bba-costs"]["attributes"])
         option = next(row for row in self.nu["study_options"] if "nu-a-route-joint-bba" in row["route_ids"])
         with patch.object(admissions_catalog, "get_institution", return_value=self.nu):
             costs = admissions_catalog.catalog_costs(NU_ID, study_option_id=option["id"])
@@ -249,7 +265,7 @@ class NuAdmissionsTests(unittest.TestCase):
             else:
                 self.assertTrue(candidates, record["fact_id"])
                 option, route = candidates[0]
-                context = self.resolve(option["id"], route["id"], option["levels"][0], cycle=(record["scope"]["cycles"] or [None])[0])
+                context = self.resolve(option["id"], route["id"], option["levels"][0], cycle=((record.get("scope") or {}).get("cycles") or [None])[0])
             self.assertIn(record["fact_id"], context["fact_groups"].get("requirements", []), record["fact_id"])
             self.assertTrue(any(row["factId"] == record["fact_id"] for row in self.assess(context, {})["activeChoice"]["details"]["checks"]), record["fact_id"])
 

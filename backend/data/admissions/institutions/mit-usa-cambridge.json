@@ -13,35 +13,35 @@
  "inputs":[
   {
    "path":"backend/data/drafts/mit/catalog.json",
-   "sha256":"05cba1e89ca70ecf92255ee07238c558ed286182ddf7d4fa9297c1e974d1d7ac"
+   "sha256":"5773e36a6853955e825b9a5631145a5282c2bf70841d72ed6e87b04c4cf16ae0"
   },
   {
    "path":"backend/data/drafts/mit/doctoral-candidates-2026-09-29.json",
-   "sha256":"099bbe46a024a9d52e6491267510d9dcaff7d9470d087f91143cb3ca8cfd4989"
+   "sha256":"2d58c2a4572aadcaf7720d0717a6dc301d3cc7a06e62cab7fb3b10595a5e2793"
   },
   {
    "path":"backend/data/drafts/mit/doctoral-evidence-2026-09-30.json",
-   "sha256":"a438856395c1366844587044bdcd4b4486fda255cca4f243d87bd8adff69f52f"
+   "sha256":"2c52f0030404d788db77860dd389261dfd0120378cdcc4e00fc49d8ccfb20ead"
   },
   {
    "path":"backend/data/drafts/mit/masters-candidates-2026-09-29.json",
-   "sha256":"c10cb74f246db25bda7f8a5b2580c4d595b34dea2a974f8bf760b2a958991f80"
+   "sha256":"8e4d7f620bf5d83123ac817b56267845d2b0877d5fea83dca1b6535bcbb82b4e"
   },
   {
    "path":"backend/data/drafts/mit/masters-evidence-2026-09-30.json",
-   "sha256":"505d15246b8b209bfa87a667601438866df00094609f4dda3b893c59fcf6fdc8"
+   "sha256":"b84cc3ad94963ba68207412d00133821634d5820dcb247bb7ebff1d036e47053"
   },
   {
    "path":"backend/data/drafts/mit/professional-evidence-2026-09-30.json",
-   "sha256":"848c0d4d999605b04482392394e7a2ec03239da615928f6ef3492eb0689e3150"
+   "sha256":"0ec2cf459c9ea763155f002fffdbe34b80a7948963aacff9a986b62c493c5745"
   },
   {
    "path":"backend/data/drafts/mit/route-coverage.json",
-   "sha256":"3e65c65a9be2091e9ed5769ba4e794e42f14145f986550b5f3fb93863c26596f"
+   "sha256":"fd989f040839d8105a3566db4ccd9737abcf37f73956bf953e52e1e519acbf1d"
   },
   {
    "path":"backend/data/drafts/mit/route-evidence-2026-09-29.md",
-   "sha256":"f72da07fd193ec7d2a6d8061ee65d5a30cb89dc3a147a4633491579ba1914a53"
+   "sha256":"3998a48016a49b34bac571be687946da96720fe1ad110ecf605f9ba048c0ae47"
   }
  ],
  "sources":[
@@ -770,7 +770,7 @@
    "id":"source-b0e918ac2c8a0de6",
    "url":"https://linguistics.mit.edu/mitili/",
    "title":"MIT Indigenous Languages Initiative Master's Program | MIT Linguistics",
-   "checked_at":"2026-09-30",
+   "checked_at":"2026-12-01",
    "attributes":{"access":{"http_status":200,"final_url":"https://linguistics.mit.edu/mitili/","review_correction_http_checked_at":"2026-10-01","review_correction_http_status":200,"review_correction_http_result":"https://linguistics.mit.edu/mitili/"},"content_review":"not_implied_by_http_check"}
   },
   {
@@ -812,7 +812,7 @@
    "id":"source-89f62d9f603825b2",
    "url":"https://mitadmissions.org/apply/transfer/deadlines/",
    "title":"Transfer deadlines & requirements | MIT Admissions",
-   "checked_at":"2026-09-30",
+   "checked_at":"2026-12-01",
    "attributes":{"access":{"http_status":200,"final_url":"https://mitadmissions.org/apply/transfer/deadlines/"},"content_review":"not_implied_by_http_check"}
   },
   {
@@ -868,14 +868,14 @@
    "id":"source-320e540fc5fca43c",
    "url":"https://mitsloan.mit.edu/master-of-business-analytics/admissions/tuition-and-financial-aid",
    "title":"How to Finance Your MIT Sloan Master of Business Analytics Degree | Master of Business Analytics | MIT Sloan",
-   "checked_at":"2026-09-30",
+   "checked_at":"2026-12-01",
    "attributes":{"access":{"http_status":200,"final_url":"https://mitsloan.mit.edu/master-of-business-analytics/admissions/tuition-and-financial-aid"},"content_review":"not_implied_by_http_check"}
   },
   {
    "id":"source-4fa344b4d94f4b2a",
    "url":"https://mitsloan.mit.edu/mba/admissions/financing-your-education",
    "title":"How to Finance Your MIT Sloan MBA | MBA | MIT Sloan",
-   "checked_at":"2026-09-30",
+   "checked_at":"2026-12-01",
    "attributes":{"access":{"http_status":200,"final_url":"https://mitsloan.mit.edu/mba/admissions/financing-your-education"},"content_review":"not_implied_by_http_check"}
   },
   {
@@ -910,7 +910,7 @@
    "id":"source-0c9efbf810aaf372",
    "url":"https://mitsloan.mit.edu/mfin/admissions/tuition-and-financial-aid",
    "title":"How to Finance Your MIT Sloan Master of Finance Degree | Master of Finance | MIT Sloan",
-   "checked_at":"2026-09-30",
+   "checked_at":"2026-12-01",
    "attributes":{"access":{"http_status":200,"final_url":"https://mitsloan.mit.edu/mfin/admissions/tuition-and-financial-aid"},"content_review":"not_implied_by_http_check"}
   },
   {
@@ -952,7 +952,7 @@
    "id":"source-30d8f0f09a0db03b",
    "url":"https://mitsloan.mit.edu/msms/how-to-finance-your-mit-sloan-master-science-management-studies",
    "title":"How to Finance Your MIT Sloan Master of Science in Management Studies | MSMS | MIT Sloan",
-   "checked_at":"2026-09-30",
+   "checked_at":"2026-12-01",
    "attributes":{"access":{"http_status":200,"final_url":"https://mitsloan.mit.edu/msms/how-to-finance-your-mit-sloan-master-science-management-studies"},"content_review":"not_implied_by_http_check"}
   },
   {
@@ -973,7 +973,7 @@
    "id":"source-ff4df84af5a7df91",
    "url":"https://mitsloan.mit.edu/programs/mit-sloan-evening-mba/admissions",
    "title":"Admissions | MIT Sloan Evening MBA | MIT Sloan",
-   "checked_at":"2026-09-30",
+   "checked_at":"2026-12-01",
    "attributes":{"access":{"http_status":200,"final_url":"https://mitsloan.mit.edu/programs/mit-sloan-evening-mba/admissions"},"content_review":"not_implied_by_http_check"}
   },
   {
@@ -1288,7 +1288,7 @@
    "id":"source-c8376ae5464df1f3",
    "url":"https://oge.mit.edu/programs/technology-and-policy-program/",
    "title":"Technology and Policy Program | Office of Graduate Education",
-   "checked_at":"2026-09-30",
+   "checked_at":"2026-12-01",
    "attributes":{"access":{"http_status":200,"final_url":"https://oge.mit.edu/programs/technology-and-policy-program/","application_link_checked_at":"2026-10-01"},"content_review":"not_implied_by_http_check"}
   },
   {
@@ -1533,7 +1533,7 @@
    "id":"source-3623b0cac826b137",
    "url":"https://polisci.mit.edu/graduate/admissions",
    "title":"Graduate Admissions | MIT Political Science",
-   "checked_at":"2026-09-30",
+   "checked_at":"2026-12-01",
    "attributes":{"access":{"http_status":200,"final_url":"https://polisci.mit.edu/graduate/admissions"},"content_review":"not_implied_by_http_check"}
   },
   {
@@ -1694,7 +1694,7 @@
    "id":"source-198fa27efd356fb6",
    "url":"https://hst.mit.edu/academic-programs/memp/bioastronautics-training-program",
    "title":"Bioastronautics Training Program | Harvard-MIT Health Sciences and Technology",
-   "checked_at":"2026-09-30",
+   "checked_at":"2026-12-01",
    "attributes":{"access":{"http_status":200,"final_url":"https://hst.mit.edu/academic-programs/memp/bioastronautics-training-program"},"content_review":"not_implied_by_http_check"}
   },
   {
@@ -1911,14 +1911,14 @@
    "id":"source-e47fc7e00c4de1c9",
    "url":"https://linguistics.mit.edu/graduate/admissions/application/",
    "title":"Application & Deadline – MIT Linguistics",
-   "checked_at":"2026-10-01",
+   "checked_at":"2026-12-01",
    "attributes":{"access":{"http_status":200,"final_url":"https://linguistics.mit.edu/graduate/admissions/application/","review_correction_http_checked_at":"2026-10-01","review_correction_http_status":200,"review_correction_http_result":"https://linguistics.mit.edu/graduate/admissions/application/"},"content_review":"not_implied_by_http_check"}
   },
   {
    "id":"source-553d8fb58102a219",
    "url":"https://www.eecs.mit.edu/academics/graduate-programs/admission-process/graduate-admissions-faqs/",
    "title":"Graduate Admissions FAQs - MIT EECS",
-   "checked_at":"2026-10-01",
+   "checked_at":"2026-12-01",
    "attributes":{"access":{"http_status":200,"final_url":"https://www.eecs.mit.edu/academics/graduate-programs/admission-process/graduate-admissions-faqs/"},"content_review":"not_implied_by_http_check"}
   },
   {
@@ -1946,7 +1946,7 @@
    "id":"source-1fb7b6e990ffc5e1",
    "url":"https://idss.mit.edu/academics/ses/app-faq/",
    "title":"SES Admissions – IDSS",
-   "checked_at":"2026-10-01",
+   "checked_at":"2026-12-01",
    "attributes":{"access":{"http_status":200,"final_url":"https://idss.mit.edu/academics/ses/app-faq/"},"content_review":"not_implied_by_http_check"}
   },
   {
@@ -1960,7 +1960,7 @@
    "id":"source-fb18e18dc1372739",
    "url":"https://scm.mit.edu/admissions/",
    "title":"See yourself here | MIT Supply Chain Management Admissions",
-   "checked_at":"2026-10-01",
+   "checked_at":"2026-12-01",
    "attributes":{"access":{"status":"web_content_open_verified","checked_at":"2026-10-01"},"content_review":"Actual official page reviewed; HTTP and content review remain distinct."}
   },
   {
@@ -1988,7 +1988,7 @@
    "id":"source-56e039d59442c567",
    "url":"https://economics.mit.edu/academic-programs/masters-programs/masters-data-economics-and-development-policy-dedp/dedp",
    "title":"DEDP Admissions | MIT Economics",
-   "checked_at":"2026-10-01",
+   "checked_at":"2026-12-01",
    "attributes":{"access":{"http_status":200,"final_url":"https://economics.mit.edu/academic-programs/masters-programs/masters-data-economics-and-development-policy-dedp/dedp"},"content_review":"HTTP success alone does not imply content review."}
   },
   {
@@ -2030,7 +2030,7 @@
    "id":"source-27756b27257066f0",
    "url":"https://bcs.mit.edu/academic-program/brain-and-cognitive-sciences-phd-program/how-apply",
    "title":"How to Apply | Brain and Cognitive Sciences",
-   "checked_at":"2026-10-01",
+   "checked_at":"2026-12-01",
    "attributes":{"access":{"http_status":200,"final_url":"https://bcs.mit.edu/academic-program/brain-and-cognitive-sciences-phd-program/how-apply","review_correction_http_checked_at":"2026-10-01","review_correction_http_status":200,"review_correction_http_result":"https://bcs.mit.edu/academic-program/brain-and-cognitive-sciences-phd-program/how-apply"},"content_review":"Actual official content reviewed on 2026-10-01."}
   },
   {
@@ -2053,6 +2053,27 @@
    "title":"Admissions | MIT Computational and Systems Biology",
    "checked_at":"2026-10-01",
    "attributes":{"access":{"http_status":200,"final_url":"https://csbphd.mit.edu/admissions/","web_limitation":"Web open returned502; actual CLI HTTP200 content reviewed, not stale search extract."},"content_review":"Actual official content reviewed on 2026-10-01."}
+  },
+  {
+   "id":"source-1e88e13d10b02221",
+   "url":"https://registrar.mit.edu/registration-academics/tuition-fees/sloan-school-management",
+   "title":"Sloan School of Management tuition | MIT Registrar",
+   "checked_at":"2026-12-01",
+   "attributes":{"access":{"http_status":200,"final_url":"https://registrar.mit.edu/registration-academics/tuition-fees/sloan-school-management"},"content_review":"not_implied_by_http_check"}
+  },
+  {
+   "id":"source-cc543f55ab3fc3b6",
+   "url":"https://registrar.mit.edu/registration-academics/tuition-fees/other-programs-non-standard-tuition",
+   "title":"Other programs with non-standard tuition | MIT Registrar",
+   "checked_at":"2026-12-01",
+   "attributes":{"access":{"http_status":200,"final_url":"https://registrar.mit.edu/registration-academics/tuition-fees/other-programs-non-standard-tuition"},"content_review":"not_implied_by_http_check"}
+  },
+  {
+   "id":"source-575e6b2f708b515a",
+   "url":"https://cre.mit.edu/education/masters-program/tuition-and-financial-aid/",
+   "title":"Tuition & Financial Aid – MIT Center for Real Estate",
+   "checked_at":"2026-12-01",
+   "attributes":{"access":{"http_status":200,"final_url":"https://cre.mit.edu/education/masters-program/tuition-and-financial-aid/"},"content_review":"not_implied_by_http_check"}
   }
  ],
  "study_options":[
@@ -18077,7 +18098,7 @@
    "source_ids":["source-89f62d9f603825b2"],
    "publication_status":"published",
    "review_status":"verified",
-   "checked_at":"2026-09-30",
+   "checked_at":"2026-12-01",
    "content_reviewed_at":null,
    "period":{"kind":"named","label":"Spring and Fall 2027 entry"},
    "related_fact_ids":[],
@@ -18515,17 +18536,17 @@
    "conditions":[],
    "conditions_and_exceptions":null,
    "exceptions":null,
-   "source_ids":["source-21d6ba3b63479824"],
+   "source_ids":["source-21d6ba3b63479824","source-1e88e13d10b02221","source-0c9efbf810aaf372"],
    "publication_status":"published",
-   "review_status":"verified",
-   "checked_at":"2026-09-30",
+   "review_status":"superseded",
+   "checked_at":"2026-12-01",
    "content_reviewed_at":null,
    "period":{"kind":"named","label":"2026-2027"},
-   "related_fact_ids":[],
+   "related_fact_ids":["mfin-12-month-current-price-conflict"],
    "provenance":{"evidence_file":"catalog.json","original_id":"catalog-cost-mfin-12"},
-   "attributes":{"group":"costs","summary":"Published gross program tuition; individual aid is separate.","origin":"live_official_review_2026-09-30"},
+   "attributes":{"group":"costs","summary":"Published gross program tuition; individual aid is separate.","origin":"live_official_review_2026-09-30","superseded_reason":"The Registrar's Sloan tuition table and the MFin page give USD 96,884 for the 12-month MFin in 2026-2027; the catalog figure is kept as history.","resolution":{"reason":"The Registrar's Sloan tuition table and the MFin page give USD 96,884 for the 12-month MFin in 2026-2027; the catalog figure is kept as history.","next_official_step":"Use the related current fact."}},
    "index_attributes":{},
-   "normalized_status":{"publication":"published","review":"verified"}
+   "normalized_status":{"publication":"published","review":"superseded"}
   },
   {
    "id":"catalog-cost-mfin-18",
@@ -18553,14 +18574,14 @@
    "topic":"costs",
    "topics":["costs"],
    "scope":{"option_ids":["mit-sloan-mban"],"route_ids":[],"levels":[],"applicant_categories":["As stated in the fact"],"cycle":null,"fee_status":[],"additional_dimensions":{"institution_id":"mit-usa-cambridge"}},
-   "value":{"amount":96884,"currency":"USD","charge_type":"tuition","billing_period":"Academic-year MBAn before USD 22,000 summer subsidy"},
+   "value":{"amount":96884,"currency":"USD","charge_type":"tuition","billing_period":"Academic-year MBAn before USD 22,000 summer subsidy","registrar":"Master of Business Analytics $96,884 per academic year, 2026-2027 \"(Rate does not include summer tuition subsidy)\"."},
    "conditions":[],
    "conditions_and_exceptions":null,
    "exceptions":null,
-   "source_ids":["source-21d6ba3b63479824"],
+   "source_ids":["source-21d6ba3b63479824","source-1e88e13d10b02221"],
    "publication_status":"published",
    "review_status":"verified",
-   "checked_at":"2026-09-30",
+   "checked_at":"2026-12-01",
    "content_reviewed_at":null,
    "period":{"kind":"named","label":"2026-2027"},
    "related_fact_ids":[],
@@ -18574,14 +18595,14 @@
    "topic":"costs",
    "topics":["costs"],
    "scope":{"option_ids":["mit-mit-sloan-fellows-mba-program-mba-mit-grad-mit-sloan-fellows-mba-program"],"route_ids":[],"levels":[],"applicant_categories":["As stated in the fact"],"cycle":null,"fee_status":[],"additional_dimensions":{"institution_id":"mit-usa-cambridge"}},
-   "value":{"amount":161663,"currency":"USD","charge_type":"tuition","billing_period":"One-year Sloan Fellows; fees included"},
+   "value":{"amount":161663,"currency":"USD","charge_type":"tuition","billing_period":"One-year Sloan Fellows; fees included","registrar":"Sloan Fellows MBA $161,663 per academic year, 2026-2027 \"(Rate is inclusive of all fees)\"."},
    "conditions":[],
    "conditions_and_exceptions":null,
    "exceptions":null,
-   "source_ids":["source-21d6ba3b63479824"],
+   "source_ids":["source-21d6ba3b63479824","source-1e88e13d10b02221"],
    "publication_status":"published",
    "review_status":"verified",
-   "checked_at":"2026-09-30",
+   "checked_at":"2026-12-01",
    "content_reviewed_at":null,
    "period":{"kind":"named","label":"2026-2027"},
    "related_fact_ids":[],
@@ -18658,14 +18679,14 @@
    "topic":"costs",
    "topics":["costs"],
    "scope":{"option_ids":["mit-real-estate-development-sm-mit-grad-center-for-real-estate"],"route_ids":[],"levels":[],"applicant_categories":["As stated in the fact"],"cycle":null,"fee_status":[],"additional_dimensions":{"institution_id":"mit-usa-cambridge"}},
-   "value":{"amount":36998,"currency":"USD","charge_type":"tuition","billing_period":"MSRED fall or spring term"},
+   "value":{"amount":36998,"currency":"USD","charge_type":"tuition","billing_period":"MSRED fall or spring term","academic_year_tuition":{"amount":98662,"as_published":"Tuition for the MSRED 2026 – 2027 academic year is approximately $98,662 (This includes Fall, Spring, and Summer semesters).","registrar":"Registrar 2026-2027: Center for Real Estate SM Program $36,998 per fall or spring term; summer session tuition $24,666."}},
    "conditions":[],
    "conditions_and_exceptions":null,
    "exceptions":null,
-   "source_ids":["source-21d6ba3b63479824"],
+   "source_ids":["source-21d6ba3b63479824","source-cc543f55ab3fc3b6","source-575e6b2f708b515a"],
    "publication_status":"published",
    "review_status":"verified",
-   "checked_at":"2026-09-30",
+   "checked_at":"2026-12-01",
    "content_reviewed_at":null,
    "period":{"kind":"named","label":"2026-2027"},
    "related_fact_ids":[],
@@ -18700,40 +18721,40 @@
    "topic":"costs",
    "topics":["costs","funding"],
    "scope":{"option_ids":["mit-sloan-mba-full-time"],"route_ids":["mit_sloan_mba_admissions"],"levels":[],"applicant_categories":["As stated in the fact"],"cycle":null,"fee_status":[],"additional_dimensions":{"institution_id":"mit-usa-cambridge"}},
-   "value":{"currency":"USD","tuition_amount":91892,"mandatory_program_fee":2200,"sloan_financing":"Fee included","catalog":"Fee additional","next_official_step":"Confirm current billed tuition and fee with Sloan Student Funding or Registrar before calculating total."},
+   "value":{"currency":"USD","tuition_amount":91892,"tuition_period":"2026-2027 academic year","mandatory_program_fee":2200,"fee_included":"Tuition for the full-time MIT Sloan MBA program is $91,892 for the 2026-2027 academic year, including the mandatory $2,200 annual MBA program fee (MBA financing page); the Registrar's Sloan table lists the MBA Program at $91,892 per academic year \"(includes mandatory $2,200 per year Sloan program fee)\".","earlier_catalog_reading":"The Graduate Catalog cost table listed the USD 2,200 fee in addition; the Registrar's Sloan tuition table, which states the billed rate, includes it.","included":"Required course packs; textbooks are extra."},
    "conditions":[],
    "conditions_and_exceptions":null,
    "exceptions":null,
-   "source_ids":["source-21d6ba3b63479824","source-4fa344b4d94f4b2a"],
-   "publication_status":"conflicting",
-   "review_status":"conflicting",
-   "checked_at":"2026-09-30",
+   "source_ids":["source-4fa344b4d94f4b2a","source-1e88e13d10b02221","source-21d6ba3b63479824"],
+   "publication_status":"published",
+   "review_status":"verified",
+   "checked_at":"2026-12-01",
    "content_reviewed_at":null,
    "period":{"kind":"named","label":"2026-2027"},
    "related_fact_ids":[],
    "provenance":{"evidence_file":"catalog.json","original_id":"mba-tuition-fee-conflict"},
-   "attributes":{"group":"costs","summary":"MIT official pages disagree whether the USD 2,200 annual fee is included in USD 91,892.","origin":"live_official_review_2026-09-30","resolution":{"reason":"MIT official pages disagree whether the USD 2,200 annual fee is included in USD 91,892.","next_official_step":"Confirm current billed tuition and fee with Sloan Student Funding or Registrar before calculating total."}},
+   "attributes":{"group":"costs","summary":"Full-time MBA tuition is USD 91,892 for the 2026-2027 academic year, including the mandatory USD 2,200 annual program fee.","origin":"live_official_review_2026-09-30"},
    "index_attributes":{},
-   "normalized_status":{"publication":"conflicting","review":"conflicting"}
+   "normalized_status":{"publication":"published","review":"verified"}
   },
   {
    "id":"msms-lgo-cost",
    "topic":"costs",
    "topics":["costs"],
    "scope":{"option_ids":[],"route_ids":["mit_sloan_msms_admissions","mit_grad_lgo_admissions"],"levels":[],"applicant_categories":["As stated in the fact"],"cycle":null,"fee_status":[],"additional_dimensions":{"institution_id":"mit-usa-cambridge"}},
-   "value":{"currency":"USD","tuition_amount":91892,"tuition_period":"Academic year","mandatory_program_fee":2200,"fee_period":"Academic year"},
+   "value":{"currency":"USD","tuition_amount":91892,"tuition_period":"Academic year","period":"2026-2027","mandatory_program_fee":2200,"fee_included":"The Registrar's Sloan tuition table lists Leaders for Global Operations and Master of Science in Management Studies at $91,892 per academic year, each \"(includes mandatory $2,200 per year Sloan program fee)\"; the MSMS financing page says the same for MSMS."},
    "conditions":[],
    "conditions_and_exceptions":null,
    "exceptions":null,
-   "source_ids":["source-21d6ba3b63479824"],
+   "source_ids":["source-1e88e13d10b02221","source-30d8f0f09a0db03b"],
    "publication_status":"published",
    "review_status":"verified",
-   "checked_at":"2026-09-30",
+   "checked_at":"2026-12-01",
    "content_reviewed_at":null,
    "period":{"kind":"named","label":"2026-2027"},
    "related_fact_ids":[],
    "provenance":{"evidence_file":"catalog.json","original_id":"msms-lgo-cost"},
-   "attributes":{"group":"costs","summary":"Catalog charges MSMS and LGO annual tuition plus a separate Sloan program fee.","origin":"live_official_review_2026-09-30"},
+   "attributes":{"group":"costs","summary":"MSMS and Leaders for Global Operations tuition is USD 91,892 per academic year in 2026-2027, including the mandatory USD 2,200 Sloan program fee.","origin":"live_official_review_2026-09-30"},
    "index_attributes":{},
    "normalized_status":{"publication":"published","review":"verified"}
   },
@@ -22543,14 +22564,14 @@
    "topic":"subject_preparation",
    "topics":["application_windows","subject_preparation"],
    "scope":{"option_ids":["mit-hst-memp-phd"],"route_ids":["mit_hst_memp_doctoral_admissions"],"levels":["doctoral"],"applicant_categories":["MEMP Bioastronautics applicants"],"cycle":null,"fee_status":[],"additional_dimensions":{"institution_id":"mit-usa-cambridge"}},
-   "value":{"application":"MEMP application, Extreme Environment and Space Medicine as first research interest.","deadline":"December 1 each year for following September.","memp_prerequisite":"Bachelor in engineering/physical science and sustained engineering/physical-science application to biology/medicine through coursework/research/work.","additional":"Bachelor or substantial minor in a related engineering/mathematics/physics field plus coursework/research showing sustained space-life-science interest.","content":"Science/engineering courses, clinical experiences and space research; optional NASA/industry internship; elective clerkship space-dependent."},
+   "value":{"application":"MEMP application, Extreme Environment and Space Medicine as first research interest.","deadline":"December 1 each year for following September (\"due by December 1 of each year for the following September\").","memp_prerequisite":"Bachelor in engineering/physical science and sustained engineering/physical-science application to biology/medicine through coursework/research/work.","additional":"Bachelor or substantial minor in a related engineering/mathematics/physics field plus coursework/research showing sustained space-life-science interest.","content":"Science/engineering courses, clinical experiences and space research; optional NASA/industry internship; elective clerkship space-dependent."},
    "conditions":[],
    "conditions_and_exceptions":null,
    "exceptions":null,
    "source_ids":["source-198fa27efd356fb6"],
    "publication_status":"published",
    "review_status":"verified",
-   "checked_at":"2026-09-30",
+   "checked_at":"2026-12-01",
    "content_reviewed_at":null,
    "period":{"kind":"yearless_policy","label":"Current published policy; year not stated"},
    "related_fact_ids":[],
@@ -22606,21 +22627,21 @@
    "topic":"costs",
    "topics":["costs"],
    "scope":{"option_ids":[],"route_ids":["mit_sloan_mfin_admissions"],"levels":["masters"],"applicant_categories":["As specified in this fact"],"cycle":null,"fee_status":[],"additional_dimensions":{"institution_id":"mit-usa-cambridge"}},
-   "value":{"currency":"USD","sloan_12_month_tuition":96884,"catalog_12_month_tuition":93834,"18_month_both_sources":133007,"separate_fee":"Annual USD 2,200 programme fee is listed separately by the catalog.","next_official_step":"Obtain the dated MFin offer/billing schedule before calculating a confirmed total; preserve both official amounts."},
+   "value":{"currency":"USD","as_published":"Tuition for the MIT Sloan Master of Finance program is $96,884 for the 12-month format and $133,007 for the 18-month format for the 2026-2027 academic year.","formats":[{"format":"12-month format","terms":"summer, fall, and spring terms","tuition_total":96884},{"format":"18-month format","terms":"summer, fall, spring, and a second fall term","tuition_total":133007}],"billing":"The MFin page describes these as the formats' tuition totals for the whole program; the Registrar's Sloan table gives \"Master of Finance — 18 months $133,007\" and \"12-month option costs $96,884\".","earlier_catalog_reading":"The Graduate Catalog cost table listed USD 93,834 for the 12-month option.","included":"Required course packs; textbooks are extra.","low_residency":"Students who completed 15.401 and 15.402 may be eligible for a low-residency summer term with reduced tuition (amount not published)."},
    "conditions":[],
    "conditions_and_exceptions":null,
    "exceptions":null,
-   "source_ids":["source-0c9efbf810aaf372","source-21d6ba3b63479824"],
-   "publication_status":"conflicting",
-   "review_status":"conflicting",
-   "checked_at":"2026-09-30",
+   "source_ids":["source-0c9efbf810aaf372","source-1e88e13d10b02221","source-21d6ba3b63479824"],
+   "publication_status":"published",
+   "review_status":"verified",
+   "checked_at":"2026-12-01",
    "content_reviewed_at":null,
    "period":{"kind":"named","label":"2026-2027 tuition"},
    "related_fact_ids":[],
    "provenance":{"evidence_file":"catalog.json","original_id":"mfin-12-month-current-price-conflict"},
-   "attributes":{"group":"costs","summary":"Current MFin and catalog pages disagree about the 12-month tuition amount for the same academic year.","origin":"live_official_review_2026-09-30","resolution":{"reason":"Current MFin and catalog pages disagree about the 12-month tuition amount for the same academic year.","next_official_step":"Obtain the dated MFin offer/billing schedule before calculating a confirmed total; preserve both official amounts."}},
+   "attributes":{"group":"costs","summary":"MFin tuition totals for 2026-2027 are USD 96,884 for the 12-month format and USD 133,007 for the 18-month format.","origin":"live_official_review_2026-09-30"},
    "index_attributes":{},
-   "normalized_status":{"publication":"conflicting","review":"conflicting"}
+   "normalized_status":{"publication":"published","review":"verified"}
   },
   {
    "id":"msms-current-fee-inclusion-conflict",
@@ -22631,17 +22652,17 @@
    "conditions":[],
    "conditions_and_exceptions":null,
    "exceptions":null,
-   "source_ids":["source-30d8f0f09a0db03b","source-21d6ba3b63479824"],
-   "publication_status":"conflicting",
-   "review_status":"conflicting",
-   "checked_at":"2026-09-30",
+   "source_ids":["source-30d8f0f09a0db03b","source-21d6ba3b63479824","source-1e88e13d10b02221"],
+   "publication_status":"published",
+   "review_status":"superseded",
+   "checked_at":"2026-12-01",
    "content_reviewed_at":null,
    "period":{"kind":"named","label":"2026-2027 tuition and annual fee"},
-   "related_fact_ids":[],
+   "related_fact_ids":["msms-lgo-cost"],
    "provenance":{"evidence_file":"catalog.json","original_id":"msms-current-fee-inclusion-conflict"},
-   "attributes":{"group":"costs","summary":"MSMS financing includes the annual programme fee in its displayed amount, while the catalog lists it in addition.","origin":"live_official_review_2026-09-30","resolution":{"reason":"MSMS financing includes the annual programme fee in its displayed amount, while the catalog lists it in addition.","next_official_step":"Use the dated MSMS billing/offer schedule to resolve inclusion before calculating total charges."}},
+   "attributes":{"group":"costs","summary":"MSMS financing includes the annual programme fee in its displayed amount, while the catalog lists it in addition.","origin":"live_official_review_2026-09-30","resolution":{"reason":"Resolved on 2026-12-01: the Registrar's Sloan tuition table includes the USD 2,200 fee in the USD 91,892 MSMS rate, as the MSMS financing page does; the current rate is msms-lgo-cost.","next_official_step":"Use the related current fact."},"superseded_reason":"Resolved on 2026-12-01: the Registrar's Sloan tuition table includes the USD 2,200 fee in the USD 91,892 MSMS rate, as the MSMS financing page does; the current rate is msms-lgo-cost."},
    "index_attributes":{},
-   "normalized_status":{"publication":"conflicting","review":"conflicting"}
+   "normalized_status":{"publication":"published","review":"superseded"}
   },
   {
    "id":"mfin-funding-and-summer-adjustment",
@@ -22760,7 +22781,7 @@
    "source_ids":["source-3623b0cac826b137"],
    "publication_status":"published",
    "review_status":"verified",
-   "checked_at":"2026-09-30",
+   "checked_at":"2026-12-01",
    "content_reviewed_at":null,
    "period":{"kind":"named","label":"Fall 2027 application; explicitly historical 2025 mentorship notice separate"},
    "related_fact_ids":[],
@@ -23026,14 +23047,14 @@
    "topic":"documents",
    "topics":["academic_tests","costs","documents","offer_enrollment","portfolio_interview","subject_preparation"],
    "scope":{"option_ids":[],"route_ids":["mit_sloan_evening_mba_admissions"],"levels":["masters","professional"],"applicant_categories":["Evening MBA applicants; immigration conditions apply only to described visa categories"],"cycle":null,"fee_status":[],"additional_dimensions":{"institution_id":"mit-usa-cambridge"}},
-   "value":{"degree":"Four-year undergraduate degree or three-year equivalent outside US by matriculation.","prerequisites":"No mandatory academic subject prerequisites; requested course/grade history informs holistic review.","required":["All institution transcripts and certified English translations where needed","Cover letter at most 300 words","One-page resume","Employment history","One professional recommendation and two distinct additional references","Organizational chart","Two recorded video answers","GMAT/GRE","Invited virtual interview and advance short answer"],"records":"Signed/sealed official all-school transcripts after admission; discrepancy may withdraw offer. No transfer credits including earlier MIT classes.","fee":{"amount":250,"currency":"USD","charge_type":"Non-refundable application fee"},"fee_waiver":"Current Peace Corps member or US military veteran/active duty; await decision before paying; no retroactive waiver.","rounds":[{"due":"2026-11-03","decision":"Mid-December 2026"},{"due":"2027-02-02","decision":"Mid-March 2027"},{"due":"2027-04-02","decision":"Mid-May 2027"},{"due":"2027-06-01","decision":"Early July 2027"}],"time":"15:00","timezone_as_published":"EST; interviews use Cambridge EST/EDT local time"},
+   "value":{"degree":"Four-year undergraduate degree or three-year equivalent outside US by matriculation.","prerequisites":"No mandatory academic subject prerequisites; requested course/grade history informs holistic review.","required":["All institution transcripts and certified English translations where needed","Cover letter at most 300 words","One-page resume","Employment history","One professional recommendation and two distinct additional references","Organizational chart","Two recorded video answers","GMAT/GRE","Invited virtual interview and advance short answer"],"records":"Signed/sealed official all-school transcripts after admission; discrepancy may withdraw offer. No transfer credits including earlier MIT classes.","fee":{"amount":250,"currency":"USD","charge_type":"Non-refundable application fee"},"fee_waiver":"Current Peace Corps member or US military veteran/active duty; await decision before paying; no retroactive waiver.","rounds":[{"due":"2026-11-03","decision":"2026-12-15"},{"due":"2027-02-02","decision":"2027-03-16"},{"due":"2027-04-02","decision":"2027-05-13"},{"due":"2027-06-01","decision":"2027-06-30"}],"time":"15:00","timezone_as_published":"EST; interviews use Cambridge EST/EDT local time","time_as_published":"All applications must be submitted by 3:00 p.m. EST on the deadline date."},
    "conditions":[],
    "conditions_and_exceptions":null,
    "exceptions":null,
    "source_ids":["source-ff4df84af5a7df91"],
    "publication_status":"published",
    "review_status":"verified",
-   "checked_at":"2026-10-01",
+   "checked_at":"2026-12-01",
    "content_reviewed_at":null,
    "period":{"kind":"named","label":"First entry August 2027; current published programme policy"},
    "related_fact_ids":[],
@@ -23138,7 +23159,7 @@
    "source_ids":["source-1fb7b6e990ffc5e1","source-5d85ad14bb020276"],
    "publication_status":"published",
    "review_status":"verified",
-   "checked_at":"2026-10-01",
+   "checked_at":"2026-12-01",
    "content_reviewed_at":null,
    "period":{"kind":"yearless_policy","label":"Current published programme policy; recurring dates have no year"},
    "related_fact_ids":[],
@@ -23173,14 +23194,14 @@
    "topic":"offer_enrollment",
    "topics":["academic_tests","costs","documents","funding","language_tests","offer_enrollment"],
    "scope":{"option_ids":[],"route_ids":["mit_eecs_doctoral_admissions"],"levels":["doctoral"],"applicant_categories":["Only applicants/students meeting the explicitly stated conditions"],"cycle":null,"fee_status":[],"additional_dimensions":{"institution_id":"mit-usa-cambridge"}},
-   "value":{"application_due":"December 1, year not stated; application closes then.","supporting_documents":"Letter system remains open several weeks; letters/transcripts should be uploaded by early January; reviewed credentials are those posted when read. IELTS/TOEFL results continue accepted and form final decision check.","required":"Three recommendations, Record of Subjects with grades/in-progress courses and two essays: Research Activities/Goals and Academic/Intellectual Journey; CV upload.","recommendation_nonacademic":"Employed applicants generally at least one academic referee and two employers allowed; research ability matters, character references do not carry weight.","fall_grades":"Most recent initial transcript and current courses, no updated fall transcript requested; final official transcripts prior to enrollment.","separate_departments":"Separate applications, supporting materials and fees; no cross-sharing.","support_decision":"Automatic fellowship/RA/TA consideration after admission; tuition, monthly stipend and medical insurance; outside awards must be reconciled with department.","decision":"Mid-February admission, late February-April 1 support; April 15 reply; later binding response may need release.","deferral":"Written request for one term; rare explained exceptions.","fee":"USD 90; formal OGE waiver request, if denied payment required; no email request."},
+   "value":{"application_due":"December 1 (\"the deadline for submitting your application is December 1\"), year not stated; application closes then.","supporting_documents":"Letter system remains open several weeks; letters/transcripts should be uploaded by early January; reviewed credentials are those posted when read. IELTS/TOEFL results continue accepted and form final decision check.","required":"Three recommendations, Record of Subjects with grades/in-progress courses and two essays: Research Activities/Goals and Academic/Intellectual Journey; CV upload.","recommendation_nonacademic":"Employed applicants generally at least one academic referee and two employers allowed; research ability matters, character references do not carry weight.","fall_grades":"Most recent initial transcript and current courses, no updated fall transcript requested; final official transcripts prior to enrollment.","separate_departments":"Separate applications, supporting materials and fees; no cross-sharing.","support_decision":"Automatic fellowship/RA/TA consideration after admission; tuition, monthly stipend and medical insurance; outside awards must be reconciled with department.","decision":"Mid-February admission, late February-April 1 support; April 15 reply; later binding response may need release.","deferral":"Written request for one term; rare explained exceptions.","fee":"USD 90; formal OGE waiver request, if denied payment required; no email request."},
    "conditions":[],
    "conditions_and_exceptions":null,
    "exceptions":null,
    "source_ids":["source-553d8fb58102a219"],
    "publication_status":"published",
    "review_status":"verified",
-   "checked_at":"2026-10-01",
+   "checked_at":"2026-12-01",
    "content_reviewed_at":null,
    "period":{"kind":"yearless_policy","label":"Current published programme policy; recurring dates have no year"},
    "related_fact_ids":[],
@@ -23425,14 +23446,14 @@
    "topic":"documents",
    "topics":["costs","documents","offer_enrollment","portfolio_interview"],
    "scope":{"option_ids":[],"route_ids":["mit_grad_scm_residential_admissions","mit_grad_scm_blended_admissions"],"levels":[],"applicant_categories":["Only the applicants/programme/cycle and conditions explicitly described"],"cycle":null,"fee_status":[],"additional_dimensions":{"institution_id":"mit-usa-cambridge"}},
-   "value":{"statement_maximum_words":500,"recommendations":2,"professional_referee":"At least one urged.","video_minutes":2,"records":"Unofficial at application, official all-undergraduate/graduate records after admission.","resume":"Current professional history required.","tuition":{"currency":"USD","period":"2026-2027","residential":89692,"blended":53815},"living":"Separate SFS estimates."},
+   "value":{"statement_maximum_words":500,"recommendations":2,"professional_referee":"At least one urged.","video_minutes":2,"records":"Unofficial at application, official all-undergraduate/graduate records after admission.","resume":"Current professional history required.","tuition":{"currency":"USD","period":"2026-2027 academic year","residential":89692,"blended":53815,"as_published":"Tuition for the MIT Supply Chain Management Master's Program for the 2026-2027 academic year is as follows: $89,692 (Fall, January, and Spring) for the Residential program and $53,815 (January and Spring) for the Blended program.","registrar":"Registrar 2026-2027: Supply Chain Management: Master's Program in Logistics $89,692 (per academic year); Supply Chain Management: Five-month Blended Program $53,815 in the per-term column."},"living":"Separate SFS estimates."},
    "conditions":[],
    "conditions_and_exceptions":null,
    "exceptions":null,
-   "source_ids":["source-fb18e18dc1372739"],
+   "source_ids":["source-fb18e18dc1372739","source-cc543f55ab3fc3b6"],
    "publication_status":"published",
    "review_status":"verified",
-   "checked_at":"2026-10-01",
+   "checked_at":"2026-12-01",
    "content_reviewed_at":null,
    "period":{"kind":"named","label":"2026-2027 tuition; current checklist"},
    "related_fact_ids":[],
@@ -23488,14 +23509,14 @@
    "topic":"application_windows",
    "topics":["application_windows","offer_enrollment","portfolio_interview"],
    "scope":{"option_ids":[],"route_ids":["mit_grad_dedp_admissions"],"levels":[],"applicant_categories":["Only the programme, period and explicitly described applicant conditions"],"cycle":null,"fee_status":[],"additional_dimensions":{"institution_id":"mit-usa-cambridge"}},
-   "value":{"cohort":"Spring 2028","application_open":"November 2026; exact day not published.","deadline":"Approximately mid-January annually; OGE January 15 23:59 Eastern, yearless.","decision":"Mid-March; enrollment the following January with two-week orientation.","deferral":"Up to one year.","documents":{"objectives_maximum_pages":2,"research_proposal_maximum_pages":2,"format":"Double spaced, 12pt.","CV":"No page limit.","references":2,"academic_reference":"Encouraged if studying/graduated within three years; later professional references acceptable.","video_minutes":[1,2]},"fee":{"amount":90,"currency":"USD","period":"One application"},"fee_waiver":"Open application; OGE December 15 yearless; limited DEDP first-come waiver after ineligibility/missed date/denial."},
+   "value":{"cohort":"Spring 2028","application_open":"November 2026; exact day not published.","deadline":"January 15, 2027, at 11:59 PM ET for the Spring 2028 cohort (department page); OGE gives January 15 at 11:59 PM Eastern Time without a year.","decision":"Mid-March; enrollment the following January with two-week orientation.","deferral":"Up to one year.","documents":{"objectives_maximum_pages":2,"research_proposal_maximum_pages":2,"format":"Double spaced, 12pt.","CV":"No page limit.","references":2,"academic_reference":"Encouraged if studying/graduated within three years; later professional references acceptable.","video_minutes":[1,2]},"fee":{"amount":90,"currency":"USD","period":"One application"},"fee_waiver":"Open application; OGE December 15 yearless; limited DEDP first-come waiver after ineligibility/missed date/denial."},
    "conditions":[],
    "conditions_and_exceptions":null,
    "exceptions":null,
    "source_ids":["source-56e039d59442c567","source-4fe02b39ec113926"],
    "publication_status":"published",
    "review_status":"verified",
-   "checked_at":"2026-10-01",
+   "checked_at":"2026-12-01",
    "content_reviewed_at":null,
    "period":{"kind":"named","label":"Explicit Spring 2028 cohort; current recurring application instructions"},
    "related_fact_ids":[],
@@ -23894,7 +23915,7 @@
    "source_ids":["source-c8376ae5464df1f3"],
    "publication_status":"published",
    "review_status":"verified",
-   "checked_at":"2026-10-01",
+   "checked_at":"2026-12-01",
    "content_reviewed_at":null,
    "period":{"kind":"named","label":"Current published policy; preserve named years and yearless date boundaries in value"},
    "related_fact_ids":[],
@@ -24230,7 +24251,7 @@
    "source_ids":["source-27756b27257066f0"],
    "publication_status":"published",
    "review_status":"verified",
-   "checked_at":"2026-10-01",
+   "checked_at":"2026-12-01",
    "content_reviewed_at":null,
    "period":{"kind":"named","label":"Current published policy; preserve named years and yearless date boundaries in value"},
    "related_fact_ids":[],
@@ -24769,19 +24790,19 @@
    "topic":"application_windows",
    "topics":["application_windows","costs","offer_enrollment"],
    "scope":{"option_ids":[],"route_ids":["mit_linguistics_doctoral_admissions","mit_mitili_sm_admissions"],"levels":["masters","doctoral"],"applicant_categories":["Only the named route, award and explicitly stated applicant conditions"],"cycle":null,"fee_status":[],"additional_dimensions":{"institution_id":"mit-usa-cambridge"}},
-   "value":{"deadline":{"month":12,"day":15,"year":null,"time":null,"timezone":null},"entry":"Following September; fall only","decision":"Early March","fee":{"amount":90,"currency":"USD","charge_type":"Application fee"},"publication_boundary":"No cohort year, deadline time or timezone published on the cited application page."},
+   "value":{"deadline":{"month":12,"day":15,"year":null,"time":null,"timezone":null},"deadline_as_published":"The application deadline is December 15th for the following September.","entry":"Following September; fall only","decision":"Early March","fee":{"amount":90,"currency":"USD","charge_type":"Application fee"},"publication_boundary":"No cohort year, deadline time or timezone published on the cited application page."},
    "conditions":[],
    "conditions_and_exceptions":null,
    "exceptions":null,
    "source_ids":["source-b0e918ac2c8a0de6","source-e47fc7e00c4de1c9"],
    "publication_status":"published",
    "review_status":"verified",
-   "checked_at":"2026-10-01",
+   "checked_at":"2026-12-01",
    "content_reviewed_at":null,
    "period":{"kind":"yearless_policy","label":"Current published policy; undated dates retain recurring scope"},
    "related_fact_ids":["mitili-shared-linguistics-application-boundary"],
    "provenance":{"evidence_file":"catalog.json","original_id":"linguistics-shared-application-window-and-fee"},
-   "attributes":{"group":"application_windows","summary":"The shared Linguistics/MITILI procedure has a recurring December 15 deadline for following September entry.","origin":"Focused correction using preserved actual official content; source HTTP recheck recorded separately."},
+   "attributes":{"group":"application_windows","summary":"The shared Linguistics/MITILI procedure publishes a December 15 deadline, without a year, for following September entry.","origin":"Focused correction using preserved actual official content; source HTTP recheck recorded separately."},
    "index_attributes":{},
    "normalized_status":{"publication":"published","review":"verified"}
   },

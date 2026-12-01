@@ -1,3 +1,4 @@
+// @ts-check
 // Small Web Animations helpers for catalog motion (stage 2 of
 // docs/superpowers/specs/2026-11-25-motion-system-design.md). Height reveals are used for existing
 // multi-child elements that are toggled from JS, where a CSS grid 0fr/1fr wrapper would mean new markup.
@@ -30,7 +31,9 @@ function canAnimate(node) {
  * @param {unknown} error
  */
 function ignoreCancel(error) {
-  if (error?.name !== "AbortError") throw error;
+  if (error instanceof Error && error.name === "AbortError") return;
+  if (error && typeof error === "object" && "name" in error && error.name === "AbortError") return;
+  throw error;
 }
 
 /**
@@ -63,6 +66,7 @@ function applyVisibility(node, visible, options) {
   else node.hidden = !visible;
 }
 
+/** @type {readonly ("paddingTop" | "paddingBottom" | "marginTop" | "marginBottom")[]} */
 const SPACING_KEYS = ["paddingTop", "paddingBottom", "marginTop", "marginBottom"];
 
 /**
@@ -71,6 +75,7 @@ const SPACING_KEYS = ["paddingTop", "paddingBottom", "marginTop", "marginBottom"
  * @returns {Record<string, string>}
  */
 function measureBox(node) {
+  /** @type {Record<string, string>} */
   const box = { height: `${node.getBoundingClientRect().height}px` };
   const computed = typeof window.getComputedStyle === "function" && node instanceof window.HTMLElement
     ? window.getComputedStyle(node)
@@ -150,7 +155,10 @@ export function setRevealed(node, visible, options = {}) {
  */
 export function readRowKeys(list) {
   if (!list || list.dataset.rowsRendered !== "1") return null;
-  return new Set(Array.from(list.querySelectorAll("[data-row-key]"), (row) => row.dataset.rowKey));
+  const keys = Array.from(list.querySelectorAll("[data-row-key]"))
+    .map((row) => /** @type {HTMLElement} */ (row).dataset?.rowKey || "")
+    .filter(Boolean);
+  return new Set(keys);
 }
 
 /**
@@ -164,8 +172,8 @@ export function enterNewRows(list, rowSelector, previousKeys) {
   list.dataset.rowsRendered = "1";
   if (!previousKeys) return;
   const fresh = Array.from(list.querySelectorAll(rowSelector))
-    .map((row) => row.dataset.rowKey)
-    .filter((key) => key && !previousKeys.has(key));
+    .map((row) => /** @type {HTMLElement} */ (row).dataset?.rowKey || "")
+    .filter((key) => Boolean(key) && !previousKeys.has(key));
   if (!fresh.length) return;
   const selector = fresh.map((key) => `${rowSelector}[data-row-key="${CSS.escape(key)}"]`).join(", ");
   markMotionEnter(list, selector, { limit: fresh.length });

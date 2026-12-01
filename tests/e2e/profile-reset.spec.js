@@ -8,8 +8,10 @@ test(`reset profile button clears profile inputs and removes profile from localS
   await markTourAsSeen(page);
   await page.goto("/index.html");
 
-  await expect(page.locator(selectors.profileBtn)).toBeVisible();
-  await page.click(selectors.profileBtn);
+  // Phones reach Profile from the bottom tab bar.
+  const profileEntry = phone ? page.locator("#bottomNav [data-bottom-nav-tab='profile']") : page.locator(selectors.profileBtn);
+  await expect(profileEntry).toBeVisible();
+  await profileEntry.click();
   await expect(page.locator(selectors.profileModal)).toHaveClass(/is-open/);
 
   // Fill in profile data
@@ -33,10 +35,10 @@ test(`reset profile button clears profile inputs and removes profile from localS
 
   // Confirmation modal should open
   const resetModal = page.locator("#profileResetModal");
-  await expect(resetModal).toHaveClass(/is-open/);
+  await expect(resetModal).toHaveAttribute("open", "");
 
   await page.locator("#profileResetCancelBtn").click();
-  await expect(resetModal).not.toHaveClass(/is-open/);
+  await expect(resetModal).not.toHaveAttribute("open", "");
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("unisearch_profile")).budget)).toBe(15000);
   await resetBtn.click();
 
@@ -44,7 +46,7 @@ test(`reset profile button clears profile inputs and removes profile from localS
   await page.locator("#profileResetConfirmBtn").click();
 
   // Modal should close
-  await expect(resetModal).not.toHaveClass(/is-open/);
+  await expect(resetModal).not.toHaveAttribute("open", "");
 
   // LocalStorage should be cleared
   const storedAfter = await page.evaluate(() => localStorage.getItem("unisearch_profile"));

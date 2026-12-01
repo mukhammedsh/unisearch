@@ -20,7 +20,6 @@ test("the compact UniFit toolbar line summarizes top profile inputs, keeps full 
       major: "Computer Science",
       budget: "6000",
       budgetCurrency: "USD",
-      fundingType: "any",
       gpa: "3.8",
       gpaScale: 4,
       exams: [{ exam: "SAT", score: 1450 }],
@@ -89,7 +88,7 @@ test("icon tooltips name the missing exam and the amount over budget", async ({ 
   await expect(page.locator("body")).toHaveAttribute("data-page", "universities");
   await expect(page.locator("#universitiesList .uni-card:not(.is-skeleton)").first()).toBeVisible();
 
-  const tipText = (legend) => page.locator(`#universitiesList .uni-status-tooltip:has([data-legend="${legend}"]) .uni-status-tooltip__text`);
+  const tipText = (legend) => page.locator(`#universitiesList .ui-tooltip-wrap--card:has([data-legend="${legend}"]) .ui-tooltip-text`);
   const exam = await tipText("exam_needed").allTextContents();
   expect(exam.length).toBeGreaterThan(0);
   for (const text of exam) expect(text).toMatch(/^To check the requirements, add to your profile: .+\./);

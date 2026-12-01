@@ -1,20 +1,24 @@
 import { safeBlur, safeFocus } from "./utils/runtime.js";
 
-const __boundTooltipKeys = new Set();
+const __boundTooltipRoots = new WeakSet();
 
-const DEFAULT_TOOLTIP_WRAP_SELECTOR = ".ui-tooltip-wrap, .u-info-wrap, .uni-status-tooltip, .d-info-wrap, .profile-info-wrap, .uni-metric-tooltip";
-const DEFAULT_TOOLTIP_BUTTON_SELECTOR = ".ui-tooltip-trigger, .u-info, .uni-status-trigger, .d-info, .profile-info, .uni-metric-trigger";
-const DEFAULT_TOOLTIP_BUBBLE_SELECTOR = ".ui-tooltip-bubble, .u-tooltip, .profile-tooltip, .d-tooltip, .uni-status-tooltip__content";
+const DEFAULT_TOOLTIP_WRAP_SELECTOR = ".ui-tooltip-wrap";
+const DEFAULT_TOOLTIP_BUTTON_SELECTOR = ".ui-tooltip-trigger";
+const DEFAULT_TOOLTIP_BUBBLE_SELECTOR = ".ui-tooltip-bubble";
+const TOOLTIP_GAP_PX = 8;
+const TOOLTIP_GUTTER_PX = 12;
+const MOBILE_WIDE_ALIGN_END_MAX_WIDTH = 768;
 
 /**
  * Compute horizontal pixel translation needed to keep a tooltip bubble inside the viewport.
+ * Used as the non-popover positioning fallback.
  *
  * @param {{ left?: number, right?: number, width?: number } | null | undefined} rect
  * @param {number} viewportWidth
  * @param {number} [gutter=12]
  * @returns {number}
  */
-export function computeViewportHorizontalShift(rect, viewportWidth, gutter = 12) {
+export function computeViewportHorizontalShift(rect, viewportWidth, gutter = TOOLTIP_GUTTER_PX) {
   if (!rect || !Number.isFinite(viewportWidth) || viewportWidth <= 0) return 0;
   const left = Number(rect.left);
   const right = Number(rect.right);
@@ -35,6 +39,67 @@ export function computeViewportHorizontalShift(rect, viewportWidth, gutter = 12)
 }
 
 /**
+ * Compute fixed viewport coordinates for a top-layer tooltip bubble anchored to its trigger.
+ * Opens below the trigger by default, flips above when space below is insufficient and space above
+ * is larger, and clamps horizontally and vertically within the viewport gutter.
+ *
+ * @param {{ left?: number, right?: number, top?: number, bottom?: number } | null | undefined} triggerRect
+ * @param {{ width?: number, height?: number } | null | undefined} bubbleRect
+ * @param {{ width?: number, height?: number } | null | undefined} viewport
+ * @param {{ alignEnd?: boolean, gap?: number, gutter?: number }} [options]
+ * @returns {{ left: number, top: number, placement: "bottom" | "top" } | null}
+ */
+export function computeTooltipViewportPosition(triggerRect, bubbleRect, viewport, options = {}) {
+  if (!triggerRect || !bubbleRect || !viewport) return null;
+  const viewportWidth = Number(viewport.width);
+  const viewportHeight = Number(viewport.height);
+  const bubbleWidth = Number(bubbleRect.width);
+  const bubbleHeight = Number(bubbleRect.height);
+  const triggerLeft = Number(triggerRect.left);
+  const triggerRight = Number(triggerRect.right);
+  const triggerTop = Number(triggerRect.top);
+  const triggerBottom = Number(triggerRect.bottom);
+  if (
+    !Number.isFinite(viewportWidth) || viewportWidth <= 0
+    || !Number.isFinite(viewportHeight) || viewportHeight <= 0
+    || !Number.isFinite(bubbleWidth) || bubbleWidth <= 0
+    || !Number.isFinite(bubbleHeight) || bubbleHeight <= 0
+    || !Number.isFinite(triggerLeft) || !Number.isFinite(triggerRight)
+    || !Number.isFinite(triggerTop) || !Number.isFinite(triggerBottom)
+  ) {
+    return null;
+  }
+
+  const gap = Number.isFinite(Number(options.gap)) && Number(options.gap) >= 0
+    ? Number(options.gap)
+    : TOOLTIP_GAP_PX;
+  const gutter = Number.isFinite(Number(options.gutter)) && Number(options.gutter) >= 0
+    ? Number(options.gutter)
+    : TOOLTIP_GUTTER_PX;
+  const alignEnd = Boolean(options.alignEnd);
+
+  const maxLeft = Math.max(gutter, viewportWidth - gutter - bubbleWidth);
+  let left = alignEnd ? triggerRight - bubbleWidth : triggerLeft;
+  if (left > maxLeft) left = maxLeft;
+  if (left < gutter) left = gutter;
+
+  const spaceBelow = viewportHeight - gutter - (triggerBottom + gap);
+  const spaceAbove = (triggerTop - gap) - gutter;
+  const flipTop = bubbleHeight > spaceBelow && spaceAbove > spaceBelow;
+  const placement = flipTop ? "top" : "bottom";
+  let top = flipTop ? triggerTop - gap - bubbleHeight : triggerBottom + gap;
+  const maxTop = Math.max(gutter, viewportHeight - gutter - bubbleHeight);
+  if (top > maxTop) top = maxTop;
+  if (top < gutter) top = gutter;
+
+  return {
+    left: Math.round(left * 100) / 100 || 0,
+    top: Math.round(top * 100) / 100 || 0,
+    placement,
+  };
+}
+
+/**
  * Find the direct tooltip bubble child belonging to a tooltip wrapper element.
  *
  * @param {Element | null | undefined} wrap
@@ -52,7 +117,42 @@ function findTooltipBubble(wrap, bubbleSelector = DEFAULT_TOOLTIP_BUBBLE_SELECTO
 }
 
 /**
- * Clear runtime horizontal shift clamping on a tooltip wrapper's bubble.
+ * Check whether an element can be promoted into the browser top layer via the Popover API.
+ *
+ * @param {HTMLElement | null | undefined} bubble
+ * @returns {boolean}
+ */
+function supportsNativePopover(bubble) {
+  return Boolean(
+    bubble
+    && typeof bubble.showPopover === "function"
+    && typeof bubble.hidePopover === "function"
+    && bubble.isConnected,
+  );
+}
+
+/**
+ * @param {HTMLElement | null | undefined} bubble
+ * @returns {boolean}
+ */
+function isPopoverOpen(bubble) {
+  return Boolean(
+    supportsNativePopover(bubble)
+    && typeof bubble.matches === "function"
+    && bubble.matches(":popover-open"),
+  );
+}
+
+/**
+ * @returns {boolean}
+ */
+function canHoverFinePointer() {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return true;
+  return window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+}
+
+/**
+ * Clear runtime horizontal shift clamping on a tooltip wrapper's bubble (fallback mode).
  *
  * @param {Element | null | undefined} wrap
  * @param {string} [bubbleSelector=DEFAULT_TOOLTIP_BUBBLE_SELECTOR]
@@ -66,16 +166,100 @@ function resetTooltipShift(wrap, bubbleSelector = DEFAULT_TOOLTIP_BUBBLE_SELECTO
 }
 
 /**
- * Measure an opened or hovered tooltip bubble and shift it horizontally if it overflows the viewport.
+ * Remove a tooltip bubble from the top layer while preserving its last coordinates during exit fade.
  *
  * @param {Element | null | undefined} wrap
  * @param {string} [bubbleSelector=DEFAULT_TOOLTIP_BUBBLE_SELECTOR]
+ * @returns {void}
+ */
+function hideTooltipPopover(wrap, bubbleSelector = DEFAULT_TOOLTIP_BUBBLE_SELECTOR) {
+  const bubble = findTooltipBubble(wrap, bubbleSelector);
+  if (!bubble) return;
+  if (isPopoverOpen(bubble)) {
+    bubble.hidePopover();
+  } else {
+    bubble.style.removeProperty("--tooltip-shift-x");
+  }
+}
+
+/**
+ * Check whether a trigger is still visible inside the viewport and any scrolling ancestors.
+ *
+ * @param {Element} trigger
+ * @param {number} viewportWidth
+ * @param {number} viewportHeight
+ * @returns {boolean}
+ */
+function isTriggerVisibleInViewport(trigger, viewportWidth, viewportHeight) {
+  if (typeof trigger.getBoundingClientRect !== "function") return true;
+  const rect = trigger.getBoundingClientRect();
+  if (rect.width <= 0 && rect.height <= 0) return false;
+  if (rect.bottom <= 0 || rect.top >= viewportHeight || rect.right <= 0 || rect.left >= viewportWidth) {
+    return false;
+  }
+  if (typeof window === "undefined" || typeof window.getComputedStyle !== "function") return true;
+  for (let parent = trigger.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
+    const style = window.getComputedStyle(parent);
+    const clipsY = style.overflowY !== "visible";
+    const clipsX = style.overflowX !== "visible";
+    if (!clipsY && !clipsX) continue;
+    const parentRect = parent.getBoundingClientRect();
+    if (clipsY && (rect.bottom <= parentRect.top || rect.top >= parentRect.bottom)) return false;
+    if (clipsX && (rect.right <= parentRect.left || rect.left >= parentRect.right)) return false;
+  }
+  return true;
+}
+
+/**
+ * Promote a tooltip bubble to the top layer (when supported) and position it inside the viewport,
+ * or fall back to horizontal viewport shift clamping on browsers without the Popover API.
+ *
+ * @param {Element | null | undefined} wrap
+ * @param {string} [bubbleSelector=DEFAULT_TOOLTIP_BUBBLE_SELECTOR]
+ * @param {string} [buttonSelector=DEFAULT_TOOLTIP_BUTTON_SELECTOR]
  * @returns {number}
  */
-function clampTooltipToViewport(wrap, bubbleSelector = DEFAULT_TOOLTIP_BUBBLE_SELECTOR) {
+function positionTooltip(
+  wrap,
+  bubbleSelector = DEFAULT_TOOLTIP_BUBBLE_SELECTOR,
+  buttonSelector = DEFAULT_TOOLTIP_BUTTON_SELECTOR,
+) {
   const bubble = findTooltipBubble(wrap, bubbleSelector);
   if (!bubble || typeof window === "undefined") return 0;
   const viewportWidth = document.documentElement?.clientWidth || window.innerWidth || 0;
+  const viewportHeight = document.documentElement?.clientHeight || window.innerHeight || 0;
+
+  if (supportsNativePopover(bubble)) {
+    if (bubble.getAttribute("popover") !== "manual") {
+      bubble.setAttribute("popover", "manual");
+    }
+    if (!isPopoverOpen(bubble)) {
+      bubble.showPopover();
+    }
+
+    const trigger = wrap.querySelector(buttonSelector) || wrap;
+    bubble.style.removeProperty("--tooltip-left");
+    bubble.style.removeProperty("--tooltip-top");
+    const triggerRect = typeof trigger.getBoundingClientRect === "function"
+      ? trigger.getBoundingClientRect()
+      : null;
+    const bubbleRect = bubble.getBoundingClientRect();
+    const alignEnd = bubble.classList.contains("ui-tooltip-bubble--end")
+      || (viewportWidth <= MOBILE_WIDE_ALIGN_END_MAX_WIDTH && bubble.classList.contains("ui-tooltip-bubble--wide"));
+    const pos = computeTooltipViewportPosition(
+      triggerRect,
+      bubbleRect,
+      { width: viewportWidth, height: viewportHeight },
+      { alignEnd },
+    );
+    if (pos) {
+      bubble.style.setProperty("--tooltip-left", `${pos.left}px`);
+      bubble.style.setProperty("--tooltip-top", `${pos.top}px`);
+      bubble.classList.toggle("ui-tooltip-bubble--top", pos.placement === "top");
+    }
+    return 0;
+  }
+
   bubble.style.removeProperty("--tooltip-shift-x");
   const rect = bubble.getBoundingClientRect();
   const shift = computeViewportHorizontalShift(rect, viewportWidth);
@@ -172,15 +356,18 @@ export function bindInfoTooltips(options = {}) {
   const wrapSelector = String(options.wrapSelector || DEFAULT_TOOLTIP_WRAP_SELECTOR).trim() || DEFAULT_TOOLTIP_WRAP_SELECTOR;
   const buttonSelector = String(options.buttonSelector || DEFAULT_TOOLTIP_BUTTON_SELECTOR).trim() || DEFAULT_TOOLTIP_BUTTON_SELECTOR;
   const bubbleSelector = String(options.bubbleSelector || DEFAULT_TOOLTIP_BUBBLE_SELECTOR).trim() || DEFAULT_TOOLTIP_BUBBLE_SELECTOR;
-  const openClass = String(options.openClass || "is-open").trim() || "is-open";
-  const closedClass = String(options.closedClass || "is-closed").trim() || "is-closed";
-  const holdDelayMs = Number.isFinite(Number(options.holdDelayMs)) ? Number(options.holdDelayMs) : 420;
-  const key = `${wrapSelector}::${buttonSelector}::${openClass}::${closedClass}`;
-  if (__boundTooltipKeys.has(key)) return;
-  __boundTooltipKeys.add(key);
+  const openClass = "is-open";
+  const closedClass = "is-closed";
+  const holdDelayMs = 420;
+  if (__boundTooltipRoots.has(root)) return;
+  __boundTooltipRoots.add(root);
   bindTooltipWarmth(wrapSelector);
 
   const holdTimers = new WeakMap();
+  const activeTooltipWraps = new Set();
+  let trackingListenersBound = false;
+  let repositionFrame = 0;
+
   const openWrapsSelector = buildStateSelector(wrapSelector, openClass);
   const closedWrapsSelector = buildStateSelector(wrapSelector, closedClass);
   const allStateWrapsSelector = `${openWrapsSelector}, ${closedWrapsSelector}`;
@@ -191,14 +378,92 @@ export function bindInfoTooltips(options = {}) {
     .map((s) => `${s}:not(.${closedClass}):is(:hover, :focus-within)`)
     .join(", ");
 
-  const closeAll = () => {
+  const isWrapActive = (wrap, { ignoreHover = false, ignoreFocus = false } = {}) => {
+    if (!(wrap instanceof Element) || wrap.classList.contains(closedClass)) return false;
+    if (wrap.classList.contains(openClass)) return true;
+    if (typeof wrap.matches === "function") {
+      if (!ignoreFocus && wrap.matches(":focus-within")) return true;
+      if (!ignoreHover && canHoverFinePointer() && wrap.matches(":hover")) return true;
+    }
+    return false;
+  };
+
+  function repositionActiveTooltips() {
+    repositionFrame = 0;
+    const viewportWidth = document.documentElement?.clientWidth || window.innerWidth || 0;
+    const viewportHeight = document.documentElement?.clientHeight || window.innerHeight || 0;
+    for (const wrap of activeTooltipWraps) {
+      if (!wrap.isConnected || !isWrapActive(wrap)) {
+        deactivateTooltip(wrap);
+        continue;
+      }
+      const trigger = wrap.querySelector(buttonSelector) || wrap;
+      if (!isTriggerVisibleInViewport(trigger, viewportWidth, viewportHeight)) {
+        wrap.classList.remove(openClass);
+        const btn = wrap.querySelector(buttonSelector);
+        if (btn) btn.setAttribute("aria-expanded", "false");
+        deactivateTooltip(wrap);
+        continue;
+      }
+      positionTooltip(wrap, bubbleSelector, buttonSelector);
+    }
+  }
+
+  function scheduleReposition() {
+    if (repositionFrame || activeTooltipWraps.size === 0) return;
+    if (typeof window !== "undefined" && typeof window.requestAnimationFrame === "function") {
+      repositionFrame = window.requestAnimationFrame(repositionActiveTooltips);
+    } else {
+      repositionActiveTooltips();
+    }
+  }
+
+  function syncTrackingListeners() {
+    if (typeof window === "undefined" || typeof window.addEventListener !== "function") return;
+    if (activeTooltipWraps.size > 0 && !trackingListenersBound) {
+      trackingListenersBound = true;
+      window.addEventListener("scroll", scheduleReposition, { capture: true, passive: true });
+      window.addEventListener("resize", scheduleReposition, { passive: true });
+    } else if (activeTooltipWraps.size === 0 && trackingListenersBound) {
+      trackingListenersBound = false;
+      window.removeEventListener("scroll", scheduleReposition, { capture: true });
+      window.removeEventListener("resize", scheduleReposition);
+      if (repositionFrame && typeof window.cancelAnimationFrame === "function") {
+        window.cancelAnimationFrame(repositionFrame);
+        repositionFrame = 0;
+      }
+    }
+  }
+
+  function deactivateTooltip(wrap) {
+    activeTooltipWraps.delete(wrap);
+    hideTooltipPopover(wrap, bubbleSelector);
+    syncTrackingListeners();
+  }
+
+  function activateTooltip(wrap) {
+    positionTooltip(wrap, bubbleSelector, buttonSelector);
+    const bubble = findTooltipBubble(wrap, bubbleSelector);
+    if (isPopoverOpen(bubble)) {
+      activeTooltipWraps.add(wrap);
+      syncTrackingListeners();
+    }
+  }
+
+  const closeAll = (exceptWrap = null) => {
     root.querySelectorAll(allStateWrapsSelector).forEach((wrap) => {
+      if (wrap === exceptWrap) return;
       wrap.classList.remove(openClass);
       wrap.classList.remove(closedClass);
       resetTooltipShift(wrap, bubbleSelector);
+      deactivateTooltip(wrap);
       const btn = wrap.querySelector(buttonSelector);
       if (btn) btn.setAttribute("aria-expanded", "false");
     });
+    for (const wrap of activeTooltipWraps) {
+      if (wrap === exceptWrap) continue;
+      deactivateTooltip(wrap);
+    }
   };
 
   root.addEventListener("pointerdown", (evt) => {
@@ -230,14 +495,16 @@ export function bindInfoTooltips(options = {}) {
           if (typeof evt.stopImmediatePropagation === "function") {
             evt.stopImmediatePropagation();
           }
-          closeAll();
+          closeAll(wrap);
           wrap.classList.remove(closedClass);
-          clampTooltipToViewport(wrap, bubbleSelector);
+          activateTooltip(wrap);
           return;
         }
-        closeAll();
+        closeAll(wrap);
         safeBlur(btn);
-        clampTooltipToViewport(wrap, bubbleSelector);
+        if (isWrapActive(wrap)) {
+          activateTooltip(wrap);
+        }
         return;
       }
       evt.preventDefault();
@@ -251,11 +518,12 @@ export function bindInfoTooltips(options = {}) {
         wrap.classList.remove(closedClass);
         wrap.classList.add(openClass);
         btn.setAttribute("aria-expanded", "true");
-        clampTooltipToViewport(wrap, bubbleSelector);
+        activateTooltip(wrap);
       } else {
         wrap.classList.remove(openClass);
         wrap.classList.add(closedClass);
         resetTooltipShift(wrap, bubbleSelector);
+        deactivateTooltip(wrap);
         btn.setAttribute("aria-expanded", "false");
         safeBlur(btn);
       }
@@ -267,7 +535,7 @@ export function bindInfoTooltips(options = {}) {
     }
   });
 
-  const clearClosed = (evt) => {
+  const createLeaveHandler = (leaveOptions) => (evt) => {
     const target = evt.target;
     if (!(target instanceof Element)) return;
     const wrap = target.closest(wrapSelector);
@@ -275,39 +543,35 @@ export function bindInfoTooltips(options = {}) {
     const related = evt.relatedTarget;
     if (!related || !(related instanceof Node) || !wrap.contains(related)) {
       wrap.classList.remove(closedClass);
-      if (!wrap.classList.contains(openClass)) {
+      if (!isWrapActive(wrap, leaveOptions)) {
         resetTooltipShift(wrap, bubbleSelector);
+        deactivateTooltip(wrap);
       }
     }
   };
 
-  const clampActiveTooltip = (evt) => {
+  root.addEventListener("pointerover", (evt) => {
+    if (evt.pointerType === "touch" || !canHoverFinePointer()) return;
     const target = evt.target;
     if (!(target instanceof Element)) return;
     const wrap = target.closest(wrapSelector);
     if (!wrap || wrap.classList.contains(closedClass)) return;
-    clampTooltipToViewport(wrap, bubbleSelector);
-  };
+    const related = evt.relatedTarget;
+    if (related instanceof Node && wrap.contains(related)) return;
+    activateTooltip(wrap);
+  });
 
-  root.addEventListener("pointerover", clampActiveTooltip);
+  root.addEventListener("pointerout", createLeaveHandler({ ignoreHover: true }));
 
-  root.addEventListener("pointerout", clearClosed);
-
-  root.addEventListener("focusin", clampActiveTooltip);
-
-  root.addEventListener("focusout", (evt) => {
+  root.addEventListener("focusin", (evt) => {
     const target = evt.target;
     if (!(target instanceof Element)) return;
     const wrap = target.closest(wrapSelector);
-    if (!wrap) return;
-    const related = evt.relatedTarget;
-    if (!related || !(related instanceof Node) || !wrap.contains(related)) {
-      wrap.classList.remove(closedClass);
-      if (!wrap.classList.contains(openClass)) {
-        resetTooltipShift(wrap, bubbleSelector);
-      }
-    }
+    if (!wrap || wrap.classList.contains(closedClass)) return;
+    activateTooltip(wrap);
   });
+
+  root.addEventListener("focusout", createLeaveHandler({ ignoreFocus: true }));
 
   root.addEventListener("keydown", (evt) => {
     if (evt.key === "Escape") {
@@ -317,6 +581,7 @@ export function bindInfoTooltips(options = {}) {
         const btn = lastOpen.querySelector(buttonSelector);
         closeAll();
         lastOpen.classList.add(closedClass);
+        deactivateTooltip(lastOpen);
         if (btn) {
           safeFocus(btn);
         }
@@ -327,6 +592,7 @@ export function bindInfoTooltips(options = {}) {
       transientWraps.forEach((wrap) => {
         wrap.classList.add(closedClass);
         resetTooltipShift(wrap, bubbleSelector);
+        deactivateTooltip(wrap);
       });
     }
   });
@@ -343,7 +609,7 @@ export function bindInfoTooltips(options = {}) {
       wrap.classList.remove(closedClass);
       wrap.classList.add(openClass);
       btn.setAttribute("aria-expanded", "true");
-      clampTooltipToViewport(wrap, bubbleSelector);
+      activateTooltip(wrap);
       holdTimers.delete(btn);
     }, holdDelayMs);
     holdTimers.set(btn, timer);
@@ -363,21 +629,3 @@ export function bindInfoTooltips(options = {}) {
   root.addEventListener("touchend", clearHold, { passive: true });
   root.addEventListener("touchcancel", clearHold, { passive: true });
 }
-
-function initGlobalTooltips(root = document) {
-  bindInfoTooltips({
-    root,
-    wrapSelector: DEFAULT_TOOLTIP_WRAP_SELECTOR,
-    buttonSelector: DEFAULT_TOOLTIP_BUTTON_SELECTOR,
-  });
-}
-
-if (typeof document !== "undefined") {
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => initGlobalTooltips(document), { once: true });
-  } else {
-    initGlobalTooltips(document);
-  }
-}
-
-

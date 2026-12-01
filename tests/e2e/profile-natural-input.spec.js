@@ -14,7 +14,6 @@ test("profile accepts realistic user input and persists after reload", async ({ 
 
   await openProfileTab(page, "preferences");
   await page.fill(selectors.budgetInput, "23000");
-  await setNativeSelect(page, "profileFundingTypeSelect", "grant");
   await page.click(selectors.saveProfileBtn);
 
   await openProfileTab(page, "scores");

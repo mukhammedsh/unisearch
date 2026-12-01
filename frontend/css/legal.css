@@ -35,6 +35,7 @@ body[data-page="terms"] {
   line-height: var(--leading-tight);
   font-weight: var(--font-weight-medium);
   letter-spacing: -0.02em;
+  text-wrap: balance;
   color: var(--text);
 }
 

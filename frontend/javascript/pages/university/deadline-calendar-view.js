@@ -6,7 +6,7 @@ import { safeUrl } from "../_shared.js";
 import { createDeadlineIcs, getCalendarCells, parseExactDeadlineDate } from "./deadline-calendar.js";
 import { admissionDeadlineTitle } from "./admissions-render.js";
 import { renderTermsFor } from "./admissions-glossary.js";
-import { translateAdmissionSummary } from "../../university-translations.js";
+import { applicantCategoryText } from "./deadline-names.js";
 
 const label = key => t(`university.deadlines.${key}`);
 
@@ -59,12 +59,25 @@ export function renderDeadlineCalendar(deadlines, state = {}, { emptyNote = true
       ${activeEvents.length ? `<strong>${escapeHtml(formatDate(activeDay))}</strong><ul>${activeEvents.map(({ item, index }) => {
         const href = item.sourceFactId ? safeUrl(item.sourceUrl) : `#deadline-card-${index}`;
         const exportable = !item.time || Boolean(createDeadlineIcs(item));
+        // A past-cycle reference is not a date to meet, so it offers no calendar file.
+        const reference = item.publicationStatus === "published_dated_reference";
         return `<li><div>${href ? `<a href="${escapeHtmlAttr(href)}"${item.sourceFactId ? ' target="_blank" rel="noopener noreferrer"' : ""}>${escapeHtml(admissionDeadlineTitle(item))}</a>` : escapeHtml(admissionDeadlineTitle(item))}
-          ${item.sourceFactId ? `<small>${escapeHtml(item.time ? [item.time, item.timezone].filter(Boolean).join(" · ") : label("calendar_time_unknown"))}${safeUrl(item.timeSourceUrl) ? ` · <a href="${escapeHtmlAttr(safeUrl(item.timeSourceUrl))}" target="_blank" rel="noopener noreferrer">${escapeHtml(t("university.admissions.reading.official_source"))}</a>` : ""}</small>${item.applicantCategoryLabel ? `<small>${escapeHtml(translateAdmissionSummary(item.applicantCategoryLabel, { section: "applicant_scope" }) || translateAdmissionSummary(item.applicantCategoryLabel) || item.applicantCategoryLabel)}</small>` : ""}` : ""}</div>
+          ${item.sourceFactId ? `<small>${escapeHtml(item.time ? [item.time, item.timezone].filter(Boolean).join(" · ") : label("calendar_time_unknown"))}${safeUrl(item.timeSourceUrl) ? ` · <a href="${escapeHtmlAttr(safeUrl(item.timeSourceUrl))}" target="_blank" rel="noopener noreferrer">${escapeHtml(t("university.admissions.reading.official_source"))}</a>` : ""}</small>${item.applicantCategoryLabel ? `<small>${escapeHtml(applicantCategoryText(item.applicantCategoryLabel, { id: item.applicantCategoryId }))}</small>` : ""}` : ""}</div>
           ${renderTermsFor(item.name)}
-          <button type="button" class="ui-btn ui-btn--lg ui-btn--subtle deadline-calendar__export" data-calendar-export="${index}"${exportable ? "" : ` disabled title="${escapeHtmlAttr(label("export_time_unresolved"))}"`}>${escapeHtml(label("export_ics"))}</button></li>`;
+          ${reference ? "" : `<button type="button" class="ui-btn ui-btn--lg ui-btn--subtle deadline-calendar__export" data-calendar-export="${index}"${exportable ? "" : ` disabled title="${escapeHtmlAttr(label("export_time_unresolved"))}"`}>${escapeHtml(label("export_ics"))}</button>`}</li>`;
       }).join("")}</ul>` : `<p>${escapeHtml(label("calendar_empty_month"))}</p>`}
     </div>${deadlines.length > dated.length ? `<p class="deadline-calendar__note">${escapeHtml(label("calendar_partial_note"))}</p>` : ""}</section>`;
+}
+
+/**
+ * The calendar-file title of a deadline: its localized title, then the program or route it belongs to. A named round or
+ * test is already part of the localized title, so its name is not repeated.
+ * @param {{kind?: string, name?: string, title?: string}} item A calendar event.
+ * @returns {string}
+ */
+export function calendarFileTitle(item) {
+  if (!item.kind) return item.title || "";
+  return [admissionDeadlineTitle(item), item.name ? "" : item.title].filter(Boolean).join(" · ");
 }
 
 export function mountDeadlineCalendar(host, deadlines, state = {}, options = {}) {
@@ -100,8 +113,8 @@ export function mountDeadlineCalendar(host, deadlines, state = {}, options = {})
       (host.querySelectorAll("[data-calendar-jump]")[jumpIndex] || host.querySelector(`[data-calendar-jump="${state.day}"]`))?.focus();
     } else if (button.dataset.calendarExport !== undefined) {
       const item = deadlines[Number(button.dataset.calendarExport)];
-      if (!item) return;
-      const ics = createDeadlineIcs({ ...item, title: item.kind ? `${admissionDeadlineTitle(item)} · ${item.title}` : item.title }, { uid: globalThis.crypto?.randomUUID?.() || `${item.id || item.deadline}@unisearch` });
+      if (!item || item.publicationStatus === "published_dated_reference") return;
+      const ics = createDeadlineIcs({ ...item, title: calendarFileTitle(item) }, { uid: globalThis.crypto?.randomUUID?.() || `${item.id || item.deadline}@unisearch` });
       if (!ics) return;
       const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
       const link = document.createElement("a");

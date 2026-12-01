@@ -24,6 +24,7 @@ import {
 
 import { getTrackFundingType } from "../../university-detail-helpers.js";
 import { t, tFormat } from "../../i18n.js";
+import { badgeClass } from "../../components/badge.js";
 
 import {
   compareScopeLabel,
@@ -638,7 +639,8 @@ export const compareSpecRawValue = (spec, u) => {
         if (spec.type === "number") return toFiniteNumber(value);
         if (spec.type === "boolean") return !!value;
         return value;
-    } catch {
+    } catch (error) {
+        console.warn(`Compare spec "${spec?.key || "unknown"}" failed for "${u?.id || "unknown"}":`, error);
         return spec.type === "number" ? null : "";
     }
 };
@@ -805,6 +807,9 @@ export const comparePublishedAdmissionsComparable = (rows) => {
         && String(row.cycle).trim().toLowerCase() === String(first.cycle).trim().toLowerCase()
     ));
 };
+
+/** Badge tone per decision status; parity and missing data stay neutral. */
+const COMPARE_DECISION_TONES = Object.freeze({ advantage: "success", tradeoff: "warning", incomparable: "accent" });
 
 const compareDecisionStatusLabel = (status) => {
     const labels = {
@@ -1049,7 +1054,7 @@ export const buildCompareDecisionSupportHtml = (universities, context = {}) => {
                                 <h3>${escapeHtml(theme.title)}</h3>
                                 <p>${escapeHtml(theme.summary)}</p>
                             </div>
-                            <span class="compare-decision-status compare-decision-status--${escapeHtmlAttr(theme.status)}">${escapeHtml(compareDecisionStatusLabel(theme.status))}</span>
+                            <span class="${badgeClass(COMPARE_DECISION_TONES[theme.status], "compare-decision-status")}">${escapeHtml(compareDecisionStatusLabel(theme.status))}</span>
                         </header>
                         <div class="compare-decision-pair">
                             ${theme.universities.map((row, index) => `

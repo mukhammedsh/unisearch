@@ -4,13 +4,13 @@ import argparse
 import hashlib
 import importlib.util
 import json
-import re
 from pathlib import Path
 import sys
 
 
 REPO = Path(__file__).resolve().parents[2]
 DRAFTS = REPO / "backend/data/drafts"
+STRUCTURED = REPO / "backend/data/admissions/structured"
 DOSSIER_BATCH = ("mit", "imperial-college-london-uk", "stanford-university-usa-ca")
 BATCH = (*DOSSIER_BATCH, "nazarbayev-university-kaz-astana")
 VERSION = "admissions-storage-1.0"
@@ -249,8 +249,9 @@ def prepare_institution(folder, vocabulary=None):
         require(path.is_relative_to(folder) and path != folder, f"Input escapes institution directory: {name}")
         require(path.is_file(), f"Missing input: {name}")
         data = path.read_bytes()
+        # Hash the LF form so Windows (CRLF) and Unix checkouts of the same reviewed text record one fingerprint.
         manifest[name] = {"path": f"backend/data/drafts/{folder.name}/{name}",
-                          "sha256": hashlib.sha256(data).hexdigest()}
+                          "sha256": hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest()}
         return data
 
     def read(name):
@@ -459,20 +460,6 @@ def prepare_institution(folder, vocabulary=None):
               "application_routes": routes, "facts": facts, "unknowns": unknowns, "collection_tasks": tasks,
               "organization": attributes(catalog, consumed_catalog), "supporting_records": supporting,
               "dossier_metadata": dossier_metadata, "historical_provenance": historical}
-    for fact in facts:
-        if fact["id"] != "undergraduate-shared-evidence:stanford-ug-tuition-and-budget-2026-27":
-            continue
-        # shortcut: parse this reviewed prose budget until the accepted dossier has structured cost fields.
-        text = fact["value"]
-        tuition = re.search(r"\btuition USD ([\d,]+);", text)
-        total = re.search(r"\btotal USD ([\d,]+)\.", text)
-        year = re.fullmatch(r"(20\d{2}-20\d{2}) academic year", fact["scope"]["cycle"])
-        require(tuition and total and year, "Stanford undergraduate reference cost wording needs review")
-        fact["attributes"]["catalog_costs"] = {
-            "period": "Academic year", "academic_year": year[1], "currency": "USD",
-            "tuition": int(tuition[1].replace(",", "")), "total_before_aid": int(total[1].replace(",", "")),
-            "exclusions": ["insurance", "travel", "one_time_fees"],
-        }
     validate_institution(result)
     normalize_institution(result, vocabulary)
     return result
@@ -559,30 +546,51 @@ def split_maintainer_records(prepared):
     return runtime, research
 
 
-def write_output(prepared, directory, repo=REPO):
+def _structured():
+    _admissions_index()
+    from app.services import admissions_structured
+
+    return admissions_structured
+
+
+def load_reviewed_records(prepared, directory=None):
+    """Reviewed price and date records for every prepared institution; a missing records file fails preparation."""
+    ids = [row["institution"]["id"] for row in prepared["institutions"]]
+    return _structured().load_structured_records(Path(STRUCTURED if directory is None else directory), ids)
+
+
+def check_index(prepared, records):
+    """Build the runtime index in memory with the shared builder, so check-only runs validate prices and dates too."""
+    runtime, _research = split_maintainer_records(prepared)
+    entries = []
+    for institution in runtime["institutions"]:
+        serialized = dump_records(institution, depth=3) + "\n"
+        entries.append((f"institutions/{institution['institution']['id']}.json", serialized.encode("utf-8"), institution))
+    return _admissions_index().build_index_payload(entries, records, schema_version=runtime["schema_version"],
+                                                   runtime_active=runtime["runtime_active"])
+
+
+def write_output(prepared, directory, repo=REPO, structured=None):
     destination = Path(directory).resolve()
     root = Path(repo).resolve()
     allowed = (root / ".tmp_test").resolve()
     require(allowed.is_relative_to(root), "Repository .tmp_test resolves outside the workspace")
     require(destination.is_relative_to(allowed) and destination != allowed, "Output must be a new directory below repository .tmp_test")
     require(not destination.exists(), "Output directory already exists; refusing to overwrite")
-    destination.mkdir(parents=True, exist_ok=False)
     runtime, research = split_maintainer_records(prepared)
+    records = load_reviewed_records(prepared, structured)
+    check_index(prepared, records)
+    destination.mkdir(parents=True, exist_ok=False)
     path = _admissions_index().write_split_catalog(
         destination,
         runtime["institutions"],
+        structured_records=records,
         schema_version=runtime["schema_version"],
         runtime_active=runtime["runtime_active"],
         overwrite=False,
     )
     with (destination / "admissions-research.json").open("x", encoding="utf-8", newline="\n") as stream:
         stream.write(dump_records(research, depth=2) + "\n")
-    nu = next((row for row in prepared["institutions"] if row["institution"]["id"] == "nazarbayev-university-kaz-astana"), None)
-    if nu is not None:
-        annotations = {"schema_version": "admissions-assessments-1.0", "records": _nu_adapter().build_nu_assessments(nu)}
-        with (destination / "nu-assessments.json").open("x", encoding="utf-8", newline="\n") as stream:
-            json.dump(annotations, stream, ensure_ascii=False, indent=2)
-            stream.write("\n")
     return path
 
 
@@ -592,6 +600,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         prepared = prepare_batch()
+        check_index(prepared, load_reviewed_records(prepared))
         if args.output_dir:
             print(f"Prepared inactive catalog: {write_output(prepared, args.output_dir)}")
         for institution in prepared["institutions"]:
@@ -599,7 +608,7 @@ def main(argv=None):
                   f"{len(institution['application_routes'])} routes, {len(institution['facts'])} facts, "
                   f"{len(institution['unknowns'])} separate unknowns; runtime inactive")
         return 0
-    except (PreparationError, OSError, KeyError, TypeError) as error:
+    except (PreparationError, _structured().StructuredRecordsError, OSError, KeyError, TypeError) as error:
         print(f"Admissions preparation failed: {error}", file=sys.stderr)
         return 1
 

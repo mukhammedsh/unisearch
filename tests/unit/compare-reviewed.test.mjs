@@ -1,13 +1,15 @@
 import "./setup.mjs";
+import { initTestI18n } from "./helpers/i18n-test-loader.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
 global.fetch = async url => ({ ok: true, text: () => readFile(new URL(`../../frontend/${String(url).split("?")[0]}`, import.meta.url), "utf8") });
-const { initI18n, setLanguage } = await import("../../frontend/javascript/i18n.js");
+const i18n = await import("../../frontend/javascript/i18n.js");
+const { setLanguage } = i18n;
 const { columnScope, renderReviewedComparisonPage } = await import("../../frontend/javascript/pages/universities/compare-reviewed.js");
 const { soleCompatibleRoute } = await import("../../frontend/javascript/pages/universities/compare-helpers.js");
-await initI18n();
+await initTestI18n(i18n);
 window.location.href = "http://127.0.0.1/compare.html";
 
 const fact = (id, value, extra = {}) => ({ id, value, publication_status: "published", review_status: "reviewed",
@@ -21,16 +23,17 @@ function programColumn({ id = "imperial", name = "Imperial College London", cost
     context: { study_option_id: "computing", application_route_id: "ucas", study_level: "undergraduate", intended_entry_cycle: "", fee_status_context: "unknown", ...context },
     resolved: { selected_option: { id: "computing", title: "Computing", awards: ["MEng"], levels: ["undergraduate"] },
       selected_route: { id: "ucas", title: "UCAS" }, available_routes: [{ id: "ucas" }], context_applicability: { option: "matched", route: "matched", level: "matched" },
-      sources: [{ id: "official", url: "https://example.edu/source" }], facts, fact_groups: groups, selected_costs: costs, assessment: {}, ...resolved },
+      sources: [{ id: "official", url: "https://example.edu/source" }], facts, fact_groups: groups, selected_costs: costs, assessment: {}, date_records: [], ...resolved },
   };
 }
 
-function sharedColumn({ id = "mit", name = "Massachusetts Institute of Technology", costs = { annual_total: quote("USD", 92760, 92760, "2026-27") }, facts = [], groups = {}, extra = {} } = {}) {
+function sharedColumn({ id = "mit", name = "Massachusetts Institute of Technology", costs = { annual_total: quote("USD", 92760, 92760, "2026-27") }, facts = [], groups = {}, extra = {}, dateRecords = [] } = {}) {
   return {
     id, university: university(id, name, extra), sharedRoute: { id: `${id}-first-year` }, status: "ready",
     context: { study_option_id: "", application_route_id: "", study_level: "", intended_entry_cycle: "", fee_status_context: "unknown" },
     resolved: { selected_option: null, selected_route: { id: `${id}-first-year`, title: "First-year admission" }, reading_scope: "institution_route",
-      context_applicability: { option: "not_required", route: "matched", level: "matched" }, sources: [], facts, fact_groups: groups, selected_costs: costs, assessment: {} },
+      context_applicability: { option: "not_required", route: "matched", level: "matched" }, sources: [], facts, fact_groups: groups, selected_costs: costs, assessment: {},
+      date_records: dateRecords },
   };
 }
 
@@ -118,9 +121,13 @@ test("recurring windows without a year stay yearless", () => {
   setLanguage("eng", { emit: false });
   const windows = fact("windows", { windows: [{ name: "Restrictive Early Action", application_due: "November 1" }, { name: "Regular Decision", application_due: "January 5" }] },
     { topic: "application_windows", period: { kind: "fixed_dates", label: "First-year dates" } });
-  const html = renderReviewedComparisonPage([sharedColumn({ id: "stanford", name: "Stanford University", facts: [windows], groups: { deadlines: ["windows"] } }), chooseColumn()], {});
+  // The record does not say the days recur, so they stay as published, without a year or a countdown.
+  const dateRecords = [{ id: "windows--date-1", fact_id: "windows", event: "application", name: "Restrictive Early Action", month_day: "11-01", group: "rounds" },
+    { id: "windows--date-2", fact_id: "windows", event: "application", name: "Regular Decision", month_day: "01-05", group: "rounds" }];
+  const html = renderReviewedComparisonPage([sharedColumn({ id: "stanford", name: "Stanford University", facts: [windows], groups: { deadlines: ["windows"] }, dateRecords }), chooseColumn()], {});
   assert.match(cell(html, "deadline", 0), /November 1/);
   assert.doesNotMatch(cell(html, "deadline", 0), /November 1, 20\d{2}/);
+  assert.match(cell(html, "deadline", 0), /January 5/);
 });
 
 test("named funding programs keep a published exclusion and never read as a promised award", () => {
@@ -188,16 +195,24 @@ test("the checklist shows concrete minimum notes and profile links without a per
   assert.ok(html.indexOf('data-compare-section="cost"') < html.indexOf('data-compare-section="program"'));
 });
 
+test("payment categories without Home/Overseas codes offer no fee-status switch", () => {
+  setLanguage("eng", { emit: false });
+  const payers = programColumn({ costs: { tuition: quote("USD", 13000, 16000, "Whole program", { fee_status_match: "not_required", fee_statuses: ["company payer", "individual payer"], fee_codes: [] }) } });
+  const html = renderReviewedComparisonPage([payers, sharedColumn()], {});
+  assert.doesNotMatch(cell(html, "cost", 0), /data-compare-fee/);
+  assert.match(cell(html, "cost", 0), /depends on the payment category: company payer, individual payer/);
+});
+
 test("a price that depends on the fee status offers Home and Overseas, keeping the current choice pressed", () => {
   setLanguage("eng", { emit: false });
-  const both = programColumn({ costs: { tuition: quote("GBP", 10050, 47800, "2027 entry", { fee_status_match: "unknown", fee_statuses: ["Home fee", "Overseas fee"] }) } });
+  const both = programColumn({ costs: { tuition: quote("GBP", 10050, 47800, "2027 entry", { fee_status_match: "unknown", fee_statuses: ["Home fee", "Overseas fee"], fee_codes: ["home", "overseas"] }) } });
   const html = renderReviewedComparisonPage([both, sharedColumn()], {});
   assert.match(cell(html, "cost", 0), /data-compare-fee="self_reported_international_overseas"[^>]*aria-pressed="false"/);
   assert.match(cell(html, "cost", 0), /data-compare-fee="unknown"[^>]*aria-pressed="true"/);
   assert.doesNotMatch(cell(html, "cost", 1), /data-compare-fee/, "a single price has no switch");
   const overseas = programColumn({
     context: { fee_status_context: "self_reported_international_overseas" },
-    costs: { tuition: quote("GBP", 47800, 47800, "2027 entry", { fee_status_match: "matched", fee_statuses: ["Overseas fee"] }) },
+    costs: { tuition: quote("GBP", 47800, 47800, "2027 entry", { fee_status_match: "matched", fee_statuses: ["Overseas fee"], fee_codes: ["overseas"] }) },
     facts: [fact("fee-status", "Assigned by university", { topic: "fee_status" })],
   });
   const overseasCost = cell(renderReviewedComparisonPage([overseas, sharedColumn()], {}), "cost", 0);

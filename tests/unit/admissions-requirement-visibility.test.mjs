@@ -1,10 +1,12 @@
 import "./setup.mjs";
+import { initTestI18n } from "./helpers/i18n-test-loader.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
 global.fetch = async url => ({ ok: true, text: () => readFile(new URL(`../../frontend/${String(url).split("?")[0]}`, import.meta.url), "utf8") });
-const { initI18n, setLanguage } = await import("../../frontend/javascript/i18n.js");
+const i18n = await import("../../frontend/javascript/i18n.js");
+const { setLanguage } = i18n;
 const { readForSinglePublishedCycle } = await import("../../frontend/javascript/pages/university/admissions-cycle.js");
 const { englishRequirementItems } = await import("../../frontend/javascript/pages/university/admissions-english.js");
 const { applicationFeeText, fundingKeyLines } = await import("../../frontend/javascript/pages/university/admissions-funding-lines.js");
@@ -12,7 +14,7 @@ const { sectionMinimumsText } = await import("../../frontend/javascript/pages/un
 const { glossaryTerms, termsForRoute } = await import("../../frontend/javascript/pages/university/admissions-glossary.js");
 const { costFact, deadlineFact, fundingFact, minimumChecklist, renderAdmissionsKeyFacts } = await import("../../frontend/javascript/pages/university/admissions-key-facts.js");
 const { checklistItems, deadlineCard } = await import("../../frontend/javascript/pages/university/overview-summary.js");
-await initI18n();
+await initTestI18n(i18n);
 setLanguage("eng", { emit: false });
 
 const published = { publication: "published", review: "verified" };
@@ -67,56 +69,81 @@ test("a total that meets the minimum while section scores are missing is partly 
 });
 
 test("a recommendation is not listed as still to prepare and keeps its condition on the Overview", () => {
-  const english = fact("english", "language_tests", { presence: "strongly_recommended", minima_and_recommendations: [{ exam: "IELTS Academic", minimum: 7, recommended: 7.5 }] },
-    { conditions: [{ when: "Non-native English speaker AND (using English for fewer than five years)" }] });
-  const [plain] = checklistItems(resolvedWith([english]));
+  const english = fact("english", "language_tests", {});
+  const rec = {
+    id: "english-guidance",
+    category: "language_recommendation",
+    fact_id: "english",
+    presence: "strongly_recommended",
+    non_native_english_only: true,
+    exams: [{ exam_id: "IELTS", label: "IELTS Academic", minimum: 7, recommended: 7.5 }],
+  };
+  const [plain] = checklistItems(resolvedWith([english], { requirement_records: [rec] }));
   assert.equal(plain.mark, "recommended");
   assert.match(plain.text, /strongly recommended.*if English is not your first language/);
-  const [withProfile] = checklistItems(resolvedWith([english]), { languages: [] });
+  const [withProfile] = checklistItems(resolvedWith([english], { requirement_records: [rec] }), { languages: [] });
   assert.match(withProfile.text, /IELTS Academic — minimum 7\.0, recommended 7\.5, if English is not your first language/);
-  const [notNative] = checklistItems(resolvedWith([english]), { languages: [{ code: "ru", kind: "native" }] });
+  const [notNative] = checklistItems(resolvedWith([english], { requirement_records: [rec] }), { languages: [{ code: "ru", kind: "native" }] });
   assert.doesNotMatch(notNative.text, /first language/);
+  // Without requirement_records (older API response) it degrades safely without throwing.
+  assert.deepEqual(checklistItems(resolvedWith([english]), { languages: [] }), []);
 });
 
 test("the English requirement is visible: no test required (Stanford) and the course's IELTS level with section minimum (Imperial)", () => {
-  const stanford = fact("review", "international_applicant_treatment", "Citizenship does not change the route. Undergraduate English-proficiency exams are not required; fluency in English is an admission prerequisite, and applicants may self-report English exam scores if they wish.");
-  const [none] = englishRequirementItems(resolvedWith([stanford]));
+  const stanford = fact("review", "international_applicant_treatment", "Citizenship does not change the route.");
+  const stanfordRec = { id: "review-guidance", category: "english_not_required", fact_id: "review" };
+  const [none] = englishRequirementItems(resolvedWith([stanford], { requirement_records: [stanfordRec] }));
   assert.equal(none.mark, "note");
   assert.match(none.text, /^English test: not required\./);
-  // A sentence that exempts only some applicants is not "no test needed".
-  assert.deepEqual(englishRequirementItems(resolvedWith([fact("x", "language_tests", "English-proficiency exams are not required for applicants who studied in English.")])), []);
-  const ielts = fact("imperial-english-ielts-academic", "language_tests", { standard: { overall: 6.5, each_element: 6 }, higher: { overall: 7, each_element: 6.5 } });
-  const course = (text) => fact("course", "course_specific_academic_requirements_and_selection", { course_english_language_requirement_level: text });
-  const [standard] = englishRequirementItems(resolvedWith([ielts, course("you must achieve the standard university requirement")]));
+  // Missing requirement_records (older API response) or mismatched/unreviewed facts degrade safely to [].
+  assert.deepEqual(englishRequirementItems(resolvedWith([stanford])), []);
+  assert.deepEqual(englishRequirementItems(resolvedWith([fact("x", "language_tests", "Conditional", { applicability: { status: "mismatched" } })], {
+    requirement_records: [{ id: "x-guidance", category: "english_not_required", fact_id: "x" }],
+  })), []);
+  const ielts = fact("imperial-english-ielts-academic", "language_tests", {});
+  const ieltsRec = { id: "ielts-guidance", category: "ielts_levels", fact_id: "imperial-english-ielts-academic", standard: { overall: 6.5, section: 6 }, higher: { overall: 7, section: 6.5 } };
+  const course = fact("course", "course_specific_academic_requirements_and_selection", {});
+  const courseStdRec = { id: "course-level", category: "course_english_level", fact_id: "course", level: "standard" };
+  const [standard] = englishRequirementItems(resolvedWith([ielts, course], { requirement_records: [ieltsRec, courseStdRec] }));
   assert.equal(standard.text, "English, Standard level for this course: IELTS 6.5, at least 6.0 in every section");
   assert.match(standard.note, /Other accepted tests/);
-  const [both] = englishRequirementItems(resolvedWith([ielts]));
+  const [both] = englishRequirementItems(resolvedWith([ielts], { requirement_records: [ieltsRec] }));
   assert.match(both.text, /Standard — IELTS 6\.5, at least 6\.0 in every section; Higher — IELTS 7\.0, at least 6\.5 in every section/);
   // A measured language check replaces these lines on the Overview.
-  assert.equal(checklistItems(resolvedWith([ielts, course("standard university requirement")]))[0].text, standard.text);
-  assert.match(renderAdmissionsKeyFacts(resolvedWith([ielts, course("standard university requirement")]), { now: new Date(2026, 10, 1) }), /IELTS 6\.5, at least 6\.0 in every section/);
+  assert.equal(checklistItems(resolvedWith([ielts, course], { requirement_records: [ieltsRec, courseStdRec] }))[0].text, standard.text);
+  assert.match(renderAdmissionsKeyFacts(resolvedWith([ielts, course], { requirement_records: [ieltsRec, courseStdRec] }), { now: new Date(2026, 10, 1) }), /IELTS 6\.5, at least 6\.0 in every section/);
 });
 
 test("funding shows award, coverage and deadline lines, and never points to records that say nothing", () => {
   const inspires = fact("inspires", "funding", { funding_program: "Imperial Inspires (2027/28)", funding_type: "competitive_scholarship", availability: "conditional",
     value: "£15,000 per year of the course; 150 awards are listed for undergraduate applicants.", deadline: { date: "2027-02-05", time: "23:59", timezone: "Europe/London" },
     outcome: "Notification no later than 30 April 2027." });
-  const lines = fundingKeyLines([inspires]);
+  // The award deadline comes from its reviewed date record, never from the fact value.
+  const award = { id: "inspires--date-1", fact_id: "inspires", event: "funding", date: "2027-02-05", time: "23:59", timezone: "Europe/London", timezone_label: "Europe/London", group: "award" };
+  const lines = fundingKeyLines([inspires], [award]);
   assert.equal(lines.length, 3);
   assert.match(lines[0], /^Imperial Inspires \(2027\/28\): £15,000 per year/);
   assert.equal(lines[1], "Apply by February 5, 2027, 23:59 Europe/London");
+  assert.equal(fundingKeyLines([inspires], [{ ...award, timezone_label: "UK time" }])[1], "Apply by February 5, 2027, 23:59 UK time");
+  // Without the record, or with a record of another layout or fact, no deadline line is shown.
+  for (const records of [[], undefined, null, [{ ...award, group: "scholarship" }], [{ ...award, fact_id: "other" }]]) {
+    const withoutDeadline = fundingKeyLines([inspires], records);
+    assert.equal(withoutDeadline.length, 2);
+    assert.ok(withoutDeadline.every(line => !/Apply by/.test(line)));
+  }
   const discounts = fact("discounts", "funding_reference", { published_tuition_coverage_percent: { socially_vulnerable_Kazakhstan_categories: 75, second_and_later_fee_paying_sibling: 25, full_annual_tuition_single_payment: 5 } });
   assert.deepEqual(fundingKeyLines([discounts]).map(line => line.split(":")[0]), ["75% of tuition", "25% of tuition", "5% of tuition"]);
   const grants = fact("grants", "financial_support_eligibility", { process: "Separate application after a regular admission offer. 2027/28 deadlines are TBA.",
     published_tuition_coverage_options: [{ coverage_percent: 75, scope: "citizens of Kazakhstan in listed vulnerable categories: orphan" }, { coverage_percent: 5, scope: "one-time payment; payment discount, not a need/merit award" }] });
   assert.deepEqual(fundingKeyLines([grants]), ["Separate application after a regular admission offer. 2027/28 deadlines are TBA.", "75% of tuition: citizens of Kazakhstan in listed vulnerable categories"]);
   assert.deepEqual(fundingKeyLines([fact("prose", "financial_aid", "Aid is need-based.")]), []);
-  const withLines = fundingFact(resolvedWith([inspires]));
+  const withLines = fundingFact(resolvedWith([inspires], { date_records: [award] }));
   assert.match(withLines.text, /^Published funding options/);
   assert.equal(withLines.lines.length, 3);
+  assert.ok(withLines.lines.includes("Apply by February 5, 2027, 23:59 Europe/London"));
   // Without a summarisable record the text points to the sources, not to a description "below".
   assert.doesNotMatch(fundingFact(resolvedWith([fact("prose", "financial_aid", "Aid is need-based.")]), { onCostsTab: true }).text, /described below/);
-  assert.match(renderAdmissionsKeyFacts(resolvedWith([inspires]), { now: new Date(2026, 10, 1) }), /<ul class="admissions-key-facts__lines"><li>Imperial Inspires/);
+  assert.match(renderAdmissionsKeyFacts(resolvedWith([inspires], { date_records: [award] }), { now: new Date(2026, 10, 1) }), /<ul class="admissions-key-facts__lines"><li>Imperial Inspires/);
 });
 
 test("the application fee is shown from the published amount with its late fee", () => {
@@ -129,21 +156,26 @@ test("the application fee is shown from the published amount with its late fee",
 test("an annual date without a stated year is shown without one, and a rolling application period says so", () => {
   const rounds = fact("rounds", "application_windows", { windows: [{ name: "Regular Action", application_due: "January 4" }] },
     { period: { kind: "yearless_policy", label: "Recurring first-year dates; page does not state entry year" } });
-  const resolved = resolvedWith([rounds], { fact_groups: { deadlines: ["rounds"] } });
+  const resolved = resolvedWith([rounds], { fact_groups: { deadlines: ["rounds"] },
+    date_records: [{ id: "rounds--date-1", fact_id: "rounds", event: "application", name: "Regular Action", month_day: "01-04", annual: true, group: "rounds" }] });
   const card = deadlineCard(deadlineFact(resolved, new Date(2026, 10, 13, 12, 0)));
   assert.doesNotMatch(card.headline, /2027/);
   assert.match(card.headline, /year/);
   const period = fact("window", "application_window", { application_period: "October 2026–August 2027", submission: "rolling basis", other_international_applicants: "to be announced later" },
     { normalized_status: published });
-  const nu = deadlineFact(resolvedWith([period], { fact_groups: { deadlines: ["window"] } }), new Date(2026, 10, 13, 12, 0));
+  const periodRecord = { id: "window--date-1", fact_id: "window", event: "application", text: "October 2026–August 2027", rolling: true, international_dates_pending: true, group: "period" };
+  const nu = deadlineFact(resolvedWith([period], { fact_groups: { deadlines: ["window"] }, date_records: [periodRecord] }), new Date(2026, 10, 13, 12, 0));
   assert.equal(nu.status, "period");
   assert.deepEqual(nu.notes, ["Applications are accepted on a rolling basis, as they arrive.", "Dates for some other international applicants are not published yet."]);
   assert.deepEqual(deadlineCard(nu).lines, nu.notes);
+  // The notes follow the record's flags, not the fact's wording.
+  const plain = deadlineFact(resolvedWith([period], { fact_groups: { deadlines: ["window"] }, date_records: [{ ...periodRecord, rolling: false, international_dates_pending: false }] }), new Date(2026, 10, 13, 12, 0));
+  assert.deepEqual(plain.notes, []);
 });
 
 test("a price that depends on the fee status offers a button to the field, and transfer paths drop first-year round terms", () => {
   const quote = { min: 47800, max: 47800, currency: "GBP", period: "2027", billing_period: "academic_year", annual_comparable: true,
-    fee_statuses: ["Home fee", "Overseas fee"], fee_status_match: "unknown", usd: { min: 60000, max: 60000 } };
+    fee_statuses: ["Home fee", "Overseas fee"], fee_codes: ["home", "overseas"], fee_status_match: "unknown", usd: { min: 60000, max: 60000 } };
   const cost = costFact({ selected_costs: { annual_total: quote }, facts: [], sources: [] }, 40000);
   assert.equal(cost.feeStatusAction, true);
   assert.ok(cost.notes.includes("Depends on fee status (Home or Overseas)"));

@@ -18,7 +18,18 @@ test("SPA navigation keeps the dirty profile until discard and disposes its glob
     const add = window.addEventListener.bind(window);
     const remove = window.removeEventListener.bind(window);
     window.addEventListener = (type, listener, options) => {
-      tracked.get(type)?.add(listener);
+      const bucket = tracked.get(type);
+      if (bucket) {
+        bucket.add(listener);
+        const signal = options && typeof options === "object" ? options.signal : null;
+        if (signal) {
+          if (signal.aborted) {
+            bucket.delete(listener);
+          } else {
+            signal.addEventListener("abort", () => bucket.delete(listener), { once: true });
+          }
+        }
+      }
       return add(type, listener, options);
     };
     window.removeEventListener = (type, listener, options) => {
@@ -39,7 +50,7 @@ test("SPA navigation keeps the dirty profile until discard and disposes its glob
       names.languageChanged.includes("handleLanguageChanged"),
       names.currencyChanged.includes("handleCurrencyChanged"),
       names.profileModalOpened.includes("onProfileModalOpened"),
-      names.profileUpdated.includes("onProfileUpdated"),
+      names.profileUpdated.includes("onPreserveRefresh"),
     ];
   });
 
@@ -51,13 +62,13 @@ test("SPA navigation keeps the dirty profile until discard and disposes its glob
   await openProfileTab(page, "preferences");
   await page.locator(selectors.budgetInput).fill("45000");
   await page.locator(".navbar-logo-link").click();
-  await expect(page.locator("#profileUnsavedModal")).toHaveClass(/is-open/);
+  await expect(page.locator("#profileUnsavedModal")).toHaveAttribute("open", "");
   await page.locator("#profileCancelCloseBtn").click();
   await expect(page).toHaveURL(/profile/);
   await expect(page.locator(selectors.budgetInput)).toHaveValue("45000");
 
   await page.locator(".navbar-logo-link").click();
-  await expect(page.locator("#profileUnsavedModal")).toHaveClass(/is-open/);
+  await expect(page.locator("#profileUnsavedModal")).toHaveAttribute("open", "");
   await page.locator("#profileDiscardBtn").click();
   await expect(page.locator("#profilePage")).toHaveCount(0);
   await expect.poll(profileHandlersPresent).toEqual([false, false, false, false, false]);
@@ -73,13 +84,13 @@ test("browser back waits for the profile decision and can restore the canceled r
   await page.locator(selectors.budgetInput).fill("45000");
 
   await page.goBack();
-  await expect(page.locator("#profileUnsavedModal")).toHaveClass(/is-open/);
+  await expect(page.locator("#profileUnsavedModal")).toHaveAttribute("open", "");
   await page.locator("#profileCancelCloseBtn").click();
   await expect(page).toHaveURL(/profile/);
   await expect(page.locator(selectors.budgetInput)).toHaveValue("45000");
 
   await page.locator(".navbar-logo-link").click();
-  await expect(page.locator("#profileUnsavedModal")).toHaveClass(/is-open/);
+  await expect(page.locator("#profileUnsavedModal")).toHaveAttribute("open", "");
   await page.locator("#profileSaveAndCloseBtn").click();
   await expect(page.locator("#profilePage")).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("unisearch_profile") || "{}").budget))
@@ -98,7 +109,7 @@ test("only the latest SPA destination proceeds after a shared profile-close prom
   await page.evaluate(() => window.dispatchEvent(new CustomEvent("app:navigate", {
     detail: { href: new URL("index.html", window.location.href).href },
   })));
-  await expect(page.locator("#profileUnsavedModal")).toHaveClass(/is-open/);
+  await expect(page.locator("#profileUnsavedModal")).toHaveAttribute("open", "");
   await page.evaluate(() => window.dispatchEvent(new CustomEvent("app:navigate", {
     detail: { href: new URL("guide.html", window.location.href).href },
   })));

@@ -7,13 +7,13 @@ test("navbar stays available when a localization pack is slow", async ({ page })
     localStorage.setItem("unisearch_ui_language_v1", "rus");
   });
 
-  await page.route("**/Localization/ru*", async (route) => {
+  await page.route("**/Localization/rus/*.json*", async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 4_200));
     try {
       await route.fulfill({
         status: 200,
-        contentType: "text/plain",
-        body: "meta.code: RU\n",
+        contentType: "application/json",
+        body: JSON.stringify({ "meta.code": "RU" }),
       });
     } catch (e) {
       // request can be aborted by i18n timeout logic

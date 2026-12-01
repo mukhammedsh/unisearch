@@ -268,7 +268,7 @@ class UniversitySearchTests(unittest.TestCase):
         self.assertEqual(["university-of-oxford-uk-oxford"], [x.get("id") for x in items])
 
     def test_funding_type_filter_keeps_reviewed_institutions_with_unknown_legacy_funding(self):
-        reviewed = set(admissions_catalog.INSTITUTION_IDS)
+        reviewed = set(admissions_catalog.institution_ids())
         legacy_without_funding = {"technical-university-of-munich-de-munich", "epfl-ch-lausanne"}
         items, meta = uni_service.get_universities_with_meta()
         meta_by_id = {u["id"]: m for u, m in zip(items, meta)}
@@ -285,7 +285,7 @@ class UniversitySearchTests(unittest.TestCase):
         self.assertTrue(legacy_without_funding.issubset(every_id))
 
     def test_format_filter_keeps_reviewed_institutions_with_unknown_values(self):
-        reviewed = set(admissions_catalog.INSTITUTION_IDS)
+        reviewed = set(admissions_catalog.institution_ids())
         items, meta = uni_service.get_universities_with_meta()
         meta_by_id = {u["id"]: m for u, m in zip(items, meta)}
         unknown_format = {uid for uid in reviewed if not meta_by_id[uid]["formats"]}

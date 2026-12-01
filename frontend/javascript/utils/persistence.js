@@ -1,3 +1,5 @@
+// @ts-check
+import { isReviewedAdmissionsId } from "./admissions-membership.js";
 import {
   FALLBACK_LANG_LIMITS,
   canonicalizeExamId,
@@ -10,23 +12,124 @@ import { clamp } from "./runtime.js";
 import { safeLocalStorage } from "./safe-storage.js";
 import { convert } from "../currency.js";
 
+/**
+ * @typedef {Record<string, unknown>} PlainObject
+ * @typedef {{
+ *   kind: string,
+ *   language: string,
+ *   country?: string,
+ *   qualification_level?: string,
+ *   started_on?: string,
+ *   completed_on?: string,
+ *   status?: string,
+ *   entirely_in_language?: boolean,
+ * }} LanguageEvidenceEntry
+ * @typedef {{
+ *   university_id: string,
+ *   kind: string,
+ *   program_id?: string,
+ *   status?: string,
+ *   units?: number,
+ *   major_units?: number,
+ *   completed_major_subjects?: number,
+ *   expected_completion_on?: string,
+ *   metric?: string,
+ *   value?: number,
+ *   scale?: number,
+ *   as_of_term?: string,
+ *   credential_id?: string,
+ *   score_percent?: number,
+ *   completed_on?: string,
+ * }} InstitutionalEvidenceEntry
+ * @typedef {{
+ *   studyOptionId?: string,
+ *   applicationRouteId?: string,
+ *   studyLevel?: string,
+ *   applicantRoute?: string,
+ *   intendedEntryCycle?: string,
+ *   feeStatusContext?: string,
+ *   programId?: string,
+ *   programName?: string,
+ *   categoryId?: string,
+ *   requirementProfileId?: string,
+ *   fundingOptionId?: string,
+ *   choiceKey?: string,
+ *   [key: string]: unknown,
+ * }} AdmissionChoiceSelection
+ * @typedef {{
+ *   id: string,
+ *   exam: string,
+ *   score?: number,
+ *   raw_value?: string,
+ *   display_value?: string,
+ *   details?: PlainObject,
+ *   taken_on?: string,
+ *   [key: string]: unknown,
+ * }} NormalizedExamEntry
+ * @typedef {{
+ *   code: string,
+ *   kind: string,
+ *   level?: number,
+ *   exam?: string,
+ *   score?: number,
+ *   raw_value?: string,
+ *   display_value?: string,
+ *   details?: PlainObject,
+ *   taken_on?: string,
+ *   [key: string]: unknown,
+ * }} NormalizedLanguageEntry
+ * @typedef {{
+ *   _v: number,
+ *   budget: unknown,
+ *   budgetCurrency: string,
+ *   gpa: number | string,
+ *   gpaScale: 4 | 5,
+ *   exams: NormalizedExamEntry[],
+ *   languages: NormalizedLanguageEntry[],
+ *   major: string,
+ *   interests: string,
+ *   studyMode: string,
+ *   studyLevel: string,
+ *   selectedAdmissionChoices: Record<string, AdmissionChoiceSelection>,
+ *   admissionChoiceResetNotices: string[],
+ *   languageEvidence: LanguageEvidenceEntry[],
+ *   institutionalEvidence: InstitutionalEvidenceEntry[],
+ *   [key: string]: unknown,
+ * }} NormalizedProfile
+ * @typedef {{
+ *   studyMode: string,
+ *   locale: "eng" | "rus" | "kaz",
+ *   budget?: number,
+ *   gpa?: number,
+ *   gpa_scale?: 4 | 5,
+ *   major?: string,
+ *   interests?: string,
+ *   exams?: NormalizedExamEntry[],
+ *   languages?: NormalizedLanguageEntry[],
+ *   language_evidence?: LanguageEvidenceEntry[],
+ *   institutional_evidence?: InstitutionalEvidenceEntry[],
+ *   selectedAdmissionChoices?: Record<string, AdmissionChoiceSelection>,
+ *   study_level?: string,
+ * }} ApiProfilePayload
+ * @typedef {Record<string, unknown>} FiltersState
+ */
+
 const PROFILE_STORAGE_KEY = "unisearch_profile";
 const FILTERS_KEY = "unisearch_filters";
-const ADMISSIONS_CHOICE_MIGRATION_INSTITUTIONS = new Set([
-  "mit-usa-cambridge",
-  "imperial-college-london-uk",
-  "stanford-university-usa-ca",
-  "nazarbayev-university-kaz-astana",
-]);
 
+/** @type {NormalizedProfile | null} */
 let profileMemoryFallback = null;
 let profileMemoryUnpersisted = false;
+/** @type {FiltersState} */
 let filtersMemoryFallback = {};
 
 export const PROFILE_VERSION = 2;
 
 // Removed applicant inputs. Saved profiles may still carry them: they are stripped on load and never sent to the API.
 const REMOVED_PROFILE_KEYS = [
+  // Funding type is a catalog filter, not a profile answer.
+  "fundingType",
+  "funding_type",
   "citizenship",
   "citizenships",
   "familyIncomeAmount",
@@ -65,11 +168,13 @@ const PROFILE_DEFAULTS = {
   major: "",
   interests: "",
   studyMode: "Any",
-  fundingType: "any",
   studyLevel: "Any",
   selectedAdmissionChoices: {},
 };
 
+/**
+ * @param {PlainObject | null | undefined} selection
+ */
 export function extractAdmissionSelectionTargetFields(selection) {
   return {
     programId: String(selection?.programId || selection?.program_id || "").trim(),
@@ -80,13 +185,18 @@ export function extractAdmissionSelectionTargetFields(selection) {
   };
 }
 
+/**
+ * @param {PlainObject | null | undefined} row
+ * @returns {{ rawValue: string, displayValue: string, details: PlainObject | null }}
+ */
 function readRawScoreMetadata(row) {
   const rawValue = String(row?.raw_value || row?.rawValue || "").trim();
   const displayValue = String(row?.display_value || row?.displayValue || "").trim();
+  /** @type {PlainObject | null} */
   let details = null;
   if (row?.details && typeof row.details === "object" && !Array.isArray(row.details)) {
     try {
-      details = structuredClone(row.details);
+      details = /** @type {PlainObject} */ (structuredClone(row.details));
     } catch {
       details = null;
     }
@@ -94,7 +204,14 @@ function readRawScoreMetadata(row) {
   return { rawValue, displayValue, details };
 }
 
+/**
+ * @template {PlainObject} TBase
+ * @param {TBase} base
+ * @param {{ score: number | null, rawValue: string, displayValue: string, details: PlainObject | null, takenOn: string }} meta
+ * @returns {TBase & { score?: number, raw_value?: string, display_value?: string, details?: PlainObject, taken_on?: string }}
+ */
 function buildNormalizedScoreEntry(base, { score, rawValue, displayValue, details, takenOn }) {
+  /** @type {TBase & { score?: number, raw_value?: string, display_value?: string, details?: PlainObject, taken_on?: string }} */
   const next = { ...base };
   if (score !== null) next.score = score;
   if (rawValue) next.raw_value = rawValue;
@@ -104,30 +221,50 @@ function buildNormalizedScoreEntry(base, { score, rawValue, displayValue, detail
   return next;
 }
 
+/**
+ * @param {number} value
+ * @param {number} min
+ * @param {number} step
+ * @returns {number}
+ */
 function roundToStep(value, min, step) {
   const base = Number.isFinite(min) ? min : 0;
   const out = base + Math.round((value - base) / step) * step;
   return Math.round(out * 1000) / 1000;
 }
 
+/**
+ * @param {unknown} score
+ * @param {{ min?: number, max?: number, step?: number } | null | undefined} config
+ * @returns {number | null}
+ */
 function clampWithConfig(score, config) {
   if (score === "" || score === null || score === undefined) return null;
   const raw = typeof score === "string" ? score.trim() : score;
   if (raw === "") return null;
   let value = Number(raw);
   if (!Number.isFinite(value)) return null;
-  const min = Number.isFinite(Number(config?.min)) ? Number(config.min) : -Infinity;
-  const max = Number.isFinite(Number(config?.max)) ? Number(config.max) : Infinity;
-  const step = Number.isFinite(Number(config?.step)) ? Number(config.step) : null;
+  const min = Number.isFinite(Number(config?.min)) ? Number(config?.min) : -Infinity;
+  const max = Number.isFinite(Number(config?.max)) ? Number(config?.max) : Infinity;
+  const step = Number.isFinite(Number(config?.step)) ? Number(config?.step) : null;
   value = clamp(value, min, max);
   if (step && step > 0) value = roundToStep(value, min, step);
   return clamp(value, min, max);
 }
 
+/**
+ * @param {unknown} examId
+ * @returns {string}
+ */
 function canonicalProfileExamKey(examId) {
   return String(examId || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
 }
 
+/**
+ * @param {unknown} value
+ * @param {boolean} [allowFuture]
+ * @returns {string}
+ */
 function normalizeEvidenceDate(value, allowFuture = false) {
   const text = String(value || "").trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return "";
@@ -136,43 +273,66 @@ function normalizeEvidenceDate(value, allowFuture = false) {
   return allowFuture || text <= new Date().toISOString().slice(0, 10) ? text : "";
 }
 
+/**
+ * @param {unknown} rows
+ * @returns {LanguageEvidenceEntry[]}
+ */
 function normalizeLanguageEvidence(rows) {
   if (!Array.isArray(rows)) return [];
-  return rows.slice(0, 10).map((row) => {
-    if (!row || typeof row !== "object" || Array.isArray(row)) return null;
+  /** @type {LanguageEvidenceEntry[]} */
+  const out = [];
+  for (const item of rows.slice(0, 10)) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const row = /** @type {PlainObject} */ (item);
     const kind = String(row.kind || "").trim();
     const language = String(row.language || "").trim().toLowerCase();
     if (!["primary_language", "education", "employment"].includes(kind)
-      || !/^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i.test(language)) return null;
+      || !/^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i.test(language)) continue;
+    /** @type {LanguageEvidenceEntry} */
     const next = { kind, language };
     const country = String(row.country || "").trim().slice(0, 80);
     const qualification = String(row.qualification_level || "").trim();
     const startedOn = normalizeEvidenceDate(row.started_on);
     const completedOn = normalizeEvidenceDate(row.completed_on);
-    if (startedOn && completedOn && startedOn > completedOn) return null;
-    const status = ["completed", "in_progress", "unknown"].includes(row.status) ? row.status : "unknown";
+    if (startedOn && completedOn && startedOn > completedOn) continue;
+    const rawStatus = typeof row.status === "string" ? row.status : "";
+    const status = ["completed", "in_progress", "unknown"].includes(rawStatus) ? rawStatus : "unknown";
     if (country) next.country = country;
     if (["secondary", "bachelor", "master", "doctorate", "professional", "other"].includes(qualification)) next.qualification_level = qualification;
     if (startedOn) next.started_on = startedOn;
     if (completedOn) next.completed_on = completedOn;
     next.status = status;
     if (typeof row.entirely_in_language === "boolean") next.entirely_in_language = row.entirely_in_language;
-    return next;
-  }).filter(Boolean);
+    out.push(next);
+  }
+  return out;
 }
 
+/**
+ * @param {unknown} rows
+ * @returns {InstitutionalEvidenceEntry[]}
+ */
 function normalizeInstitutionalEvidence(rows) {
   if (!Array.isArray(rows)) return [];
   const institutions = new Set(["mit-usa-cambridge"]);
-  return rows.slice(0, 20).map((row) => {
-    if (!row || typeof row !== "object" || Array.isArray(row) || !institutions.has(row.university_id)) return null;
+  /** @type {readonly ["units" | "major_units" | "completed_major_subjects", number][]} */
+  const enrollmentLimits = [["units", 10000], ["major_units", 10000], ["completed_major_subjects", 1000]];
+  /** @type {InstitutionalEvidenceEntry[]} */
+  const out = [];
+  for (const item of rows.slice(0, 20)) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const row = /** @type {PlainObject} */ (item);
+    const universityId = typeof row.university_id === "string" ? row.university_id : "";
+    if (!institutions.has(universityId)) continue;
     const kind = String(row.kind || "").trim();
-    const next = { university_id: row.university_id, kind };
+    /** @type {InstitutionalEvidenceEntry} */
+    const next = { university_id: universityId, kind };
     const programId = String(row.program_id || "").trim().slice(0, 128);
     if (programId) next.program_id = programId;
     if (kind === "enrollment") {
-      next.status = ["enrolled", "on_leave", "completed", "not_enrolled", "unknown"].includes(row.status) ? row.status : "unknown";
-      for (const [field, maximum] of [["units", 10000], ["major_units", 10000], ["completed_major_subjects", 1000]]) {
+      const rawStatus = typeof row.status === "string" ? row.status : "";
+      next.status = ["enrolled", "on_leave", "completed", "not_enrolled", "unknown"].includes(rawStatus) ? rawStatus : "unknown";
+      for (const [field, maximum] of enrollmentLimits) {
         const rawValue = row[field];
         const value = Number(rawValue);
         if (rawValue !== null && rawValue !== undefined && String(rawValue).trim() !== ""
@@ -180,7 +340,8 @@ function normalizeInstitutionalEvidence(rows) {
       }
       const expected = normalizeEvidenceDate(row.expected_completion_on, true);
       if (expected) next.expected_completion_on = expected;
-      return next;
+      out.push(next);
+      continue;
     }
     if (kind === "gpa") {
       const metric = String(row.metric || "");
@@ -190,32 +351,39 @@ function normalizeInstitutionalEvidence(rows) {
         || row.value === null || row.value === undefined || String(row.value).trim() === ""
         || row.scale === null || row.scale === undefined || String(row.scale).trim() === ""
         || typeof row.value === "boolean" || typeof row.scale === "boolean"
-        || !Number.isFinite(value) || !Number.isFinite(scale) || value < 0 || value > 5 || scale < 1 || scale > 5 || value > scale) return null;
+        || !Number.isFinite(value) || !Number.isFinite(scale) || value < 0 || value > 5 || scale < 1 || scale > 5 || value > scale) continue;
       next.metric = metric;
       next.value = value;
       next.scale = scale;
       const term = String(row.as_of_term || "").trim().slice(0, 40);
       if (term) next.as_of_term = term;
-      return next;
+      out.push(next);
+      continue;
     }
     if (kind === "credential") {
       const credential = String(row.credential_id || "").trim().slice(0, 128);
-      if (!credential) return null;
+      if (!credential) continue;
       next.credential_id = credential;
-      next.status = ["completed", "in_progress", "not_completed", "unknown"].includes(row.status) ? row.status : "unknown";
+      const rawStatus = typeof row.status === "string" ? row.status : "";
+      next.status = ["completed", "in_progress", "not_completed", "unknown"].includes(rawStatus) ? rawStatus : "unknown";
       const scorePercent = Number(row.score_percent);
       if (row.score_percent !== undefined && row.score_percent !== null && typeof row.score_percent !== "boolean"
         && String(row.score_percent).trim() !== "" && Number.isFinite(scorePercent) && scorePercent >= 0 && scorePercent <= 100) next.score_percent = scorePercent;
       const completed = normalizeEvidenceDate(row.completed_on);
       if (completed) next.completed_on = completed;
-      return next;
+      out.push(next);
     }
-    return null;
-  }).filter(Boolean);
+  }
+  return out;
 }
 
-function normalizeAdmissionChoiceSelection(selection) {
-  if (!selection || typeof selection !== "object" || Array.isArray(selection)) return null;
+/**
+ * @param {unknown} rawSelection
+ * @returns {AdmissionChoiceSelection | null}
+ */
+function normalizeAdmissionChoiceSelection(rawSelection) {
+  if (!rawSelection || typeof rawSelection !== "object" || Array.isArray(rawSelection)) return null;
+  const selection = /** @type {PlainObject} */ (rawSelection);
   const choiceKey = String(selection.choiceKey || selection.choice_key || "").trim();
   const studyOptionId = String(selection.studyOptionId || selection.study_option_id || "").trim();
   const applicationRouteId = String(selection.applicationRouteId || selection.application_route_id || "").trim();
@@ -233,6 +401,7 @@ function normalizeAdmissionChoiceSelection(selection) {
     "fundingOptionId", "funding_option_id",
     "choiceKey", "choice_key",
   ]);
+  /** @type {PlainObject} */
   const extraChoiceKeys = {};
   for (const [k, v] of Object.entries(selection)) {
     if (!knownChoiceKeys.has(k)) {
@@ -240,13 +409,13 @@ function normalizeAdmissionChoiceSelection(selection) {
     }
   }
   const studyLevelValue = selection.studyLevel ?? selection.study_level;
-  const studyLevel = studyLevelValue === "" ? "" : ["preparation", "undergraduate", "masters", "doctoral", "professional", "residency", "non_degree"].includes(studyLevelValue) ? studyLevelValue : undefined;
+  const studyLevel = studyLevelValue === "" ? "" : (typeof studyLevelValue === "string" && ["preparation", "undergraduate", "masters", "doctoral", "professional", "residency", "non_degree"].includes(studyLevelValue)) ? studyLevelValue : undefined;
   const applicantRouteValue = selection.applicantRoute ?? selection.applicant_route;
-  const applicantRoute = applicantRouteValue === "" ? "" : ["first_year", "transfer", "graduate"].includes(applicantRouteValue) ? applicantRouteValue : undefined;
+  const applicantRoute = applicantRouteValue === "" ? "" : (typeof applicantRouteValue === "string" && ["first_year", "transfer", "graduate"].includes(applicantRouteValue)) ? applicantRouteValue : undefined;
   const cycleValue = selection.intendedEntryCycle ?? selection.intended_entry_cycle;
   const intendedEntryCycle = typeof cycleValue === "string" ? cycleValue.trim().slice(0, 40) : undefined;
   const feeStatusValue = selection.feeStatusContext ?? selection.fee_status_context;
-  const feeStatusContext = ["unknown", "self_reported_home_domestic", "self_reported_international_overseas", "other"].includes(feeStatusValue)
+  const feeStatusContext = typeof feeStatusValue === "string" && ["unknown", "self_reported_home_domestic", "self_reported_international_overseas", "other"].includes(feeStatusValue)
     ? feeStatusValue
     : undefined;
 
@@ -274,14 +443,24 @@ export function profileExamIdentity(row) {
   return `${canonicalProfileExamKey(normalizedId)}::${normalizeEvidenceDate(row?.taken_on)}`;
 }
 
-export function isFutureProfile(raw) {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return false;
+/**
+ * @param {unknown} rawInput
+ * @returns {boolean}
+ */
+export function isFutureProfile(rawInput) {
+  if (!rawInput || typeof rawInput !== "object" || Array.isArray(rawInput)) return false;
+  const raw = /** @type {PlainObject} */ (rawInput);
   const v = Number(raw._v);
   return Number.isFinite(v) && v > PROFILE_VERSION;
 }
 
-export function isLegacyProfile(raw) {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return false;
+/**
+ * @param {unknown} rawInput
+ * @returns {boolean}
+ */
+export function isLegacyProfile(rawInput) {
+  if (!rawInput || typeof rawInput !== "object" || Array.isArray(rawInput)) return false;
+  const raw = /** @type {PlainObject} */ (rawInput);
   const v = Number(raw._v);
   // Future version must NEVER be treated as legacy!
   if (Number.isFinite(v) && v > PROFILE_VERSION) return false;
@@ -292,7 +471,6 @@ export function isLegacyProfile(raw) {
   if (
     "name" in raw
     || "budget_currency" in raw
-    || "funding_type" in raw
     || "gpa_scale" in raw
     || "gpa_raw" in raw
     || "user_gpa_scale" in raw
@@ -303,8 +481,9 @@ export function isLegacyProfile(raw) {
     return true;
   }
   if (Array.isArray(raw.exams)) {
-    for (const e of raw.exams) {
-      if (e && typeof e === "object" && !Array.isArray(e)) {
+    for (const item of raw.exams) {
+      if (item && typeof item === "object" && !Array.isArray(item)) {
+        const e = /** @type {PlainObject} */ (item);
         if ("rawValue" in e || "displayValue" in e || !e.id || !e.exam || e.id !== e.exam) {
           return true;
         }
@@ -312,8 +491,9 @@ export function isLegacyProfile(raw) {
     }
   }
   if (Array.isArray(raw.languages)) {
-    for (const l of raw.languages) {
-      if (l && typeof l === "object" && !Array.isArray(l)) {
+    for (const item of raw.languages) {
+      if (item && typeof item === "object" && !Array.isArray(item)) {
+        const l = /** @type {PlainObject} */ (item);
         if ("lang" in l || "examId" in l || "rawValue" in l || "displayValue" in l) {
           return true;
         }
@@ -341,40 +521,64 @@ export function isLegacyProfile(raw) {
     : raw.selected_admission_choices;
   if (choices && typeof choices === "object" && !Array.isArray(choices)) {
     for (const [institutionId, choice] of Object.entries(choices)) {
-      if (ADMISSIONS_CHOICE_MIGRATION_INSTITUTIONS.has(institutionId)
+      if (isReviewedAdmissionsId(institutionId)
         && (isLegacyAdmissionChoice(choice) || (hasCanonicalAdmissionChoiceId(choice) && hasLegacyAdmissionChoiceFields(choice)))) return true;
     }
   }
   return false;
 }
 
+/**
+ * @param {unknown} choice
+ * @returns {boolean}
+ */
 function isLegacyAdmissionChoice(choice) {
   if (!choice || typeof choice !== "object" || Array.isArray(choice)) return false;
-  return !hasCanonicalAdmissionChoiceId(choice) && Boolean(String(choice.programId || choice.program_id || choice.choiceKey || choice.choice_key || "").trim());
+  const row = /** @type {PlainObject} */ (choice);
+  return !hasCanonicalAdmissionChoiceId(row) && Boolean(String(row.programId || row.program_id || row.choiceKey || row.choice_key || "").trim());
 }
 
+/**
+ * @param {unknown} choice
+ * @returns {boolean}
+ */
 function hasCanonicalAdmissionChoiceId(choice) {
-  return Boolean(String(choice?.studyOptionId || choice?.study_option_id || "").trim()
-    || String(choice?.applicationRouteId || choice?.application_route_id || "").trim());
+  if (!choice || typeof choice !== "object" || Array.isArray(choice)) return false;
+  const row = /** @type {PlainObject} */ (choice);
+  return Boolean(String(row.studyOptionId || row.study_option_id || "").trim()
+    || String(row.applicationRouteId || row.application_route_id || "").trim());
 }
 
+/**
+ * @param {unknown} choice
+ * @returns {boolean}
+ */
 function hasLegacyAdmissionChoiceFields(choice) {
   if (!choice || typeof choice !== "object" || Array.isArray(choice)) return false;
   return ["programId", "program_id", "programName", "program_name", "categoryId", "category_id", "requirementProfileId", "requirement_profile_id", "fundingOptionId", "funding_option_id", "choiceKey", "choice_key"]
     .some((key) => key in choice);
 }
 
+/**
+ * @param {string} institutionId
+ * @param {unknown} selection
+ * @returns {AdmissionChoiceSelection | null}
+ */
 function normalizeAdmissionChoiceForInstitution(institutionId, selection) {
-  if (ADMISSIONS_CHOICE_MIGRATION_INSTITUTIONS.has(institutionId) && !hasCanonicalAdmissionChoiceId(selection)) return null;
+  if (isReviewedAdmissionsId(institutionId) && !hasCanonicalAdmissionChoiceId(selection)) return null;
   const normalized = normalizeAdmissionChoiceSelection(selection);
-  if (ADMISSIONS_CHOICE_MIGRATION_INSTITUTIONS.has(institutionId) && normalized) {
+  if (isReviewedAdmissionsId(institutionId) && normalized) {
     for (const key of ["programId", "programName", "categoryId", "requirementProfileId", "fundingOptionId", "choiceKey"]) delete normalized[key];
   }
   return normalized;
 }
 
+/**
+ * @param {unknown} profile
+ * @returns {NormalizedProfile}
+ */
 export function normalizeProfileData(profile) {
-  const raw = profile && typeof profile === "object" && !Array.isArray(profile) ? profile : {};
+  const raw = /** @type {PlainObject} */ (profile && typeof profile === "object" && !Array.isArray(profile) ? profile : {});
 
   // Preserve unknown/future fields from raw
   // "name" and REMOVED_PROFILE_KEYS are removed fields kept here so legacy values are stripped, not preserved.
@@ -382,13 +586,14 @@ export function normalizeProfileData(profile) {
     "_v", "name", "budget", "budgetCurrency", "budget_currency",
     "gpa", "gpaScale", "gpa_scale", "gpa_raw", "user_gpa_scale",
     "exams", "languages", "major", "interests",
-    "studyMode", "fundingType", "funding_type",
+    "studyMode",
     "studyLevel", "study_level",
     "languageEvidence", "language_evidence", "institutionalEvidence", "institutional_evidence",
     "selectedAdmissionChoices", "selected_admission_choices",
     "admissionChoiceResetNotices",
     ...REMOVED_PROFILE_KEYS,
   ]);
+  /** @type {PlainObject} */
   const extraFields = {};
   for (const [k, v] of Object.entries(raw)) {
     if (!knownRootKeys.has(k)) {
@@ -405,11 +610,6 @@ export function normalizeProfileData(profile) {
   const budgetCurrency = budgetCurrencyRaw || PROFILE_DEFAULTS.budgetCurrency;
   const major = String(raw.major ?? "").trim();
   const studyMode = String(raw.studyMode || PROFILE_DEFAULTS.studyMode).trim() || PROFILE_DEFAULTS.studyMode;
-  const parseFundingType = (val) => {
-    const s = String(val || "").trim().toLowerCase();
-    return s === "grant" || s === "paid" ? s : (s === "any" ? "any" : null);
-  };
-  const fundingType = parseFundingType(raw.fundingType) || parseFundingType(raw.funding_type) || PROFILE_DEFAULTS.fundingType;
 
   const studyLevel = typeof raw.studyLevel === "string"
     ? raw.studyLevel.trim()
@@ -425,29 +625,32 @@ export function normalizeProfileData(profile) {
   // strict precedence over legacy selected_admission_choices to prevent resurrecting choices
   // that the user intentionally removed.
   // Legacy selected_admission_choices is used only when canonical selectedAdmissionChoices is absent.
-  const rawChoices = (raw.selectedAdmissionChoices && typeof raw.selectedAdmissionChoices === "object" && !Array.isArray(raw.selectedAdmissionChoices))
-    ? raw.selectedAdmissionChoices
-    : (raw.selected_admission_choices && typeof raw.selected_admission_choices === "object" && !Array.isArray(raw.selected_admission_choices))
-      ? raw.selected_admission_choices
-      : {};
-  const admissionChoiceResetNotices = Array.isArray(raw.admissionChoiceResetNotices)
-    ? raw.admissionChoiceResetNotices.filter((id) => ADMISSIONS_CHOICE_MIGRATION_INSTITUTIONS.has(id))
-    : [];
-  const resetNotices = new Set(admissionChoiceResetNotices);
-  const selectedAdmissionChoices = Object.fromEntries(
-    Object.entries(rawChoices)
-      .map(([universityId, selection]) => {
-        const institutionId = String(universityId || "").trim();
-        if (!isFutureProfile(raw) && ADMISSIONS_CHOICE_MIGRATION_INSTITUTIONS.has(institutionId) && isLegacyAdmissionChoice(selection)) {
-          resetNotices.add(institutionId);
-          return [institutionId, null];
-        }
-        return [institutionId, ADMISSIONS_CHOICE_MIGRATION_INSTITUTIONS.has(institutionId) && isFutureProfile(raw)
-          ? normalizeAdmissionChoiceSelection(selection)
-          : normalizeAdmissionChoiceForInstitution(institutionId, selection)];
-      })
-      .filter(([universityId, selection]) => universityId && selection),
+  const rawChoices = /** @type {PlainObject} */ (
+    (raw.selectedAdmissionChoices && typeof raw.selectedAdmissionChoices === "object" && !Array.isArray(raw.selectedAdmissionChoices))
+      ? raw.selectedAdmissionChoices
+      : (raw.selected_admission_choices && typeof raw.selected_admission_choices === "object" && !Array.isArray(raw.selected_admission_choices))
+        ? raw.selected_admission_choices
+        : {}
   );
+  const admissionChoiceResetNotices = Array.isArray(raw.admissionChoiceResetNotices)
+    ? raw.admissionChoiceResetNotices.filter((id) => typeof id === "string" && Boolean(id.trim()))
+    : [];
+  /** @type {Set<string>} */
+  const resetNotices = new Set(admissionChoiceResetNotices);
+  /** @type {Record<string, AdmissionChoiceSelection>} */
+  const selectedAdmissionChoices = {};
+  for (const [universityId, selection] of Object.entries(rawChoices)) {
+    const institutionId = String(universityId || "").trim();
+    if (!institutionId) continue;
+    if (!isFutureProfile(raw) && isReviewedAdmissionsId(institutionId) && isLegacyAdmissionChoice(selection)) {
+      resetNotices.add(institutionId);
+      continue;
+    }
+    const normalizedChoice = isReviewedAdmissionsId(institutionId) && isFutureProfile(raw)
+      ? normalizeAdmissionChoiceSelection(selection)
+      : normalizeAdmissionChoiceForInstitution(institutionId, selection);
+    if (normalizedChoice) selectedAdmissionChoices[institutionId] = normalizedChoice;
+  }
 
   // Priority rule: valid canonical gpaScale (4 or 5) takes precedence over legacy gpa_scale / user_gpa_scale.
   // Fallback to gpa_scale / user_gpa_scale only when gpaScale is not 4 or 5.
@@ -455,8 +658,10 @@ export function normalizeProfileData(profile) {
   if (Number(rawGpaScale) !== 4 && Number(rawGpaScale) !== 5) {
     rawGpaScale = raw.gpa_scale ?? raw.user_gpa_scale;
   }
+  /** @type {4 | 5} */
   const gpaScale = Number(rawGpaScale) === 5 ? 5 : 4;
   const gpaMax = gpaScale === 5 ? 5 : 4;
+  /** @param {unknown} value */
   const clampGpa = (value) => {
     if (value === "" || value === null || value === undefined) return null;
     const normalized = String(value).trim().replace(/,/g, ".");
@@ -471,10 +676,12 @@ export function normalizeProfileData(profile) {
   }
 
   const rawExams = Array.isArray(raw.exams) ? raw.exams : [];
+  /** @type {Map<string, NormalizedExamEntry>} */
   const dedupedExams = new Map();
-  rawExams.forEach((row) => {
-    if (!row || typeof row !== "object" || Array.isArray(row)) return;
-    const rawId = String(row?.id || row?.exam || "").trim();
+  rawExams.forEach((item) => {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return;
+    const row = /** @type {PlainObject} */ (item);
+    const rawId = String(row.id || row.exam || "").trim();
     if (!rawId) return;
     const normalizedId = canonicalizeExamId(rawId);
     if (!normalizedId) return;
@@ -482,17 +689,18 @@ export function normalizeProfileData(profile) {
     const key = `${canonicalProfileExamKey(normalizedId)}::${takenOn}`;
 
     if (String(normalizedId).toUpperCase() === "GPA") {
-      if (normalizedGpa === null) normalizedGpa = clampGpa(row?.score);
+      if (normalizedGpa === null) normalizedGpa = clampGpa(row.score);
       return;
     }
 
     const config = getExamConfig(normalizedId);
     const { rawValue, displayValue, details } = readRawScoreMetadata(row);
-    const clamped = config ? clampWithConfig(row?.score, config) : Number(row?.score);
-    const score = Number.isFinite(clamped) ? clamped : null;
+    const clamped = config ? clampWithConfig(row.score, config) : Number(row.score);
+    const score = typeof clamped === "number" && Number.isFinite(clamped) ? clamped : null;
     if (score === null && !rawValue && !details) return;
 
     const knownExamKeys = new Set(["id", "exam", "score", "raw_value", "rawValue", "display_value", "displayValue", "details", "taken_on"]);
+    /** @type {PlainObject} */
     const extraExamKeys = {};
     for (const [k, v] of Object.entries(row)) {
       if (!knownExamKeys.has(k)) {
@@ -500,6 +708,7 @@ export function normalizeProfileData(profile) {
       }
     }
 
+    /** @type {NormalizedExamEntry} */
     const normalizedExam = buildNormalizedScoreEntry(
       { ...extraExamKeys, id: normalizedId, exam: normalizedId },
       { score, rawValue, displayValue, details, takenOn }
@@ -523,44 +732,50 @@ export function normalizeProfileData(profile) {
   const exams = Array.from(dedupedExams.values());
 
   const rawLanguages = Array.isArray(raw.languages) ? raw.languages : [];
-  const languages = rawLanguages
-    .map((row) => {
-      if (!row || typeof row !== "object" || Array.isArray(row)) return null;
+  /** @type {NormalizedLanguageEntry[]} */
+  const languages = [];
+  for (const item of rawLanguages) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const row = /** @type {PlainObject} */ (item);
 
-      const code = String(row?.code || row?.lang || "").trim().toLowerCase();
-      const kind = String(row?.kind || "").trim().toLowerCase();
-      if (!code || !kind) return null;
+    const code = String(row.code || row.lang || "").trim().toLowerCase();
+    const kind = String(row.kind || "").trim().toLowerCase();
+    if (!code || !kind) continue;
 
-      const knownLangKeys = new Set(["code", "lang", "kind", "level", "exam", "examId", "score", "raw_value", "rawValue", "display_value", "displayValue", "details", "taken_on"]);
-      const extraLangKeys = {};
-      for (const [k, v] of Object.entries(row)) {
-        if (!knownLangKeys.has(k)) {
-          extraLangKeys[k] = v;
-        }
+    const knownLangKeys = new Set(["code", "lang", "kind", "level", "exam", "examId", "score", "raw_value", "rawValue", "display_value", "displayValue", "details", "taken_on"]);
+    /** @type {PlainObject} */
+    const extraLangKeys = {};
+    for (const [k, v] of Object.entries(row)) {
+      if (!knownLangKeys.has(k)) {
+        extraLangKeys[k] = v;
       }
+    }
 
-      const takenOn = normalizeEvidenceDate(row.taken_on);
-      if (kind === "native") return { ...extraLangKeys, code, kind: "native" };
-      if (kind === "cefr") {
-        const level = Number(row?.level);
-        return Number.isInteger(level) && level >= 1 && level <= 6 ? { ...extraLangKeys, code, kind: "cefr", level } : null;
-      }
-      if (kind !== "exam") return null;
+    const takenOn = normalizeEvidenceDate(row.taken_on);
+    if (kind === "native") {
+      languages.push({ ...extraLangKeys, code, kind: "native" });
+      continue;
+    }
+    if (kind === "cefr") {
+      const level = Number(row.level);
+      if (Number.isInteger(level) && level >= 1 && level <= 6) languages.push({ ...extraLangKeys, code, kind: "cefr", level });
+      continue;
+    }
+    if (kind !== "exam") continue;
 
-      const examId = String(row?.exam || row?.examId || "").trim();
-      if (!examId) return null;
-      const { rawValue, displayValue, details } = readRawScoreMetadata(row);
-      const limits = getLangExamLimits(examId) || FALLBACK_LANG_LIMITS[examId] || null;
-      const clamped = limits ? clampNumberToLimits(row?.score, limits) : Number(row?.score);
-      const normalizedScore = Number.isFinite(clamped) ? clamped : null;
-      if (normalizedScore === null && !rawValue && !displayValue && !details) return null;
+    const examId = String(row.exam || row.examId || "").trim();
+    if (!examId) continue;
+    const { rawValue, displayValue, details } = readRawScoreMetadata(row);
+    const limits = getLangExamLimits(examId) || FALLBACK_LANG_LIMITS[examId] || null;
+    const clamped = limits ? clampNumberToLimits(row.score, limits) : Number(row.score);
+    const normalizedScore = typeof clamped === "number" && Number.isFinite(clamped) ? clamped : null;
+    if (normalizedScore === null && !rawValue && !displayValue && !details) continue;
 
-      return buildNormalizedScoreEntry(
-        { ...extraLangKeys, code, kind: "exam", exam: examId },
-        { score: normalizedScore, rawValue, displayValue, details, takenOn }
-      );
-    })
-    .filter(Boolean);
+    languages.push(buildNormalizedScoreEntry(
+      { ...extraLangKeys, code, kind: "exam", exam: examId },
+      { score: normalizedScore, rawValue, displayValue, details, takenOn }
+    ));
+  }
 
   return {
     ...extraFields,
@@ -574,7 +789,6 @@ export function normalizeProfileData(profile) {
     major,
     interests,
     studyMode,
-    fundingType,
     studyLevel: studyLevel || PROFILE_DEFAULTS.studyLevel,
     selectedAdmissionChoices,
     admissionChoiceResetNotices: [...resetNotices],
@@ -583,6 +797,7 @@ export function normalizeProfileData(profile) {
   };
 }
 
+/** @returns {NormalizedProfile} */
 export function loadProfile() {
   const readMemoryFallback = () => {
     if (!profileMemoryFallback || typeof profileMemoryFallback !== "object") return null;
@@ -592,7 +807,7 @@ export function loadProfile() {
   // If in-memory fallback has unpersisted changes (due to future profile or storage write error),
   // return in-memory state directly to prevent clobbering edits with stale data from localStorage!
   if (profileMemoryUnpersisted && profileMemoryFallback) {
-    return readMemoryFallback();
+    return readMemoryFallback() || normalizeProfileData({});
   }
 
   const raw = safeLocalStorage.getJson(PROFILE_STORAGE_KEY, null);
@@ -624,11 +839,12 @@ export function loadProfile() {
   return normalized;
 }
 
+/** @returns {ApiProfilePayload} */
 export function loadProfileForApi() {
   const profile = loadProfile();
+  /** @type {ApiProfilePayload} */
   const payload = {
     studyMode: String(profile?.studyMode || "Any").trim() || "Any",
-    fundingType: String(profile?.fundingType || "any").trim() || "any",
     locale: getUiLanguageForApi(),
   };
 
@@ -640,6 +856,7 @@ export function loadProfileForApi() {
   }
 
   const gpa = String(profile?.gpa ?? "").trim() ? Number(profile.gpa) : Number.NaN;
+  /** @type {4 | 5} */
   const gpaScale = Number(profile?.gpaScale) === 5 ? 5 : 4;
   if (Number.isFinite(gpa) && gpa >= 0) {
     payload.gpa = gpa;
@@ -654,56 +871,62 @@ export function loadProfileForApi() {
     payload.interests = String(profile.interests).trim();
   }
 
-  payload.exams = (Array.isArray(profile?.exams) ? profile.exams : [])
-    .map((row) => {
-      const id = String(row?.id || row?.exam || "").trim();
-      const rawScore = Number(row?.score);
-      const score = Number.isFinite(rawScore) ? rawScore : null;
-      const { rawValue, displayValue, details } = readRawScoreMetadata(row);
-      if (!id || (score === null && !rawValue && !details)) return null;
-      return buildNormalizedScoreEntry(
-        { id, exam: id },
-        { score, rawValue, displayValue, details, takenOn: normalizeEvidenceDate(row?.taken_on) }
-      );
-    })
-    .filter(Boolean);
+  /** @type {NormalizedExamEntry[]} */
+  const apiExams = [];
+  for (const row of Array.isArray(profile?.exams) ? profile.exams : []) {
+    const id = String(row?.id || row?.exam || "").trim();
+    const rawScore = Number(row?.score);
+    const score = Number.isFinite(rawScore) ? rawScore : null;
+    const { rawValue, displayValue, details } = readRawScoreMetadata(row);
+    if (!id || (score === null && !rawValue && !details)) continue;
+    apiExams.push(buildNormalizedScoreEntry(
+      { id, exam: id },
+      { score, rawValue, displayValue, details, takenOn: normalizeEvidenceDate(row?.taken_on) }
+    ));
+  }
+  payload.exams = apiExams;
 
-  payload.languages = (Array.isArray(profile?.languages) ? profile.languages : [])
-    .map((row) => {
-      const code = String(row?.code || row?.lang || "").trim().toLowerCase();
-      const kind = String(row?.kind || "").trim().toLowerCase();
-      if (!code || !kind) return null;
-      const takenOn = normalizeEvidenceDate(row?.taken_on);
-      if (kind === "native") return { code, kind: "native" };
-      if (kind === "cefr") {
-        const level = Number(row?.level);
-        return Number.isInteger(level) && level >= 1 && level <= 6 ? { code, kind: "cefr", level } : null;
-      }
-      if (kind !== "exam") return null;
-      const exam = String(row?.exam || row?.examId || "").trim();
-      const rawScore = Number(row?.score);
-      const score = Number.isFinite(rawScore) ? rawScore : null;
-      const { rawValue, displayValue, details } = readRawScoreMetadata(row);
-      if (!exam || (score === null && !rawValue && !details)) return null;
-      return buildNormalizedScoreEntry(
-        { code, kind: "exam", exam },
-        { score, rawValue, displayValue, details, takenOn }
-      );
-    })
-    .filter(Boolean);
+  /** @type {NormalizedLanguageEntry[]} */
+  const apiLanguages = [];
+  for (const row of Array.isArray(profile?.languages) ? profile.languages : []) {
+    const code = String(row?.code || row?.lang || "").trim().toLowerCase();
+    const kind = String(row?.kind || "").trim().toLowerCase();
+    if (!code || !kind) continue;
+    const takenOn = normalizeEvidenceDate(row?.taken_on);
+    if (kind === "native") {
+      apiLanguages.push({ code, kind: "native" });
+      continue;
+    }
+    if (kind === "cefr") {
+      const level = Number(row?.level);
+      if (Number.isInteger(level) && level >= 1 && level <= 6) apiLanguages.push({ code, kind: "cefr", level });
+      continue;
+    }
+    if (kind !== "exam") continue;
+    const exam = String(row?.exam || row?.examId || "").trim();
+    const rawScore = Number(row?.score);
+    const score = Number.isFinite(rawScore) ? rawScore : null;
+    const { rawValue, displayValue, details } = readRawScoreMetadata(row);
+    if (!exam || (score === null && !rawValue && !details)) continue;
+    apiLanguages.push(buildNormalizedScoreEntry(
+      { code, kind: "exam", exam },
+      { score, rawValue, displayValue, details, takenOn }
+    ));
+  }
+  payload.languages = apiLanguages;
 
   payload.language_evidence = normalizeLanguageEvidence(profile?.languageEvidence ?? profile?.language_evidence);
   payload.institutional_evidence = normalizeInstitutionalEvidence(profile?.institutionalEvidence ?? profile?.institutional_evidence);
 
   if (profile?.selectedAdmissionChoices && typeof profile.selectedAdmissionChoices === "object" && !Array.isArray(profile.selectedAdmissionChoices)) {
-    const choices = Object.fromEntries(
-      Object.entries(profile.selectedAdmissionChoices)
-        .map(([universityId, selection]) => {
-          const institutionId = String(universityId || "").trim();
-          return [institutionId, normalizeAdmissionChoiceForInstitution(institutionId, selection)];
-        })
-        .filter(([universityId, selection]) => universityId && selection),
-    );
+    /** @type {Record<string, AdmissionChoiceSelection>} */
+    const choices = {};
+    for (const [universityId, selection] of Object.entries(profile.selectedAdmissionChoices)) {
+      const institutionId = String(universityId || "").trim();
+      if (!institutionId) continue;
+      const normalizedChoice = normalizeAdmissionChoiceForInstitution(institutionId, selection);
+      if (normalizedChoice) choices[institutionId] = normalizedChoice;
+    }
     if (Object.keys(choices).length) {
       payload.selectedAdmissionChoices = choices;
     }
@@ -715,6 +938,10 @@ export function loadProfileForApi() {
   return payload;
 }
 
+/**
+ * @param {unknown} profile
+ * @returns {boolean}
+ */
 export function saveProfile(profile) {
   const normalized = normalizeProfileData(profile);
   normalized.admissionChoiceResetNotices = normalized.admissionChoiceResetNotices.filter((institutionId) => {
@@ -761,28 +988,45 @@ export function clearProfile() {
   return cleared;
 }
 
+/**
+ * @param {string} universityId
+ * @returns {string}
+ */
 export function getSelectedAdmissionChoice(universityId) {
   const universityKey = String(universityId || "").trim();
   if (!universityKey) return "";
   return String(loadProfile()?.selectedAdmissionChoices?.[universityKey]?.choiceKey || "").trim();
 }
 
+/**
+ * @param {string} universityId
+ * @param {unknown} selection
+ * @returns {boolean}
+ */
 export function saveSelectedAdmissionChoice(universityId, selection) {
   const universityKey = String(universityId || "").trim();
-  if (!universityKey) return false;
+  if (!universityKey || universityKey === "__proto__" || universityKey === "constructor" || universityKey === "prototype") {
+    return false;
+  }
   const profile = normalizeProfileData(loadProfile());
-  const selections = {
-    ...(profile.selectedAdmissionChoices && typeof profile.selectedAdmissionChoices === "object" ? profile.selectedAdmissionChoices : {}),
-  };
+  const existing = profile.selectedAdmissionChoices && typeof profile.selectedAdmissionChoices === "object"
+    ? profile.selectedAdmissionChoices
+    : {};
+  const entries = new Map(Object.entries(existing));
   const normalizedSelection = normalizeAdmissionChoiceSelection(selection);
-  if (normalizedSelection) selections[universityKey] = normalizedSelection;
-  else delete selections[universityKey];
+  if (normalizedSelection) entries.set(universityKey, normalizedSelection);
+  else entries.delete(universityKey);
+  /** @type {Record<string, AdmissionChoiceSelection>} */
+  const selections = Object.fromEntries(entries);
   profile.selectedAdmissionChoices = selections;
   return saveProfile(profile);
 }
 
+/**
+ * @param {unknown} rawProfile
+ */
 export function calculateProfileCompletion(rawProfile) {
-  const profile = rawProfile && typeof rawProfile === "object" ? rawProfile : {};
+  const profile = /** @type {PlainObject} */ (rawProfile && typeof rawProfile === "object" ? rawProfile : {});
 
   const budgetRaw = String(profile.budget ?? "").trim();
   const hasBudget = budgetRaw !== "";
@@ -790,19 +1034,18 @@ export function calculateProfileCompletion(rawProfile) {
   const studyModeRaw = String((profile.studyMode ?? profile.study_mode) ?? "").trim();
   const hasStudyMode = studyModeRaw !== "";
 
-  const fundingTypeRaw = String((profile.fundingType ?? profile.funding_type) ?? "").trim();
-  const hasFundingType = fundingTypeRaw !== "";
-
   const gpaRaw = String(profile.gpa ?? "").trim();
   const hasGpa = gpaRaw !== "";
 
-  const hasExams = Array.isArray(profile.exams) && profile.exams.length > 0 && profile.exams.some(
-    (e) => Boolean(e && (e.exam || e.id || e.name || Number.isFinite(Number(e.score)) || e.rawValue || e.raw_value))
-  );
+  const hasExams = Array.isArray(profile.exams) && profile.exams.length > 0 && profile.exams.some((entry) => {
+    const e = /** @type {PlainObject | null} */ (entry && typeof entry === "object" ? entry : null);
+    return Boolean(e && (e.exam || e.id || e.name || Number.isFinite(Number(e.score)) || e.rawValue || e.raw_value));
+  });
 
-  const hasLanguages = Array.isArray(profile.languages) && profile.languages.length > 0 && profile.languages.some(
-    (l) => Boolean(l && (l.code || l.lang || l.name || l.exam))
-  );
+  const hasLanguages = Array.isArray(profile.languages) && profile.languages.length > 0 && profile.languages.some((entry) => {
+    const l = /** @type {PlainObject | null} */ (entry && typeof entry === "object" ? entry : null);
+    return Boolean(l && (l.code || l.lang || l.name || l.exam));
+  });
 
   const majorRaw = String(profile.major ?? "").trim();
   const hasMajor = majorRaw !== "";
@@ -810,14 +1053,13 @@ export function calculateProfileCompletion(rawProfile) {
   const details = {
     budget: hasBudget,
     studyMode: hasStudyMode,
-    fundingType: hasFundingType,
     gpa: hasGpa,
     exams: hasExams,
     languages: hasLanguages,
     major: hasMajor,
   };
 
-  const total = 7;
+  const total = 6;
   const completed = Object.values(details).filter(Boolean).length;
   const percentage = Math.round((completed / total) * 100);
 
@@ -829,15 +1071,25 @@ export function calculateProfileCompletion(rawProfile) {
   };
 }
 
+/**
+ * @param {FiltersState | null | undefined} state
+ */
 export function saveFilters(state) {
   if (!state) return;
-  const payload = {
+  // Filters changed inside the saved-universities view (`?saved=1`) stay in that view, so the
+  // catalog keeps the filters the user set there; only the list/map choice is shared.
+  if (state.saved_view) {
+    writeFiltersPayload({ ...loadFilters(), viewMode: state.viewMode || "list" });
+    return;
+  }
+  writeFiltersPayload({
     q: state.q,
     country: state.country,
     region: state.region,
     city: state.city,
     study_level: state.study_level,
-    only_saved: !!state.only_saved,
+    funding_type: state.funding_type || "",
+    profile_level_seed: state.profile_level_seed,
     only_reviewed: !!state.only_reviewed,
     min_tuition: state.min_tuition,
     max_tuition: state.max_tuition,
@@ -849,16 +1101,26 @@ export function saveFilters(state) {
     city_vs_campus: state.city_vs_campus,
     viewMode: state.viewMode || "list",
     activeTab: state.activeTab || "catalog",
-  };
+  });
+}
+
+/**
+ * @param {FiltersState} payload
+ */
+function writeFiltersPayload(payload) {
   filtersMemoryFallback = { ...payload };
   if (!safeLocalStorage.setJson(FILTERS_KEY, payload)) {
     console.warn("Failed to persist filters in localStorage; using in-memory fallback.");
   }
 }
 
+/**
+ * @returns {FiltersState}
+ */
 export function loadFilters() {
   const parsed = safeLocalStorage.getJson(FILTERS_KEY, null);
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return { ...filtersMemoryFallback };
-  filtersMemoryFallback = { ...parsed };
-  return parsed;
+  const record = /** @type {FiltersState} */ (parsed);
+  filtersMemoryFallback = { ...record };
+  return record;
 }

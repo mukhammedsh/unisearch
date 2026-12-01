@@ -60,7 +60,7 @@ test("browser theme color and slider follow the shared accent token", async ({ p
 test("first-visit spotlight tour opens on clean entry, skips deep-linked searches, and dismisses cleanly", async ({ page }) => {
   await page.goto("/index.html");
   const tour = page.locator("#uTourModal");
-  await expect(tour).toHaveClass(/is-open/);
+  await expect(tour).toHaveAttribute("open", "");
   await expect(tour.locator(".u-tour-steps__item")).toHaveCount(4);
   const inactiveStepContrast = await tour.locator(".u-tour-steps__item").nth(1).evaluate((element) => {
     const luminance = (color) => {
@@ -93,7 +93,7 @@ test("first-visit spotlight tour opens on clean entry, skips deep-linked searche
 test("spotlight tour closes with Escape or close button and can be relaunched from the Guide", async ({ page }) => {
   await page.goto("/index.html");
   const tour = page.locator("#uTourModal");
-  await expect(tour).toHaveClass(/is-open/);
+  await expect(tour).toHaveAttribute("open", "");
   await page.keyboard.press("Escape");
   await expect(tour).toBeHidden();
   await expect.poll(() => page.evaluate(() => localStorage.getItem("unisearch_universities_tour_seen_v1"))).toBe("1");
@@ -101,7 +101,7 @@ test("spotlight tour closes with Escape or close button and can be relaunched fr
   await page.goto("/guide.html");
   await page.locator("#guideLaunchTourBtn").click();
   await expect(page).toHaveURL(/index\.html|\/$/);
-  await expect(tour).toHaveClass(/is-open/);
+  await expect(tour).toHaveAttribute("open", "");
   const close = tour.locator("[data-action='close']");
   await expect(close).toBeVisible();
   await expect(close).toHaveAccessibleName("Close tutorial");

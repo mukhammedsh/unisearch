@@ -33,6 +33,9 @@ class FakeElement extends global.HTMLElement {
   }
 
   setAttribute(name, value) { this.attrs[name] = String(value); }
+  hasAttribute(name) { return name in this.attrs; }
+  removeAttribute(name) { delete this.attrs[name]; }
+  closest(selector) { return selector === "[data-dialog-close]" && this.dialogClose ? this : null; }
   showModal() { this.open = true; this.setAttribute("open", ""); }
   close() { this.open = false; delete this.attrs.open; }
   addEventListener(type, handler) { this.listeners.set(type, handler); }
@@ -60,9 +63,9 @@ test("settings modal synchronizes controls, persists changes, and closes accessi
   const dispatched = [];
 
   const modal = new FakeElement({ tagName: "DIALOG" });
-  const card = new FakeElement({ tagName: "SECTION" });
   const openButton = new FakeElement();
   const closeButton = new FakeElement();
+  closeButton.dialogClose = true;
   const recent = new FakeElement({ tagName: "INPUT", type: "checkbox", settingKey: "disable_recent_universities" });
   const newTab = new FakeElement({ tagName: "INPUT", type: "checkbox", settingKey: "open_universities_new_tab" });
   const currency = new FakeElement({ tagName: "SELECT", settingKey: "preferred_currency" });
@@ -70,7 +73,7 @@ test("settings modal synchronizes controls, persists changes, and closes accessi
   const theme = new FakeElement({ tagName: "SELECT", theme: true });
   const settingsInputs = [recent, newTab, currency, display];
   const themeInputs = [theme];
-  modal.querySelector = (selector) => (selector === ".settings-card" ? card : null);
+  modal.querySelector = () => null;
   modal.querySelectorAll = (selector) => {
     if (selector === "[data-setting-input]") return settingsInputs;
     if (selector === "[data-theme-input]") return themeInputs;
@@ -110,8 +113,6 @@ test("settings modal synchronizes controls, persists changes, and closes accessi
 
     openButton.emit("click");
     assert.equal(modal.open, true);
-    assert.equal(modal.classList.contains("is-open"), true);
-    assert.equal(closeButton.focusCalls, 1);
 
     recent.checked = false;
     recent.emit("change");
@@ -143,26 +144,16 @@ test("settings modal synchronizes controls, persists changes, and closes accessi
 
     windowHandlers.settingsChanged();
     windowHandlers.themeChanged();
-    modal.emit("pointerdown", { target: modal });
-    modal.emit("pointerup", { target: modal });
-    assert.equal(modal.open, false);
-    assert.equal(modal.classList.contains("is-open"), false);
+    modal.emit("click", { target: closeButton });
+    await new Promise((resolve) => { setTimeout(resolve, 0); });
+    assert.equal(modal.open, false, "the close button dismisses the dialog");
 
     openButton.emit("click");
-    modal.emit("cancel");
+    let prevented = false;
+    modal.emit("cancel", { preventDefault: () => { prevented = true; } });
+    await new Promise((resolve) => { setTimeout(resolve, 0); });
+    assert.equal(prevented, true, "Escape is routed through the animated close");
     assert.equal(modal.open, false);
-    assert.equal(modal.classList.contains("is-open"), false);
-
-    // Fallback path when native HTMLDialogElement showModal/close methods are unavailable.
-    modal.showModal = null;
-    modal.close = null;
-    global.document.activeElement = openButton;
-    openButton.emit("click");
-    assert.equal(modal.classList.contains("is-open"), true);
-    modal.emit("pointerdown", { target: modal });
-    modal.emit("pointerup", { target: modal });
-    assert.equal(modal.classList.contains("is-open"), false);
-    assert.equal(openButton.focusCalls, 1);
 
     initSettingsUI();
     assert.equal(openButton.listeners.size, 1);
@@ -200,7 +191,6 @@ test("settings modal displays and reactively updates currency rate status in use
   const windowHandlers = new Map();
 
   const modal = new FakeElement({ tagName: "DIALOG" });
-  const card = new FakeElement({ tagName: "SECTION" });
   const openButton = new FakeElement();
   const closeButton = new FakeElement();
   const statusEl = new FakeElement({ tagName: "P", id: "currencyRatesStatus" });
@@ -209,7 +199,6 @@ test("settings modal displays and reactively updates currency rate status in use
   const currency = new FakeElement({ tagName: "SELECT", settingKey: "preferred_currency" });
   const settingsInputs = [currency];
   modal.querySelector = (selector) => {
-    if (selector === ".settings-card") return card;
     if (selector === "#currencyRatesStatus") return statusEl;
     return null;
   };
@@ -256,21 +245,17 @@ test("settings modal displays and reactively updates currency rate status in use
     constructor(type, options = {}) { this.type = type; this.detail = options.detail; }
   };
 
-  const readLoc = (rel) => fs.readFileSync(path.resolve(process.cwd(), rel), "utf8");
-  global.fetch = async (url) => {
-    const textUrl = String(url);
-    if (textUrl.includes("Localization/eng")) return { ok: true, text: async () => readLoc("frontend/Localization/eng") };
-    if (textUrl.includes("Localization/ru")) return { ok: true, text: async () => readLoc("frontend/Localization/ru") };
-    if (textUrl.includes("Localization/kaz")) return { ok: true, text: async () => readLoc("frontend/Localization/kaz") };
-    throw new Error("API offline");
-  };
-
+  const { initTestI18n } = await import("./helpers/i18n-test-loader.mjs");
   try {
-    const { initI18n, setLanguage } = await import("../../frontend/javascript/i18n.js");
+    const i18n = await import("../../frontend/javascript/i18n.js");
+    const { setLanguage } = i18n;
     const { FALLBACK_RATES, FALLBACK_RATES_DATE, formatRatesTimestamp, loadRates } = await import("../../frontend/javascript/currency.js");
     const { initSettingsUI } = await import("../../frontend/javascript/components/settings-ui.js?case=rates-status");
 
-    await initI18n();
+    await initTestI18n(i18n, {
+      namespaces: ["common"],
+      fallbackFetch: async () => { throw new Error("API offline"); },
+    });
     setLanguage("eng", { emit: false });
     await loadRates();
 

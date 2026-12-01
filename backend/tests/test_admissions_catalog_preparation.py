@@ -30,7 +30,7 @@ class AdmissionsCatalogPreparationTests(unittest.TestCase):
         self.assertEqual(self.batch["schema_version"], "admissions-storage-1.0")
         self.assertIs(self.batch["runtime_active"], False)
         self.assertEqual([(len(row["study_options"]), len(row["application_routes"]), len(row["facts"]), len(row["unknowns"]))
-                          for row in self.batch["institutions"]], [(191, 74, 919, 0), (360, 311, 1340, 73), (254, 465, 1419, 95), (96, 46, 399, 29)])
+                          for row in self.batch["institutions"]], [(191, 74, 919, 0), (360, 311, 1340, 73), (254, 465, 1420, 95), (96, 46, 400, 29)])
         self.assertEqual({frozenset(row) for row in self.batch["institutions"]}, {frozenset(self.batch["institutions"][0])})
 
     def test_imperial_reassembly_preserves_history_without_retired_runtime_programs(self):
@@ -86,11 +86,13 @@ class AdmissionsCatalogPreparationTests(unittest.TestCase):
                 public["scope_text"] = (row.get("scope") or {}).get("additional_dimensions")
                 public["route_text"] = {key: (row.get("attributes") or {}).get(key) for key in ("scope", "exceptions", "program_admission_page_status")}
                 self.assertNotRegex(json.dumps(public, ensure_ascii=False), r"(?i)\bpacket[ -][abc]\b", row["id"])
-        translations = read(REPO / "backend/data/universities_translations.json")["languages"]
-        mirror = read(REPO / "frontend/Localization/universities-kaz.json")
+        from app.services import admissions_translations
+
+        addr = f"{fact['id']}#/conditions/0"
         for language in ("rus", "kaz"):
-            self.assertIn(fact["conditions"][0], translations[language]["admission_exact"])
-        self.assertEqual(mirror["admission_exact"][fact["conditions"][0]], translations["kaz"]["admission_exact"][fact["conditions"][0]])
+            bundle = admissions_translations.build_runtime_pack(language)["admissions_entries"]
+            self.assertIn(addr, bundle)
+            self.assertTrue(bundle[addr].strip())
 
     def test_mit_mba_early_is_a_separate_deferred_application(self):
         from app.services import admissions_catalog, admissions_index
@@ -99,6 +101,7 @@ class AdmissionsCatalogPreparationTests(unittest.TestCase):
             path = admissions_index.write_split_catalog(
                 Path(temporary),
                 self.batch["institutions"],
+                structured_records=preparation.load_reviewed_records(self.batch),
                 schema_version=self.batch["schema_version"],
                 runtime_active=True,
                 overwrite=True,
@@ -197,7 +200,7 @@ class AdmissionsCatalogPreparationTests(unittest.TestCase):
 
     def test_mit_conditions_superseded_facts_and_periods_remain_distinct(self):
         mit = self.by_id["mit-usa-cambridge"]
-        self.assertEqual(sum(row["review_status"] == "superseded" for row in mit["facts"]), 93)
+        self.assertEqual(sum(row["review_status"] == "superseded" for row in mit["facts"]), 95)
         self.assertTrue(any(any("required_applicant_evidence" in condition for condition in row["conditions"])
                             for row in mit["facts"] if isinstance(row["conditions"], list)))
         fact = next(row for row in mit["facts"] if row["id"] == "mit-first-year-description")
@@ -440,6 +443,27 @@ class AdmissionsCatalogPreparationTests(unittest.TestCase):
         with patch.object(preparation, "prepare_batch", side_effect=preparation.PreparationError("broken input")), patch("builtins.print") as output:
             self.assertEqual(preparation.main([]), 1)
             self.assertIn("broken input", output.call_args.args[0])
+
+    def test_missing_price_records_fail_check_and_output(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            repo = Path(temporary)
+            (repo / "structured").mkdir()
+            with patch.object(preparation, "prepare_batch", return_value=self.batch), \
+                 patch.object(preparation, "STRUCTURED", repo / "structured"), patch("builtins.print") as output:
+                self.assertEqual(preparation.main([]), 1)
+                self.assertIn("missing records file", output.call_args.args[0])
+                with self.assertRaisesRegex(ValueError, "missing records file"):
+                    preparation.write_output(self.batch, repo / ".tmp_test" / "prepared", repo)
+            self.assertFalse((repo / ".tmp_test" / "prepared").exists())
+
+    def test_write_output_emits_structured_records_without_nu_assessments_file(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            repo = Path(temporary)
+            out_dir = repo / ".tmp_test" / "prepared"
+            preparation.write_output(self.batch, out_dir, repo=repo, structured=REPO / "backend/data/admissions/structured")
+            self.assertFalse((out_dir / "nu-assessments.json").exists())
+            self.assertFalse((out_dir / "assessments.json").exists())
+            self.assertTrue((out_dir / "structured" / "nazarbayev-university-kaz-astana.json").is_file())
 
 
 if __name__ == "__main__":

@@ -65,6 +65,11 @@
     display: block;
   }
 
+  /* Contain the body's sticky-cell layers so the sticky header stays above them. */
+  .compare-tests .compare-table tbody {
+    isolation: isolate;
+  }
+
   .compare-tests .compare-table tr {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -74,7 +79,7 @@
   .compare-tests .compare-table thead {
     position: sticky;
     top: var(--nav-height);
-    z-index: 3;
+    z-index: 1;
     background: var(--surface-solid);
     box-shadow: 0 1px 0 var(--line);
   }

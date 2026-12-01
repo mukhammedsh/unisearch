@@ -62,7 +62,7 @@ test("Imperial card shows the applicable tuition and living-cost range", async (
   await expect(card).toBeVisible();
   await expect(card.locator(".uni-footer .uni-price")).toHaveAttribute("data-cost-basis", "annual_total");
   await expect(card.locator(".uni-footer .uni-price")).toContainText(/26[\s,]?442/);
-  await expect(card.locator(".uni-footer .uni-price")).toContainText(/64[\s,]?842/);
+  await expect(card.locator(".uni-footer .uni-price")).toContainText(/78[\s,]?592/);
   await card.locator(".uni-cost-tooltip .uni-price").hover();
   await expect(card.locator(".uni-cost-tooltip__content")).toContainText("Tuition plus living-cost estimate, before aid");
   await expect(card.locator(".uni-cost-tooltip__content")).toContainText("Living-cost estimate: 2026.");
@@ -81,7 +81,7 @@ test("Imperial keeps published tuition selectable and narrows it by subject", as
   await page.goto("/index.html?q=Imperial&sort=name_asc&cost_basis=tuition");
   await expect(page.locator("body")).toHaveAttribute("data-page", "universities");
   const price = card.locator('[data-cost-basis="tuition"]');
-  await expect(price.locator(".uni-price-val")).toHaveText(/£10[\s,]?050 – £52[\s,]?300/);
+  await expect(price.locator(".uni-price-val")).toHaveText(/£8[\s,]?200 – £61[\s,]?550/);
   await price.hover();
   const tooltip = card.locator(".uni-cost-tooltip__content");
   await expect(tooltip).toBeVisible();
@@ -98,7 +98,7 @@ test("Imperial keeps published tuition selectable and narrows it by subject", as
   await page.goto("/index.html?q=Imperial&sort=name_asc&cost_basis=tuition");
   await expect(page.locator("body")).toHaveAttribute("data-page", "universities");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await expect(price.locator(".uni-price-val")).toHaveText(/£10[\s,]?050 – £48[\s,]?300/);
+  await expect(price.locator(".uni-price-val")).toHaveText(/£10[\s,]?050 – £49[\s,]?650/);
   await expect(card.locator(".uni-cost-tooltip__content")).toContainText("Проживание и другие расходы оплачиваются отдельно.");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await card.screenshot({ path: testInfo.outputPath("imperial-subject-tuition-mobile.png") });
@@ -155,7 +155,7 @@ test.describe("compact dual-currency price", () => {
     const tooltip = priceGroup.locator('[role="tooltip"]');
     await expect(price).toHaveAttribute('data-cost-basis', 'tuition');
     await expect(price.locator('.uni-price-val')).toContainText('₸');
-    await expect(card.locator('.uni-footer .uni-cost-secondary')).toHaveText(/^\(\$66[\s\u00a0\u202f,]?720\)$/);
+    await expect(card.locator('.uni-footer .uni-cost-secondary')).toHaveText(/^\(\$66[\s\u00a0\u202f,]?720 \u2013 \$161[\s\u00a0\u202f,]?663\)$/);
     await expect(tooltip).toBeHidden();
     expect(await price.evaluate(element => element.getBoundingClientRect().height)).toBeLessThanOrEqual(100);
     const footerAlignment = await card.evaluate((element) => {

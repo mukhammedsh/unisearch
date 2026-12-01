@@ -1,4 +1,5 @@
 import { escapeHtmlAttr } from "../../utils/format.js";
+import { safeLocalStorage } from "../../utils/safe-storage.js";
 import {
   uniThumbnailSrc,
   toFiniteNumber,
@@ -54,11 +55,13 @@ export async function loadCompareUniversities(ids, options = {}) {
     try {
       const detail = await fetchUniversityDetailCached(id);
       return detail || fallbackById.get(id);
-    } catch {
+    } catch (error) {
+      console.warn("Failed to load university %s for comparison, using fallback:", id, error);
       return fallbackById.get(id);
     }
   }));
 
+  universities.forEach(rememberAdmissionsMembership);
   return universities.filter(Boolean);
 }
 
@@ -166,10 +169,12 @@ import {
   renderTrackFundingBadge, 
 } from "../../university-detail-helpers.js";
 import { getFinanceForChoice } from "../university/render-sections.js";
-import { admissionsRequest, REVIEWED_ADMISSIONS_IDS } from "../university/admissions-controller.js";
+import { isReviewedAdmissionsId, rememberAdmissionsMembership } from "../../utils/admissions-membership.js";
+import { admissionsRequest } from "../university/admissions-controller.js";
 
 export function hasReviewedAdmissions(u) {
-  return u?.admissions_catalog?.availability === "reviewed" || REVIEWED_ADMISSIONS_IDS.has(String(u?.id || ""));
+  const availability = u?.admissions_catalog?.availability;
+  return availability ? availability === "reviewed" : isReviewedAdmissionsId(String(u?.id || ""));
 }
 
 export async function fetchCompareStudyOptions(id, query = {}, options = {}) {
@@ -450,23 +455,20 @@ export function compareAdmissionSelectionFromEntry(entry) {
 }
 
 export function readCompareAdmissionChoices() {
-  try {
-    const raw = JSON.parse(localStorage.getItem(COMPARE_ADMISSION_CHOICES_KEY) || "{}");
-    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return new Map();
-    const retained = Object.fromEntries(Object.entries(raw).filter(([id]) => !REVIEWED_ADMISSIONS_IDS.has(id)));
-    const resetIds = Object.keys(raw).filter(id => REVIEWED_ADMISSIONS_IDS.has(id));
-    if (resetIds.length) {
-      try { localStorage.setItem(COMPARE_ADMISSION_CHOICES_KEY, JSON.stringify(retained)); }
-      catch { console.warn("Failed to persist the comparison selection reset; obsolete choices are ignored for this session."); }
-      const profile = loadProfile();
-      saveProfile({ ...profile, admissionChoiceResetNotices: Array.from(new Set([...(profile.admissionChoiceResetNotices || []), ...resetIds])) });
+  const raw = safeLocalStorage.getJson(COMPARE_ADMISSION_CHOICES_KEY, null);
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return new Map();
+  const retained = Object.fromEntries(Object.entries(raw).filter(([id]) => !isReviewedAdmissionsId(id)));
+  const resetIds = Object.keys(raw).filter(id => isReviewedAdmissionsId(id));
+  if (resetIds.length) {
+    if (!safeLocalStorage.setJson(COMPARE_ADMISSION_CHOICES_KEY, retained)) {
+      console.warn("Failed to persist the comparison selection reset; obsolete choices are ignored for this session.");
     }
-    return new Map(Object.entries(retained)
-      .map(([id, selection]) => [String(id || "").trim(), normalizeCompareAdmissionSelection(selection)])
-      .filter(([id, selection]) => id && selection));
-  } catch {
-    return new Map();
+    const profile = loadProfile();
+    saveProfile({ ...profile, admissionChoiceResetNotices: Array.from(new Set([...(profile.admissionChoiceResetNotices || []), ...resetIds])) });
   }
+  return new Map(Object.entries(retained)
+    .map(([id, selection]) => [String(id || "").trim(), normalizeCompareAdmissionSelection(selection)])
+    .filter(([id, selection]) => id && selection));
 }
 
 export function writeCompareAdmissionChoices(choicesMap, activeIds = []) {
@@ -479,11 +481,7 @@ export function writeCompareAdmissionChoices(choicesMap, activeIds = []) {
       if ((!pairSet.size || pairSet.has(cleanId)) && normalized) data[cleanId] = normalized;
     });
   }
-  try {
-    localStorage.setItem(COMPARE_ADMISSION_CHOICES_KEY, JSON.stringify(data));
-  } catch {
-    // Ignore storage failures
-  }
+  safeLocalStorage.setJson(COMPARE_ADMISSION_CHOICES_KEY, data);
 }
 
 export function compareSelectedAdmissionEntry(u, compareAdmissionChoices = null) {
