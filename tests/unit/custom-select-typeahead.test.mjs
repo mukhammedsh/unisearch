@@ -734,4 +734,34 @@ describe('custom-select-typeahead and optgroups', () => {
     trigger.dispatchEvent({ type: 'click', stopPropagation: () => {} });
     assert.ok(!wrapper.classList.has('open'));
   });
+
+  it('renders the shared chevron on the language select and swaps it for .ui-spinner while loading', () => {
+    const parent = new MockElement('div');
+    const select = new MockElement('select');
+    select.id = 'languageSelect';
+    const optEng = new MockElement('option');
+    optEng.value = 'eng';
+    optEng.text = 'English (US)';
+    optEng.selected = true;
+    select.appendChild(optEng);
+    parent.appendChild(select);
+    docElements.set(select.id, select);
+
+    initCustomSelect(select.id);
+
+    const wrapper = select.parentNode;
+    const trigger = wrapper.querySelector('.custom-select-trigger');
+    assert.match(trigger.innerHTML, /custom-select-chevron/);
+    assert.doesNotMatch(trigger.innerHTML, /ui-spinner/);
+
+    select.dataset.loading = '1';
+    initCustomSelect(select.id);
+    assert.match(trigger.innerHTML, /ui-spinner ui-spinner--xs custom-select-spinner/);
+    assert.doesNotMatch(trigger.innerHTML, /custom-select-chevron/);
+
+    select.dataset.loading = '0';
+    initCustomSelect(select.id);
+    assert.match(trigger.innerHTML, /custom-select-chevron/);
+    assert.doesNotMatch(trigger.innerHTML, /ui-spinner/);
+  });
 });

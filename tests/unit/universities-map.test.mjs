@@ -4,6 +4,7 @@ import { describe, test } from "node:test";
 import {
   buildMapPopupOptions,
   buildMapResultsOrder,
+  buildUniversityMarker,
   filterUniqueMapItems,
   refreshMapResultsFooterView,
   renderFullMapPopupHtml,
@@ -91,7 +92,7 @@ describe("map-results-view pure logic and HTML rendering", () => {
     }).toString();
     assert.ok(loadingFooter.includes('data-map-results-footer'));
     assert.ok(loadingFooter.includes('disabled'));
-    assert.ok(loadingFooter.includes('u-map-results-spinner'));
+    assert.ok(loadingFooter.includes("ui-spinner ui-spinner--xs"));
 
     const retryFooter = renderMapResultsFooterInnerHtml({
       shown: 100, total: 250, hasMore: true, loadingMore: false, loadFailed: true,
@@ -121,11 +122,11 @@ describe("map-results-view pure logic and HTML rendering", () => {
     ).toString();
     assert.ok(loadingPopup.includes('data-uni-id="u&quot;1"'));
     assert.ok(loadingPopup.includes("Test &lt;Uni&gt;"));
-    assert.ok(loadingPopup.includes("u-map-results-spinner"));
+    assert.ok(loadingPopup.includes("ui-spinner ui-spinner--xs"));
     assert.ok(loadingPopup.includes('target="_blank"'));
 
     const failedPopup = renderMapPointPopupHtml({ id: "u1", name: "Uni" }, { stateName: "failed" }).toString();
-    assert.ok(!failedPopup.includes("u-map-results-spinner"));
+    assert.ok(!failedPopup.includes("ui-spinner"));
 
     const fullPopup = renderFullMapPopupHtml(
       { id: "mit" },
@@ -212,6 +213,67 @@ describe("map-results-view pure logic and HTML rendering", () => {
     const fakeL = { point: (x, y) => [x, y] };
     assert.equal(buildMapPopupOptions(fakeL, true).minWidth, 220);
     assert.equal(buildMapPopupOptions(fakeL, false).minWidth, 320);
+  });
+
+  test("buildUniversityMarker uses aria-label without native title and wires full-opacity tooltip with Escape dismissal", () => {
+    const markerEvents = new Map();
+    const domEvents = new Map();
+    const attrs = new Map();
+    const iconEl = {
+      dataset: {},
+      setAttribute: (k, v) => attrs.set(k, v),
+      addEventListener: (type, fn) => {
+        const list = domEvents.get(type) || [];
+        list.push(fn);
+        domEvents.set(type, list);
+      },
+    };
+    let markerOpts = null;
+    let tooltipCall = null;
+    let tooltipOpen = true;
+    const fakeMarker = {
+      bindTooltip(content, opts) { tooltipCall = { content, opts }; return this; },
+      bindPopup() { return this; },
+      on(type, fn) { markerEvents.set(type, fn); return this; },
+      getElement: () => iconEl,
+      closeTooltip: () => { tooltipOpen = false; },
+      isTooltipOpen: () => tooltipOpen,
+    };
+    const fakeL = {
+      divIcon: (opts) => opts,
+      marker: (_coords, opts) => { markerOpts = opts; return fakeMarker; },
+    };
+
+    const created = buildUniversityMarker(
+      fakeL,
+      { id: "mit", name: "Massachusetts Institute of Technology", map_label: "MIT", coordinates: { lat: 42.36, lon: -71.09 } },
+      0,
+      {
+        popupOptions: {},
+        findLoadedCard: () => null,
+        renderCard: () => "",
+        universityLinkAttrs: () => "",
+        getActiveMapUniId: () => "",
+        onPopupOpen: () => {},
+        onFlyToMarker: () => {},
+      }
+    );
+
+    assert.equal(created?.uniId, "mit");
+    assert.equal("title" in markerOpts, false);
+    assert.equal(tooltipCall?.opts?.opacity, 1);
+    assert.deepEqual(tooltipCall?.opts?.offset, [0, -24]);
+    assert.equal(tooltipCall?.opts?.className, "map-university-tooltip");
+
+    markerEvents.get("add")();
+    markerEvents.get("add")();
+    assert.equal(attrs.get("aria-label"), "Massachusetts Institute of Technology");
+    assert.equal(domEvents.get("keydown")?.length, 1);
+
+    let stopped = false;
+    domEvents.get("keydown")[0]({ key: "Escape", stopPropagation: () => { stopped = true; } });
+    assert.equal(tooltipOpen, false);
+    assert.equal(stopped, true);
   });
 });
 

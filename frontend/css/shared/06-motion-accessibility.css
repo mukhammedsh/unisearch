@@ -542,6 +542,10 @@ body[data-page="guide"] {
     transition: none;
   }
 
+  .error-btn.is-loading .ui-icon {
+    --error-spin-duration: 6s;
+  }
+
   /* Kept in its own @supports block so an unknown pseudo-element cannot void sibling rules. */
   @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
     .motion-disclosure::details-content {
@@ -588,16 +592,6 @@ body.route-loading main {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-}
-
-.site-initial-loader__spinner {
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  border: 8px solid var(--line);
-  border-top-color: var(--accent);
-  animation: center-loading-spin var(--motion-spinner-loop) linear infinite;
-  box-shadow: none;
 }
 
 @keyframes skeleton-shimmer {
@@ -732,7 +726,7 @@ body.route-loading main {
 }
 
 .error-btn.is-loading .ui-icon {
-  animation: center-loading-spin var(--motion-spinner-loop) linear infinite;
+  animation: ui-spinner-rotate var(--error-spin-duration, var(--motion-spinner-loop)) linear infinite;
   transform-origin: center;
 }
 

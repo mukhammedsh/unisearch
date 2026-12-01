@@ -346,15 +346,6 @@
   opacity: var(--interaction-disabled-opacity);
 }
 
-.u-map-results-spinner {
-  width: 14px;
-  height: 14px;
-  border: 2px solid var(--line);
-  border-top-color: var(--accent);
-  border-radius: var(--radius-circle);
-  animation: center-loading-spin var(--motion-spinner-loop) var(--motion-ease-linear) infinite;
-}
-
 .u-map-results-complete {
   color: var(--text-muted);
 }
@@ -486,9 +477,11 @@
   color: var(--text);
   background: var(--surface-solid);
   border-radius: var(--radius-full);
-  box-shadow: var(--shadow-xs), var(--shadow-sm), var(--shadow-sm);
+  box-shadow: var(--shadow-dropdown-trigger);
   cursor: pointer;
-  transition: box-shadow var(--motion-fast) var(--motion-ease-standard);
+  transition:
+    background-color var(--motion-fast) var(--motion-ease-standard),
+    color var(--motion-fast) var(--motion-ease-standard);
 }
 
 .map-university-marker {
@@ -530,24 +523,59 @@
   color: var(--interaction-hover-text);
 }
 
-.map-university-tooltip {
-  max-width: 240px;
-  white-space: normal;
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-semibold);
-  color: var(--text);
-  background: var(--surface-solid);
+/* Scope above Leaflet's dynamically injected stylesheet so map tooltips match .ui-tooltip-bubble. */
+.u-map-container .leaflet-tooltip.map-university-tooltip {
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(280px, calc(100vw - 32px));
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
   border: none;
-  box-shadow: var(--shadow-xs);
+  border-radius: var(--radius-md);
+  background: var(--tooltip-bg);
+  color: var(--tooltip-text);
+  box-shadow: var(--shadow-sm);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  transition: opacity var(--motion-snappy) var(--motion-ease-exit);
+  animation: map-tooltip-enter var(--motion-fast) var(--motion-ease-enter) var(--motion-tooltip-delay) backwards;
 }
 
-.map-university-tooltip::before {
-  border-top-color: var(--surface-solid);
+.u-map-container:where(:has(.custom-div-icon:focus-visible)) .leaflet-tooltip.map-university-tooltip {
+  animation-delay: 0s;
 }
 
-.custom-div-icon:hover .map-university-marker,
-.cluster-icon-container:hover :is(.map-cluster-pill, .map-cluster-count) {
-  box-shadow: var(--shadow-xs), var(--shadow-md);
+.u-map-container .leaflet-tooltip.map-university-tooltip::before {
+  display: none;
+}
+
+@keyframes map-tooltip-enter {
+  from {
+    opacity: 0;
+    translate: 0 var(--motion-offset-sm);
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .u-map-container .leaflet-tooltip.map-university-tooltip {
+    animation: none;
+    transition: none;
+  }
+}
+
+.custom-div-icon:active .map-university-marker,
+.cluster-icon-container:active :is(.map-cluster-pill, .map-cluster-count) {
+  background: var(--interaction-press-surface);
+  color: var(--text);
 }
 
 .custom-div-icon:focus-visible .map-university-marker,
@@ -571,6 +599,12 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
+  .custom-div-icon:hover:not(:active) .map-university-marker,
+  .cluster-icon-container:hover:not(:active) :is(.map-cluster-pill, .map-cluster-count) {
+    background: var(--interaction-hover-surface);
+    color: var(--interaction-hover-text);
+  }
+
   .leaflet-container .custom-map-popup a.leaflet-popup-close-button:hover {
     background: var(--surface-solid);
     color: var(--interaction-hover-text);

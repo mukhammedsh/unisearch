@@ -34,11 +34,15 @@ async function openPhotoViewer(page, reducedMotion) {
 async function closeAndSample(locator) {
   return locator.evaluate((dialog) => {
     dialog.close();
+    const styles = getComputedStyle(dialog);
     return {
       open: dialog.open,
-      display: getComputedStyle(dialog).display,
+      display: styles.display,
+      flexDirection: styles.flexDirection,
+      gridTemplateColumns: styles.gridTemplateColumns,
+      gridTemplateRows: styles.gridTemplateRows,
       animations: dialog.getAnimations().length,
-      pointerEvents: getComputedStyle(dialog).pointerEvents,
+      pointerEvents: styles.pointerEvents,
     };
   });
 }
@@ -47,7 +51,9 @@ test("photo viewer dialog fades out after close", async ({ page }) => {
   const viewer = await openPhotoViewer(page, "no-preference");
   const sample = await closeAndSample(viewer);
   expect(sample.open).toBe(false);
-  expect(sample.display).not.toBe("none");
+  expect(sample.display).toBe("grid");
+  expect(sample.gridTemplateColumns).not.toBe("none");
+  expect(sample.gridTemplateRows).not.toBe("none");
   expect(sample.animations).toBeGreaterThan(0);
   // A click right after closing must reach the page, not the fading layer.
   expect(sample.pointerEvents).toBe("none");
@@ -219,6 +225,58 @@ test("removing a recently viewed university does not replay the popover entrance
   expect(await page.evaluate(() => window.__popoverTransitions)).toBe(0);
 });
 
+test("recently viewed popover keeps column layout and item geometry while closing", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("unisearch_recent_university_ids_v1", JSON.stringify([
+      "stanford-university-usa-ca",
+      "nazarbayev-university-kaz-astana",
+    ]));
+  });
+  await openCatalog(page, "no-preference");
+  await page.locator("#recentlyViewedBtn").click();
+  const popover = page.locator("#recentlyViewedPopover");
+  await expect(popover).toBeVisible();
+  await expect.poll(() => popover.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+
+  const result = await popover.evaluate(async (el) => {
+    const readState = () => {
+      const styles = getComputedStyle(el);
+      const firstLink = el.querySelector(".u-recent__link");
+      const linkRect = firstLink.getBoundingClientRect();
+      const box = el.getBoundingClientRect();
+      return {
+        display: styles.display,
+        flexDirection: styles.flexDirection,
+        gap: styles.gap,
+        boxWidth: Math.round(box.width),
+        boxHeight: Math.round(box.height),
+        boxLeft: Math.round(box.left),
+        boxTop: Math.round(box.top),
+        linkWidth: Math.round(linkRect.width),
+        linkHeight: Math.round(linkRect.height),
+      };
+    };
+    const openState = readState();
+    el.hidePopover();
+    const closingState = readState();
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    const midExitState = readState();
+    return { openState, closingState, midExitState, animations: el.getAnimations().length };
+  });
+
+  expect(result.animations).toBeGreaterThan(0);
+  for (const state of [result.closingState, result.midExitState]) {
+    expect(state.display).toBe("flex");
+    expect(state.flexDirection).toBe("column");
+    expect(state.gap).toBe(result.openState.gap);
+    expect(Math.abs(state.linkWidth - result.openState.linkWidth)).toBeLessThanOrEqual(8);
+    expect(Math.abs(state.linkHeight - result.openState.linkHeight)).toBeLessThanOrEqual(4);
+    expect(Math.abs(state.boxLeft - result.openState.boxLeft)).toBeLessThanOrEqual(8);
+    expect(Math.abs(state.boxTop - result.openState.boxTop)).toBeLessThanOrEqual(8);
+  }
+  await expect.poll(() => popover.evaluate((el) => getComputedStyle(el).display), { timeout: 1000 }).toBe("none");
+});
+
 test("compare program picker fades out before it is removed", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.addInitScript(() => {
@@ -231,6 +289,8 @@ test("compare program picker fades out before it is removed", async ({ page }) =
   await expect(dialog).toBeVisible();
   const sample = await closeAndSample(dialog);
   expect(sample.open).toBe(false);
+  expect(sample.display).toBe("flex");
+  expect(sample.flexDirection).toBe("column");
   expect(sample.animations).toBeGreaterThan(0);
   // The `close` event fires on the next task; the dialog must survive it until the fade ends.
   const midExit = await dialog.evaluate(async (el) => {

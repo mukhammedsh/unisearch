@@ -10,6 +10,8 @@ All notable changes to UniSearch are documented here.
 
 ### Changed
 
+- Unify all loading spinners on a single accessible progress-ring component across page startup, maps, galleries, comparisons, admissions, and language switching, keeping gentle motion under reduced-motion settings and visibility in high contrast.
+- Keep dropdown arrows visible on phones for the header language switcher and recently viewed menu, using the same chevron icon across every custom select.
 - Rebuild the light, dark, and compact vector logos and social link preview using open-source Bootstrap Icons and Mona Sans outlines for crisp rendering and clear licensing.
 - Refresh the shared link preview image for messengers and social networks to match the dark Academic Atlas palette and standard 1200×630 card dimensions.
 - Polish the catalog budget range and UniFit preference sliders with larger hit areas, hover and keyboard focus rings on individual handles, a center tick with gentle center snapping and double-click reset for preference sliders, and direct click-to-jump support along the budget track.
@@ -19,6 +21,8 @@ All notable changes to UniSearch are documented here.
 - Align UniFit preference slider fill bars with the handle centers near track edges and prevent stacked budget handles from trapping each other at the minimum or maximum bounds.
 - Fix empty cost breakdown bars for universities that publish an annual cost range, prevent repeated segment colors on six-or-more item budgets, and add Russian and Kazakh labels for Books, College Fee, and Student Services Fee.
 - Localize past-cycle deadline reference labels using their cycle translation entries when available, instead of ignoring the cycle identifier.
+- Prevent the recently viewed menu, dialogs, guide link previews, and the campus photo viewer from shifting or reflowing their layout while fading out on close.
+- Fix catalog map marker hover styling so shadows stay anchored to the marker, align map marker tooltips with the standard dark tooltip style, and remove the duplicate browser title tooltip while keeping keyboard accessible names and Escape dismissal.
 
 ### Maintenance
 

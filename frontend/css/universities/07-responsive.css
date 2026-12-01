@@ -659,7 +659,8 @@
   }
 
   .u-recent-trigger__chevron {
-    display: none;
+    width: 12px;
+    height: 12px;
   }
 
   @supports (position-area: block-end) {

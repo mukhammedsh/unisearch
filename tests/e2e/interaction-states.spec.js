@@ -422,6 +422,7 @@ test("toolbar press, selected toggle feedback, dark focus rings, and borderless 
   await pressAndCheck(viewMap, pressSurface, textColor);
 
   await page.goto("/guide.html");
+  await expect(page.locator('.guide-nav a[aria-current="page"]')).toBeVisible();
   await expectFocusRing(page.locator('.guide-nav a:not([aria-current="page"])').first(), focusColor);
 
   await page.goto("/university.html?id=mit-usa-cambridge");

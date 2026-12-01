@@ -612,14 +612,13 @@
   padding: var(--space-1);
   width: min(360px, calc(100vw - 2 * var(--layout-page-gutter)));
   max-width: calc(100vw - 2 * var(--layout-page-gutter));
+  flex-direction: column;
+  gap: var(--space-1);
   transform-origin: top right;
 }
 
-.u-recent-popover:popover-open,
-.u-recent-popover.is-open {
+.u-recent-popover:is(:popover-open, .is-open) {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
 }
 
 /* Anchor natively beneath the trigger aligned to its end edge; flip automatically at viewport boundaries.

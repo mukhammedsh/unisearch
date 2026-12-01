@@ -445,11 +445,11 @@
   background: var(--surface-raised);
   box-shadow: var(--shadow-md);
   color: var(--text);
+  gap: var(--space-1);
 }
 
 .guide-link-preview:popover-open {
   display: grid;
-  gap: var(--space-1);
 }
 
 .guide-link-preview__eyebrow {

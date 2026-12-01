@@ -17,7 +17,7 @@ const NON_DISMISS_SELECTOR = [
   ".d-gallery-navigation",
   ".d-photo-zoom-controls",
   ".d-gallery-error",
-  ".center-loading-spinner",
+  ".ui-spinner",
 ].join(", ");
 
 function isDismissibleDarkArea(dialog, canvas, clientX, clientY) {
@@ -53,7 +53,7 @@ function displayPhoto(host, photo, alt, { onLoad, onUnavailable, retry } = {}) {
   image.alt = alt;
   image.draggable = false;
   image.hidden = true;
-  host.innerHTML = `<span class="center-loading-spinner center-loading-spinner--sm" role="status" aria-label="${escapeHtmlAttr(t("common.loading", "Loading"))}"></span>
+  host.innerHTML = `<progress class="ui-spinner" aria-label="${escapeHtmlAttr(t("common.loading", "Loading"))}"></progress>
     <span class="d-gallery-error" hidden role="status">${escapeHtml(t("university.gallery.unavailable", "Photo unavailable"))}</span>`;
   const [spinner, error] = host.children;
   image.addEventListener("load", () => {

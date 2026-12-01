@@ -211,6 +211,7 @@ Check this table before building a UI element. Extend the shared component with 
 | Modal, confirmation, phone bottom sheet, filter drawer | `<dialog class="ui-dialog">`, `.ui-dialog--sheet`, `.ui-dialog__close` | `components/dialog.js` |
 | Status, funding, or level label | `.ui-badge` (+ tone modifiers) | `components/badge.js` (`badgeClass`) |
 | Number count | `.ui-counter`, `.ui-counter--accent` | — |
+| Loading spinner | `.ui-spinner` (`--xs`, `--lg`) | Indeterminate `<progress>` (standalone) or `aria-hidden="true"` `<span>` (beside status text) |
 | Month calendar | `shared/11-calendar.css` | — |
 
 ### Buttons

@@ -417,7 +417,7 @@ export function renderSummary(cards, intro = "") {
 }
 
 const renderLoading = () => `<div class="overview-summary__body"><div class="overview-summary__heading"><div class="overview-summary__title" role="heading" aria-level="2">${escapeHtml(label("title"))}</div></div>
-  <div class="overview-summary__state" role="status"><div class="center-loading-spinner"></div><span>${escapeHtml(label("loading"))}</span></div></div>`;
+  <div class="overview-summary__state" role="status"><span class="ui-spinner ui-spinner--lg" aria-hidden="true"></span><span>${escapeHtml(label("loading"))}</span></div></div>`;
 const renderError = () => `<div class="overview-summary__body"><div class="overview-summary__heading"><div class="overview-summary__title" role="heading" aria-level="2">${escapeHtml(label("title"))}</div></div>
   <div class="overview-summary__state" role="alert"><p>${escapeHtml(label("error"))}</p><button type="button" class="overview-summary__link" data-summary-retry>${escapeHtml(label("retry"))}</button></div></div>`;
 
