@@ -829,6 +829,10 @@ a.d-cover-credit:hover {
   background: var(--card);
 }
 
+.d-data-report {
+  padding: 0 var(--space-4) var(--space-4);
+}
+
 .d-site-link {
   line-height: 0;
   min-height: var(--control-height-lg);

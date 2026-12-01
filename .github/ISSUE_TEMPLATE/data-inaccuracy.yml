@@ -1,0 +1,49 @@
+name: Report an inaccuracy
+description: Report incorrect or outdated information on a UniSearch university page.
+title: "[Data] "
+body:
+  - type: markdown
+    attributes:
+      value: GitHub issues are public. Leave out personal details, application documents, and profile information.
+  - type: input
+    id: university
+    attributes:
+      label: University name
+    validations:
+      required: true
+  - type: input
+    id: university_id
+    attributes:
+      label: UniSearch university ID
+  - type: input
+    id: program
+    attributes:
+      label: Program
+  - type: input
+    id: route
+    attributes:
+      label: Application route
+  - type: input
+    id: tab
+    attributes:
+      label: Page section
+  - type: input
+    id: language
+    attributes:
+      label: Interface language
+  - type: input
+    id: page_url
+    attributes:
+      label: UniSearch page address
+  - type: textarea
+    id: correction
+    attributes:
+      label: What should change?
+      description: Tell us what you saw and what the university currently publishes.
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Official source
+      description: Share a link to an official university page or document if available.

@@ -8,12 +8,13 @@ import {
 import { renderErrorScreen } from "../../components.js";
 import { classifyError } from "../../components/network-status.js";
 import { formatPrice } from "../../currency.js";
-import { t, tFormat } from "../../i18n.js";
+import { getCurrentLanguage, t, tFormat } from "../../i18n.js";
 import { extractUniversityIdFromLocation, routeUniversities } from "../../routes.js";
 import { initUniversityTranslations, loadAdmissionsTranslationsForUniversity } from "../../university-translations.js";
 import { renderExtraSection, renderOverviewSection, renderProgramsSection, renderQualificationGuidance, resolveProgramByIdentifier, resolveProgramByName } from "./render-content.js";
 import { getAdmissionContextProfile, getFinanceChoicesForStudyLevel, getFinanceForChoice, renderAdmissionSection, renderDeadlinesTabSection, renderFinanceSection, selectAdmissionProgram } from "./render-sections.js";
 import { mountAdmissionsCatalog } from "./admissions-controller.js";
+import { mountDataReport } from "./data-report.js";
 import { mountTabsNavigation, setupUniversityTabs } from "./tabs-navigation.js";
 import { mountOverviewSummary } from "./overview-summary.js";
 import { mountUniversityGallery } from "./gallery.js";
@@ -48,6 +49,7 @@ let detailAdmissionsCleanup = null;
 let detailOverviewSummaryCleanup = null;
 let detailGalleryCleanup = null;
 let detailTabsCleanup = null;
+let detailDataReportCleanup = null;
 let detailPageVersion = 0;
 
 function clearDetailLanguageSkeletons() {
@@ -99,6 +101,8 @@ function cleanupDetailListeners() {
   detailGalleryCleanup = null;
   detailTabsCleanup?.();
   detailTabsCleanup = null;
+  detailDataReportCleanup?.();
+  detailDataReportCleanup = null;
   detailAdmissionsCleanup?.();
   detailAdmissionsCleanup = null;
   detailOverviewSummaryCleanup?.();
@@ -549,6 +553,11 @@ export async function initUniversityPage(options = {}) {
     }
     document.body.classList.toggle("university--reviewed", reviewed);
     rememberRecentUniversity(universityId);
+    const legacyPrograms = reviewed ? undefined : new Set((university.academics?.programs || [])
+      .map((program) => String(program.id || program.source_name || program.name || program.program_name || "").trim()));
+    detailDataReportCleanup = mountDataReport({
+      universityId, universityName: trUniversityName(university), language: getCurrentLanguage(), reviewed, legacyPrograms,
+    });
 
     if (reviewed) {
       renderReviewedUniversityPage({ id, preserveVisibleContent, university, universityId, cardEl });
