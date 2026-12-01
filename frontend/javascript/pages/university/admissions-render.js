@@ -187,7 +187,7 @@ export function admissionDeadlineTitle(event) {
   const name = round ? tFormat("university.deadlines.round", { number: round[1] })
     : event.name === "Early Action" ? t("university.admissions.reading.early_action")
       : event.name === "Regular Action" ? t("university.admissions.reading.regular_action")
-        : event.name === "MBA Early" ? t("university.deadlines.mba_early") : deadlineEntryName(event.name, { id: event.nameId }) || admissionsCycleLabel(event.name, { id: event.nameId });
+        : event.name === "MBA Early" ? t("university.deadlines.mba_early") : deadlineEntryName(event.name) || admissionsCycleLabel(event.name, { id: event.nameId });
   const title = event.kind === "test" && event.applicationCategory === "financial_support" && event.examId
     ? tFormat("university.deadlines.test_for_funding", { exam: getExamDisplayName(event.examId) }) : name ? `${kind} · ${name}` : kind;
   return event.publicationStatus === "published_dated_reference" ? `${title} · ${datedReferenceLabel(event.cycle, { id: event.cycleId })}` : title;

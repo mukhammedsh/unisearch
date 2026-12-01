@@ -7,7 +7,6 @@ Request handling reads a records file only together with its institution, checks
 
 from __future__ import annotations
 
-import hashlib
 import json
 import re
 from collections import defaultdict
@@ -23,12 +22,21 @@ from app.schemas.admissions_structured import (
     RequirementRecord,
     StructuredFile,
 )
+from app.services.admissions_structured_common import (
+    STRUCTURED_PUBLICATION_STATES,
+    STRUCTURED_REVIEW_STATES,
+    content_sha256,
+    dump_records,
+    fact_content_sha256,
+    reviewed_fact_content,
+    scope_options,
+)
+from app.services.admissions_structured_dates import date_record_problems
+from app.services.admissions_structured_minimums import minimum_record_problems
+from app.services.admissions_structured_requirements import requirement_record_problems
 from pydantic import ValidationError
 
 STRUCTURED_DIR_NAME = "structured"
-STRUCTURED_REVIEW_STATES = frozenset({"verified", "verified_with_limits", "carried_forward"})
-# Limited or partial publication is usable only for values captured by explicit structured records.
-STRUCTURED_PUBLICATION_STATES = frozenset({"published", "published_with_limits", "partially_published"})
 # Labels that name the billing period itself rather than quote the source.
 GENERIC_PERIOD_LABELS = {"Academic year": "academic_year", "Whole program": "whole_program", "Per credit": "per_credit"}
 # The index treats one academic year as nine months, so a published nine-month figure states an academic year.
@@ -43,8 +51,6 @@ _BILLING_WORDS = {
 _CURRENCY_MARKS = {"GBP": ("GBP", "£"), "USD": ("USD", "$"), "KZT": ("KZT", "₸", "tenge"), "EUR": ("EUR", "€")}
 _NUMBER_RE = re.compile(r"\d[\d,]*(?:\.\d+)?")
 _YEAR_RE = re.compile(r"(20\d{2})(?:\s*[-/–]\s*(20\d{2}|\d{2})(?!\d))?")
-# Fields derived after review: excluded so a remapped status or resolved applicability keeps reviewed hashes.
-_DERIVED_FACT_KEYS = ("applicability", "normalized_status")
 
 
 Record = PriceRecord | DateRecord | MinimumRecord | RequirementRecord
@@ -57,17 +63,6 @@ class StructuredRecordsError(ValueError):
         self.problems = problems
         shown = "; ".join(problems[:20]) + (f"; ... {len(problems) - 20} more" if len(problems) > 20 else "")
         super().__init__(f"{institution_id}: {shown}")
-
-
-def reviewed_fact_content(fact: Mapping[str, Any]) -> dict[str, Any]:
-    """The reviewed source content of a fact, without its derived status and applicability."""
-    return {key: value for key, value in fact.items() if key not in _DERIVED_FACT_KEYS}
-
-
-def fact_content_sha256(fact: Mapping[str, Any]) -> str:
-    """Hash shared by price records and reviewed assessment mappings."""
-    encoded = json.dumps(reviewed_fact_content(fact), ensure_ascii=False, sort_keys=True, separators=(",", ":"))
-    return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
 
 
 def structured_path(directory: Path, institution_id: str) -> Path:
@@ -106,8 +101,6 @@ def load_structured_records(directory: Path, institution_ids: Iterable[str]) -> 
 
 def serialize_structured_file(institution_id: str, records: Iterable[Record]) -> str:
     """The one canonical text of a records file; the index stores the SHA-256 of exactly this text."""
-    from app.services.admissions_index import dump_records
-
     payload = StructuredFile(schema_version=STRUCTURED_SCHEMA_VERSION, institution_id=institution_id, records=list(records))
     rows = [record.model_dump(mode="json", exclude_defaults=True) for record in payload.records]
     body = {"schema_version": payload.schema_version, "institution_id": institution_id, "records": rows}
@@ -124,8 +117,6 @@ def read_runtime_records(path: Path, expected_sha256: str, institution_id: str) 
     Preparation, the rebuild command and the audit already checked every row with the models; a request only needs to
     know that the file is the one the index was built from.
     """
-    from app.services.admissions_index import content_sha256
-
     try:
         raw = path.read_bytes()
     except OSError as error:
@@ -184,22 +175,6 @@ def resolve_record_scope(record: PriceRecord, fact: Mapping[str, Any], options: 
     option_levels = sorted({level for option_id in option_ids for level in (options.get(option_id, {}).get("levels") or [])})
     levels = option_levels if explicit else list(scope.get("levels") or [])
     return option_ids, sorted(set(levels or option_levels))
-
-
-def scope_options(fact: Mapping[str, Any], options: Mapping[str, Mapping[str, Any]], routes: Mapping[str, Mapping[str, Any]]) -> set[str]:
-    """Options the fact itself covers: its options, a reviewed listed set, or its routes, limited to its levels."""
-    scope = fact.get("scope") or {}
-    attributes = fact.get("attributes") or {}
-    if scope.get("option_ids"):
-        covered = set(scope["option_ids"])
-    elif attributes.get("listed_option_ids"):
-        covered = set(attributes["listed_option_ids"])
-    elif scope.get("route_ids"):
-        covered = {option_id for route_id in scope["route_ids"] for option_id in (routes.get(route_id, {}).get("option_ids") or [])}
-    else:
-        covered = set(options)
-    levels = set(scope.get("levels") or [])
-    return {option_id for option_id in covered if not levels or levels.intersection(options.get(option_id, {}).get("levels") or [])}
 
 
 def _label_supported(label: str, text: str, billing_period: str) -> bool:
@@ -328,10 +303,6 @@ def _general_price_overlaps(records: list[PriceRecord], facts: Mapping[str, Mapp
 
 def validate_records(institution: Mapping[str, Any], records: list[Record]) -> None:
     """Check every price, date, minimum, and requirement record against its fact; raise one error listing every problem found."""
-    from app.services.admissions_structured_dates import date_record_problems
-    from app.services.admissions_structured_minimums import minimum_record_problems
-    from app.services.admissions_structured_requirements import requirement_record_problems
-
     institution_id = str((institution.get("institution") or {}).get("id") or "")
     own_name = str((institution.get("institution") or {}).get("official_name") or "")
     facts = {row["id"]: row for row in institution.get("facts") or [] if isinstance(row, dict) and isinstance(row.get("id"), str)}

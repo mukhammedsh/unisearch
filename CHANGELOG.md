@@ -2,11 +2,19 @@
 
 All notable changes to UniSearch are documented here.
 
-## 10.11.1 (2026-12-02) - Social preview palette refresh
+## 10.11.1 (2026-12-02) - Social preview refresh and code quality fixes
 
 ### Changed
 
 - Refresh the shared link preview image for messengers and social networks to match the dark Academic Atlas palette and standard 1200×630 card dimensions.
+
+### Fixed
+
+- Localize past-cycle deadline reference labels using their cycle translation entries when available, instead of ignoring the cycle identifier.
+
+### Maintenance
+
+- Break cyclic module dependencies across the admissions structured-record validators and catalog index builder, and resolve static-analysis warnings in unit tests.
 
 ### Maintenance
 

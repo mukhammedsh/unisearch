@@ -2,7 +2,6 @@ import './setup.mjs';
 import { initTestI18n } from "./helpers/i18n-test-loader.mjs";
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { readFile } from 'node:fs/promises';
 import fs from 'node:fs';
 
 
