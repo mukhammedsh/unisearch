@@ -230,31 +230,32 @@ function table(caption, headings, rows) {
 }
 
 function requirements(rows, resolved, coveredFactIds = null) {
-  const hasAcademicTests = rows.some(row => reviewed(row) && row.value?.presence && Array.isArray(row.value?.alternatives));
+  const recordsByFact = new Map((Array.isArray(resolved.requirement_records) ? resolved.requirement_records : []).map(record => [record.fact_id, record]));
+  const hasAcademicTests = rows.some(row => reviewed(row) && recordsByFact.get(row.id)?.category === "exam_presence");
   return rows.filter(reviewed).map(row => {
-    const value = row.value;
-    if (!value || typeof value !== "object") return "";
-    if (value.presence && Array.isArray(value.alternatives) && value.alternatives.every(item => typeof item === "string")) {
+    const record = recordsByFact.get(row.id);
+    if (record?.category === "exam_presence") {
       if (coveredFactIds?.has(row.id)) {
         resolved.readingSources?.cite(row.source_ids, row.checked_at);
         return "";
       }
-      return `<section class="admissions-reading__section"><h3>${escapeHtml(label("tests"))}</h3><p><strong>${escapeHtml(value.alternatives.join(` ${label("or")} `))}</strong> · ${renderAdmissionsValue(value.presence)}</p>${value.cutoff === null ? `<p class="admissions-reading__note">${escapeHtml(label("no_numeric_cutoff"))}</p>` : ""}${sourceNote(row, resolved)}</section>`;
+      return `<section class="admissions-reading__section"><h3>${escapeHtml(label("tests"))}</h3><p><strong>${escapeHtml(record.alternatives.join(` ${label("or")} `))}</strong> · ${renderAdmissionsValue(record.presence)}</p>${record.no_numeric_cutoff ? `<p class="admissions-reading__note">${escapeHtml(label("no_numeric_cutoff"))}</p>` : ""}${sourceNote(row, resolved)}</section>`;
     }
-    if (Array.isArray(value.minima_and_recommendations)) {
-      const exams = value.minima_and_recommendations.filter(exam => typeof exam.exam === "string");
+    if (record?.category === "language_recommendation") {
+      const exams = (record.exams || []).filter(exam => typeof exam.label === "string");
       const entries = exams.map(exam => [
-        `${escapeHtml(exam.exam)}${exam.test_date_before || exam.test_date_from ? `<small>${escapeHtml(label(exam.test_date_before ? "test_before" : "test_from"))} ${escapeHtml(exam.test_date_before || exam.test_date_from)}</small>` : ""}${exam.scale ? `<small>${escapeHtml(label("scale"))}: ${escapeHtml(exam.scale)}</small>` : ""}`,
-        renderAdmissionsValue(exam.minimum), renderAdmissionsValue(exam.recommended),
+        `${escapeHtml(exam.label)}${exam.test_date_before || exam.test_date_from ? `<small>${escapeHtml(label(exam.test_date_before ? "test_before" : "test_from"))} ${escapeHtml(exam.test_date_before || exam.test_date_from)}</small>` : ""}${exam.scale ? `<small>${escapeHtml(label("scale"))}: ${escapeHtml(exam.scale)}</small>` : ""}`,
+        renderAdmissionsValue(exam.minimum), renderAdmissionsValue(exam.recommended ?? null),
       ]);
-      const condition = row.conditions?.find(item => item.when === "Non-native English speaker AND (using English for fewer than five years OR not speaking English at home or school)");
       // A score floor for an optional test applies only to applicants who take it; a bare "Minimum" would read as a requirement.
-      const minimumHeading = label(value.presence === "required" ? "minimum" : "minimum_if_taken");
+      const minimumHeading = label(record.presence === "required" ? "minimum" : "minimum_if_taken");
       const summaryLines = coveredFactIds?.has(row.id)
         ? ""
-        : `<p>${renderAdmissionsValue(value.presence)}</p>${condition ? `<p>${escapeHtml(label("english_condition"))}</p>` : ""}`;
+        : `<p>${renderAdmissionsValue(record.presence)}</p>${record.non_native_english_only ? `<p>${escapeHtml(label("english_condition"))}</p>` : ""}`;
       return `<section class="admissions-reading__section"><h3>${escapeHtml(label("language"))}</h3>${summaryLines}${table(label("language_scores"), [label("exam"), minimumHeading, label("recommended")], entries)}${sourceNote(row, resolved)}</section>`;
     }
+    const value = row.value;
+    if (!value || typeof value !== "object") return "";
     if (Array.isArray(value.required) && value.required.every(item => typeof item === "string") && ["documents", "application_process"].includes(row.topic)) {
       const documentLabels = {
         "MIT application including essays/activities/academics": "document_application",

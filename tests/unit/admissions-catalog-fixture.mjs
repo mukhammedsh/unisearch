@@ -33,12 +33,13 @@ export async function readAdmissionsCatalog() {
 const PAGE_EXCLUDED_FIELDS = {
   price: new Set(["kind", "fact_sha256", "terms_evidence"]),
   date: new Set(["kind", "fact_sha256"]),
+  requirement: new Set(["kind", "fact_sha256"]),
 };
 
 /**
  * The structured records of one kind of one institution, projected as the admissions-context response carries them.
  * @param {string} institutionId
- * @param {"price"|"date"} kind
+ * @param {"price"|"date"|"requirement"} kind
  * @returns {Promise<Array<object>>}
  */
 async function readStructuredRecords(institutionId, kind) {
@@ -67,6 +68,13 @@ export const readPriceRecords = (institutionId) => readStructuredRecords(institu
  * @returns {Promise<Array<object>>}
  */
 export const readDateRecords = (institutionId) => readStructuredRecords(institutionId, "date");
+
+/**
+ * The reviewed requirement guidance records of one institution, without review hashes.
+ * @param {string} institutionId
+ * @returns {Promise<Array<object>>}
+ */
+export const readRequirementRecords = (institutionId) => readStructuredRecords(institutionId, "requirement");
 
 /**
  * The records the admissions-context response carries for one resolved context (mirrors `_context_records`): records of

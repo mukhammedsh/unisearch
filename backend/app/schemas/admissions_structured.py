@@ -1,9 +1,9 @@
-"""Strict reviewed price, date, and minimum records of the admissions catalog (`admissions-structured-1.2`).
+"""Strict reviewed price, date, minimum, and requirement records of the admissions catalog (`admissions-structured-1.3`).
 
 A record never restates a fact's scope, cycle, status, or sources. It names one reviewed fact by ID and content
 hash and adds only the typed values the index and the pages need; consistency with that fact is checked by
-`app.services.admissions_structured` (prices), `app.services.admissions_structured_dates` (dates), and
-`app.services.admissions_structured_minimums` (minimums).
+`app.services.admissions_structured` (prices), `app.services.admissions_structured_dates` (dates),
+`app.services.admissions_structured_minimums` (minimums), and `app.services.admissions_structured_requirements` (requirements).
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ from typing import Annotated, Final, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, StrictInt, model_validator
 
-STRUCTURED_SCHEMA_VERSION: Final = "admissions-structured-1.2"
+STRUCTURED_SCHEMA_VERSION: Final = "admissions-structured-1.3"
 
 _ID_PATTERN = r"^[a-z0-9][a-z0-9:._-]*$"
 _SHA256_PATTERN = r"^[0-9a-f]{64}$"
@@ -342,6 +342,7 @@ class ExamAlternativesCheck(_Strict):
     id: RecordId
     kind: Literal["exam_alternatives"]
     scope: CheckScope | None = None
+    no_numeric_cutoff: StrictBool = False
     alternatives: list[CredentialAlternative | ExamPresenceAlternative] = Field(min_length=1)
 
 
@@ -476,7 +477,6 @@ class MinimumRecord(_Strict):
     kind: Literal["minimum"]
     fact_id: Label
     fact_sha256: Sha256
-    source_publication_status: Label | None = None
     scope: MinimumScope = Field(default_factory=MinimumScope)
     checks: list[MinimumCheck] = Field(min_length=1)
     remaining_conditions: list[LongLabel] = Field(default_factory=list)
@@ -489,17 +489,106 @@ class MinimumRecord(_Strict):
                 raise ValueError(f"duplicate check ID {check.id!r}")
             check_ids.add(check.id)
         kinds = {check.kind for check in self.checks}
-        if "unassessed_minimum" in kinds and (len(self.checks) != 1 or self.remaining_conditions or self.source_publication_status is not None):
+        if "unassessed_minimum" in kinds and (len(self.checks) != 1 or self.remaining_conditions):
             raise ValueError("unassessed_minimum must be the sole check without remaining conditions")
         return self
 
 
-StructuredRecord = Annotated[PriceRecord | DateRecord | MinimumRecord, Field(discriminator="kind")]
-_KIND_ORDER: Final[dict[str, int]] = {"price": 0, "date": 1, "minimum": 2}
+RequirementCategory = Literal[
+    "language_recommendation",
+    "ielts_levels",
+    "course_english_level",
+    "english_not_required",
+    "exam_presence",
+]
+
+
+class RecommendedLanguageExam(_Strict):
+    """One published language exam entry inside a non-assessed recommendation record."""
+
+    exam_id: Label
+    label: Label
+    scale: Label | None = None
+    test_date_before: IsoDate | None = None
+    test_date_from: IsoDate | None = None
+    minimum: Amount
+    recommended: Amount | None = None
+
+    @model_validator(mode="after")
+    def _consistent_shape(self) -> RecommendedLanguageExam:
+        if self.test_date_before is not None and self.test_date_from is not None:
+            raise ValueError("a test date boundary cannot set both test_date_before and test_date_from")
+        if self.recommended is not None and self.recommended < self.minimum:
+            raise ValueError("recommended score cannot be below minimum")
+        return self
+
+
+class IeltsBand(_Strict):
+    """Published IELTS Academic overall band and optional per-section minimum."""
+
+    overall: Amount
+    section: Amount | None = None
+
+
+class RequirementRecord(_Strict):
+    """Reviewed non-assessed requirement or language guidance record bound to one fact."""
+
+    id: RecordId
+    kind: Literal["requirement"]
+    category: RequirementCategory
+    fact_id: Label
+    fact_sha256: Sha256
+    presence: Label | None = None
+    presence_kind: Literal["required", "recommended", "strongly_recommended", "conditional"] | None = None
+    non_native_english_only: StrictBool = False
+    exams: list[RecommendedLanguageExam] = Field(default_factory=list)
+    standard: IeltsBand | None = None
+    higher: IeltsBand | None = None
+    level: Literal["standard", "higher"] | None = None
+    alternatives: list[Label] = Field(default_factory=list)
+    no_numeric_cutoff: StrictBool = False
+
+    @model_validator(mode="after")
+    def _consistent_shape(self) -> RequirementRecord:
+        errors: list[str] = []
+        if self.category == "language_recommendation":
+            if self.presence not in ("strongly_recommended", "recommended", "required"):
+                errors.append("language_recommendation requires presence in required/recommended/strongly_recommended")
+            if not self.exams:
+                errors.append("language_recommendation requires at least one exam")
+            if any(value is not None for value in (self.presence_kind, self.standard, self.higher, self.level)) or self.alternatives or self.no_numeric_cutoff:
+                errors.append("language_recommendation carries unexpected fields for another category")
+        elif self.category == "ielts_levels":
+            if self.standard is None or self.higher is None:
+                errors.append("ielts_levels requires both standard and higher bands")
+            if any(value is not None for value in (self.presence, self.presence_kind, self.level)) or self.non_native_english_only or self.exams or self.alternatives or self.no_numeric_cutoff:
+                errors.append("ielts_levels carries unexpected fields for another category")
+        elif self.category == "course_english_level":
+            if self.level is None:
+                errors.append("course_english_level requires level")
+            if any(value is not None for value in (self.presence, self.presence_kind, self.standard, self.higher)) or self.non_native_english_only or self.exams or self.alternatives or self.no_numeric_cutoff:
+                errors.append("course_english_level carries unexpected fields for another category")
+        elif self.category == "english_not_required":
+            if any(value is not None for value in (self.presence, self.presence_kind, self.standard, self.higher, self.level)) or self.non_native_english_only or self.exams or self.alternatives or self.no_numeric_cutoff:
+                errors.append("english_not_required carries unexpected fields for another category")
+        elif self.category == "exam_presence":
+            if not self.presence or self.presence_kind is None or not self.alternatives:
+                errors.append("exam_presence requires presence, presence_kind, and non-empty alternatives")
+            if any(value is not None for value in (self.standard, self.higher, self.level)) or self.non_native_english_only or self.exams:
+                errors.append("exam_presence carries unexpected fields for another category")
+        if len(set(self.alternatives)) != len(self.alternatives):
+            errors.append("alternatives must not repeat")
+        if errors:
+            raise ValueError("; ".join(errors))
+        return self
+
+
+StructuredRecord = Annotated[PriceRecord | DateRecord | MinimumRecord | RequirementRecord, Field(discriminator="kind")]
+_KIND_ORDER: Final[dict[str, int]] = {"price": 0, "date": 1, "minimum": 2, "requirement": 3}
 
 
 class StructuredFile(_Strict):
-    schema_version: Literal["admissions-structured-1.2"]
+    schema_version: Literal["admissions-structured-1.3"]
     institution_id: Label
     records: list[StructuredRecord]
 
@@ -508,17 +597,22 @@ class StructuredFile(_Strict):
         seen: set[str] = set()
         duplicates: set[str] = set()
         minimum_facts: set[str] = set()
+        requirement_facts: set[str] = set()
         last_order = -1
         for record in self.records:
             (duplicates if record.id in seen else seen).add(record.id)
             order = _KIND_ORDER[record.kind]
             if order < last_order:
-                raise ValueError("records must appear in order: price, date, minimum")
+                raise ValueError("records must appear in order: price, date, minimum, requirement")
             last_order = order
             if isinstance(record, MinimumRecord):
                 if record.fact_id in minimum_facts:
                     raise ValueError(f"duplicate minimum record for fact {record.fact_id!r}")
                 minimum_facts.add(record.fact_id)
+            elif isinstance(record, RequirementRecord):
+                if record.fact_id in requirement_facts:
+                    raise ValueError(f"duplicate requirement record for fact {record.fact_id!r}")
+                requirement_facts.add(record.fact_id)
         if duplicates:
             raise ValueError(f"duplicate record IDs: {sorted(duplicates)}")
         return self

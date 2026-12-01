@@ -53,6 +53,7 @@ On a phone, Universities, Saved, and Profile are now one tap away in a tab bar a
 - The connection status banner stays visible above open dialogs.
 - Opening catalog filters on a phone or tablet moves keyboard focus into them; before, it stayed on the page behind.
 - In comparison, choosing a fee status from the keyboard keeps focus on your choice after the prices reload.
+- MIT's required SAT/ACT checklist entry again notes that there is no passing score and decisions review the whole application.
 - Info tooltips in catalog filters and scrollable panels are no longer clipped by the filter sidebar or drawer and stay above surrounding layers.
 - Keep the details arrow still on university cards while compare mode is active.
 - Admission dates rechecked on the universities' own pages. Imperial's Executive MBA shows all seven rounds for January 2027 entry, including the late seventh round (October 27, 2026), with their 23:59 UK deadlines and decision dates. MIT's Linguistics, HST Bioastronautics, EECS, SES, TPP and Brain and Cognitive Sciences deadlines appear in the dates table as the department publishes them (only HST says it repeats every year), DEDP shows January 15, 2027 at 11:59 PM ET, Political Science December 15, 2026, Evening MBA rounds close at 3:00 p.m. EST, and transfer windows say when admitted students reply. Stanford Bioengineering and Civil and Environmental Engineering show their December 1, 2026 deadline. MFC CDT doctoral deadlines show the day without a year, as the page does.
@@ -88,6 +89,7 @@ On a phone, Universities, Saved, and Profile are now one tap away in a tab bar a
 - The data audit rejects a program that has its own tuition but still receives a university-wide price, and MIT's Sloan fee and Master of Finance price conflicts are resolved in the accepted research draft with the Registrar's tuition tables as the source.
 - Date records accept a day written as "December 15th", a whole hour written as "2 pm" or "2 p.m", and the PST time-zone label; the corrected facts were changed in the accepted research drafts, so a new preparation keeps them.
 - Published entry minimums for MIT, Imperial, Stanford and Nazarbayev University now live as strict minimum records alongside each university's price and date records, replacing the separate assessments file and eliminating per-request fact-value guessing and repeated file hashing; requirements match and UniFit results remain unchanged, and data checks validate every exam, language, GPA scale, date window and covered-minimum reference against the catalog registries.
+- Non-assessed English guidance (MIT's non-native English recommendation, Imperial's Standard and Higher IELTS bands, Stanford's no-English-test policy, and no-passing-score test flags) now comes from strict requirement records validated against the language registry and fact hashes instead of frontend text matching, and minimum checks apply one unified status rule across published, limited, and partial records.
 
 ## 10.10.4 (2026-11-29) - Faster university loading and stable source disclosures
 

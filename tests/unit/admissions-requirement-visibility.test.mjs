@@ -69,34 +69,49 @@ test("a total that meets the minimum while section scores are missing is partly 
 });
 
 test("a recommendation is not listed as still to prepare and keeps its condition on the Overview", () => {
-  const english = fact("english", "language_tests", { presence: "strongly_recommended", minima_and_recommendations: [{ exam: "IELTS Academic", minimum: 7, recommended: 7.5 }] },
-    { conditions: [{ when: "Non-native English speaker AND (using English for fewer than five years)" }] });
-  const [plain] = checklistItems(resolvedWith([english]));
+  const english = fact("english", "language_tests", {});
+  const rec = {
+    id: "english-guidance",
+    category: "language_recommendation",
+    fact_id: "english",
+    presence: "strongly_recommended",
+    non_native_english_only: true,
+    exams: [{ exam_id: "IELTS", label: "IELTS Academic", minimum: 7, recommended: 7.5 }],
+  };
+  const [plain] = checklistItems(resolvedWith([english], { requirement_records: [rec] }));
   assert.equal(plain.mark, "recommended");
   assert.match(plain.text, /strongly recommended.*if English is not your first language/);
-  const [withProfile] = checklistItems(resolvedWith([english]), { languages: [] });
+  const [withProfile] = checklistItems(resolvedWith([english], { requirement_records: [rec] }), { languages: [] });
   assert.match(withProfile.text, /IELTS Academic — minimum 7\.0, recommended 7\.5, if English is not your first language/);
-  const [notNative] = checklistItems(resolvedWith([english]), { languages: [{ code: "ru", kind: "native" }] });
+  const [notNative] = checklistItems(resolvedWith([english], { requirement_records: [rec] }), { languages: [{ code: "ru", kind: "native" }] });
   assert.doesNotMatch(notNative.text, /first language/);
+  // Without requirement_records (older API response) it degrades safely without throwing.
+  assert.deepEqual(checklistItems(resolvedWith([english]), { languages: [] }), []);
 });
 
 test("the English requirement is visible: no test required (Stanford) and the course's IELTS level with section minimum (Imperial)", () => {
-  const stanford = fact("review", "international_applicant_treatment", "Citizenship does not change the route. Undergraduate English-proficiency exams are not required; fluency in English is an admission prerequisite, and applicants may self-report English exam scores if they wish.");
-  const [none] = englishRequirementItems(resolvedWith([stanford]));
+  const stanford = fact("review", "international_applicant_treatment", "Citizenship does not change the route.");
+  const stanfordRec = { id: "review-guidance", category: "english_not_required", fact_id: "review" };
+  const [none] = englishRequirementItems(resolvedWith([stanford], { requirement_records: [stanfordRec] }));
   assert.equal(none.mark, "note");
   assert.match(none.text, /^English test: not required\./);
-  // A sentence that exempts only some applicants is not "no test needed".
-  assert.deepEqual(englishRequirementItems(resolvedWith([fact("x", "language_tests", "English-proficiency exams are not required for applicants who studied in English.")])), []);
-  const ielts = fact("imperial-english-ielts-academic", "language_tests", { standard: { overall: 6.5, each_element: 6 }, higher: { overall: 7, each_element: 6.5 } });
-  const course = (text) => fact("course", "course_specific_academic_requirements_and_selection", { course_english_language_requirement_level: text });
-  const [standard] = englishRequirementItems(resolvedWith([ielts, course("you must achieve the standard university requirement")]));
+  // Missing requirement_records (older API response) or mismatched/unreviewed facts degrade safely to [].
+  assert.deepEqual(englishRequirementItems(resolvedWith([stanford])), []);
+  assert.deepEqual(englishRequirementItems(resolvedWith([fact("x", "language_tests", "Conditional", { applicability: { status: "mismatched" } })], {
+    requirement_records: [{ id: "x-guidance", category: "english_not_required", fact_id: "x" }],
+  })), []);
+  const ielts = fact("imperial-english-ielts-academic", "language_tests", {});
+  const ieltsRec = { id: "ielts-guidance", category: "ielts_levels", fact_id: "imperial-english-ielts-academic", standard: { overall: 6.5, section: 6 }, higher: { overall: 7, section: 6.5 } };
+  const course = fact("course", "course_specific_academic_requirements_and_selection", {});
+  const courseStdRec = { id: "course-level", category: "course_english_level", fact_id: "course", level: "standard" };
+  const [standard] = englishRequirementItems(resolvedWith([ielts, course], { requirement_records: [ieltsRec, courseStdRec] }));
   assert.equal(standard.text, "English, Standard level for this course: IELTS 6.5, at least 6.0 in every section");
   assert.match(standard.note, /Other accepted tests/);
-  const [both] = englishRequirementItems(resolvedWith([ielts]));
+  const [both] = englishRequirementItems(resolvedWith([ielts], { requirement_records: [ieltsRec] }));
   assert.match(both.text, /Standard — IELTS 6\.5, at least 6\.0 in every section; Higher — IELTS 7\.0, at least 6\.5 in every section/);
   // A measured language check replaces these lines on the Overview.
-  assert.equal(checklistItems(resolvedWith([ielts, course("standard university requirement")]))[0].text, standard.text);
-  assert.match(renderAdmissionsKeyFacts(resolvedWith([ielts, course("standard university requirement")]), { now: new Date(2026, 10, 1) }), /IELTS 6\.5, at least 6\.0 in every section/);
+  assert.equal(checklistItems(resolvedWith([ielts, course], { requirement_records: [ieltsRec, courseStdRec] }))[0].text, standard.text);
+  assert.match(renderAdmissionsKeyFacts(resolvedWith([ielts, course], { requirement_records: [ieltsRec, courseStdRec] }), { now: new Date(2026, 10, 1) }), /IELTS 6\.5, at least 6\.0 in every section/);
 });
 
 test("funding shows award, coverage and deadline lines, and never points to records that say nothing", () => {

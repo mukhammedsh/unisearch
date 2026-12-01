@@ -43,10 +43,10 @@ test("Stanford internal and external route labels explain their access without r
   }
 });
 
-function context(rows, groups, dateRecords = []) {
+function context(rows, groups, dateRecords = [], requirementRecords = []) {
   return { selected_option: { id: "cs", title: "Computer Science" }, selected_route: { id: "first-year", shared_policy_context_ids: [] },
     facts: rows, fact_groups: groups, sources: [{ id: "official", title: "Official policy", url: "https://example.edu/admissions" }],
-    unknowns: [], assessment: {}, history: {}, date_records: dateRecords };
+    unknowns: [], assessment: {}, history: {}, date_records: dateRecords, requirement_records: requirementRecords };
 }
 
 /**
@@ -103,9 +103,13 @@ test("missing evidence and unassessed rules give distinct localized next steps w
 
 test("excerpts cite numbered sources that match one de-duplicated list with real titles", () => {
   setLanguage("rus", { emit: false });
-  const rows = [fact("tests", { presence: "required", alternatives: ["SAT", "ACT"] }, { source_ids: ["a", "b"] }),
-    fact("docs", { presence: "required", alternatives: ["IELTS"] }, { source_ids: ["b", "c", "unsafe"] })];
-  const resolved = { ...context(rows, { requirements: rows.map(row => row.id) }), sources: [
+  const rows = [fact("tests", {}, { source_ids: ["a", "b"] }),
+    fact("docs", {}, { source_ids: ["b", "c", "unsafe"] })];
+  const reqRecords = [
+    { id: "tests-req", category: "exam_presence", fact_id: "tests", presence: "required", presence_kind: "required", alternatives: ["SAT", "ACT"] },
+    { id: "docs-req", category: "exam_presence", fact_id: "docs", presence: "required", presence_kind: "required", alternatives: ["IELTS"] },
+  ];
+  const resolved = { ...context(rows, { requirements: rows.map(row => row.id) }, [], reqRecords), sources: [
     { id: "a", title: "Testing policy", url: "https://example.edu/tests", checked_at: "2026-10-01" },
     { id: "b", title: "Application", url: "https://example.edu/apply" },
     { id: "c", title: "Application copy", url: "https://example.edu/apply" },
@@ -131,8 +135,10 @@ test("excerpts cite numbered sources that match one de-duplicated list with real
 test("source lists fall back to a fact check date and identify an unrecorded date", () => {
   setLanguage("eng", { emit: false });
   const render = checkedAt => {
-    const row = fact("test-policy", { presence: "required", alternatives: ["SAT"] }, { source_ids: ["sat-policy"], checked_at: checkedAt });
-    const resolved = context([row], { requirements: [row.id] });
+    const row = fact("test-policy", {}, { source_ids: ["sat-policy"], checked_at: checkedAt });
+    const resolved = context([row], { requirements: [row.id] }, [], [
+      { id: "test-policy-req", category: "exam_presence", fact_id: "test-policy", presence: "required", presence_kind: "required", alternatives: ["SAT"] },
+    ]);
     resolved.sources = [{ id: "sat-policy", title: "SAT policy", url: "https://example.edu/tests" }];
     return renderApplicantSection(resolved, ["requirements"]).split('<details class="admissions-reading__references motion-disclosure"')[0];
   };
@@ -153,8 +159,9 @@ test("reading summaries disclose a carried-forward source review", () => {
 test("official pages that share a title get a short URL hint in the numbered list, unique titles stay unchanged", () => {
   setLanguage("eng", { emit: false });
   const page = "Application and Essays | Stanford Undergraduate Admission";
-  const rows = [fact("first", { presence: "required", alternatives: ["SAT"] }, { source_ids: ["first", "transfer", "other", "same-host"] })];
-  const resolved = { ...context(rows, { requirements: ["first"] }), sources: [
+  const rows = [fact("first", {}, { source_ids: ["first", "transfer", "other", "same-host"] })];
+  const reqRecords = [{ id: "first-req", category: "exam_presence", fact_id: "first", presence: "required", presence_kind: "required", alternatives: ["SAT"] }];
+  const resolved = { ...context(rows, { requirements: ["first"] }, [], reqRecords), sources: [
     { id: "first", title: page, url: "https://admission.stanford.edu/apply/first-year/apply.html" },
     { id: "transfer", title: page, url: "https://admission.stanford.edu/apply/transfer/apply.html" },
     { id: "other", title: "Financial aid", url: "https://example.edu/aid" },
@@ -198,8 +205,9 @@ test("periods are plain text: an entry year is stated once when shared, beside e
 
 test("official sources, full records, additional references and unresolved information sit behind one closed Sources disclosure", () => {
   setLanguage("eng", { emit: false });
-  const rows = [fact("tests", { presence: "required", alternatives: ["SAT", "ACT"] }), fact("internal", "Graduate residence policy", { scope: { option_ids: [], route_ids: [] }, topic: "funding" })];
-  const resolved = { ...context(rows, { requirements: ["tests", "internal"] }), unknowns: [{ id: "gap", reason: "Interview policy is not published.", scope: {}, source_ids: ["official"] }] };
+  const rows = [fact("tests", {}), fact("internal", "Graduate residence policy", { scope: { option_ids: [], route_ids: [] }, topic: "funding" })];
+  const reqRecords = [{ id: "tests-req", category: "exam_presence", fact_id: "tests", presence: "required", presence_kind: "required", alternatives: ["SAT", "ACT"] }];
+  const resolved = { ...context(rows, { requirements: ["tests", "internal"] }, [], reqRecords), unknowns: [{ id: "gap", reason: "Interview policy is not published.", scope: {}, source_ids: ["official"] }] };
   const html = renderApplicantSection(resolved, ["requirements"]);
   const disclosures = html.split('<details class="admissions-reading__references admissions-reading__provenance motion-disclosure" data-all-records');
   assert.equal(disclosures.length, 2);
@@ -494,29 +502,37 @@ test("UCAS Medicine and other courses retain separate published deadlines", () =
 
 test("requirements distinguish required alternatives from conditional language recommendations", () => {
   setLanguage("rus", { emit: false });
-  const rows = [fact("sat", { presence: "required", alternatives: ["SAT", "ACT"], cutoff: null }),
-    fact("english", { presence: "strongly_recommended", minima_and_recommendations: [{ exam: "IELTS Academic", minimum: 7, recommended: 7.5 }] }, {
-      topic: "language_tests", conditions: [{ when: "Non-native English speaker AND (using English for fewer than five years OR not speaking English at home or school)", effect: "Strong recommendation" }],
-    })];
-  const html = renderApplicantSection(context(rows, { requirements: ["sat", "english"] }), ["requirements"]);
+  const rows = [fact("sat", {}), fact("english", {}, { topic: "language_tests" })];
+  const reqRecords = [
+    { id: "sat-req", category: "exam_presence", fact_id: "sat", presence: "required", presence_kind: "required", alternatives: ["SAT", "ACT"], no_numeric_cutoff: true },
+    { id: "english-req", category: "language_recommendation", fact_id: "english", presence: "strongly_recommended", non_native_english_only: true,
+      exams: [{ exam_id: "IELTS", label: "IELTS Academic", minimum: 7, recommended: 7.5 }] },
+  ];
+  const html = renderApplicantSection(context(rows, { requirements: ["sat", "english"] }, [], reqRecords), ["requirements"]);
   assert.match(html, /SAT или ACT/);
+  assert.match(html, /Проходного балла нет/);
   assert.match(html, /Настоятельно рекомендуется/);
   assert.match(html, /менее пяти лет/);
   assert.match(html, /IELTS Academic/);
   assert.match(html, /7,5/);
+  // Without requirement_records (legacy API payload) reading degrades safely without throwing.
+  const degraded = renderApplicantSection({ ...context(rows, { requirements: ["sat", "english"] }), requirement_records: undefined }, ["requirements"]);
+  assert.ok(degraded.includes("admissions-reading"));
 });
 
 test("covered requirement fact ids skip duplicate reading blocks while keeping sources and filtering test-only documents", () => {
   setLanguage("eng", { emit: false });
   const rows = [
-    fact("sat", { presence: "required", alternatives: ["SAT", "ACT"], cutoff: null }, { source_ids: ["official"] }),
-    fact("english", { presence: "strongly_recommended", minima_and_recommendations: [{ exam: "IELTS Academic", minimum: 7, recommended: 7.5 }] }, {
-      topic: "language_tests", source_ids: ["official"],
-      conditions: [{ when: "Non-native English speaker AND (using English for fewer than five years OR not speaking English at home or school)", effect: "Strong recommendation" }],
-    }),
+    fact("sat", {}, { source_ids: ["official"] }),
+    fact("english", {}, { topic: "language_tests", source_ids: ["official"] }),
     fact("docs", { required: ["MIT application including essays/activities/academics", "SAT or ACT"] }, { topic: "documents", source_ids: ["official"] }),
   ];
-  const html = renderApplicantSection(context(rows, { requirements: ["sat", "english", "docs"] }), ["requirements"], { coveredFactIds: new Set(["sat", "english"]) });
+  const reqRecords = [
+    { id: "sat-req", category: "exam_presence", fact_id: "sat", presence: "required", presence_kind: "required", alternatives: ["SAT", "ACT"], no_numeric_cutoff: true },
+    { id: "english-req", category: "language_recommendation", fact_id: "english", presence: "strongly_recommended", non_native_english_only: true,
+      exams: [{ exam_id: "IELTS", label: "IELTS Academic", minimum: 7, recommended: 7.5 }] },
+  ];
+  const html = renderApplicantSection(context(rows, { requirements: ["sat", "english", "docs"] }, [], reqRecords), ["requirements"], { coveredFactIds: new Set(["sat", "english"]) });
   const visible = html.split('<details class="admissions-reading__references')[0];
   assert.doesNotMatch(visible, /<h3>Academic tests<\/h3>/);
   assert.doesNotMatch(visible, /Strongly recommended|not speak it at home or at school/);

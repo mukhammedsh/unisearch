@@ -453,15 +453,30 @@ test("the Dates and Costs tabs open with the same plain answers as the key facts
   assert.doesNotMatch(renderTabAnswers(records, "finance"), /Costs and funding/);
 });
 
-// MIT's published English-test recommendation, as the catalog stores it.
+// MIT's published English-test recommendation, as the catalog stores it with its strict requirement record.
 const englishRecommendation = (extra = {}) => ({ id: "ug-english-recommendation", topic: "language_tests", source_ids: ["official"],
   publication_status: "published", review_status: "verified", normalized_status: { publication: "published", review: "verified" },
   applicability: { status: "matched" }, scope: { option_ids: [], route_ids: ["first-year"], levels: ["undergraduate"] },
-  value: { presence: "strongly_recommended", minima_and_recommendations: [
-    { exam: "TOEFL iBT", scale: "0-120", minimum: 90, recommended: 100 }, { exam: "IELTS Academic", minimum: 7, recommended: 7.5 },
-    { exam: "Duolingo English Test", minimum: 120, recommended: 125 }] },
-  conditions: [{ when: "Non-native English speaker AND (using English for fewer than five years OR not speaking English at home or school)" }], ...extra });
-const withRecommendation = row => context({ facts: [row], fact_groups: { requirements: [row.id] } });
+  value: { presence: "strongly_recommended", minima_and_recommendations: [] },
+  conditions: [], ...extra });
+const englishRecommendationRecord = (extra = {}) => ({
+  id: "ug-english-recommendation-guidance",
+  category: "language_recommendation",
+  fact_id: "ug-english-recommendation",
+  presence: "strongly_recommended",
+  non_native_english_only: true,
+  exams: [
+    { exam_id: "TOEFL_iBT_0_120", label: "TOEFL iBT", scale: "0-120", minimum: 90, recommended: 100 },
+    { exam_id: "IELTS", label: "IELTS Academic", minimum: 7, recommended: 7.5 },
+    { exam_id: "DET", label: "Duolingo English Test", minimum: 120, recommended: 125 },
+  ],
+  ...extra,
+});
+const withRecommendation = (row, rec = englishRecommendationRecord()) => context({
+  facts: [row],
+  fact_groups: { requirements: [row.id] },
+  ...(rec ? { requirement_records: [rec] } : {}),
+});
 
 test("an English-test recommendation for non-native speakers shows a neutral recommendation until scored, then marks met or below without a profile hint", () => {
   const resolved = withRecommendation(englishRecommendation());
@@ -515,9 +530,10 @@ test("an English-test recommendation for non-native speakers shows a neutral rec
   assert.match(detBelow.text, /Duolingo.*minimum 120, recommended 125/);
   assert.equal(detBelow.have, "You have: Duolingo English Test (DET) 115, below the minimum");
 
-  // Not a recommendation of this kind, or not reviewed: nothing.
-  assert.equal(englishRecommendationItem(withRecommendation(englishRecommendation({ conditions: [] })), {}), null);
-  assert.equal(englishRecommendationItem(withRecommendation(englishRecommendation({ value: { presence: "required", minima_and_recommendations: [] } })), {}), null);
+  // Not a recommendation of this kind, missing requirement_records (legacy payload), or not reviewed: degrades safely to null.
+  assert.equal(englishRecommendationItem(withRecommendation(englishRecommendation(), null), {}), null);
+  assert.equal(englishRecommendationItem(withRecommendation(englishRecommendation(), englishRecommendationRecord({ non_native_english_only: false })), {}), null);
+  assert.equal(englishRecommendationItem(withRecommendation(englishRecommendation(), englishRecommendationRecord({ presence: "required", exams: [] })), {}), null);
   assert.equal(englishRecommendationItem(withRecommendation(englishRecommendation({ review_status: "unverified", normalized_status: { publication: "published", review: "unverified" } })), {}), null);
 
   const htmlUnknown = renderAdmissionsKeyFacts(resolved, { now: NOW, profile: {} });
@@ -541,12 +557,13 @@ test("an English-test recommendation for non-native speakers shows a neutral rec
   setLanguage("eng", { emit: false });
 
   // coveredRequirementFactIds collects both minimumChecklist and englishRecommendationItem fact ids,
-  // and required_exam_presence with cutoff: null surfaces the no-passing-score detail in the checklist.
-  const presenceFact = { id: "ug-sat-act", value: { presence: "required", alternatives: ["SAT", "ACT"], cutoff: null } };
+  // and exam_alternatives / required_exam_presence with no_numeric_cutoff surfaces the no-passing-score detail in the checklist.
+  const presenceFact = { id: "ug-sat-act", value: {} };
   const both = context({
     facts: [presenceFact, englishRecommendation()],
     fact_groups: { requirements: ["ug-sat-act", "ug-english-recommendation"] },
-    assessment: { activeChoice: { details: { checks: [{ kind: "required_exam_presence", factId: "ug-sat-act", status: "missing", examIds: ["SAT", "ACT"] }] } } },
+    requirement_records: [englishRecommendationRecord()],
+    assessment: { activeChoice: { details: { checks: [{ kind: "exam_alternatives", factId: "ug-sat-act", status: "missing", rule: { no_numeric_cutoff: true, alternatives: [{ exam_id: "SAT" }, { exam_id: "ACT" }] } }] } } },
   });
   const checklistWithCutoff = minimumChecklist(both);
   assert.equal(checklistWithCutoff[0].detail, "There is no passing score: you need a result, and the decision looks at your whole application.");

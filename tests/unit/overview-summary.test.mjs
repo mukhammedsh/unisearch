@@ -35,13 +35,18 @@ const resolvedWith = (facts, checks = [], extra = {}) => ({
   assessment: { activeChoice: { details: { checks } } }, sources: [], available_routes: [], ...extra,
 });
 const mitFacts = () => [
-  fact("tests", "academic_tests", { presence: "required", alternatives: ["SAT", "ACT"], cutoff: null }),
-  fact("english", "language_tests", { presence: "strongly_recommended", minima_and_recommendations: [{ exam: "TOEFL iBT", minimum: 90 }] }),
+  fact("tests", "academic_tests", {}),
+  fact("english", "language_tests", {}),
   fact("documents", "documents", { required: ["MIT application including essays/activities/academics", "Two teacher recommendations", "SAT or ACT", "Portfolio of work"] }),
+];
+const mitRequirementRecords = () => [
+  { id: "tests-req", category: "exam_presence", fact_id: "tests", presence: "required", presence_kind: "required", alternatives: ["SAT", "ACT"], no_numeric_cutoff: true },
+  { id: "english-req", category: "language_recommendation", fact_id: "english", presence: "strongly_recommended", non_native_english_only: false,
+    exams: [{ exam_id: "TOEFL_iBT_0_120", label: "TOEFL iBT", scale: "0-120", minimum: 90 }] },
 ];
 
 test("the checklist names tests, the English test and documents, and drops a document that repeats the test", () => {
-  const items = checklistItems(resolvedWith(mitFacts()));
+  const items = checklistItems(resolvedWith(mitFacts(), [], { requirement_records: mitRequirementRecords() }));
   assert.deepEqual(items.map(item => item.text), [
     "Test: SAT or ACT",
     "English test: strongly recommended for some applicants",
@@ -54,25 +59,32 @@ test("the checklist names tests, the English test and documents, and drops a doc
 });
 
 test("a recommended English test shows the applicant's own result instead of a test still to prepare", () => {
-  const english = fact("english", "language_tests", { presence: "strongly_recommended", minima_and_recommendations: [{ exam: "IELTS Academic", minimum: 7, recommended: 7.5 }] },
-    { conditions: [{ when: "Non-native English speaker AND (using English for fewer than five years OR not speaking English at home or school)" }] });
+  const english = fact("english", "language_tests", {});
+  const rec = {
+    id: "english-req",
+    category: "language_recommendation",
+    fact_id: "english",
+    presence: "strongly_recommended",
+    non_native_english_only: true,
+    exams: [{ exam_id: "IELTS", label: "IELTS Academic", minimum: 7, recommended: 7.5 }],
+  };
   const belowProfile = { languages: [{ code: "ru", kind: "native" }, { code: "en", kind: "exam", exam: "IELTS", score: 6.5 }] };
-  const item = checklistItems(resolvedWith([english]), belowProfile).find(row => row.factId === "english");
+  const item = checklistItems(resolvedWith([english], [], { requirement_records: [rec] }), belowProfile).find(row => row.factId === "english");
   assert.equal(item.mark, "below");
   assert.match(item.text, /IELTS Academic — minimum 7\.0, recommended 7\.5.*You have: IELTS Academic 6\.5, below the minimum/);
   const metProfile = { languages: [{ code: "ru", kind: "native" }, { code: "en", kind: "exam", exam: "IELTS", score: 7.5 }] };
-  const metItem = checklistItems(resolvedWith([english]), metProfile).find(row => row.factId === "english");
+  const metItem = checklistItems(resolvedWith([english], [], { requirement_records: [rec] }), metProfile).find(row => row.factId === "english");
   assert.equal(metItem.mark, "met");
   assert.match(metItem.text, /IELTS Academic — minimum 7\.0, recommended 7\.5\. You have: IELTS Academic 7\.5$/);
   // Without a profile the published wording stays.
-  assert.equal(checklistItems(resolvedWith([english]))[0].mark, "recommended");
+  assert.equal(checklistItems(resolvedWith([english], [], { requirement_records: [rec] }))[0].mark, "recommended");
 });
 
 test("checklist marks follow the applicant's evidence: met, to add, or below a published minimum", () => {
   const checks = [{ factId: "tests", status: "met" }, { factId: "english", status: "unmet" }, { factId: "documents", status: "unassessed" }];
-  const marks = Object.fromEntries(checklistItems(resolvedWith(mitFacts(), checks)).map(item => [item.factId, item.mark]));
+  const marks = Object.fromEntries(checklistItems(resolvedWith(mitFacts(), checks, { requirement_records: mitRequirementRecords() })).map(item => [item.factId, item.mark]));
   assert.deepEqual(marks, { tests: "met", english: "below", documents: "todo" });
-  assert.equal(checklistItems(resolvedWith(mitFacts(), [{ factId: "tests", status: "missing" }]))[0].mark, "todo");
+  assert.equal(checklistItems(resolvedWith(mitFacts(), [{ factId: "tests", status: "missing" }], { requirement_records: mitRequirementRecords() }))[0].mark, "todo");
 });
 
 test("a university that publishes tests and documents as sentences keeps its own wording, and unpublished or mismatched facts are ignored", () => {

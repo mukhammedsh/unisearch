@@ -108,14 +108,18 @@ function providedText(provided) {
 // A profile link that opens the language editor at one English test, so a missing result or section score is entered in place.
 const profileLanguageExamHref = exam => `/profile.html?language_exam=${encodeURIComponent(exam)}`;
 
-// The published English-test names of a recommendation record, as the profile's language exam ids.
-const RECOMMENDED_ENGLISH_EXAMS = {
-  "IELTS Academic": () => "IELTS", "PTE Academic": () => "PTE", "Duolingo English Test": () => "DET",
-  "Cambridge C1 Advanced": () => "Cambridge_C1_Advanced", "Cambridge C2 Proficiency": () => "Cambridge_C2_Proficiency",
-  "TOEFL iBT": row => ({ "0-120": "TOEFL_iBT_0_120", "1-6": "TOEFL_iBT_1_6" })[row.scale] || "",
-};
-// A recommendation that applies only to applicants whose first language is not English (MIT's English proficiency exams).
-export const NON_NATIVE_ENGLISH = /\bnon-native English\b/i;
+/**
+ * Reviewed, published requirement records from `admissions-context` indexed by `fact_id`.
+ * @param {object|null} resolved The admissions-context response.
+ * @returns {Map<string, object>}
+ */
+export function requirementRecordsByFact(resolved) {
+  const readableIds = new Set((resolved?.facts || [])
+    .filter(row => isReviewedPublished(row) && row.applicability?.status !== "mismatched")
+    .map(row => row.id));
+  const records = Array.isArray(resolved?.requirement_records) ? resolved.requirement_records : [];
+  return new Map(records.filter(record => readableIds.has(record.fact_id)).map(record => [record.fact_id, record]));
+}
 
 /**
  * The applicant's English as the profile states it: a native English entry, another native language only, or nothing said.
@@ -138,33 +142,32 @@ export function englishRecommendationItem(resolved, profile = {}) {
   const status = englishStatus(profile);
   if (status === "native") return null;
   const ids = new Set(resolved?.fact_groups?.requirements || []);
-  const fact = (resolved?.facts || []).find(row => ids.has(row.id) && isReviewedPublished(row) && row.applicability?.status !== "mismatched"
-    && row.value?.presence === "strongly_recommended" && Array.isArray(row.value.minima_and_recommendations)
-    && (row.conditions || []).some(condition => NON_NATIVE_ENGLISH.test(condition?.when || "")));
-  if (!fact) return null;
-  const published = fact.value.minima_and_recommendations.map(row => ({ ...row, examId: RECOMMENDED_ENGLISH_EXAMS[row.exam]?.(row) || "" }))
-    .filter(row => row.examId && Number.isFinite(row.minimum));
+  const record = [...requirementRecordsByFact(resolved).values()].find(row => ids.has(row.fact_id)
+    && row.category === "language_recommendation" && row.presence === "strongly_recommended"
+    && row.non_native_english_only && Array.isArray(row.exams));
+  if (!record) return null;
+  const published = record.exams.filter(row => row.exam_id && Number.isFinite(row.minimum));
   const results = (profile?.languages || []).filter(row => row?.kind === "exam" && Number.isFinite(row.score));
   // The applicant's own test leads; without one, IELTS stands for the list, which stays on the Admission tab below.
-  const own = published.find(row => results.some(result => result.exam === row.examId));
-  const shown = own || published.find(row => row.examId === "IELTS") || published[0];
+  const own = published.find(row => results.some(result => result.exam === row.exam_id));
+  const shown = own || published.find(row => row.exam_id === "IELTS") || published[0];
   if (!shown) return null;
   const result = own
-    ? results.filter(entry => entry.exam === own.examId).reduce((best, entry) => (!best || entry.score > best.score ? entry : best), null)
+    ? results.filter(entry => entry.exam === own.exam_id).reduce((best, entry) => (!best || entry.score > best.score ? entry : best), null)
     : null;
   const text = tFormat(`university.admissions.key_facts.recommended_english${Number.isFinite(shown.recommended) ? "_better" : ""}`, {
-    exam: examName(shown.examId),
-    minimum: minimumNumber(shown.examId, shown.minimum),
-    better: Number.isFinite(shown.recommended) ? minimumNumber(shown.examId, shown.recommended) : "",
+    exam: examName(shown.exam_id),
+    minimum: minimumNumber(shown.exam_id, shown.minimum),
+    better: Number.isFinite(shown.recommended) ? minimumNumber(shown.exam_id, shown.recommended) : "",
   });
   const mark = !result ? "recommended" : result.score >= shown.minimum ? "met" : "below";
   const resultText = result ? `${examName(result.exam)} ${minimumNumber(result.exam, result.score)}` : "";
   const have = !result ? "" : tFormat(`university.admissions.key_facts.minimum_have${mark === "below" ? "_below" : ""}`, { result: resultText });
   const hint = result ? null
     : status === "unknown" ? { text: label("recommended_english_native_hint"), href: "/profile.html?language=en" }
-    : status === "not_native" ? { text: label("recommended_english_add_hint"), href: profileLanguageExamHref(shown.examId) }
+    : status === "not_native" ? { text: label("recommended_english_add_hint"), href: profileLanguageExamHref(shown.exam_id) }
     : null;
-  return { kind: "language_recommendation", factId: fact.id, mark, text, note: label(`recommended_english_condition${status === "not_native" ? "_not_native" : ""}`),
+  return { kind: "language_recommendation", factId: record.fact_id, mark, text, note: label(`recommended_english_condition${status === "not_native" ? "_not_native" : ""}`),
     // A short form of the condition for the Overview, which has no room for the long note; it is not needed once the profile says English is not the first language.
     ...(status === "unknown" ? { condition: label("recommended_english_if_not_native") } : {}), ...(have ? { have } : {}),
     ...(hint ? { hint } : {}) };
@@ -175,7 +178,6 @@ export function englishRecommendationItem(resolved, profile = {}) {
 // A language check that needs a result or section scores links to that test in the profile.
 export function minimumChecklist(resolved) {
   const checks = resolved?.assessment?.activeChoice?.details?.checks || [];
-  const factsById = new Map((resolved?.facts || []).map(row => [row.id, row]));
   return checks.filter(check => REQUIREMENT_KINDS[check.kind]).map(check => {
     // A required test may come with only what to add (Imperial's TMUA), which still names the test.
     const named = ids => [...new Set(ids.filter(Boolean))].map(exam_id => ({ exam_id }));
@@ -198,7 +200,7 @@ export function minimumChecklist(resolved) {
       // A result the check could not count (NU accepts SAT for Foundation only from international applicants) is not a pass.
       : have && belowSections ? tFormat("university.admissions.key_facts.minimum_have_below_sections", { result: have, sections: belowSections })
       : have ? tFormat(`university.admissions.key_facts.minimum_have${{ below: "_below", todo: "_unconfirmed" }[mark] || ""}`, { result: have }) : "";
-    const detail = check.kind === "required_exam_presence" && factsById.get(check.factId)?.value?.cutoff === null
+    const detail = ["exam_alternatives", "required_exam_presence"].includes(check.kind) && Boolean(check.rule?.no_numeric_cutoff ?? check.no_numeric_cutoff)
       ? t("university.admissions.reading.no_numeric_cutoff") : "";
     const languageExam = check.kind === "language_requirement" && adds.length ? (check.missingInputs || []).find(input => input.exam)?.exam : "";
     const href = !adds.length ? "" : languageExam ? profileLanguageExamHref(languageExam) : "/profile.html";

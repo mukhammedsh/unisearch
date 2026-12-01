@@ -252,7 +252,7 @@ def _annotated_checks(
     if fact_content_sha256(fact) != record["fact_sha256"]:
         return [{**base, "kind": "stale_annotation", "status": "unassessed", "reason": "source_fact_changed", "blocksNumericScore": True}]
     status = fact["normalized_status"]
-    if (status["publication"] != "published" and record.get("source_publication_status") != fact.get("publication_status")) or status["review"] not in {"verified", "carried_forward"}:
+    if status["publication"] not in {"published", "published_with_limits", "partially_published"} or status["review"] not in {"verified", "verified_with_limits", "carried_forward"}:
         exam_ids = {alternative.get("exam_id") for check in record["checks"] for alternative in check.get("alternatives", [])}
         credentials = {alternative.get("credential_id") for check in record["checks"] for alternative in check.get("alternatives", [])}
         observed = {"exams": [row for row in submissions if row.get("exam") in exam_ids],

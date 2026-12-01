@@ -76,10 +76,6 @@ def _status_problems(record: MinimumRecord, fact: Mapping[str, Any]) -> list[str
             problems.append(f"fact {fact.get('id')} review status {review!r} cannot carry a minimum")
         if publication not in MINIMUM_PUBLICATION_STATES:
             problems.append(f"fact {fact.get('id')} publication status {publication!r} cannot carry a minimum")
-    if record.source_publication_status is not None and record.source_publication_status != fact.get("publication_status"):
-        problems.append(
-            f"source_publication_status {record.source_publication_status!r} does not match fact {fact.get('publication_status')!r}"
-        )
     return problems
 
 
@@ -168,6 +164,10 @@ def minimum_record_problems(
             continue
 
         if isinstance(check, ExamAlternativesCheck):
+            if check.no_numeric_cutoff:
+                value = fact.get("value")
+                if not isinstance(value, Mapping) or "cutoff" not in value or value["cutoff"] is not None:
+                    problems.append(f"check {check.id} no_numeric_cutoff requires fact value.cutoff to be null")
             for presence_alt in check.alternatives:
                 if isinstance(presence_alt, CredentialAlternative):
                     if presence_alt.university_id != own_institution_id:

@@ -41,6 +41,7 @@ class AdmissionsAssessmentTests(unittest.TestCase):
         self.assertIsNone(result["overallChance"])
         check = next(row for row in self.checks(result) if row["factId"] == "ug-sat-act-presence")
         self.assertEqual("met", check["status"])
+        self.assertTrue(check["rule"]["no_numeric_cutoff"])
         self.assertIn("source-600fe783c80073e0", check["sourceIds"])
 
     def test_real_stanford_undergraduate_sat_act_presence_is_assessed_for_first_year_and_transfer(self):
@@ -462,6 +463,28 @@ class AdmissionsAssessmentTests(unittest.TestCase):
         self.assertEqual(check["status"], "unassessed")
         self.assertTrue(check["provided"]["institutional_evidence"])
         self.assertIsNone(result["overallChance"])
+
+    def test_unified_normalized_status_gate_allows_limited_and_partial_and_blocks_conflicting(self):
+        resolved = self.resolve("mit-usa-cambridge", study_option_id="mit-course-6-9p-meng", application_route_id="mit_bcs_meng_admissions", study_level="masters")
+        source = next(row for row in resolved["facts"] if row["id"] == "bcs-meng-entry-conditions")
+        resolved["facts"] = [source]
+        resolved["fact_groups"] = {"requirements": [source["id"]]}
+        record = copy.deepcopy(admissions_catalog.get_minimum_records("mit-usa-cambridge")[source["id"]])
+        record["checks"] = [record["checks"][1]]
+        record["remaining_conditions"] = []
+        profile = {"institutional_evidence": [{"kind": "gpa", "university_id": "mit-usa-cambridge", "program_id": "mit-bs-6-9", "metric": "technical", "value": 4.25, "scale": 5}]}
+        for pub, rev, expected_kind in (
+            ("published_with_limits", "verified", "scoped_gpa"),
+            ("partially_published", "verified_with_limits", "scoped_gpa"),
+            ("published", "carried_forward", "scoped_gpa"),
+            ("conflicting", "verified", "source_state"),
+            ("published", "conflicting", "source_state"),
+        ):
+            source["normalized_status"] = {"publication": pub, "review": rev}
+            record["fact_sha256"] = fact_content_sha256(source)
+            with patch.object(assessment_service, "_minimum_records", return_value={source["id"]: record}):
+                result = self.assessment(resolved, profile)
+            self.assertEqual(expected_kind, self.checks(result)[0]["kind"], (pub, rev))
 
 
 if __name__ == "__main__":

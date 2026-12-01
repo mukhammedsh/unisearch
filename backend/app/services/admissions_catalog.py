@@ -657,7 +657,11 @@ def catalog_costs(institution_id, study_level=None, study_mode="any", profile=No
 
 
 # Record fields the pages never read: the review hashes and the reference to the evidence for a term count.
-_PAGE_EXCLUDED_FIELDS = {"price": frozenset({"kind", "fact_sha256", "terms_evidence"}), "date": frozenset({"kind", "fact_sha256"})}
+_PAGE_EXCLUDED_FIELDS = {
+    "price": frozenset({"kind", "fact_sha256", "terms_evidence"}),
+    "date": frozenset({"kind", "fact_sha256"}),
+    "requirement": frozenset({"kind", "fact_sha256"}),
+}
 
 
 def _context_records(institution_id, resolved, kind):
@@ -691,6 +695,11 @@ def context_price_records(institution_id, resolved):
 def context_date_records(institution_id, resolved):
     """Reviewed date records of the facts in one resolved context, for the page's dates, calendar and countdown."""
     return _context_records(institution_id, resolved, "date")
+
+
+def context_requirement_records(institution_id, resolved):
+    """Reviewed non-assessed requirement and language guidance records of the facts in one resolved context."""
+    return _context_records(institution_id, resolved, "requirement")
 
 
 def _usd_range(quote):

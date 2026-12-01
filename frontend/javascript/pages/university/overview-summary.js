@@ -15,7 +15,7 @@ import { admissionsRequest, firstYearSharedRoute, readAdmissionContext } from ".
 import { readForSinglePublishedCycle } from "./admissions-cycle.js";
 import { englishRequirementItems } from "./admissions-english.js";
 import { admissionsCycleLabel, admissionsProgramLabel, admissionsRouteName } from "./admissions-render.js";
-import { costFact, deadlineFact, englishRecommendationItem, fundingPolicyStatement, MARK_ICONS, minimumChecklist, NON_NATIVE_ENGLISH } from "./admissions-key-facts.js";
+import { costFact, deadlineFact, englishRecommendationItem, fundingPolicyStatement, MARK_ICONS, minimumChecklist, requirementRecordsByFact } from "./admissions-key-facts.js";
 import { isReviewedPublished } from "./admissions-status.js";
 import { extractUniversityDeadlines, getUndergraduateCategories } from "./render-sections.js";
 import { loadStaticStudyOptions } from "../../utils/static-snapshot.js";
@@ -64,23 +64,30 @@ const presenceLabel = presence => t(`university.ux2.needs.presence_${presence}`)
 export function checklistItems(resolved, profile = null) {
   const checks = new Map((resolved?.assessment?.activeChoice?.details?.checks || []).map(check => [check.factId, check]));
   const rows = routeFacts(resolved, ["requirements", "application"]);
-  const item = (kind, row, text, extra = {}) => ({ kind, factId: row.id, mark: markFor(checks.get(row.id), isSoft(row.value?.presence)), text, ...extra });
+  const recordsByFact = requirementRecordsByFact(resolved);
+  const item = (kind, row, text, soft = false, extra = {}) => ({ kind, factId: row.id, mark: markFor(checks.get(row.id), soft), text, ...extra });
   const structured = { tests: [], language: [], documents: [] };
   const plain = { tests: [], documents: [] };
   for (const row of rows) {
+    const record = recordsByFact.get(row.id);
+    if (record?.category === "exam_presence") {
+      const soft = isSoft(record.presence_kind || record.presence);
+      const exams = listOr(record.alternatives.map(examName));
+      structured.tests.push(item("tests", row, record.presence === "required" || !record.presence
+        ? tFormat("university.ux2.needs.test", { exams })
+        : tFormat("university.ux2.needs.test_other", { exams, presence: presenceLabel(record.presence) }), soft));
+      continue;
+    }
+    if (record?.category === "language_recommendation") {
+      const english = tFormat("university.ux2.needs.english", { presence: presenceLabel(record.presence) });
+      // A recommendation that applies only when English is not the first language says so beside the test.
+      const condition = isSoft(record.presence) && record.non_native_english_only ? `, ${label("needs.if_not_native")}` : "";
+      structured.language.push(item("language", row, `${english}${condition}`, isSoft(record.presence)));
+      continue;
+    }
     const value = row.value;
     if (value && typeof value === "object" && !Array.isArray(value)) {
-      if (Array.isArray(value.alternatives) && value.alternatives.length && value.alternatives.every(isString)) {
-        const exams = listOr(value.alternatives.map(examName));
-        structured.tests.push(item("tests", row, value.presence === "required" || !value.presence
-          ? tFormat("university.ux2.needs.test", { exams })
-          : tFormat("university.ux2.needs.test_other", { exams, presence: presenceLabel(value.presence) })));
-      } else if (Array.isArray(value.minima_and_recommendations) && value.presence) {
-        const english = tFormat("university.ux2.needs.english", { presence: presenceLabel(value.presence) });
-        // A recommendation that applies only when English is not the first language says so beside the test.
-        const condition = isSoft(value.presence) && (row.conditions || []).some(entry => NON_NATIVE_ENGLISH.test(entry?.when || "")) ? `, ${label("needs.if_not_native")}` : "";
-        structured.language.push(item("language", row, `${english}${condition}`));
-      } else if (Array.isArray(value.required) && value.required.every(isString) && DOCUMENT_TOPICS.has(row.topic)) {
+      if (Array.isArray(value.required) && value.required.every(isString) && DOCUMENT_TOPICS.has(row.topic)) {
         for (const document of value.required.filter(entry => !TEST_ONLY_DOCUMENT.test(entry))) {
           const key = DOCUMENT_LABEL_KEYS[document];
           structured.documents.push(item("documents", row, key ? t(`university.admissions.reading.${key}`) : translateAdmissionText(document, document)));
@@ -88,8 +95,8 @@ export function checklistItems(resolved, profile = null) {
       }
     } else if (isString(value)) {
       // A university that publishes these as one sentence keeps its own (translated) wording.
-      if (TEST_TOPICS.has(row.topic)) plain.tests.push(item("tests", row, translateAdmissionText(value, value), { prose: true }));
-      else if (row.topic === "application_documents") plain.documents.push(item("documents", row, translateAdmissionText(value, value), { prose: true }));
+      if (TEST_TOPICS.has(row.topic)) plain.tests.push(item("tests", row, translateAdmissionText(value, value), false, { prose: true }));
+      else if (row.topic === "application_documents") plain.documents.push(item("documents", row, translateAdmissionText(value, value), false, { prose: true }));
     }
   }
   const tests = structured.tests.slice(0, 1).concat(structured.tests.length ? [] : plain.tests.slice(0, 1));

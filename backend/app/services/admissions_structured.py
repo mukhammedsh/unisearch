@@ -20,6 +20,7 @@ from app.schemas.admissions_structured import (
     DateRecord,
     MinimumRecord,
     PriceRecord,
+    RequirementRecord,
     StructuredFile,
 )
 from pydantic import ValidationError
@@ -46,7 +47,7 @@ _YEAR_RE = re.compile(r"(20\d{2})(?:\s*[-/–]\s*(20\d{2}|\d{2})(?!\d))?")
 _DERIVED_FACT_KEYS = ("applicability", "normalized_status")
 
 
-Record = PriceRecord | DateRecord | MinimumRecord
+Record = PriceRecord | DateRecord | MinimumRecord | RequirementRecord
 
 
 class StructuredRecordsError(ValueError):
@@ -138,7 +139,7 @@ def read_runtime_records(path: Path, expected_sha256: str, institution_id: str) 
     rows = payload.get("records") if isinstance(payload, dict) else None
     if (not isinstance(payload, dict) or payload.get("schema_version") != STRUCTURED_SCHEMA_VERSION
             or payload.get("institution_id") != institution_id or not isinstance(rows, list)
-            or not all(isinstance(row, dict) and row.get("kind") in ("price", "date", "minimum") and isinstance(row.get("fact_id"), str) for row in rows)):
+            or not all(isinstance(row, dict) and row.get("kind") in ("price", "date", "minimum", "requirement") and isinstance(row.get("fact_id"), str) for row in rows)):
         raise RuntimeRecordsError(f"{institution_id}: records file has an unsupported structure")
     return rows
 
@@ -321,9 +322,10 @@ def _general_price_overlaps(records: list[PriceRecord], facts: Mapping[str, Mapp
 
 
 def validate_records(institution: Mapping[str, Any], records: list[Record]) -> None:
-    """Check every price, date, and minimum record against its fact; raise one error listing every problem found."""
+    """Check every price, date, minimum, and requirement record against its fact; raise one error listing every problem found."""
     from app.services.admissions_structured_dates import date_record_problems
     from app.services.admissions_structured_minimums import minimum_record_problems
+    from app.services.admissions_structured_requirements import requirement_record_problems
 
     institution_id = str((institution.get("institution") or {}).get("id") or "")
     own_name = str((institution.get("institution") or {}).get("official_name") or "")
@@ -331,13 +333,14 @@ def validate_records(institution: Mapping[str, Any], records: list[Record]) -> N
     options = {row["id"]: row for row in institution.get("study_options") or [] if isinstance(row, dict) and isinstance(row.get("id"), str)}
     routes = {row["id"]: row for row in institution.get("application_routes") or [] if isinstance(row, dict) and isinstance(row.get("id"), str)}
     minimum_by_fact: dict[str, MinimumRecord] = {}
+    requirement_facts: set[str] = set()
     problems: list[str] = []
-    kind_order = {"price": 0, "date": 1, "minimum": 2}
+    kind_order = {"price": 0, "date": 1, "minimum": 2, "requirement": 3}
     last_order = -1
     for record in records:
         order = kind_order[record.kind]
         if order < last_order:
-            problems.append(f"{record.id}: records must appear in order: price, date, minimum")
+            problems.append(f"{record.id}: records must appear in order: price, date, minimum, requirement")
             break
         last_order = order
     for record in records:
@@ -346,6 +349,11 @@ def validate_records(institution: Mapping[str, Any], records: list[Record]) -> N
                 problems.append(f"{record.id}: duplicates minimum record for fact {record.fact_id}")
             else:
                 minimum_by_fact[record.fact_id] = record
+        elif isinstance(record, RequirementRecord):
+            if record.fact_id in requirement_facts:
+                problems.append(f"{record.id}: duplicates requirement record for fact {record.fact_id}")
+            else:
+                requirement_facts.add(record.fact_id)
     seen_content: dict[str, str] = {}
     amounts_by_variant: dict[tuple, dict[tuple, list[str]]] = defaultdict(lambda: defaultdict(list))
     for record in records:
@@ -365,6 +373,9 @@ def validate_records(institution: Mapping[str, Any], records: list[Record]) -> N
                 f"{record.id}: {problem}"
                 for problem in minimum_record_problems(record, fact, facts, options, routes, minimum_by_fact, institution_id)
             ]
+            continue
+        if isinstance(record, RequirementRecord):
+            problems += [f"{record.id}: {problem}" for problem in requirement_record_problems(record, fact)]
             continue
         problems += [f"{record.id}: {problem}" for problem in _record_problems(record, fact, facts, options, routes, own_name)]
         amounts_by_variant[_variant_key(record, fact, options)][(record.amount, record.amount_max)].append(record.id)
