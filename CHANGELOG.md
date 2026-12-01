@@ -22,6 +22,7 @@ All notable changes to UniSearch are documented here.
 
 - Break cyclic module dependencies across the admissions structured-record validators and catalog index builder, and resolve static-analysis warnings in unit tests.
 - Include the upstream MIT license text alongside the bundled country flags and update third-party notices to document the Simple Icons source and brand trademark terms for the GitHub and Telegram contact icons.
+- Align Privacy Policy and Terms of Use disclosures with current infrastructure (including Upstash Redis and non-logo university identification), preserve the Heroicons MIT banner in minified bundles, and document ExchangeRate-API, `multilingual-e5-base`, and CC BY-SA derivative photo terms.
 
 ## 10.11.0 (2026-12-02) - Phone navigation and clearer admissions information
 

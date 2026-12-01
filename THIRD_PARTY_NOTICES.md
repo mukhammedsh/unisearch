@@ -61,7 +61,7 @@ This project uses or references the following third-party icon, font, and brand 
   - The root MIT License of this project does **NOT** apply to any third-party university trademarks, logos, or campus photographs.
 - Use in UniSearch:
   - The catalog identifies each institution by its name and campus photographs. UniSearch does not display university logos.
-  - Campus photographs are freely licensed files from Wikimedia Commons (CC0, public domain, CC BY or CC BY-SA), cropped and resized. Each photograph's author, license and Commons file page are listed in `backend/data/university_assets/credits.json` and shown as a credit on university covers and comparison headers; see `backend/data/university_assets/README.md`.
+  - Campus photographs are freely licensed files from Wikimedia Commons (CC0, public domain, CC BY or CC BY-SA), cropped and resized. Each photograph's author, license and Commons file page are listed in `backend/data/university_assets/credits.json` and shown as a credit on university covers and comparison headers; see `backend/data/university_assets/README.md`. Cropped and resized derivative images created from CC BY-SA files remain distributed under the same respective CC BY-SA license.
   - Use of these assets does not imply any official affiliation with, endorsement by, or sponsorship from the respective academic institutions.
 - Notice & Takedown Policy:
   - If you are an authorized university representative, a photographer, or a copyright holder of any media asset and wish to request attribution credit, correction, or removal, please contact us at **unisearch.sup@gmail.com** or open a GitHub Issue.
@@ -128,14 +128,36 @@ This project uses or references the following third-party icon, font, and brand 
   - Combined into the vector brand logos (`frontend/images/darklogo.svg`, `frontend/images/whitelogo.svg`, `frontend/images/minilogo.svg`) and the rendered social preview (`frontend/images/unisearch-preview.png`)
   - Only static vector paths for the logo letterforms (`UNI SEARCH` / `US`) are embedded; no Mona Sans font binaries are distributed in the repository
 
+## 10. ExchangeRate-API
+
+- Provider: ExchangeRate-API (Open Access endpoint: `https://open.er-api.com/v6/latest/USD`)
+- Website & Terms: https://www.exchangerate-api.com/docs/free
+- Attribution requirement:
+  - Free Open Access usage requires a visible attribution link to `https://www.exchangerate-api.com`
+- How this project uses it:
+  - The backend fetches public USD exchange rates and returns an attribution string in `backend/app/routers/currency.py`; user profile data is never sent
+  - The currency settings dialog in `frontend/javascript/components.js` displays "Rates provided by ExchangeRate-API" with a direct link to `https://www.exchangerate-api.com`
+
+## 11. intfloat/multilingual-e5-base
+
+- Name: multilingual-e5-base
+- Author / Publisher: Microsoft / UniLM (`intfloat`)
+- Model card: https://huggingface.co/intfloat/multilingual-e5-base
+- License: MIT
+- How this project uses it:
+  - Optional dense multilingual embedding model used by `backend/app/services/ml_scoring.py` to match applicant interest descriptions against university programs
+  - Model weights are not committed to this repository; they are downloaded from Hugging Face at Docker image build or runtime when ML semantic scoring is enabled
+
 ## Summary
 
-- Main UI icon pack: Heroicons (MIT)
+- Main UI icon pack: Heroicons (MIT; legal banner preserved in minified frontend bundles)
 - Brand logo assets: Bootstrap Icons `mortarboard-fill` (MIT) and Mona Sans vector outlines (SIL OFL 1.1)
 - UI typeface: Inter (SIL OFL 1.1)
 - Country flags: flag-icons (MIT)
 - Map libraries: Leaflet (BSD 2-Clause) and Leaflet.markercluster (MIT)
 - Map data and tiles: OpenStreetMap (ODbL, attribution required; Tile Usage Policy)
+- Currency rates: ExchangeRate-API Open Access (link attribution shown in currency settings)
+- Optional ML semantic model: `intfloat/multilingual-e5-base` (MIT, fetched from Hugging Face, not bundled in repo)
 - Global ranks: QS World University Rankings, shown with QS's required source notice; commercial use needs QS's written permission
 - Contact brand marks (GitHub, Telegram): SVG files sourced from Simple Icons (CC0-1.0); underlying marks remain trademarks of GitHub, Inc. and Telegram Messenger Inc., used only next to UniSearch's own contact links on the About page (footer uses a text link for GitHub)
-- University media: UniSearch identifies institutions by name and credited campus photographs; their logos, crests, and emblems are not displayed. Campus photographs remain the property of their respective rights holders, are excluded from the MIT License, and are reused only under the listed Wikimedia Commons licenses with attribution and a Notice & Takedown procedure.
+- University media: UniSearch identifies institutions by name and credited campus photographs; their logos, crests, and emblems are not displayed. Campus photographs remain the property of their respective rights holders, are excluded from the MIT License, and are reused under the listed Wikimedia Commons licenses (with CC BY-SA derivatives remaining under CC BY-SA) with attribution and a Notice & Takedown procedure.
