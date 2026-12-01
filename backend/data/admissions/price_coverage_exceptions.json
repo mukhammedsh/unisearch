@@ -1,0 +1,799 @@
+{
+  "schema_version": "admissions-price-coverage-exceptions-1.0",
+  "allowed_reasons": [
+    "funded",
+    "not_published",
+    "past_intake",
+    "period_not_published",
+    "several_variants",
+    "load_dependent",
+    "ambiguous",
+    "outside_scope"
+  ],
+  "institutions": {
+    "mit-usa-cambridge": {
+      "mit-scm-blended-masc": {
+        "reason": "period_not_published",
+        "note": "Blended Supply Chain Management tuition combines separate online MicroMasters credential costs with a five-month campus term ($53,815), without a standard academic-year or full-program annual tariff."
+      },
+      "mit-scm-blended-meng": {
+        "reason": "period_not_published",
+        "note": "Blended Supply Chain Management tuition combines separate online MicroMasters credential costs with a five-month campus term ($53,815), without a standard academic-year or full-program annual tariff."
+      },
+      "mit-data-economics-and-design-of-policy-masc-mit-grad-data-economics-and-design-of-policy": {
+        "reason": "past_intake",
+        "note": "Published tuition ($33,360 Spring + $745 summer capstone estimate) covers only the Spring/summer 2027 cohort; tuition for the Spring 2028 intake is not yet published."
+      },
+      "mit-engineering-and-management-sm-mit-grad-system-design-and-management": {
+        "reason": "load_dependent",
+        "note": "System Design and Management (SDM) bills term tuition strictly by registered unit load ($34,500 over 36 units, $23,000 for 16-36 units, $14,200 core only/up to 15 units)."
+      },
+      "mit-mit-sloan-evening-mba-program-mba-mit-grad-mit-sloan-evening-mba-program": {
+        "reason": "not_published",
+        "note": "Evening MBA part-time term and August 2027 first-entry tuition are not published on the reviewed MIT Sloan/SFS pages (referred to admissions/SFS)."
+      },
+      "mit-mit-sloan-executive-mba-program-mba-mit-grad-mit-sloan-executive-mba-program": {
+        "reason": "period_not_published",
+        "note": "EMBA publishes a single 20-month program package fee ($222,205, fees included) without an annual or per-term tuition breakdown."
+      },
+      "mit-mit-sloan-fellows-mba-program-sm-in-management-mit-grad-mit-sloan-fellows-mba-program": {
+        "reason": "not_published",
+        "note": "Program-level 2026-27 Sloan Fellows fee ($161,663) is scoped to the Fellows MBA award; separate billing terms for the thesis-based SM in Management award are not independently published."
+      },
+      "mit-mit-sloan-fellows-mba-program-sm-in-management-of-technology-mit-grad-mit-sloan-fellows-mba-program": {
+        "reason": "not_published",
+        "note": "Program-level 2026-27 Sloan Fellows fee ($161,663) is scoped to the Fellows MBA award; separate billing terms for the thesis-based SM in Management of Technology award are not independently published."
+      },
+      "mit-dual-mcp-msred": {
+        "reason": "not_published",
+        "note": "DUSP/Center for Real Estate dual MCP/MSRED has non-standard CRED tuition and unpublished 2026-27 combined program cost."
+      },
+      "mit-dual-mcp-mba": {
+        "reason": "not_published",
+        "note": "DUSP/MIT Sloan dual MCP/MBA combines MBA and DUSP billing across departments with unpublished combined dual-degree cost."
+      },
+      "mit-sloan-management-phd": {
+        "reason": "funded",
+        "note": "MIT Sloan Management PhD provides a satisfactory-progress doctoral support package covering tuition, health insurance, stipend, laptop, and conference budget."
+      }
+    },
+    "imperial-college-london-uk": {
+      "imperial-option-molecular-synthesis": {
+        "reason": "past_intake",
+        "note": "Reviewed Imperial Chemistry / online ML-DS course page displays 2026-entry fee panels only (prior_cycle_only) for 2027 entry."
+      },
+      "imperial-option-business-mres": {
+        "reason": "funded",
+        "note": "Imperial Business School 2+3/4-year MRes+PhD doctoral track is full-time with full funding support."
+      },
+      "imperial-option-cardiovascular-healthcare": {
+        "reason": "several_variants",
+        "note": "Course page publishes 12 fee variants/panels (full-time, part-time, MSc/PGDip/PGCert, and top-up routes) without a single unique rate."
+      },
+      "imperial-option-catalysis": {
+        "reason": "past_intake",
+        "note": "Reviewed Imperial Chemistry / online ML-DS course page displays 2026-entry fee panels only (prior_cycle_only) for 2027 entry."
+      },
+      "imperial-option-chemical-biology": {
+        "reason": "past_intake",
+        "note": "Reviewed Imperial Chemistry / online ML-DS course page displays 2026-entry fee panels only (prior_cycle_only) for 2027 entry."
+      },
+      "imperial-option-diabetes-obesity": {
+        "reason": "several_variants",
+        "note": "Course page publishes 8 fee variants/panels (full-time, part-time, MSc/PGDip/PGCert, and top-up routes) without a single unique rate."
+      },
+      "imperial-option-human-nutrition": {
+        "reason": "several_variants",
+        "note": "Course page publishes 8 fee variants/panels (full-time, part-time, MSc/PGDip/PGCert, and top-up routes) without a single unique rate."
+      },
+      "imperial-option-multiple-long-term-conditions": {
+        "reason": "several_variants",
+        "note": "Course page publishes 8 fee variants/panels (full-time, part-time, MSc/PGDip/PGCert, and top-up routes) without a single unique rate."
+      },
+      "imperial-option-clinical-research": {
+        "reason": "several_variants",
+        "note": "Course page publishes 8 fee variants/panels (full-time, part-time, MSc/PGDip/PGCert, and top-up routes) without a single unique rate."
+      },
+      "imperial-option-computational-biomedicine-brain-sciences": {
+        "reason": "several_variants",
+        "note": "Course page publishes 14 fee variants/panels (full-time, part-time, MSc/PGDip/PGCert, and top-up routes) without a single unique rate."
+      },
+      "imperial-option-computational-biomedicine-genomics": {
+        "reason": "several_variants",
+        "note": "Course page publishes 14 fee variants/panels (full-time, part-time, MSc/PGDip/PGCert, and top-up routes) without a single unique rate."
+      },
+      "imperial-option-digital-health-leadership": {
+        "reason": "not_published",
+        "note": "Course page does not publish PG Dip tuition fee; prior 2026 NHS Digital Academy funding terms do not carry forward to 2027."
+      },
+      "imperial-option-drug-discovery-development": {
+        "reason": "past_intake",
+        "note": "Reviewed Imperial Chemistry / online ML-DS course page displays 2026-entry fee panels only (prior_cycle_only) for 2027 entry."
+      },
+      "imperial-option-experimental-biomolecular-sciences": {
+        "reason": "several_variants",
+        "note": "Course page publishes 4 fee variants/panels (full-time, part-time, MSc/PGDip/PGCert, and top-up routes) without a single unique rate."
+      },
+      "imperial-option-genes-drugs-stem-cells": {
+        "reason": "period_not_published",
+        "note": "Course fee panel reports MSc Home £17,100 and Overseas £49,650 as 'total fee' without a per-year/academic-year rate."
+      },
+      "imperial-option-genomic-medicine": {
+        "reason": "several_variants",
+        "note": "Course page publishes 2 fee variants/panels (full-time, part-time, MSc/PGDip/PGCert, and top-up routes) without a single unique rate."
+      },
+      "imperial-option-green-chemistry": {
+        "reason": "past_intake",
+        "note": "Reviewed Imperial Chemistry / online ML-DS course page displays 2026-entry fee panels only (prior_cycle_only) for 2027 entry."
+      },
+      "imperial-option-health-policy": {
+        "reason": "several_variants",
+        "note": "Course page publishes 11 fee variants/panels (full-time, part-time, MSc/PGDip/PGCert, and top-up routes) without a single unique rate."
+      },
+      "imperial-option-immunology": {
+        "reason": "several_variants",
+        "note": "Course page publishes 6 fee variants/panels (full-time, part-time, MSc/PGDip/PGCert, and top-up routes) without a single unique rate."
+      },
+      "imperial-option-machine-learning-data-science": {
+        "reason": "past_intake",
+        "note": "Reviewed Imperial Chemistry / online ML-DS course page displays 2026-entry fee panels only (prior_cycle_only) for 2027 entry."
+      },
+      "imperial-option-mph-online": {
+        "reason": "several_variants",
+        "note": "Course page publishes 17 fee variants/panels (full-time, part-time, MSc/PGDip/PGCert, and top-up routes) without a single unique rate."
+      },
+      "imperial-option-medical-ultrasound-vascular": {
+        "reason": "period_not_published",
+        "note": "Course fee panel states Home £17,100 and Overseas £49,650 with billing period explicitly marked not stated."
+      },
+      "imperial-option-nanomaterials": {
+        "reason": "past_intake",
+        "note": "Reviewed Imperial Chemistry / online ML-DS course page displays 2026-entry fee panels only (prior_cycle_only) for 2027 entry."
+      },
+      "imperial-option-nanomedicine": {
+        "reason": "past_intake",
+        "note": "Reviewed Imperial Chemistry / online ML-DS course page displays 2026-entry fee panels only (prior_cycle_only) for 2027 entry."
+      },
+      "imperial-option-reproductive-developmental-biology": {
+        "reason": "several_variants",
+        "note": "Course page publishes 6 fee variants/panels (full-time, part-time, MSc/PGDip/PGCert, and top-up routes) without a single unique rate."
+      },
+      "imperial-option-synthetic-cell-science": {
+        "reason": "past_intake",
+        "note": "Reviewed Imperial Chemistry / online ML-DS course page displays 2026-entry fee panels only (prior_cycle_only) for 2027 entry."
+      },
+      "imperial_intercalated_bsc_external_uk_irish": {
+        "reason": "not_published",
+        "note": "External intercalated BSc page defers to the Imperial MBBS Home/Overseas fee schedule without publishing a separate course tariff."
+      },
+      "imperial_cardiovascular_and_respiratory_healthcare_msc_pgcert": {
+        "reason": "period_not_published",
+        "note": "Reviewed PGCert exit-award panel reports only total/unstated fee period rather than an annual per-year tariff."
+      },
+      "imperial_cardiovascular_and_respiratory_healthcare_msc_pgdip": {
+        "reason": "period_not_published",
+        "note": "Reviewed PGDip exit-award panel reports only total/unstated fee period rather than an annual per-year tariff."
+      },
+      "imperial_clinical_research_translational_medicine_mres_pgcert": {
+        "reason": "period_not_published",
+        "note": "Reviewed PGCert exit-award panel reports only total/unstated fee period rather than an annual per-year tariff."
+      },
+      "imperial_computational_biomedicine_computational_brain_sciences_online_msc_pgcert": {
+        "reason": "period_not_published",
+        "note": "Reviewed PGCert exit-award panel reports only total/unstated fee period rather than an annual per-year tariff."
+      },
+      "imperial_computational_biomedicine_computational_brain_sciences_online_msc_pgdip": {
+        "reason": "period_not_published",
+        "note": "Reviewed PGDip exit-award panel reports only total/unstated fee period rather than an annual per-year tariff."
+      },
+      "imperial_computational_biomedicine_computational_genomics_online_msc_pgcert": {
+        "reason": "period_not_published",
+        "note": "Reviewed PGCert exit-award panel reports only total/unstated fee period rather than an annual per-year tariff."
+      },
+      "imperial_computational_biomedicine_computational_genomics_online_msc_pgdip": {
+        "reason": "period_not_published",
+        "note": "Reviewed PGDip exit-award panel reports only total/unstated fee period rather than an annual per-year tariff."
+      },
+      "imperial_clinical_research_diabetes_and_obesity_mres_pgcert": {
+        "reason": "period_not_published",
+        "note": "Reviewed PGCert exit-award panel reports only total/unstated fee period rather than an annual per-year tariff."
+      },
+      "imperial_experimental_biomolecular_sciences_mres_pgcert": {
+        "reason": "period_not_published",
+        "note": "Reviewed PGCert exit-award panel reports only total/unstated fee period rather than an annual per-year tariff."
+      },
+      "imperial_genes_drugs_and_stem_cells_novel_therapies_msc_pgcert": {
+        "reason": "not_published",
+        "note": "Exit/award option (PGCert) publishes no standalone tuition fee on the parent course page."
+      },
+      "imperial_genomic_medicine_msc_pgcert": {
+        "reason": "not_published",
+        "note": "Exit/award option (PGCert) publishes no standalone tuition fee on the parent course page."
+      },
+      "imperial_genomic_medicine_msc_pgdip": {
+        "reason": "not_published",
+        "note": "Exit/award option (PGDip) publishes no standalone tuition fee on the parent course page."
+      },
+      "imperial_health_policy_msc_pgcert": {
+        "reason": "period_not_published",
+        "note": "Reviewed PGCert exit-award panel reports only total/unstated fee period rather than an annual per-year tariff."
+      },
+      "imperial_health_policy_msc_pgdip": {
+        "reason": "period_not_published",
+        "note": "Reviewed PGDip exit-award panel reports only total/unstated fee period rather than an annual per-year tariff."
+      },
+      "imperial_clinical_research_human_nutrition_mres_pgcert": {
+        "reason": "period_not_published",
+        "note": "Reviewed PGCert exit-award panel reports only total/unstated fee period rather than an annual per-year tariff."
+      },
+      "imperial_immunology_msc_pgcert": {
+        "reason": "period_not_published",
+        "note": "Reviewed PGCert exit-award panel reports only total/unstated fee period rather than an annual per-year tariff."
+      },
+      "imperial_clinical_research_multiple_long_term_conditions_mres_pgcert": {
+        "reason": "period_not_published",
+        "note": "Reviewed PGCert exit-award panel reports only total/unstated fee period rather than an annual per-year tariff."
+      },
+      "imperial_reproductive_and_developmental_biology_msc_pgcert": {
+        "reason": "period_not_published",
+        "note": "Reviewed PGCert exit-award panel reports only total/unstated fee period rather than an annual per-year tariff."
+      },
+      "imperial_master_of_public_health_online_pgcert": {
+        "reason": "several_variants",
+        "note": "Online MPH exposes multiple duration/exit fee variants (PGCert, PGDip, 2-year part-time, 3-year part-time total fee) on the same course page."
+      },
+      "imperial_master_of_public_health_online_2ypt": {
+        "reason": "several_variants",
+        "note": "Online MPH exposes multiple duration/exit fee variants (PGCert, PGDip, 2-year part-time, 3-year part-time total fee) on the same course page."
+      },
+      "imperial_master_of_public_health_online_3ypt": {
+        "reason": "several_variants",
+        "note": "Online MPH exposes multiple duration/exit fee variants (PGCert, PGDip, 2-year part-time, 3-year part-time total fee) on the same course page."
+      },
+      "imperial-aeronautics-phd": {
+        "reason": "past_intake",
+        "note": "Central postgraduate research fee index publishes 2026/27 tables only and does not establish 2027/28 research fees."
+      },
+      "imperial-bioengineering-phd": {
+        "reason": "past_intake",
+        "note": "Central postgraduate research fee index publishes 2026/27 tables only and does not establish 2027/28 research fees."
+      },
+      "imperial-bioengineering-mdres": {
+        "reason": "past_intake",
+        "note": "Central postgraduate research fee index publishes 2026/27 tables only and does not establish 2027/28 research fees."
+      },
+      "imperial-chemical-engineering-phd": {
+        "reason": "past_intake",
+        "note": "Central postgraduate research fee index publishes 2026/27 tables only and does not establish 2027/28 research fees."
+      },
+      "imperial-civil-environmental-phd": {
+        "reason": "past_intake",
+        "note": "Central postgraduate research fee index publishes 2026/27 tables only and does not establish 2027/28 research fees."
+      },
+      "imperial-computing-phd": {
+        "reason": "past_intake",
+        "note": "Central postgraduate research fee index publishes 2026/27 tables only and does not establish 2027/28 research fees."
+      },
+      "imperial-design-engineering-phd": {
+        "reason": "past_intake",
+        "note": "Central postgraduate research fee index publishes 2026/27 tables only and does not establish 2027/28 research fees."
+      },
+      "imperial-earth-science-phd": {
+        "reason": "past_intake",
+        "note": "Central postgraduate research fee index publishes 2026/27 tables only and does not establish 2027/28 research fees."
+      },
+      "imperial-electrical-electronic-phd": {
+        "reason": "past_intake",
+        "note": "Central postgraduate research fee index publishes 2026/27 tables only and does not establish 2027/28 research fees."
+      },
+      "imperial-materials-phd": {
+        "reason": "past_intake",
+        "note": "Central postgraduate research fee index publishes 2026/27 tables only and does not establish 2027/28 research fees."
+      },
+      "imperial-mechanical-engineering-phd": {
+        "reason": "past_intake",
+        "note": "Central postgraduate research fee index publishes 2026/27 tables only and does not establish 2027/28 research fees."
+      },
+      "imperial-brain-sciences-phd": {
+        "reason": "past_intake",
+        "note": "Central postgraduate research fee index publishes 2026/27 tables only and does not establish 2027/28 research fees."
+      },
+      "imperial-brain-sciences-mdres": {
+        "reason": "past_intake",
+        "note": "Central postgraduate research fee index publishes 2026/27 tables only and does not establish 2027/28 research fees."
+      },
+      "imperial-immunology-inflammation-phd": {
+        "reason": "past_intake",
+        "note": "Central postgraduate research fee index publishes 2026/27 tables only and does not establish 2027/28 research fees."
+      },
+      "imperial-immunology-inflammation-mdres": {
+        "reason": "past_intake",
+        "note": "Central postgraduate research fee index publishes 2026/27 tables only and does not establish 2027/28 research fees."
+      },
+      "imperial-infectious-disease-phd": {
+        "reason": "past_intake",
+        "note": "Central postgraduate research fee index publishes 2026/27 tables only and does not establish 2027/28 research fees."
+      },
+      "imperial-infectious-disease-mdres": {
+        "reason": "past_intake",
+        "note": "Central postgraduate research fee index publishes 2026/27 tables only and does not establish 2027/28 research fees."
+      },
+      "imperial-metabolism-digestion-reproduction-phd": {
+        "reason": "past_intake",
+        "note": "Central postgraduate research fee index publishes 2026/27 tables only and does not establish 2027/28 research fees."
+      },
+      "imperial-metabolism-digestion-reproduction-mdres": {
+        "reason": "past_intake",
+        "note": "Central postgraduate research fee index publishes 2026/27 tables only and does not establish 2027/28 research fees."
+      },
+      "imperial-surgery-cancer-phd": {
+        "reason": "past_intake",
+        "note": "Central postgraduate research fee index publishes 2026/27 tables only and does not establish 2027/28 research fees."
+      },
+      "imperial-surgery-cancer-mdres": {
+        "reason": "past_intake",
+        "note": "Central postgraduate research fee index publishes 2026/27 tables only and does not establish 2027/28 research fees."
+      },
+      "imperial-nhli-phd": {
+        "reason": "past_intake",
+        "note": "Central postgraduate research fee index publishes 2026/27 tables only and does not establish 2027/28 research fees."
+      },
+      "imperial-nhli-mdres": {
+        "reason": "past_intake",
+        "note": "Central postgraduate research fee index publishes 2026/27 tables only and does not establish 2027/28 research fees."
+      },
+      "imperial-public-health-phd": {
+        "reason": "past_intake",
+        "note": "Central postgraduate research fee index publishes 2026/27 tables only and does not establish 2027/28 research fees."
+      },
+      "imperial-public-health-mdres": {
+        "reason": "past_intake",
+        "note": "Central postgraduate research fee index publishes 2026/27 tables only and does not establish 2027/28 research fees."
+      },
+      "imperial-chemistry-phd": {
+        "reason": "past_intake",
+        "note": "Central postgraduate research fee index publishes 2026/27 tables only and does not establish 2027/28 research fees."
+      },
+      "imperial-life-sciences-phd": {
+        "reason": "past_intake",
+        "note": "Central postgraduate research fee index publishes 2026/27 tables only and does not establish 2027/28 research fees."
+      },
+      "imperial-mathematics-phd": {
+        "reason": "past_intake",
+        "note": "Central postgraduate research fee index publishes 2026/27 tables only and does not establish 2027/28 research fees."
+      },
+      "imperial-physics-phd": {
+        "reason": "past_intake",
+        "note": "Central postgraduate research fee index publishes 2026/27 tables only and does not establish 2027/28 research fees."
+      },
+      "imperial-environmental-policy-phd": {
+        "reason": "past_intake",
+        "note": "Central postgraduate research fee index publishes 2026/27 tables only and does not establish 2027/28 research fees."
+      },
+      "imperial-business-doctoral": {
+        "reason": "funded",
+        "note": "Imperial Business School 2+3/4-year MRes+PhD doctoral track is full-time with full funding support."
+      },
+      "imperial-dsc": {
+        "reason": "not_published",
+        "note": "Higher doctorate (DSc) submission rules in reviewed facts do not publish an external tuition schedule."
+      },
+      "imperial-healthbridge": {
+        "reason": "funded",
+        "note": "Doctoral training centre / HealthBRIDGE programme advertises funded PhD studentships (tuition and stipend) rather than standard self-funded research fees."
+      },
+      "imperial-chemical-biology-integrated": {
+        "reason": "not_published",
+        "note": "CDT / integrated 1+3 doctoral training option has no 2027/28 tuition table published in reviewed research-fee facts."
+      },
+      "imperial-photonics-integrated": {
+        "reason": "not_published",
+        "note": "CDT / integrated 1+3 doctoral training option has no 2027/28 tuition table published in reviewed research-fee facts."
+      },
+      "imperial-crick-phd": {
+        "reason": "past_intake",
+        "note": "Central postgraduate research fee index publishes 2026/27 tables only and does not establish 2027/28 research fees."
+      },
+      "imperial-qrt-computing-pathway": {
+        "reason": "past_intake",
+        "note": "Central postgraduate research fee index publishes 2026/27 tables only and does not establish 2027/28 research fees."
+      },
+      "imperial-math-ccmi": {
+        "reason": "funded",
+        "note": "Doctoral training centre / HealthBRIDGE programme advertises funded PhD studentships (tuition and stipend) rather than standard self-funded research fees."
+      },
+      "imperial-math-lsgnt": {
+        "reason": "not_published",
+        "note": "CDT / integrated 1+3 doctoral training option has no 2027/28 tuition table published in reviewed research-fee facts."
+      },
+      "imperial-math-future-climate": {
+        "reason": "not_published",
+        "note": "CDT / integrated 1+3 doctoral training option has no 2027/28 tuition table published in reviewed research-fee facts."
+      },
+      "imperial-math-statml": {
+        "reason": "not_published",
+        "note": "CDT / integrated 1+3 doctoral training option has no 2027/28 tuition table published in reviewed research-fee facts."
+      },
+      "imperial-medical-imaging-integrated": {
+        "reason": "not_published",
+        "note": "CDT / integrated 1+3 doctoral training option has no 2027/28 tuition table published in reviewed research-fee facts."
+      },
+      "imperial-drivers-nuclear": {
+        "reason": "not_published",
+        "note": "CDT / integrated 1+3 doctoral training option has no 2027/28 tuition table published in reviewed research-fee facts."
+      },
+      "imperial-react-integrated": {
+        "reason": "not_published",
+        "note": "CDT / integrated 1+3 doctoral training option has no 2027/28 tuition table published in reviewed research-fee facts."
+      },
+      "imperial-ai4health": {
+        "reason": "not_published",
+        "note": "CDT / integrated 1+3 doctoral training option has no 2027/28 tuition table published in reviewed research-fee facts."
+      }
+    },
+    "stanford-university-usa-ca": {
+      "stanford-option-anthr-phd": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-aplph-phd": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-arths-phd": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-bioc-phd": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-bioph-phd": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-bmds-ms": {
+        "reason": "load_dependent",
+        "note": "Biomedical Data Science (MS) includes HCP part-time/unit-based billing (~10u/quarter) alongside full-time tracks."
+      },
+      "stanford-option-bmds-phd": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-bmp-phd": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-bio-phd": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-gsb-phd": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-canbi-phd": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-chem-phd": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-cimgt-ms": {
+        "reason": "several_variants",
+        "note": "Master of Science in Clinical Informatics Management (MCiM) uses a dedicated Medicine special-program tuition schedule rather than the 11-18u general rate."
+      },
+      "stanford-option-commu-phd": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-cplit-phd": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-csb-phd": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-class-phd": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-chpr-ms": {
+        "reason": "several_variants",
+        "note": "Community Health and Prevention Research (CHPR) is a 4-quarter (12-month) MS including Summer rather than 3 quarters."
+      },
+      "stanford-option-dbio-phd": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-econ-phd": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-epidcr-phd": {
+        "reason": "several_variants",
+        "note": "Epidemiology and Clinical Research PhD is not guaranteed full funding and publishes a 10 units/quarter schedule across 4 quarters."
+      },
+      "stanford-option-epidm-ms": {
+        "reason": "load_dependent",
+        "note": "Epidemiology and Clinical Research (MS) budgets an 8-10 unit Graduate School rate ($14,180/quarter) rather than 11-18 units."
+      },
+      "stanford-option-ealc-phd": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-ealc-ma": {
+        "reason": "load_dependent",
+        "note": "East Asian Studies MA allows 8-10+ units per quarter and commonly spans 4-5 quarters rather than a fixed 3-quarter 11-18u year."
+      },
+      "stanford-option-ed-ms": {
+        "reason": "ambiguous",
+        "note": "Umbrella Education MS catalog option spans distinct specialty tracks (4-quarter LDT including Summer vs 8-10u Education Data Science)."
+      },
+      "stanford-option-ed-ma": {
+        "reason": "ambiguous",
+        "note": "Umbrella Education MA catalog option spans multiple tracks billed at different rates (standard 11-18u, 4-quarter incl. Summer, STEP, or joint programs)."
+      },
+      "stanford-option-ed-phd": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-engl-phd": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-frenc-phd": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-frnit-phd": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-gene-phd": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-gerst-phd": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-hrp-ms": {
+        "reason": "load_dependent",
+        "note": "Health Policy / HRP MS permits/uses reduced 8-10 unit tiers depending on track and quarters."
+      },
+      "stanford-option-hrp-phd": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-hstry-phd": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-hmn-gen-ms": {
+        "reason": "several_variants",
+        "note": "Master of Science in Human Genetics and Genetic Counseling spans 6 quarters (Autumn, Winter, Spring, Summer, Autumn, Winter) on its own clinical schedule."
+      },
+      "stanford-option-ilac-phd": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-immun-phd": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-ital-phd": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-law-jsd": {
+        "reason": "not_published",
+        "note": "Stanford Law JSD tuition/Terminal Graduate Registration terms are not published as a single annual rate in the reviewed Law schedule."
+      },
+      "stanford-option-law-jsm": {
+        "reason": "ambiguous",
+        "note": "Stanford Law JSM tuition terms across research/coursework registration are not cleanly isolated as a standalone annual figure."
+      },
+      "stanford-option-law-mls": {
+        "reason": "not_published",
+        "note": "Master of Legal Studies (MLS) tuition rate is not established as an active annual quote on the reviewed 2026-27 schedule."
+      },
+      "stanford-option-ling-phd": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-math-phd": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-mcp-phd": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-mi-phd": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-mla-mla": {
+        "reason": "several_variants",
+        "note": "Master of Liberal Arts (MLA) is billed per course at a prorated 1/5 Graduate School rate ($13,089 in 2026-27) rather than the full 11-18u rate."
+      },
+      "stanford-option-mlasc-ms": {
+        "reason": "several_variants",
+        "note": "Laboratory Animal Science MS spans 2 years (45 units) with research-quarter unit variations rather than a standard 3-quarter 11-18u year."
+      },
+      "stanford-option-mtlit-phd": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-music-dma": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-music-ma": {
+        "reason": "several_variants",
+        "note": "Music MA is a 2-year 45-unit program with split unit loads across quarters rather than a standard 3-quarter 11-18u year."
+      },
+      "stanford-option-music-phd": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-neurs-phd": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-pas-ms": {
+        "reason": "several_variants",
+        "note": "Master of Science in Physician Assistant Studies (MSPA) spans 9-12 consecutive clinical quarters with dedicated Medicine tuition rather than 3 quarters."
+      },
+      "stanford-option-phys-phd": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-polsc-phd": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-psych-phd": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-philo-phd": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-relst-phd": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-sbio-phd": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-slav-phd": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-socio-phd": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-stats-phd": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-stmrm-phd": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-symbo-ms": {
+        "reason": "several_variants",
+        "note": "Symbolic Systems MS typically spans 4-6 quarters (45 units) with coterminal/external load variations rather than a fixed 3-quarter rate."
+      },
+      "stanford-option-stats-ms": {
+        "reason": "load_dependent",
+        "note": "Statistics MS budgets 6 quarters at 8-10 units/quarter and also supports HCP part-time per-unit enrollment."
+      },
+      "stanford-option-thpst-phd": {
+        "reason": "funded",
+        "note": "Stanford doctoral/DMA programme with guaranteed/multi-year departmental funding package on reviewed admissions/financing pages."
+      },
+      "stanford-option-tram-ms": {
+        "reason": "several_variants",
+        "note": "Translational Research and Applied Medicine (M-TRAM) uses a dedicated Medicine program tuition/unit schedule rather than the standard 3-quarter 11-18u rate."
+      },
+      "stanford-option-cee-ms-hybrid-ses": {
+        "reason": "several_variants",
+        "note": "CEE Hybrid Sustainable Engineered Systems combines online/HCP part-time per-unit rates with on-campus Engineering tuition across study phases."
+      },
+      "stanford-option-ed-ma-gce": {
+        "reason": "several_variants",
+        "note": "Four-quarter Education MA (Autumn, Winter, Spring, plus mandatory Summer) rather than the standard 3-quarter Academic Year schedule."
+      },
+      "stanford-option-ed-ma-iepa": {
+        "reason": "several_variants",
+        "note": "Four-quarter Education MA (Autumn, Winter, Spring, plus mandatory Summer) rather than the standard 3-quarter Academic Year schedule."
+      },
+      "stanford-option-ed-ma-step": {
+        "reason": "several_variants",
+        "note": "Stanford Teacher Education Program (STEP) spans four quarters under a dedicated STEP tuition schedule ($50,175 A/W/S + Summer)."
+      },
+      "stanford-option-ed-ma-mba": {
+        "reason": "several_variants",
+        "note": "Joint Education MA / MBA degree combines GSB MBA tuition and GSE Graduate School tuition across program terms."
+      },
+      "stanford-option-ed-ma-jd": {
+        "reason": "several_variants",
+        "note": "Joint Education MA / JD degree combines Stanford Law School JD tuition and GSE Graduate School tuition across program terms."
+      },
+      "stanford-option-ed-ma-mpp": {
+        "reason": "several_variants",
+        "note": "Joint Education MA / MPP degree spans combined GSE and Public Policy billing across dual-degree quarters."
+      },
+      "stanford-option-ed-ms-eds": {
+        "reason": "load_dependent",
+        "note": "Education Data Science is published on the 8-10 unit Graduate School rate ($14,180/quarter x 3 = $42,540/yr), not the 11-18 unit general rate."
+      },
+      "stanford-option-ed-ms-ldt": {
+        "reason": "several_variants",
+        "note": "Four-quarter Education MS in Learning Design and Technology including mandatory Summer quarter rather than 3 quarters."
+      },
+      "stanford-option-gsb-msx": {
+        "reason": "period_not_published",
+        "note": "Stanford MSx publishes a single four-quarter full-program package ($154,828, Summer 2026-Spring 2027) without a standard 3-quarter annual rate."
+      },
+      "stanford-option-law-llm-corporate-governance-practice": {
+        "reason": "several_variants",
+        "note": "Law LLM specialization inherits parent Stanford Law School LLM route-level tuition."
+      },
+      "stanford-option-law-llm-environmental-law-policy": {
+        "reason": "several_variants",
+        "note": "Law LLM specialization inherits parent Stanford Law School LLM route-level tuition."
+      },
+      "stanford-option-law-llm-international-economic-law-business-policy": {
+        "reason": "several_variants",
+        "note": "Law LLM specialization inherits parent Stanford Law School LLM route-level tuition."
+      },
+      "stanford-option-law-llm-law-science-technology": {
+        "reason": "several_variants",
+        "note": "Law LLM specialization inherits parent Stanford Law School LLM route-level tuition."
+      }
+    },
+    "nazarbayev-university-kaz-astana": {
+      "nu-a-study-bachelor-of-business-administration-in-eurasian-business-joint-degree-with-hkust": {
+        "reason": "past_intake",
+        "note": "Joint BBA with HKUST is suspended from 2026-27 admissions under the reviewed intake records and has split NU/HKUST tuition rules."
+      },
+      "nu-a-study-master-of-science-in-robotics": {
+        "reason": "outside_scope",
+        "note": "Not offered for external admissions in the reviewed 2026-27 catalog scope (reviewed under legacy/discontinued programme check)."
+      },
+      "nu-a-study-master-of-engineering-management": {
+        "reason": "ambiguous",
+        "note": "Program-specific Master of Engineering Management fee confirmation is unresolved across conflicting institutional fee sources."
+      },
+      "nu-b-study-executive-master-of-business-administration": {
+        "reason": "not_published",
+        "note": "Reviewed NU GSB EMBA fee table reports tuition as not published (amount: None; contact emba.admissions@nu.edu.kz)."
+      },
+      "nu-b-study-master-of-arts-in-economics": {
+        "reason": "ambiguous",
+        "note": "MA in Economics tuition shows an unresolved scope conflict between the $16,000 published reference and program/admissions pages."
+      },
+      "nu-a-study-non-degree-study": {
+        "reason": "not_published",
+        "note": "Non-Degree Study (NDS) credit-hour or program tuition tariff is not established on reviewed admissions pages."
+      },
+      "nu-a-study-nuzyp": {
+        "reason": "not_published",
+        "note": "Zero Year of Graduate Programs (ZYGP) tuition for the current cycle is not published on reviewed official pages."
+      },
+      "nu-a-study-mining-microcredential": {
+        "reason": "past_intake",
+        "note": "Reviewed micro-credential admission window/tariff covers a completed prior cohort with no active 2026-27/2027-28 fee schedule."
+      }
+    }
+  }
+}

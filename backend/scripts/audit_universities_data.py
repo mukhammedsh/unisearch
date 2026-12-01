@@ -28,6 +28,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DATA_PATH = ROOT / "backend" / "data" / "universities.json"
 DEFAULT_ADMISSIONS_CATALOG_PATH = ROOT / "backend" / "data" / "admissions" / "index.json"
+DEFAULT_PRICE_COVERAGE_EXCEPTIONS_PATH = ROOT / "backend" / "data" / "admissions" / "price_coverage_exceptions.json"
 DEFAULT_ADMISSIONS_HISTORY_PATH = ROOT / "backend" / "data" / "history" / "admissions-cutover-2026-10-13.json"
 NU_ADMISSIONS_HISTORY_PATH = ROOT / "backend" / "data" / "history" / "admissions-cutover-2026-10-25.json"
 ACCEPTED_ADMISSIONS_IDS = {
@@ -36,6 +37,20 @@ ACCEPTED_ADMISSIONS_IDS = {
     "stanford-university-usa-ca",
     "nazarbayev-university-kaz-astana",
 }
+PRICE_COVERAGE_EXCEPTIONS_SCHEMA = "admissions-price-coverage-exceptions-1.0"
+PRICE_COVERAGE_OPEN_ENTRIES = frozenset({"external", "external_restricted"})
+PRICE_COVERAGE_EXCEPTION_REASONS = frozenset(
+    {
+        "funded",
+        "not_published",
+        "past_intake",
+        "period_not_published",
+        "several_variants",
+        "load_dependent",
+        "ambiguous",
+        "outside_scope",
+    }
+)
 RETIRED_ADMISSIONS_KEYS = {
     "academics",
     "admission_categories",
@@ -48,8 +63,8 @@ RETIRED_ADMISSIONS_KEYS = {
 EXPECTED_ADMISSIONS_TOTALS = {
     "study_options": 901,
     "application_routes": 896,
-    "facts": 4077,
-    "sources": 1766,
+    "facts": 4079,
+    "sources": 1768,
 }
 ADMISSIONS_HISTORY_STATUS = "retired_runtime_history_not_reviewed"
 REQUIRED_TOP_LEVEL_KEYS = (
@@ -801,6 +816,157 @@ def _audit_active_admissions_catalog(errors: List[str]) -> None:
     }
     if totals != EXPECTED_ADMISSIONS_TOTALS:
         errors.append(f"Admissions catalog counts do not match the accepted snapshot: {totals}")
+    _audit_price_coverage(errors)
+
+
+def _priced_option_ids(
+    study_options: List[Dict[str, Any]],
+    routes: List[Dict[str, Any]],
+    cost_quotes: List[Dict[str, Any]],
+) -> set[str]:
+    """Resolve option IDs covered by at least one active cost quote using catalog_costs matching rules."""
+    route_to_options: Dict[str, List[str]] = {
+        str(route.get("id", "")): [str(oid) for oid in route.get("option_ids", [])]
+        for route in routes
+        if isinstance(route, dict)
+    }
+    priced: set[str] = set()
+    for quote in cost_quotes:
+        if not isinstance(quote, dict):
+            continue
+        raw_option_ids = quote.get("option_ids") or []
+        raw_route_ids = quote.get("route_ids") or []
+        if raw_option_ids:
+            scoped = {str(oid) for oid in raw_option_ids}
+        elif raw_route_ids:
+            scoped = {
+                oid
+                for rid in raw_route_ids
+                for oid in route_to_options.get(str(rid), [])
+            }
+            if not scoped:
+                continue
+        else:
+            scoped = set()
+        quote_levels = {str(lvl) for lvl in (quote.get("levels") or [])}
+        if not quote_levels:
+            continue
+        for option in study_options:
+            if not isinstance(option, dict):
+                continue
+            oid = str(option.get("id", ""))
+            opt_levels = {str(lvl) for lvl in (option.get("levels") or [])}
+            if (not scoped or oid in scoped) and quote_levels.intersection(opt_levels):
+                priced.add(oid)
+    return priced
+
+
+def _load_json_dict(path: Path, label: str, errors: List[str]) -> Optional[Dict[str, Any]]:
+    try:
+        loaded = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        errors.append(f"{label} failed to read ({path}): {exc}")
+        return None
+    if not isinstance(loaded, dict):
+        errors.append(f"{label} must contain a JSON object ({path})")
+        return None
+    return loaded
+
+
+def _audit_price_coverage(
+    errors: List[str],
+    index_path: Path = DEFAULT_ADMISSIONS_CATALOG_PATH,
+    exceptions_path: Path = DEFAULT_PRICE_COVERAGE_EXCEPTIONS_PATH,
+) -> None:
+    """Enforce two-way price coverage across open study options of reviewed institutions."""
+    index_payload = _load_json_dict(index_path, "Admissions index", errors)
+    exceptions_payload = _load_json_dict(exceptions_path, "Price coverage exceptions", errors)
+    if index_payload is None or exceptions_payload is None:
+        return
+
+    if exceptions_payload.get("schema_version") != PRICE_COVERAGE_EXCEPTIONS_SCHEMA:
+        errors.append(
+            f"Price coverage exceptions schema_version must be {PRICE_COVERAGE_EXCEPTIONS_SCHEMA!r}"
+        )
+    allowed_reasons = exceptions_payload.get("allowed_reasons")
+    if allowed_reasons is not None and (
+        not isinstance(allowed_reasons, list) or set(allowed_reasons) != PRICE_COVERAGE_EXCEPTION_REASONS
+    ):
+        errors.append("Price coverage exceptions allowed_reasons must match the closed reason set")
+
+    exc_institutions = exceptions_payload.get("institutions")
+    raw_institutions = index_payload.get("institutions")
+    if not isinstance(exc_institutions, dict) or not isinstance(raw_institutions, list):
+        errors.append("Price coverage check requires object institutions map and list index institutions")
+        return
+
+    index_by_id: Dict[str, Dict[str, Any]] = {
+        str(row["id"]): row
+        for row in raw_institutions
+        if isinstance(row, dict) and isinstance(row.get("id"), str)
+    }
+    if set(exc_institutions.keys()) != set(index_by_id.keys()):
+        errors.append(
+            "Price coverage exceptions institutions must match active admissions index institutions: "
+            f"missing={sorted(set(index_by_id) - set(exc_institutions))}, "
+            f"extra={sorted(set(exc_institutions) - set(index_by_id))}"
+        )
+
+    for inst_id, inst_meta in index_by_id.items():
+        rel_file = inst_meta.get("file")
+        if not isinstance(rel_file, str):
+            errors.append(f"Admissions index institution {inst_id!r} lacks a valid file path")
+            continue
+        inst_payload = _load_json_dict(index_path.parent / rel_file, f"Institution {inst_id}", errors)
+        if inst_payload is None:
+            continue
+
+        study_options = [o for o in inst_payload.get("study_options", []) if isinstance(o, dict)]
+        routes = [r for r in inst_payload.get("application_routes", []) if isinstance(r, dict)]
+        cost_quotes = [q for q in inst_meta.get("cost_quotes", []) if isinstance(q, dict)]
+
+        options_by_id = {str(opt["id"]): opt for opt in study_options if isinstance(opt.get("id"), str)}
+        open_option_ids = {
+            oid
+            for oid, opt in options_by_id.items()
+            if opt.get("entry") in PRICE_COVERAGE_OPEN_ENTRIES
+        }
+        priced_ids = _priced_option_ids(study_options, routes, cost_quotes)
+
+        inst_exc = exc_institutions.get(inst_id)
+        if not isinstance(inst_exc, dict):
+            errors.append(f"Price coverage exceptions for {inst_id!r} must be an object")
+            continue
+
+        for oid, entry in inst_exc.items():
+            if not isinstance(entry, dict):
+                errors.append(f"Price coverage exception {inst_id}:{oid} must be an object")
+                continue
+            reason = entry.get("reason")
+            if reason not in PRICE_COVERAGE_EXCEPTION_REASONS:
+                errors.append(
+                    f"Price coverage exception {inst_id}:{oid} has unknown reason {reason!r}"
+                )
+            note = entry.get("note")
+            if not isinstance(note, str) or not note.strip():
+                errors.append(f"Price coverage exception {inst_id}:{oid} must include a non-empty note")
+
+            opt = options_by_id.get(oid)
+            if opt is None or opt.get("entry") not in PRICE_COVERAGE_OPEN_ENTRIES:
+                entry_val = opt.get("entry") if opt is not None else "missing"
+                errors.append(
+                    f"Price coverage exception {inst_id}:{oid} is stale (option is {entry_val}, not open)"
+                )
+            elif oid in priced_ids:
+                errors.append(
+                    f"Price coverage exception {inst_id}:{oid} is stale (option now has an active price in index.json)"
+                )
+
+        uncovered = sorted(open_option_ids - priced_ids - set(inst_exc.keys()))
+        for oid in uncovered:
+            errors.append(
+                f"Open study option {inst_id}:{oid} lacks both an active price in index.json and a price coverage exception"
+            )
 
 
 def _audit_admissions_cutover(errors: List[str], universities: List[Any]) -> None:

@@ -1,12 +1,15 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
+import tempfile
 import unittest
 
 from scripts.audit_universities_data import (
     DEFAULT_ADMISSIONS_HISTORY_PATH,
     DEFAULT_DATA_PATH,
     _audit_admissions_cutover,
+    _audit_price_coverage,
     _audit_retired_admissions_fields,
     _audit_top_five_pilot,
 )
@@ -554,6 +557,102 @@ class TopFiveUniversityAuditTests(unittest.TestCase):
         self.assertEqual(medicine["study_levels"], ["Bachelor"])
         self.assertIn("pre-clinical years 1-3 only", medicine["tuition_cycle"])
         self.assertIn("not yet confirmed", medicine["tuition_note"])
+
+    def test_price_coverage_audit_accepts_current_snapshot(self) -> None:
+        errors: list[str] = []
+        _audit_price_coverage(errors)
+        self.assertEqual([], errors)
+
+    def test_price_coverage_audit_enforces_bidirectional_rules(self) -> None:
+        def _write_case(
+            tmp_dir: Path,
+            options: list[dict[str, object]],
+            quotes: list[dict[str, object]],
+            inst_exceptions: dict[str, dict[str, str]],
+        ) -> list[str]:
+            inst_rel = "institutions/test-inst.json"
+            inst_path = tmp_dir / inst_rel
+            inst_path.parent.mkdir(parents=True, exist_ok=True)
+            inst_path.write_text(
+                json.dumps({"study_options": options, "application_routes": [{"id": "route-1", "option_ids": ["opt-priced"]}]}),
+                encoding="utf-8",
+            )
+            index_path = tmp_dir / "index.json"
+            index_path.write_text(
+                json.dumps({"institutions": [{"id": "test-inst", "file": inst_rel, "cost_quotes": quotes}]}),
+                encoding="utf-8",
+            )
+            exceptions_path = tmp_dir / "price_coverage_exceptions.json"
+            exceptions_path.write_text(
+                json.dumps(
+                    {
+                        "schema_version": "admissions-price-coverage-exceptions-1.0",
+                        "institutions": {"test-inst": inst_exceptions},
+                    }
+                ),
+                encoding="utf-8",
+            )
+            errors: list[str] = []
+            _audit_price_coverage(errors, index_path=index_path, exceptions_path=exceptions_path)
+            return errors
+
+        base_options = [
+            {"id": "opt-priced", "entry": "external", "levels": ["masters"]},
+            {"id": "opt-unpriced", "entry": "external", "levels": ["masters"]},
+            {"id": "opt-internal", "entry": "internal", "levels": ["masters"]},
+        ]
+        base_quotes = [{"option_ids": ["opt-priced"], "route_ids": [], "levels": ["masters"]}]
+
+        with tempfile.TemporaryDirectory() as raw_tmp:
+            tmp_dir = Path(raw_tmp)
+            self.assertEqual(
+                [],
+                _write_case(
+                    tmp_dir,
+                    base_options,
+                    base_quotes,
+                    {"opt-unpriced": {"reason": "not_published", "note": "Verified gap."}},
+                ),
+            )
+            missing_err = _write_case(tmp_dir, base_options, base_quotes, {})
+            self.assertEqual(1, len(missing_err))
+            self.assertIn("opt-unpriced", missing_err[0])
+
+            stale_priced_err = _write_case(
+                tmp_dir,
+                base_options,
+                base_quotes,
+                {
+                    "opt-priced": {"reason": "not_published", "note": "Now priced."},
+                    "opt-unpriced": {"reason": "funded", "note": "Still unpriced."},
+                },
+            )
+            self.assertEqual(1, len(stale_priced_err))
+            self.assertIn("opt-priced", stale_priced_err[0])
+            self.assertIn("active price", stale_priced_err[0])
+
+            stale_closed_err = _write_case(
+                tmp_dir,
+                base_options,
+                base_quotes,
+                {
+                    "opt-unpriced": {"reason": "funded", "note": "Covered."},
+                    "opt-internal": {"reason": "outside_scope", "note": "Internal only."},
+                    "opt-deleted": {"reason": "past_intake", "note": "Removed."},
+                },
+            )
+            self.assertEqual(2, len(stale_closed_err))
+            self.assertTrue(any("opt-internal" in msg and "internal" in msg for msg in stale_closed_err))
+            self.assertTrue(any("opt-deleted" in msg and "missing" in msg for msg in stale_closed_err))
+
+            bad_reason_err = _write_case(
+                tmp_dir,
+                base_options,
+                base_quotes,
+                {"opt-unpriced": {"reason": "unknown_reason", "note": "Bad reason."}},
+            )
+            self.assertEqual(1, len(bad_reason_err))
+            self.assertIn("unknown reason", bad_reason_err[0])
 
 
 if __name__ == "__main__":

@@ -9,6 +9,8 @@ On a phone, Universities, Saved, and Profile are now one tap away in a tab bar a
 ### Added
 - A bottom tab bar on phones with Universities, Saved (with the number of saved universities), and Profile. Tapping the tab you are on scrolls back to the top. The bar steps aside while you edit a profile section, set up a comparison, use the filters, or search.
 - A Saved list with its own address (`?saved=1`) that you can bookmark or share. It shows every university you saved, whatever filters you use in the catalog, and changing filters there leaves the catalog's filters as they were.
+- Verified 2026–2027 general Graduate School tuition (\$21,815 per quarter × 3 = \$65,445/year, clearly marked as our calculation) for 18 eligible Stanford University master's programs, and Nazarbayev University's \$6,000 annual tuition for Bachelor in Nursing.
+- Two-way price-completeness validation in dataset checks requiring every open program at reviewed institutions to carry either an active published price or a documented exception reason.
 
 ### Changed
 - Nazarbayev University no longer shows a yearly total that we added up from its monthly living estimate. Cards and the comparison show the $15,000 yearly tuition, and the university page shows about $400 a month for living costs separately, with its source and conditions.
