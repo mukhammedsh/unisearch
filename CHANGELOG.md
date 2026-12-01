@@ -2,6 +2,12 @@
 
 All notable changes to UniSearch are documented here.
 
+## 10.11.1 (2026-12-02) - Social preview palette refresh
+
+### Changed
+
+- Refresh the shared link preview image for messengers and social networks to match the dark Academic Atlas palette and standard 1200×630 card dimensions.
+
 ## 10.11.0 (2026-12-02) - Phone navigation and clearer admissions information
 
 On phones, a bottom tab bar puts Universities, Saved, and Profile one tap away. The Academic Atlas design refreshes the site, and four reviewed universities have updated admissions dates, tuition, and requirements.
