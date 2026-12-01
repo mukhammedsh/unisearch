@@ -81,6 +81,11 @@ test("NU undergraduate keeps its rolling period as the answer and adds the 2027 
   const fact = deadlineFact(resolved, new Date("2026-12-01T12:00:00Z"));
   assert.equal(fact.status, "period");
   assert.ok(fact.notes.some(note => /IELTS\/TOEFL.*June 1, 2027/.test(note)), fact.notes.join(" | "));
+  // The funding route keeps its own test-date countdown: the period answers only when its own fact adds test dates alone.
+  const funding = context(NU, "nu-a-study-bachelor-of-science-in-computer-science", "nu-a-route-financial-support");
+  const next = deadlineFact(funding, new Date("2026-11-30T12:00:00Z"));
+  assert.equal(next.status, "upcoming");
+  assert.match(next.text, /SAT/);
 });
 
 test("MIT transfer windows show when admitted students reply", () => {

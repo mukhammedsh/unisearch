@@ -254,8 +254,10 @@ function withoutUnusedAlternatives(entries, profileExamIds) {
 // the period or rounds its records list.
 function deadlineRows(resolved) {
   const ids = new Set(resolved?.fact_groups?.deadlines || []);
-  // Application rounds answer the next date even when their fact is filed elsewhere, as on the dates tab.
-  return (resolved?.facts || []).filter(row => (ids.has(row.id) || groupedDateRecords(resolved, row.id, "rounds").length > 0)
+  // Application rounds of the selected program or route answer the next date even when their fact is filed elsewhere.
+  const ownRounds = row => groupedDateRecords(resolved, row.id, "rounds").length > 0
+    && (row.scope?.option_ids?.includes(resolved?.selected_option?.id) || row.scope?.route_ids?.includes(resolved?.selected_route?.id));
+  return (resolved?.facts || []).filter(row => (ids.has(row.id) || ownRounds(row))
     && row.applicability?.status !== "mismatched" && isEvidenceReviewed(row)
     && (isPublishedReference(row) || publishesDateRecords(resolved, row)));
 }
@@ -287,9 +289,12 @@ export function deadlineFact(resolved, now = new Date(), { profileExamIds = [] }
   const ahead = dated.filter(entry => entry.day >= today);
   // The application deadline is the headline; a test or booking date that comes first is shown beneath it.
   const upcoming = ahead.find(entry => entry.event.kind === "application") || ahead[0];
-  // Without a dated application deadline, a published application period stays the answer and a test date is a note.
-  const period = upcoming && upcoming.event.kind !== "application" && hasDateRecords(resolved) ? applicationPeriod(resolved) : null;
-  if (period) return periodAnswer(period, termsFor(upcoming.event.name), [tFormat("university.admissions.key_facts.deadline_also", { text: countdown(upcoming).text })]);
+  // A published application period stays the answer when its own fact adds only test dates (NU's IELTS/TOEFL deadline
+  // beside the rolling 2027/28 period); an upcoming test date is a note beside it.
+  const period = dated.length && hasDateRecords(resolved) ? applicationPeriod(resolved) : null;
+  if (period && dated.every(entry => entry.event.sourceFactId === period.fact_id && entry.event.kind !== "application")) {
+    return periodAnswer(period, termsFor(ahead[0]?.event.name), ahead[0] ? [tFormat("university.admissions.key_facts.deadline_also", { text: countdown(ahead[0]).text })] : []);
+  }
   if (upcoming) {
     const { days, text } = countdown(upcoming);
     const earlier = ahead.find(entry => entry.day < upcoming.day && TEST_KINDS.has(entry.event.kind));

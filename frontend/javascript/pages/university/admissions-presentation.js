@@ -506,7 +506,10 @@ export function renderApplicantSection(source, domains, { checkDetails = "", cov
   // Listed dated events, application rounds and dated application references belong on the dates tab even when their fact
   // is filed elsewhere (MFC CDT's rounds sit in a scheme fact). Without date records (an older API) the tab's answer row
   // says the dates could not be loaded; a path without that row (no route chosen yet) says it here instead.
-  if (domains.includes("deadlines")) for (const row of resolved.facts || []) if (factDateRecords(resolved, row.id).some(record => ["events", "dated_reference", "rounds"].includes(record.group))) ids.add(row.id);
+  if (domains.includes("deadlines")) for (const row of resolved.facts || []) {
+    const groups = factDateRecords(resolved, row.id).map(record => record.group);
+    if (groups.some(group => ["events", "dated_reference"].includes(group)) || groups.includes("rounds") && linked(row, resolved)) ids.add(row.id);
+  }
   const rows = (resolved.facts || []).filter(row => ids.has(row.id) && row.applicability?.status !== "mismatched");
   const relevant = row => !referenceIds.has(row.id) && linked(row, resolved) && !(domains.includes("requirements") && /^(?:study_content|study_structure|degree_)/.test(row.topic));
   const focused = rows.filter(relevant);
