@@ -2,6 +2,7 @@
 
 import copy
 import functools
+import hashlib
 import json
 import re
 import threading
@@ -30,6 +31,7 @@ _LOCK = threading.Lock()
 _CACHE: dict[str, Any] = {
     "signature": None,
     "revision": None,
+    "structured_revision": None,
     "base_dir": None,
     "summaries": {},
     "file_paths": {},
@@ -116,6 +118,7 @@ def clear_cache() -> None:
         _CACHE = {
             "signature": None,
             "revision": None,
+            "structured_revision": None,
             "base_dir": None,
             "summaries": {},
             "file_paths": {},
@@ -284,9 +287,17 @@ def _load_index_unlocked() -> dict[str, Any]:
         file_paths[institution_id] = file_path
     if set(summaries) != INSTITUTION_IDS:
         raise AdmissionsCatalogError("Normalized admissions catalog must contain every accepted institution")
+    structured_revision = hashlib.sha256(
+        json.dumps(
+            [[institution_id, summaries[institution_id]["structured_sha256"]] for institution_id in summaries],
+            ensure_ascii=True,
+            separators=(",", ":"),
+        ).encode("utf-8")
+    ).hexdigest()
     _CACHE = {
         "signature": signature,
         "revision": admissions_index.content_sha256(raw),
+        "structured_revision": structured_revision,
         "base_dir": base_dir,
         "summaries": summaries,
         "file_paths": file_paths,
@@ -322,9 +333,13 @@ def _load_institution(institution_id: str) -> tuple[str, dict[str, Any], dict[st
             return cached["revision"], existing[1], existing[2]
         institution, entities = _validate_and_index_institution(institution_id, file_path, summary["sha256"])
         try:
-            # The reviewed price and date records travel with the full institution data and share its cache entry.
-            entities["structured_records"] = admissions_structured.read_runtime_records(
+            # The reviewed price, date, and minimum records travel with the full institution data and share its cache entry.
+            structured_records = admissions_structured.read_runtime_records(
                 structured_path, summary["structured_sha256"], institution_id)
+            entities["structured_records"] = structured_records
+            entities["minimum_records"] = {
+                row["fact_id"]: row for row in structured_records if row.get("kind") == "minimum"
+            }
         except admissions_structured.RuntimeRecordsError as error:
             raise AdmissionsCatalogError("Reviewed admissions records are unavailable") from error
         loaded[institution_id] = (file_sig, institution, entities)
@@ -375,6 +390,19 @@ def _references(values, index):
 
 def get_revision() -> str:
     return _load_index()["revision"]
+
+
+def get_structured_revision() -> str:
+    return _load_index()["structured_revision"]
+
+
+def get_minimum_records(institution_id: str) -> dict[str, dict[str, Any]]:
+    """Return cached minimum records indexed by fact_id for one reviewed institution."""
+    cached = _load_index()
+    if institution_id not in cached["summaries"]:
+        raise InstitutionNotFoundError("Reviewed admissions institution not found")
+    _, _institution, entities = _load_institution(institution_id)
+    return entities["minimum_records"]
 
 
 def get_institution_summary(institution_id: str) -> dict[str, Any] | None:

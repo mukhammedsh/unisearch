@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from scripts.prepare_nu_admissions import NU_ID, convert_research_catalog, prepare_nu_institution, build_nu_assessments
+from scripts.prepare_nu_admissions import NU_ID, convert_research_catalog, prepare_nu_institution
 from scripts.prepare_admissions_catalog import load_vocabulary, normalize_institution
 from app.services import admissions_catalog, admissions_assessment, admissions_structured, universities
 
@@ -22,7 +22,11 @@ class NuAdmissionsTests(unittest.TestCase):
         cls.nu = convert_research_catalog(cls.raw)
         normalize_institution(cls.nu, load_vocabulary())
         cls.index = {key: {row["id"]: row for row in cls.nu[key]} for key in ("study_options", "application_routes", "facts", "sources", "unknowns")}
-        cls.records = build_nu_assessments(cls.nu)
+        cls.records = [
+            record.model_dump(mode="json", exclude_defaults=True)
+            for record in admissions_structured.load_structured_records(ROOT / "backend/data/admissions/structured", [NU_ID])[NU_ID]
+            if record.kind == "minimum"
+        ]
 
     def resolve(self, option, route, level, profile=None, cycle=None):
         with patch.object(admissions_catalog, "_institution", return_value=({"revision": "nu-test"}, self.nu, self.index)):
@@ -31,8 +35,11 @@ class NuAdmissionsTests(unittest.TestCase):
         return resolved
 
     def assess(self, resolved, profile):
-        annotations = {(NU_ID, row["fact_id"]): row for row in self.records}
-        with patch.object(admissions_assessment, "_annotations", return_value=(annotations, "nu-test")):
+        annotations = {row["fact_id"]: row for row in self.records}
+        with (
+            patch.object(admissions_assessment, "_minimum_records", return_value=annotations),
+            patch.object(admissions_assessment, "get_assessment_revision", return_value="nu-test"),
+        ):
             return admissions_assessment.assess_resolved_context(resolved, profile)
 
     def test_plain_seasonal_entry_cycle_unlocks_cycle_scoped_minimums(self):
@@ -258,7 +265,7 @@ class NuAdmissionsTests(unittest.TestCase):
             else:
                 self.assertTrue(candidates, record["fact_id"])
                 option, route = candidates[0]
-                context = self.resolve(option["id"], route["id"], option["levels"][0], cycle=(record["scope"]["cycles"] or [None])[0])
+                context = self.resolve(option["id"], route["id"], option["levels"][0], cycle=((record.get("scope") or {}).get("cycles") or [None])[0])
             self.assertIn(record["fact_id"], context["fact_groups"].get("requirements", []), record["fact_id"])
             self.assertTrue(any(row["factId"] == record["fact_id"] for row in self.assess(context, {})["activeChoice"]["details"]["checks"]), record["fact_id"])
 

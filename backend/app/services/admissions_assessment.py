@@ -2,87 +2,23 @@
 
 from __future__ import annotations
 
-import hashlib
-import json
-import math
-import re
+import copy
 from datetime import date
-from pathlib import Path
 from typing import Any
 
-from app.core.paths import DATA_DIR
+from app.services import admissions_catalog
 from app.services import exams as exams_service
 from app.services import languages as languages_service
 from app.services.admissions_catalog import AdmissionsCatalogError, _cycle_axis
 from app.services.admissions_structured import fact_content_sha256
 
-ASSESSMENTS_PATH = DATA_DIR / "admissions" / "assessments.json"
+
+def get_assessment_revision() -> str:
+    return admissions_catalog.get_structured_revision()
 
 
-def _annotations():
-    try:
-        raw = Path(ASSESSMENTS_PATH).read_bytes()
-        data = json.loads(raw.decode("utf-8"))
-        if data.get("schema_version") != "admissions-assessments-1.0" or not isinstance(data.get("records"), list):
-            raise ValueError("Unsupported assessment annotations")
-        indexed = {}
-        for record in data["records"]:
-            key = (record["institution_id"], record["fact_id"])
-            if key in indexed or not re.fullmatch(r"[a-f0-9]{64}", record["fact_sha256"]) or not isinstance(record["checks"], list) or not record["checks"]:
-                raise ValueError("Invalid assessment record")
-            if not isinstance(record["scope"], dict) or not isinstance(record["remaining_conditions"], list):
-                raise ValueError("Invalid assessment scope or conditions")
-            if any(not isinstance(values, list) or any(not isinstance(value, str) for value in values) for values in record["scope"].values()):
-                raise ValueError("Invalid assessment selectors")
-            if any(check["kind"] not in {"exam_alternatives", "academic_requirement", "manual_minimum", "scoped_gpa", "enrollment", "enrollment_units", "credential", "language_requirement", "covered_minima"}
-                   for check in record["checks"]):
-                raise ValueError("Unsupported assessment check")
-            check_ids = set()
-            for check in record["checks"]:
-                if check["id"] in check_ids:
-                    raise ValueError("Duplicate assessment check")
-                check_ids.add(check["id"])
-                if "minimum" in check and (isinstance(check["minimum"], bool) or not math.isfinite(float(check["minimum"]))):
-                    raise ValueError("Invalid reviewed minimum")
-                if check["kind"] in {"exam_alternatives", "academic_requirement", "language_requirement"}:
-                    if not isinstance(check["alternatives"], list) or not check["alternatives"]:
-                        raise ValueError("Missing reviewed alternatives")
-                    for alternative in check["alternatives"]:
-                        if not alternative.get("exam_id") and not alternative.get("credential_id") and not (check["kind"] == "academic_requirement" and alternative.get("profile_field") == "gpa"):
-                            raise ValueError("Missing reviewed evidence identifier")
-                        component_minima = alternative.get("component_minimums", {})
-                        if not isinstance(component_minima, dict) or any(not isinstance(key, str) or not key for key in component_minima):
-                            raise ValueError("Invalid reviewed component minima")
-                        minima = list(component_minima.values())
-                        if "minimum" in alternative:
-                            minima.append(alternative["minimum"])
-                        for count_rule in ([alternative["components_at_least"]] if alternative.get("components_at_least") else []) + alternative.get("additional_component_counts", []):
-                            if not isinstance(count_rule, dict) or type(count_rule.get("count")) is not int or count_rule["count"] < 1:
-                                raise ValueError("Invalid reviewed component count")
-                            minima.append(count_rule["minimum"])
-                        if any(isinstance(value, bool) or not math.isfinite(float(value)) for value in minima):
-                            raise ValueError("Invalid reviewed alternative minimum")
-                        if check["kind"] == "academic_requirement" and not minima:
-                            raise ValueError("Missing reviewed academic minimum")
-                        if alternative.get("profile_field") == "gpa" and ("minimum" not in alternative or isinstance(alternative.get("scale"), bool) or not isinstance(alternative.get("scale"), (int, float)) or not 1 <= alternative["scale"] <= 5):
-                            raise ValueError("Missing reviewed GPA scale")
-                        for first, last in alternative.get("windows", []):
-                            if date.fromisoformat(first) > date.fromisoformat(last):
-                                raise ValueError("Invalid reviewed test window")
-            indexed[key] = record
-        for key, record in indexed.items():
-            for check in record["checks"]:
-                if check["kind"] == "covered_minima":
-                    target = indexed.get((key[0], check["covered_by_fact_id"]))
-                    if target is None or not set(check["covered_check_ids"]).issubset({item["id"] for item in target["checks"] if item["kind"] in {"scoped_gpa", "enrollment_units", "language_requirement"}}):
-                        raise ValueError("Unresolved covered minimum checks")
-        return indexed, hashlib.sha256(raw).hexdigest()
-    except (OSError, UnicodeError, ValueError, KeyError, TypeError) as error:
-        raise AdmissionsCatalogError("Reviewed assessment annotations are unavailable") from error
-
-
-def get_assessment_revision():
-    return _annotations()[1]
+def _minimum_records(institution_id: str) -> dict[str, dict[str, Any]]:
+    return admissions_catalog.get_minimum_records(institution_id)
 
 
 def _submitted_exams(profile):
@@ -240,8 +176,9 @@ def _check_evidence(check, profile, submissions):
             return "missing", row, False
         return ("met" if status == check["status"] else "unmet"), row, False
     if kind == "language_requirement":
+        target_language = str(check.get("language") or "en").casefold()
         primary = next((row for row in profile.get("language_evidence", []) if row.get("kind") == "primary_language"
-                        and row.get("language", "").casefold() == "en"), None)
+                        and row.get("language", "").casefold() == target_language), None)
         if check.get("primary_english_exemption") and primary:
             return "met", {"self_reported_exemption": primary}, False
         alternatives = []
@@ -256,7 +193,7 @@ def _check_evidence(check, profile, submissions):
         status = next((state for state in ("met", "missing", "unassessed", "unmet") if any(value[0] == state for value in alternatives)), "missing")
         possible_exemption = [row for row in profile.get("language_evidence", [])
                               if row.get("kind") in check.get("possible_exemption_evidence_kinds", [])
-                              and row.get("language", "").casefold() == "en"]
+                              and row.get("language", "").casefold() == target_language]
         if not alternatives and possible_exemption:
             return "unassessed", {"possible_exemption_evidence": possible_exemption}, True
         return status, next((row for state, row in alternatives if state == status), None), True
@@ -301,7 +238,15 @@ def _missing_inputs(check, profile, submissions):
     return started or unstarted
 
 
-def _annotated_checks(record, fact, resolved, profile, submissions):
+def _annotated_checks(
+    record: dict[str, Any],
+    fact: dict[str, Any],
+    resolved: dict[str, Any],
+    profile: dict[str, Any],
+    submissions: list[dict[str, Any]],
+    *,
+    institution_id: str,
+) -> list[dict[str, Any]]:
     base = {"factId": fact["id"], "sourceIds": fact["source_ids"], "sourceRule": _source_rule(fact),
             "evidenceOrigin": "self_reported"}
     if fact_content_sha256(fact) != record["fact_sha256"]:
@@ -312,14 +257,14 @@ def _annotated_checks(record, fact, resolved, profile, submissions):
         credentials = {alternative.get("credential_id") for check in record["checks"] for alternative in check.get("alternatives", [])}
         observed = {"exams": [row for row in submissions if row.get("exam") in exam_ids],
                     "institutional_evidence": [row for row in profile.get("institutional_evidence", [])
-                                               if row.get("university_id") == record["institution_id"] and
+                                               if row.get("university_id") == institution_id and
                                                (row.get("kind") != "credential" or row.get("credential_id") in credentials)]}
         return [{**base, "kind": "source_state", "status": "unassessed", "reason": "source_state_not_verified",
                  "provided": observed,
                  "blocksNumericScore": any(check["kind"] in {"academic_requirement", "manual_minimum", "scoped_gpa", "enrollment_units", "language_requirement"}
                                             for check in record["checks"])}]
     context = resolved.get("context", {})
-    declared = record["scope"]
+    declared = record.get("scope") or {}
     matches = _context_is_applicable(resolved)
     for key, selector in (("option_ids", "study_option_id"), ("route_ids", "application_route_id"),
                           ("levels", "study_level"), ("applicant_routes", "applicant_route")):
@@ -348,9 +293,11 @@ def _annotated_checks(record, fact, resolved, profile, submissions):
                        **({"missingInputs": missing_inputs} if missing_inputs else {}),
                        "status": status, "provided": provided, "minimum": check.get("minimum"),
                        "measurable": measurable, "numericMinimum": numeric,
-                       "blocksNumericScore": covered_missing or (numeric and (not matches or status in {"missing", "unassessed"})), "rule": check})
-    if record["remaining_conditions"]:
-        checks.append({**base, "kind": "remaining_conditions", "status": "unassessed", "conditions": record["remaining_conditions"]})
+                       "blocksNumericScore": covered_missing or (numeric and (not matches or status in {"missing", "unassessed"})),
+                       "rule": copy.deepcopy(check)})
+    remaining = record.get("remaining_conditions") or []
+    if remaining:
+        checks.append({**base, "kind": "remaining_conditions", "status": "unassessed", "conditions": list(remaining)})
     return checks
 
 
@@ -423,93 +370,80 @@ def assess_resolved_context(resolved: dict[str, Any], profile: dict[str, Any]) -
     source_fact_ids: list[str] = []
     checks: list[dict[str, Any]] = []
     missing_evidence: list[dict[str, Any]] = []
-    annotations, assessment_revision = _annotations()
+    assessment_revision = get_assessment_revision()
     submissions = _submitted_exams(profile)
-    valid_exams = {row["exam"].upper() for row in submissions if not row.get("code")}
 
     context_applicable = _context_is_applicable(resolved)
     requirement_ids = set(
         resolved.get("fact_groups", {}).get("requirements", [])
         if isinstance(resolved.get("fact_groups"), dict) else []
     )
-    for fact in resolved.get("facts", []) if isinstance(resolved.get("facts"), list) else []:
-        if not isinstance(fact, dict) or fact.get("id") not in requirement_ids or not _fact_is_current(fact):
-            continue
+    raw_facts = resolved.get("facts", []) if isinstance(resolved.get("facts"), list) else []
+    requirement_facts = [
+        fact for fact in raw_facts
+        if isinstance(fact, dict) and fact.get("id") in requirement_ids and _fact_is_current(fact)
+    ]
+    institution_id = resolved.get("institution_id")
+    minimum_records = (
+        _minimum_records(institution_id)
+        if requirement_facts and isinstance(institution_id, str) and institution_id in admissions_catalog.INSTITUTION_IDS
+        else {}
+    )
+    for fact in requirement_facts:
         fact_id = str(fact.get("id") or "")
         source_ids = list(fact.get("source_ids") or [])
         source_fact_ids.append(fact_id)
-        annotation = annotations.get((resolved.get("institution_id"), fact_id))
-        if annotation:
-            annotated = _annotated_checks(annotation, fact, resolved, profile, submissions)
+        record = minimum_records.get(fact_id)
+        if record:
+            record_checks = record.get("checks") or []
+            if len(record_checks) == 1 and record_checks[0].get("kind") == "unassessed_minimum":
+                if fact_content_sha256(fact) != record.get("fact_sha256"):
+                    checks.append({
+                        "factId": fact_id,
+                        "sourceIds": source_ids,
+                        "evidenceOrigin": "self_reported",
+                        "kind": "stale_annotation",
+                        "status": "unassessed",
+                        "reason": "source_fact_changed",
+                        "blocksNumericScore": True,
+                        "sourceRule": _source_rule(fact),
+                    })
+                else:
+                    kind = (
+                        "published_rule"
+                        if not context_applicable or not _fact_applicability_is_matched(fact) or fact["normalized_status"]["publication"] == "published"
+                        else "unresolved_rule"
+                    )
+                    checks.append({
+                        "factId": fact_id,
+                        "sourceIds": source_ids,
+                        "kind": kind,
+                        "status": "unassessed",
+                        "blocksNumericScore": True,
+                        "sourceRule": _source_rule(fact),
+                    })
+                continue
+            annotated = _annotated_checks(
+                record, fact, resolved, profile, submissions, institution_id=str(institution_id or "")
+            )
             checks.extend(annotated)
             missing_evidence.extend({"type": row["kind"], "factId": fact_id, "checkId": row.get("checkId"),
                                      "sourceIds": source_ids} for row in annotated if row["status"] == "missing")
             continue
-        raw_value = fact.get("value")
-        value: dict[str, Any] = raw_value if isinstance(raw_value, dict) else {}
-        blocks_numeric = bool(value.get("requirements") or value.get("minima") or any(
-            row.get("minimum") is not None for row in value.get("unassessed_published_minimums", []) if isinstance(row, dict)
-        ) or any(
-            isinstance(gpa_val, dict) and gpa_val.get("minimum") is not None
-            for gpa_val in (value.get("technical_gpa"), value.get("overall_gpa"))
-        ))
-        alternatives = value.get("alternatives")
-        is_required_presence = (
-            fact["normalized_status"]["publication"] == "published"
-            and value.get("presence") == "required"
-            and isinstance(alternatives, list)
-            and bool(alternatives)
-            and all(isinstance(item, str) and item.strip() for item in alternatives)
-        )
-        if not context_applicable or not _fact_applicability_is_matched(fact):
-            checks.append({
-                "factId": fact_id,
-                "sourceIds": source_ids,
-                "kind": "conditional_rule" if is_required_presence else "published_rule",
-                "status": "unassessed",
-                "blocksNumericScore": blocks_numeric,
-                "sourceRule": _source_rule(fact),
-            })
-            continue
-        if fact["normalized_status"]["publication"] != "published":
-            checks.append({
-                "factId": fact_id,
-                "sourceIds": source_ids,
-                "kind": "unresolved_rule",
-                "status": "unassessed",
-                "blocksNumericScore": blocks_numeric,
-                "sourceRule": _source_rule(fact),
-            })
-            continue
-        if is_required_presence and isinstance(alternatives, list):
-            exam_ids = [exams_service.resolve_exam_key(item).upper() for item in alternatives]
-            provided = next((exam_id for exam_id in exam_ids if exam_id and exam_id in valid_exams), None)
-            checks.append({
-                "factId": fact_id,
-                "sourceIds": source_ids,
-                "kind": "required_exam_presence",
-                "examIds": exam_ids,
-                "providedExamId": provided,
-                "status": "met" if provided else "missing",
-                "sourceRule": _source_rule(fact),
-            })
-            if not provided:
-                missing_evidence.append({
-                    "type": "required_exam_alternative",
-                    "ids": exam_ids,
-                    "factId": fact_id,
-                    "sourceIds": source_ids,
-                })
-            continue
 
         # Textual, scale-specific, conditional, or unsupported evidence is
         # preserved for explanation and never treated as a passed check.
+        kind = (
+            "published_rule"
+            if not context_applicable or not _fact_applicability_is_matched(fact) or fact["normalized_status"]["publication"] == "published"
+            else "unresolved_rule"
+        )
         checks.append({
             "factId": fact_id,
             "sourceIds": source_ids,
-            "kind": "published_rule",
+            "kind": kind,
             "status": "unassessed",
-            "blocksNumericScore": blocks_numeric,
+            "blocksNumericScore": False,
             "sourceRule": _source_rule(fact),
         })
 

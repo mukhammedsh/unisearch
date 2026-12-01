@@ -41,8 +41,8 @@ class ApplicantRouteImpliedByRouteTests(unittest.TestCase):
         self.assertIsNone(next(route for route in ucas if route["id"] == "procedure-medicine-graduate-entry")["applicant_route"])
 
     def test_imperial_first_year_mappings_run_with_only_option_and_route_selected(self):
-        records = [row for (institution_id, _), row in admissions_assessment._annotations()[0].items()
-                   if institution_id == IMPERIAL and row["scope"]["applicant_routes"] == ["first_year"]]
+        records = [row for row in admissions_catalog.get_minimum_records(IMPERIAL).values()
+                   if (row.get("scope") or {}).get("applicant_routes") == ["first_year"]]
         self.assertEqual(5, len(records))
         institution = admissions_catalog.get_institution(IMPERIAL)
         options = {option["id"]: option for option in institution["study_options"]}

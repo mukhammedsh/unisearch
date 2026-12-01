@@ -453,6 +453,15 @@ class AdmissionsCatalogPreparationTests(unittest.TestCase):
                     preparation.write_output(self.batch, repo / ".tmp_test" / "prepared", repo)
             self.assertFalse((repo / ".tmp_test" / "prepared").exists())
 
+    def test_write_output_emits_structured_records_without_nu_assessments_file(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            repo = Path(temporary)
+            out_dir = repo / ".tmp_test" / "prepared"
+            preparation.write_output(self.batch, out_dir, repo=repo, structured=REPO / "backend/data/admissions/structured")
+            self.assertFalse((out_dir / "nu-assessments.json").exists())
+            self.assertFalse((out_dir / "assessments.json").exists())
+            self.assertTrue((out_dir / "structured" / "nazarbayev-university-kaz-astana.json").is_file())
+
 
 if __name__ == "__main__":
     unittest.main()

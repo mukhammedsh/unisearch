@@ -1,9 +1,11 @@
 import copy
-from pathlib import Path
+import shutil
 import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
+from app.core.paths import DATA_DIR
 from app.services import admissions_catalog
 from app.services.admissions_assessment import assess_resolved_context
 from app.services import admissions_assessment as assessment_service
@@ -214,7 +216,18 @@ class AdmissionsAssessmentTests(unittest.TestCase):
             {"kind": "gpa", "university_id": "mit-usa-cambridge", "program_id": "mit-bs-6-9", "metric": "overall", "value": 4, "scale": 5},
         ]
         language = [{"kind": "education", "language": "en", "country": "Canada", "status": "completed"}]
-        result = self.assessment(resolved, {"institutional_evidence": evidence, "language_evidence": language})
+        minimums = {
+            **admissions_catalog.get_minimum_records("mit-usa-cambridge"),
+            unknown_floor["id"]: {
+                "id": "unsupported-floor--minimum",
+                "kind": "minimum",
+                "fact_id": unknown_floor["id"],
+                "fact_sha256": fact_content_sha256(unknown_floor),
+                "checks": [{"id": "unassessed-minimums", "kind": "unassessed_minimum"}],
+            },
+        }
+        with patch.object(assessment_service, "_minimum_records", return_value=minimums):
+            result = self.assessment(resolved, {"institutional_evidence": evidence, "language_evidence": language})
         self.assertIsNone(result["overallChance"])
         self.assertEqual(result["reportedEvidence"]["language_evidence"], language)
         self.assertEqual(result["reportedEvidence"]["institutional_evidence"], evidence)
@@ -284,12 +297,11 @@ class AdmissionsAssessmentTests(unittest.TestCase):
         source = next(row for row in resolved["facts"] if row["id"] == "bcs-meng-entry-conditions")
         resolved["facts"] = [source]
         resolved["fact_groups"] = {"requirements": [source["id"]]}
-        annotations, _ = assessment_service._annotations()
-        record = copy.deepcopy(annotations[("mit-usa-cambridge", source["id"])])
+        record = copy.deepcopy(admissions_catalog.get_minimum_records("mit-usa-cambridge")[source["id"]])
         record["checks"] = [record["checks"][1]]
         record["remaining_conditions"] = []
         profile = {"institutional_evidence": [{"kind": "gpa", "university_id": "mit-usa-cambridge", "program_id": "mit-bs-6-9", "metric": "technical", "value": 4.24, "scale": 5, "as_of_term": "Spring 2026"}]}
-        with patch.object(assessment_service, "_annotations", return_value=({("mit-usa-cambridge", source["id"]): record}, "fixture")):
+        with patch.object(assessment_service, "_minimum_records", return_value={source["id"]: record}):
             self.assertEqual(self.assessment(resolved, profile)["overallChance"], 0)
             self.assertIsNone(self.assessment(resolved, {})["overallChance"])
             profile["institutional_evidence"][0]["value"] = 4.25
@@ -394,25 +406,56 @@ class AdmissionsAssessmentTests(unittest.TestCase):
         self.assertEqual("missing", english["status"])
         self.assertEqual([{"exam": "IELTS", "needs": ["taken_on"]}], english["missingInputs"])
 
-    def test_annotations_missing_or_corrupt_fail_explicitly(self):
+    def test_structured_minimums_missing_or_corrupt_fail_explicitly_and_assessments_json_is_absent(self):
+        self.assertFalse((DATA_DIR / "admissions" / "assessments.json").exists())
         with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "assessments.json"
-            with patch.object(assessment_service, "ASSESSMENTS_PATH", path):
+            copied = Path(directory) / "admissions"
+            shutil.copytree(DATA_DIR / "admissions", copied, ignore=shutil.ignore_patterns("research.json"))
+            index_path = copied / "index.json"
+            structured_path = copied / "structured" / "mit-usa-cambridge.json"
+            with patch.object(admissions_catalog, "CATALOG_PATH", index_path):
+                admissions_catalog.clear_cache()
+                structured_path.write_text("{}", encoding="utf-8")
+                with self.assertRaises(admissions_catalog.AdmissionsCatalogError):
+                    admissions_catalog.get_minimum_records("mit-usa-cambridge")
+                structured_path.unlink()
+                admissions_catalog.clear_cache()
+                with self.assertRaises(admissions_catalog.AdmissionsCatalogError):
+                    admissions_catalog.get_minimum_records("mit-usa-cambridge")
+                index_path.write_text("{}", encoding="utf-8")
+                admissions_catalog.clear_cache()
                 with self.assertRaises(admissions_catalog.AdmissionsCatalogError):
                     assessment_service.get_assessment_revision()
-                path.write_text("{}", encoding="utf-8")
+                index_path.unlink()
+                admissions_catalog.clear_cache()
                 with self.assertRaises(admissions_catalog.AdmissionsCatalogError):
                     assessment_service.get_assessment_revision()
+        admissions_catalog.clear_cache()
+
+    def test_unannotated_fact_value_keys_do_not_invent_checks_or_block_numeric_score(self):
+        resolved = self.resolve("mit-usa-cambridge", study_option_id="mit-course-6-9p-meng",
+                                application_route_id="mit_bcs_meng_admissions", study_level="masters")
+        synthetic_fact = {
+            "id": "synthetic-value-heuristic", "topic": "eligibility", "review_status": "verified", "publication_status": "published",
+            "normalized_status": {"publication": "published", "review": "verified"},
+            "source_ids": [resolved["sources"][0]["id"]], "applicability": {"status": "matched"},
+            "value": {"presence": "required", "alternatives": ["SAT"], "unassessed_published_minimums": [{"minimum": 5}]},
+        }
+        resolved["facts"].append(synthetic_fact)
+        resolved["fact_groups"]["requirements"].append(synthetic_fact["id"])
+        result = self.assessment(resolved, {})
+        check = next(row for row in self.checks(result) if row["factId"] == synthetic_fact["id"])
+        self.assertEqual("published_rule", check["kind"])
+        self.assertFalse(check["blocksNumericScore"])
 
     def test_conflicting_source_never_becomes_passed_check_and_retains_reported_claim(self):
         resolved = self.resolve("mit-usa-cambridge", study_option_id="mit-course-6-9p-meng", application_route_id="mit_bcs_meng_admissions", study_level="masters")
         source = next(row for row in resolved["facts"] if row["id"] == "bcs-meng-entry-conditions")
         source["publication_status"] = "conflicting"
         source["normalized_status"] = {**source["normalized_status"], "publication": "conflicting"}
-        annotations, revision = assessment_service._annotations()
-        record = copy.deepcopy(annotations[("mit-usa-cambridge", source["id"])])
+        record = copy.deepcopy(admissions_catalog.get_minimum_records("mit-usa-cambridge")[source["id"]])
         record["fact_sha256"] = fact_content_sha256(source)
-        with patch.object(assessment_service, "_annotations", return_value=({("mit-usa-cambridge", source["id"]): record}, revision)):
+        with patch.object(assessment_service, "_minimum_records", return_value={source["id"]: record}):
             result = self.assessment(resolved, {"institutional_evidence": [{"kind": "enrollment", "university_id": "mit-usa-cambridge", "status": "enrolled"}]})
         check = next(row for row in self.checks(result) if row["factId"] == source["id"])
         self.assertEqual(check["kind"], "source_state")

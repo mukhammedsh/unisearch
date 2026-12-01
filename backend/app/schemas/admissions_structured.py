@@ -1,17 +1,19 @@
-"""Strict reviewed price and date records of the admissions catalog (`admissions-structured-1.1`).
+"""Strict reviewed price, date, and minimum records of the admissions catalog (`admissions-structured-1.2`).
 
 A record never restates a fact's scope, cycle, status, or sources. It names one reviewed fact by ID and content
 hash and adds only the typed values the index and the pages need; consistency with that fact is checked by
-`app.services.admissions_structured` (prices) and `app.services.admissions_structured_dates` (dates).
+`app.services.admissions_structured` (prices), `app.services.admissions_structured_dates` (dates), and
+`app.services.admissions_structured_minimums` (minimums).
 """
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Annotated, Final, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, StrictInt, model_validator
 
-STRUCTURED_SCHEMA_VERSION: Final = "admissions-structured-1.1"
+STRUCTURED_SCHEMA_VERSION: Final = "admissions-structured-1.2"
 
 _ID_PATTERN = r"^[a-z0-9][a-z0-9:._-]*$"
 _SHA256_PATTERN = r"^[0-9a-f]{64}$"
@@ -19,8 +21,12 @@ _SHA256_PATTERN = r"^[0-9a-f]{64}$"
 RecordId = Annotated[str, Field(min_length=1, max_length=200, pattern=_ID_PATTERN)]
 Sha256 = Annotated[str, Field(pattern=_SHA256_PATTERN)]
 Label = Annotated[str, Field(min_length=1, max_length=300)]
+LongLabel = Annotated[str, Field(min_length=1, max_length=1000)]
 # A published integer stays an integer; a fractional amount is a float. Neither may be negative or non-finite.
 Amount = Annotated[StrictInt, Field(ge=0)] | Annotated[StrictFloat, Field(ge=0, allow_inf_nan=False)]
+GpaScale = Annotated[StrictInt, Field(ge=1, le=5)] | Annotated[StrictFloat, Field(ge=1.0, le=5.0, allow_inf_nan=False)]
+StudyLevel = Literal["preparation", "undergraduate", "masters", "doctoral", "professional", "residency", "non_degree"]
+ApplicantRoute = Literal["first_year", "transfer", "graduate"]
 
 PriceBasis = Literal["tuition", "annual_total", "living"]
 BillingPeriod = Literal["academic_year", "whole_program", "per_credit", "term", "month"]
@@ -194,20 +200,325 @@ class DateRecord(_Strict):
         return self
 
 
-StructuredRecord = Annotated[PriceRecord | DateRecord, Field(discriminator="kind")]
+BoundIsoDate = Annotated[str, Field(pattern=r"^(?:19|20)\d{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$")]
+DateWindow = Annotated[list[BoundIsoDate], Field(min_length=2, max_length=2)]
+
+
+def _validate_date_window(window: list[str], field_name: str) -> None:
+    try:
+        start = date.fromisoformat(window[0])
+        end = date.fromisoformat(window[1])
+    except ValueError as error:
+        raise ValueError(f"{field_name} contains an invalid calendar date") from error
+    if start > end:
+        raise ValueError(f"{field_name} start date cannot follow end date")
+
+
+class MinimumScope(_Strict):
+    """Selection selectors that govern when a minimum record applies."""
+
+    option_ids: list[Label] = Field(default_factory=list)
+    route_ids: list[Label] = Field(default_factory=list)
+    levels: list[StudyLevel] = Field(default_factory=list)
+    applicant_routes: list[ApplicantRoute] = Field(default_factory=list)
+    cycles: list[Label] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _unique_items(self) -> MinimumScope:
+        for name in ("option_ids", "route_ids", "levels", "applicant_routes", "cycles"):
+            values = getattr(self, name)
+            if len(set(values)) != len(values):
+                raise ValueError(f"{name} must not repeat")
+        return self
+
+
+class CheckScope(_Strict):
+    """Optional narrowing inside one minimum record check."""
+
+    option_ids: list[Label] = Field(default_factory=list)
+    route_ids: list[Label] = Field(default_factory=list)
+    levels: list[StudyLevel] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _unique_items(self) -> CheckScope:
+        for name in ("option_ids", "route_ids", "levels"):
+            values = getattr(self, name)
+            if len(set(values)) != len(values):
+                raise ValueError(f"{name} must not repeat")
+        return self
+
+
+class ComponentCountRule(_Strict):
+    count: Annotated[StrictInt, Field(ge=1)]
+    minimum: Amount
+    exam_ids: list[Label] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _unique_exam_ids(self) -> ComponentCountRule:
+        if len(set(self.exam_ids)) != len(self.exam_ids):
+            raise ValueError("component exam_ids must not repeat")
+        return self
+
+
+class ExamPresenceAlternative(_Strict):
+    exam_id: Label
+    windows: list[DateWindow] = Field(default_factory=list)
+    modules: list[Label] = Field(default_factory=list)
+    max_age_years: Annotated[StrictInt, Field(ge=1, le=20)] | None = None
+
+    @model_validator(mode="after")
+    def _consistent_shape(self) -> ExamPresenceAlternative:
+        for window in self.windows:
+            _validate_date_window(window, "windows")
+        if len(set(self.modules)) != len(self.modules):
+            raise ValueError("modules must not repeat")
+        return self
+
+
+class CredentialAlternative(_Strict):
+    credential_id: Label
+    university_id: Label
+    minimum: Amount
+    max_age_years: Annotated[StrictInt, Field(ge=1, le=20)] | None = None
+
+
+class AcademicGpaAlternative(_Strict):
+    profile_field: Literal["gpa"]
+    minimum: Amount
+    scale: GpaScale
+
+    @model_validator(mode="after")
+    def _within_scale(self) -> AcademicGpaAlternative:
+        if self.minimum > self.scale:
+            raise ValueError("GPA minimum cannot exceed its scale")
+        return self
+
+
+class _ScoredExamAlternative(_Strict):
+    exam_id: Label
+    minimum: Amount | None = None
+    component_minimums: dict[Label, Amount] = Field(default_factory=dict)
+    components_at_least: ComponentCountRule | None = None
+    additional_component_counts: list[ComponentCountRule] = Field(default_factory=list)
+    windows: list[DateWindow] = Field(default_factory=list)
+    date_boundary: DateWindow | None = None
+    max_age_years: Annotated[StrictInt, Field(ge=1, le=20)] | None = None
+    requires_review: StrictBool = False
+
+    def _has_minimum(self) -> bool:
+        return (
+            self.minimum is not None
+            or bool(self.component_minimums)
+            or self.components_at_least is not None
+            or bool(self.additional_component_counts)
+        )
+
+    def _validate_windows(self) -> None:
+        for window in self.windows:
+            _validate_date_window(window, "windows")
+        if self.date_boundary is not None:
+            _validate_date_window(self.date_boundary, "date_boundary")
+
+
+class AcademicExamAlternative(_ScoredExamAlternative):
+    @model_validator(mode="after")
+    def _consistent_shape(self) -> AcademicExamAlternative:
+        if not self._has_minimum():
+            raise ValueError("academic exam alternative requires at least one numeric minimum")
+        self._validate_windows()
+        return self
+
+
+class LanguageExamAlternative(_ScoredExamAlternative):
+    @model_validator(mode="after")
+    def _consistent_shape(self) -> LanguageExamAlternative:
+        if not self.requires_review and not self._has_minimum():
+            raise ValueError("language exam alternative requires a minimum unless requires_review is true")
+        self._validate_windows()
+        return self
+
+
+class ExamAlternativesCheck(_Strict):
+    id: RecordId
+    kind: Literal["exam_alternatives"]
+    scope: CheckScope | None = None
+    alternatives: list[CredentialAlternative | ExamPresenceAlternative] = Field(min_length=1)
+
+
+class AcademicRequirementCheck(_Strict):
+    id: RecordId
+    kind: Literal["academic_requirement"]
+    scope: CheckScope | None = None
+    alternatives: list[AcademicGpaAlternative | AcademicExamAlternative] = Field(min_length=1)
+
+
+class LanguageRequirementCheck(_Strict):
+    id: RecordId
+    kind: Literal["language_requirement"]
+    scope: CheckScope | None = None
+    language: Label = "en"
+    primary_english_exemption: StrictBool = False
+    possible_exemption_evidence_kinds: list[Literal["education", "primary_language"]] = Field(default_factory=list)
+    max_age_years: Annotated[StrictInt, Field(ge=1, le=20)] | None = None
+    alternatives: list[LanguageExamAlternative] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _unique_exemption_kinds(self) -> LanguageRequirementCheck:
+        if len(set(self.possible_exemption_evidence_kinds)) != len(self.possible_exemption_evidence_kinds):
+            raise ValueError("possible_exemption_evidence_kinds must not repeat")
+        return self
+
+
+class ManualMinimumCheck(_Strict):
+    id: RecordId
+    kind: Literal["manual_minimum"]
+    scope: CheckScope | None = None
+    minimum: Amount | None = None
+    scale: GpaScale | None = None
+
+    @model_validator(mode="after")
+    def _consistent_scale(self) -> ManualMinimumCheck:
+        if self.scale is not None:
+            if self.minimum is None:
+                raise ValueError("manual minimum with a GPA scale requires a minimum value")
+            if self.minimum > self.scale:
+                raise ValueError("manual minimum cannot exceed its GPA scale")
+        return self
+
+
+class ScopedGpaCheck(_Strict):
+    id: RecordId
+    kind: Literal["scoped_gpa"]
+    scope: CheckScope | None = None
+    university_id: Label
+    program_id: Label | None = None
+    metric: Literal["overall", "technical", "major"]
+    scale: GpaScale
+    minimum: Amount
+
+    @model_validator(mode="after")
+    def _within_scale(self) -> ScopedGpaCheck:
+        if self.minimum > self.scale:
+            raise ValueError("scoped GPA minimum cannot exceed its scale")
+        return self
+
+
+class EnrollmentCheck(_Strict):
+    id: RecordId
+    kind: Literal["enrollment"]
+    scope: CheckScope | None = None
+    university_id: Label
+    program_id: Label | None = None
+    status: Literal["enrolled", "on_leave", "completed", "not_enrolled", "unknown"]
+
+
+class EnrollmentUnitsCheck(_Strict):
+    id: RecordId
+    kind: Literal["enrollment_units"]
+    scope: CheckScope | None = None
+    university_id: Label
+    program_id: Label | None = None
+    minimum: Amount
+    alternative: LongLabel | None = None
+    units_field: Literal["units", "major_units"] | None = None
+    subjects_field: Literal["completed_major_subjects"] | None = None
+    subjects_minimum: Annotated[StrictInt, Field(ge=1)] | None = None
+
+
+class CredentialCheck(_Strict):
+    id: RecordId
+    kind: Literal["credential"]
+    scope: CheckScope | None = None
+    university_id: Label
+    credential_id: Label
+    status: Literal["completed", "in_progress", "not_completed", "unknown"]
+
+
+class CoveredMinimaCheck(_Strict):
+    id: RecordId
+    kind: Literal["covered_minima"]
+    scope: CheckScope | None = None
+    covered_by_fact_id: Label
+    covered_check_ids: list[RecordId] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _unique_covered_ids(self) -> CoveredMinimaCheck:
+        if len(set(self.covered_check_ids)) != len(self.covered_check_ids):
+            raise ValueError("covered_check_ids must not repeat")
+        return self
+
+
+class UnassessedMinimumCheck(_Strict):
+    id: RecordId
+    kind: Literal["unassessed_minimum"]
+    scope: CheckScope | None = None
+
+
+MinimumCheck = Annotated[
+    ExamAlternativesCheck
+    | AcademicRequirementCheck
+    | LanguageRequirementCheck
+    | ManualMinimumCheck
+    | ScopedGpaCheck
+    | EnrollmentCheck
+    | EnrollmentUnitsCheck
+    | CredentialCheck
+    | CoveredMinimaCheck
+    | UnassessedMinimumCheck,
+    Field(discriminator="kind"),
+]
+
+
+class MinimumRecord(_Strict):
+    """Reviewed published minimum or requirement check bound to one fact."""
+
+    id: RecordId
+    kind: Literal["minimum"]
+    fact_id: Label
+    fact_sha256: Sha256
+    source_publication_status: Label | None = None
+    scope: MinimumScope = Field(default_factory=MinimumScope)
+    checks: list[MinimumCheck] = Field(min_length=1)
+    remaining_conditions: list[LongLabel] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _consistent_checks(self) -> MinimumRecord:
+        check_ids: set[str] = set()
+        for check in self.checks:
+            if check.id in check_ids:
+                raise ValueError(f"duplicate check ID {check.id!r}")
+            check_ids.add(check.id)
+        kinds = {check.kind for check in self.checks}
+        if "unassessed_minimum" in kinds and (len(self.checks) != 1 or self.remaining_conditions or self.source_publication_status is not None):
+            raise ValueError("unassessed_minimum must be the sole check without remaining conditions")
+        return self
+
+
+StructuredRecord = Annotated[PriceRecord | DateRecord | MinimumRecord, Field(discriminator="kind")]
+_KIND_ORDER: Final[dict[str, int]] = {"price": 0, "date": 1, "minimum": 2}
 
 
 class StructuredFile(_Strict):
-    schema_version: Literal["admissions-structured-1.1"]
+    schema_version: Literal["admissions-structured-1.2"]
     institution_id: Label
     records: list[StructuredRecord]
 
     @model_validator(mode="after")
-    def _unique_ids(self) -> StructuredFile:
+    def _unique_ids_and_order(self) -> StructuredFile:
         seen: set[str] = set()
         duplicates: set[str] = set()
+        minimum_facts: set[str] = set()
+        last_order = -1
         for record in self.records:
             (duplicates if record.id in seen else seen).add(record.id)
+            order = _KIND_ORDER[record.kind]
+            if order < last_order:
+                raise ValueError("records must appear in order: price, date, minimum")
+            last_order = order
+            if isinstance(record, MinimumRecord):
+                if record.fact_id in minimum_facts:
+                    raise ValueError(f"duplicate minimum record for fact {record.fact_id!r}")
+                minimum_facts.add(record.fact_id)
         if duplicates:
             raise ValueError(f"duplicate record IDs: {sorted(duplicates)}")
         return self

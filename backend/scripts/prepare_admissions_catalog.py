@@ -591,12 +591,6 @@ def write_output(prepared, directory, repo=REPO, structured=None):
     )
     with (destination / "admissions-research.json").open("x", encoding="utf-8", newline="\n") as stream:
         stream.write(dump_records(research, depth=2) + "\n")
-    nu = next((row for row in prepared["institutions"] if row["institution"]["id"] == "nazarbayev-university-kaz-astana"), None)
-    if nu is not None:
-        annotations = {"schema_version": "admissions-assessments-1.0", "records": _nu_adapter().build_nu_assessments(nu)}
-        with (destination / "nu-assessments.json").open("x", encoding="utf-8", newline="\n") as stream:
-            json.dump(annotations, stream, ensure_ascii=False, indent=2)
-            stream.write("\n")
     return path
 
 

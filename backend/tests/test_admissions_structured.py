@@ -10,8 +10,8 @@ from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 from app.main import app
-from app.schemas.admissions_structured import DateRecord, PriceRecord, StructuredFile
-from app.services import admissions_catalog, admissions_index, admissions_structured as structured
+from app.schemas.admissions_structured import DateRecord, MinimumRecord, PriceRecord, StructuredFile
+from app.services import admissions_assessment, admissions_catalog, admissions_index, admissions_structured as structured
 from app.services import admissions_structured_dates as structured_dates
 
 import importlib.util
@@ -91,11 +91,12 @@ class StrictRecordModelTests(unittest.TestCase):
         row = fact("fee", {"amount": 16000, "currency": "USD", "period": "per academic year"})
         record = price(row, 16000).model_dump(mode="json")
         with self.assertRaises(ValidationError):
-            StructuredFile.model_validate({"schema_version": "admissions-structured-1.1", "institution_id": "example",
+            StructuredFile.model_validate({"schema_version": "admissions-structured-1.2", "institution_id": "example",
                                            "records": [record, record]})
-        with self.assertRaises(ValidationError, msg="the previous schema version is not read"):
-            StructuredFile.model_validate({"schema_version": "admissions-structured-1.0", "institution_id": "example", "records": []})
-        raw = json.dumps({"schema_version": "admissions-structured-1.1", "institution_id": "other", "records": []}).encode()
+        for older in ("admissions-structured-1.0", "admissions-structured-1.1"):
+            with self.assertRaises(ValidationError, msg=f"the previous schema version {older} is not read"):
+                StructuredFile.model_validate({"schema_version": older, "institution_id": "example", "records": []})
+        raw = json.dumps({"schema_version": "admissions-structured-1.2", "institution_id": "other", "records": []}).encode()
         with self.assertRaisesRegex(structured.StructuredRecordsError, "names 'other'"):
             structured.parse_structured_file(raw, "example")
 
@@ -200,13 +201,15 @@ class RecordValidationTests(unittest.TestCase):
 
 
 class SharedFactHashTests(unittest.TestCase):
-    def test_assessment_hashes_are_unchanged_and_only_derived_fields_are_ignored(self):
+    def test_minimum_hashes_are_unchanged_and_only_derived_fields_are_ignored(self):
+        self.assertFalse((DATA / "assessments.json").exists())
         facts = {}
         for entry in read(DATA / "index.json")["institutions"]:
             for row in read(DATA / entry["file"])["facts"]:
                 facts[(entry["id"], row["id"])] = row
-        for record in read(DATA / "assessments.json")["records"]:
-            self.assertEqual(record["fact_sha256"], structured.fact_content_sha256(facts[(record["institution_id"], record["fact_id"])]))
+            for record in records(entry["id"]):
+                if isinstance(record, MinimumRecord):
+                    self.assertEqual(record.fact_sha256, structured.fact_content_sha256(facts[(entry["id"], record.fact_id)]))
         self.assertFalse(any("catalog_costs" in row.get("attributes", {}) for row in facts.values()))
         row = copy.deepcopy(facts[(NU, "nu-b-mba-tuition")])
         digest = structured.fact_content_sha256(row)
@@ -381,11 +384,11 @@ class RequestPathTests(unittest.TestCase):
             raise AssertionError("request handling ran the strict record models")
 
         return (patch.object(admissions_catalog, "CATALOG_PATH", self.data / "index.json"),
-                patch("app.services.admissions_assessment.ASSESSMENTS_PATH", self.data / "assessments.json"),
                 patch.object(structured, "load_structured_records", side_effect=forbidden),
                 patch.object(structured, "parse_structured_file", side_effect=forbidden),
                 patch.object(StructuredFile, "model_validate", side_effect=forbidden),
                 patch.object(DateRecord, "model_validate", side_effect=forbidden),
+                patch.object(MinimumRecord, "model_validate", side_effect=forbidden),
                 patch.object(structured, "read_runtime_records", side_effect=read_runtime))
 
     def test_catalog_and_map_never_read_records_and_the_context_reads_them_once(self):
@@ -399,18 +402,27 @@ class RequestPathTests(unittest.TestCase):
         patches = self.requests(counted)
         with patches[0], patches[1], patches[2], patches[3], patches[4], patches[5], patches[6]:
             admissions_catalog.clear_cache()
+            first_rev = admissions_assessment.get_assessment_revision()
             self.assertEqual(200, self.client.get("/universities", params={"fields": "card", "sort": "tuition_asc"}).status_code)
             self.assertEqual(200, self.client.get(f"/universities/{NU}").status_code)
             self.assertEqual(200, self.client.post("/universities/ai-sort", json={"profile": {"budget": 30000}}).status_code)
-            self.assertEqual([], opened, "the catalog, the detail card and the map read only index.json")
-            for _ in range(2):
+            self.assertEqual(first_rev, admissions_assessment.get_assessment_revision())
+            self.assertEqual([], opened, "the catalog, the detail card, the map, and unselected ai-sort read only index.json")
+            for _ in range(3):
                 response = self.client.post(f"/universities/{NU}/admissions-context", json={"context": {
                     "study_option_id": "nu-a-study-bachelor-of-science-in-computer-science"}})
                 self.assertEqual(200, response.status_code)
+            # Subsequent ai-sort with an explicit NU selection also reuses the cached institution without disk reads.
+            ai_selected = self.client.post("/universities/ai-sort", json={"profile": {
+                "selectedAdmissionChoices": {NU: {"studyOptionId": "nu-a-study-bachelor-of-science-in-computer-science",
+                                                  "applicationRouteId": "nu-a-route-regular-foundation-undergraduate",
+                                                  "studyLevel": "undergraduate"}}}})
+            self.assertEqual(200, ai_selected.status_code)
             body = response.json()
             self.assertEqual(15000, body["selected_costs"]["tuition"]["min"])
             self.assertTrue(body["price_records"] and body["date_records"])
-            self.assertEqual([f"{NU}.json"], opened, "records load with the institution and share its cache entry")
+            self.assertEqual(first_rev, body["assessment"]["assessmentRevision"])
+            self.assertEqual([f"{NU}.json"], opened, "records load once with the institution and share its cache entry")
 
     def test_missing_or_changed_records_file_is_an_error_not_empty_dates(self):
         records_path = self.data / "structured" / f"{NU}.json"
@@ -575,6 +587,134 @@ class DateRecordTests(unittest.TestCase):
         # The UCAS dates of Medicine, Graduate Entry Medicine and EFDS stay in the shared UCAS record, never a second copy.
         for fact_id in ("fact_medicine_ucas_ucat_2027", "fact_pcms_gamsat_ucat_2027", "fact_efds_tmua_ucas_2027"):
             self.assertNotIn(fact_id, by_fact)
+
+
+class MinimumRecordTests(unittest.TestCase):
+    def setUp(self):
+        self.row = fact("req", {"exam": "SAT", "minimum": 1240, "ielts": 6.5},
+                        scope={"option_ids": ["program"], "route_ids": [], "levels": ["masters"]})
+        self.other = fact("other-req", {"ielts": 7.0},
+                          scope={"option_ids": ["program"], "route_ids": [], "levels": ["masters"]})
+        self.data = synthetic(self.row, self.other)
+
+    def minimum(self, row=None, *, checks=None, **fields):
+        target = row or self.row
+        return MinimumRecord.model_validate({
+            "id": f"{target['id']}--min",
+            "kind": "minimum",
+            "fact_id": target["id"],
+            "fact_sha256": structured.fact_content_sha256(target),
+            "scope": {"option_ids": ["program"], "route_ids": [], "levels": ["masters"], "applicant_routes": [], "cycles": []},
+            "checks": [{"id": "sat-check", "kind": "academic_requirement",
+                        "alternatives": [{"exam_id": "SAT", "minimum": 1240}]}] if checks is None else checks,
+            **fields,
+        })
+
+    def test_minimum_model_enforces_strict_fields_gpa_scales_windows_and_record_order(self):
+        base_check = {"id": "sat", "kind": "academic_requirement", "alternatives": [{"exam_id": "SAT", "minimum": 1240}]}
+        # Invalid shapes rejected by Pydantic
+        for broken_checks in (
+            [],
+            [{"id": "a", "kind": "academic_requirement", "alternatives": []}],
+            [{"id": "a", "kind": "academic_requirement", "alternatives": [{"exam_id": "SAT"}]}],
+            [{"id": "a", "kind": "academic_requirement", "alternatives": [{"profile_field": "gpa", "minimum": 4.2, "scale": 4}]}],
+            [{"id": "a", "kind": "academic_requirement", "alternatives": [{"profile_field": "gpa", "minimum": 3.0, "scale": 6}]}],
+            [{"id": "a", "kind": "scoped_gpa", "university_id": "example", "metric": "overall", "scale": 10, "minimum": 4}],
+            [{"id": "a", "kind": "scoped_gpa", "university_id": "example", "metric": "overall", "scale": 4, "minimum": 4.5}],
+            [{"id": "a", "kind": "manual_minimum", "scale": 4}],
+            [{"id": "a", "kind": "manual_minimum", "minimum": 4.5, "scale": 4}],
+            [{"id": "a", "kind": "exam_alternatives", "alternatives": [{"exam_id": "LSAT", "windows": [["2027-01-01", "2026-01-01"]]}]}],
+            [{"id": "a", "kind": "exam_alternatives", "alternatives": [{"exam_id": "LSAT", "windows": [["2026-02-30", "2026-03-01"]]}]}],
+            [{"id": "a", "kind": "language_requirement", "alternatives": [{"exam_id": "IELTS"}]}],
+            [base_check, {**base_check}],
+            [{"id": "u", "kind": "unassessed_minimum"}, base_check],
+        ):
+            with self.assertRaises(ValidationError, msg=broken_checks):
+                self.minimum(checks=broken_checks)
+        with self.assertRaises(ValidationError):
+            self.minimum(extra_field=1)
+        with self.assertRaises(ValidationError):
+            self.minimum(checks=[{"id": "u", "kind": "unassessed_minimum"}], remaining_conditions=["note"])
+
+        # Order: price, date, minimum; and one minimum record per fact_id
+        p = price(fact("fee", {"amount": 16000, "currency": "USD", "period": "per academic year"}), 16000).model_dump(mode="json")
+        m = self.minimum().model_dump(mode="json")
+        with self.assertRaises(ValidationError):
+            StructuredFile.model_validate({"schema_version": "admissions-structured-1.2", "institution_id": "example", "records": [m, p]})
+        m2 = self.minimum().model_copy(update={"id": "req--min-2"}).model_dump(mode="json")
+        with self.assertRaises(ValidationError):
+            StructuredFile.model_validate({"schema_version": "admissions-structured-1.2", "institution_id": "example", "records": [m, m2]})
+
+    def test_negative_audit_checks_for_minimum_records(self):
+        # 1. Stale fact hash
+        stale = self.minimum().model_copy(update={"fact_sha256": "0" * 64})
+        with self.assertRaisesRegex(structured.StructuredRecordsError, "hash mismatch"):
+            structured.validate_records(self.data, [stale])
+
+        # 2. Unknown exam_id, component, language, language exam, and credential
+        bad_exam = self.minimum(checks=[{"id": "x", "kind": "exam_alternatives", "alternatives": [{"exam_id": "NO_SUCH_EXAM"}]}])
+        with self.assertRaisesRegex(structured.StructuredRecordsError, "unknown exam_id"):
+            structured.validate_records(self.data, [bad_exam])
+
+        bad_comp = self.minimum(checks=[{"id": "x", "kind": "academic_requirement",
+                                         "alternatives": [{"exam_id": "UNT", "minimum": 85, "component_minimums": {"NO_COMP": 8}}]}])
+        with self.assertRaisesRegex(structured.StructuredRecordsError, "unknown component exam_id"):
+            structured.validate_records(self.data, [bad_comp])
+
+        bad_lang = self.minimum(checks=[{"id": "x", "kind": "language_requirement", "language": "xx",
+                                         "alternatives": [{"exam_id": "IELTS", "minimum": 6.5}]}])
+        with self.assertRaisesRegex(structured.StructuredRecordsError, "unknown language"):
+            structured.validate_records(self.data, [bad_lang])
+
+        bad_lang_exam = self.minimum(checks=[{"id": "x", "kind": "language_requirement",
+                                              "alternatives": [{"exam_id": "NO_LANG_EXAM", "minimum": 6.5}]}])
+        with self.assertRaisesRegex(structured.StructuredRecordsError, "unknown language exam_id"):
+            structured.validate_records(self.data, [bad_lang_exam])
+
+        bad_cred = self.minimum(checks=[{"id": "x", "kind": "credential", "university_id": "example",
+                                         "credential_id": "unknown-cred", "status": "completed"}])
+        with self.assertRaisesRegex(structured.StructuredRecordsError, "unknown credential_id"):
+            structured.validate_records(self.data, [bad_cred])
+
+        # 3. Broken covered_minima (missing target, self-reference, wrong check ID, superseded target)
+        target_rec = self.minimum(self.other, checks=[{"id": "lang", "kind": "language_requirement",
+                                                       "alternatives": [{"exam_id": "IELTS", "minimum": 7.0}]}])
+        missing_target = self.minimum(checks=[{"id": "cov", "kind": "covered_minima",
+                                               "covered_by_fact_id": "nonexistent", "covered_check_ids": ["lang"]}])
+        with self.assertRaisesRegex(structured.StructuredRecordsError, "missing covered_by_fact_id"):
+            structured.validate_records(self.data, [missing_target])
+
+        self_ref = self.minimum(checks=[{"id": "cov", "kind": "covered_minima",
+                                         "covered_by_fact_id": "req", "covered_check_ids": ["cov"]}])
+        with self.assertRaisesRegex(structured.StructuredRecordsError, "cannot cover its own fact"):
+            structured.validate_records(self.data, [self_ref])
+
+        wrong_check_id = self.minimum(checks=[{"id": "cov", "kind": "covered_minima",
+                                               "covered_by_fact_id": "other-req", "covered_check_ids": ["missing-check"]}])
+        with self.assertRaisesRegex(structured.StructuredRecordsError, "unresolved covered_check_ids"):
+            structured.validate_records(self.data, [target_rec, wrong_check_id])
+
+        # 4. Disallowed fact statuses and mismatched source_publication_status
+        not_pub = fact("np", {"exam": "SAT"}, publication="not_yet_published", review="verified")
+        with self.assertRaisesRegex(structured.StructuredRecordsError, "cannot carry a minimum"):
+            structured.validate_records(synthetic(not_pub), [self.minimum(not_pub)])
+        sup_non_covered = fact("sup", {"exam": "SAT"}, publication="published", review="superseded")
+        with self.assertRaisesRegex(structured.StructuredRecordsError, "cannot carry a minimum"):
+            structured.validate_records(synthetic(sup_non_covered), [self.minimum(sup_non_covered)])
+        mismatch_pub = self.minimum(checks=[{"id": "u", "kind": "manual_minimum"}], source_publication_status="different")
+        with self.assertRaisesRegex(structured.StructuredRecordsError, "source_publication_status"):
+            structured.validate_records(self.data, [mismatch_pub])
+
+    def test_every_reviewed_minimum_is_migrated_and_legacy_assessments_absent(self):
+        self.assertFalse((DATA / "assessments.json").exists())
+        counts = {}
+        for entry in read(DATA / "index.json")["institutions"]:
+            minimums = [record for record in records(entry["id"]) if isinstance(record, MinimumRecord)]
+            counts[entry["id"]] = len(minimums)
+        self.assertEqual(
+            {"mit-usa-cambridge": 59, "imperial-college-london-uk": 7, STANFORD: 4, NU: 49},
+            counts,
+        )
 
 
 if __name__ == "__main__":

@@ -112,10 +112,13 @@ class AdmissionsEditorialRewriteTests(unittest.TestCase):
 
     def test_every_rewrite_still_changes_applicant_text(self):
         notes = json.loads(admissions_editorial.EDITORIAL_NOTES_PATH.read_text(encoding="utf-8"))
-        assessments = json.loads((DATA_DIR / "admissions" / "assessments.json").read_text(encoding="utf-8"))
+        structured_records = [
+            json.loads(path.read_text(encoding="utf-8"))
+            for path in sorted((DATA_DIR / "admissions" / "structured").glob("*.json"))
+        ]
         sources = {
             "eng": {admissions_editorial.strip_text(text, frozenset(notes["clauses"]["eng"]))
-                    for text in {*catalog_strings(), *json_strings(assessments)}},
+                    for text in {*catalog_strings(), *json_strings(structured_records)}},
             "rus": {admissions_editorial.strip_text(text, frozenset(notes["clauses"]["rus"])) for text in pack_strings("rus")},
             "kaz": {admissions_editorial.strip_text(text, frozenset(notes["clauses"]["kaz"])) for text in pack_strings("kaz")},
         }
@@ -201,9 +204,12 @@ class AdmissionsEditorialTests(unittest.TestCase):
                 if " " in clause and (DIRECTIVE.match(clause) or RESEARCH_MARKERS.search(clause)):
                     found.add(clause)
         self.assertEqual(sorted(found - listed), [], "Review new maintainer notes in editorial_notes.json")
-        # Assessment mappings carry remaining source conditions into applicant responses too.
-        assessments = (DATA_DIR / "admissions" / "assessments.json").read_text(encoding="utf-8")
-        catalog_text = "\n".join([*catalog_strings(), assessments])
+        # Minimum records carry remaining source conditions into applicant responses too.
+        structured_text = "\n".join(
+            path.read_text(encoding="utf-8")
+            for path in sorted((DATA_DIR / "admissions" / "structured").glob("*.json"))
+        )
+        catalog_text = "\n".join([*catalog_strings(), structured_text])
         listed_in_catalog = {clause for clause in NOTES["clauses"]["eng"] if clause in catalog_text}
         self.assertEqual(sorted(set(NOTES["clauses"]["eng"]) - listed_in_catalog), [], "Remove stale notes")
 
