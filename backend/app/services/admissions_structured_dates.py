@@ -13,10 +13,13 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from app.schemas.admissions_structured import DateRecord
-from app.services.admissions_structured import fact_content_sha256, scope_options
+from app.services.admissions_structured import (
+    STRUCTURED_PUBLICATION_STATES,
+    STRUCTURED_REVIEW_STATES,
+    fact_content_sha256,
+    scope_options,
+)
 
-DATE_REVIEW_STATES = frozenset({"verified", "verified_with_limits", "carried_forward"})
-DATE_PUBLICATION_STATES = frozenset({"published", "published_with_limits", "partially_published"})
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
 # Published zone labels and the zone that fixes their instant; a label that is itself a zone ID maps to itself. The four
 # reviewed universities write EST, PST, GMT and BST for their local clock time all year round (MIT Architecture gives
@@ -106,9 +109,9 @@ def _positional_round(name: str, value: object) -> bool:
 def _status_problems(fact: Mapping[str, Any], role: str, *, require_published: bool = False) -> list[str]:
     status = fact.get("normalized_status") or {}
     problems = []
-    if status.get("review") not in DATE_REVIEW_STATES:
+    if status.get("review") not in STRUCTURED_REVIEW_STATES:
         problems.append(f"{role} {fact.get('id')} review status {status.get('review')!r} cannot carry a date")
-    allowed = {"published"} if require_published else DATE_PUBLICATION_STATES
+    allowed = {"published"} if require_published else STRUCTURED_PUBLICATION_STATES
     if status.get("publication") not in allowed:
         problems.append(f"{role} {fact.get('id')} publication status {status.get('publication')!r} cannot carry a date")
     return problems

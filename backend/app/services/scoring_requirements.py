@@ -795,7 +795,7 @@ def estimate_uni_chance(
     lang_cfg: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     profile = profile if isinstance(profile, dict) else {}
-    if str(university.get("id") or "") in admissions_catalog.INSTITUTION_IDS:
+    if str(university.get("id") or "") in admissions_catalog.institution_ids():
         return _assess_admissions_selection(str(university.get("id") or ""), profile)
 
     lang_cfg = lang_cfg if isinstance(lang_cfg, dict) else _language_config()

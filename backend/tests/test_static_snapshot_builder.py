@@ -21,7 +21,7 @@ class StaticSnapshotBuilderTests(unittest.TestCase):
 
             self.assertEqual(manifest["schema_version"], "static-snapshot-1.0")
             self.assertEqual(manifest["admissions_revision"], admissions_catalog.get_revision())
-            self.assertEqual(set(manifest["reviewed_ids"]), admissions_catalog.INSTITUTION_IDS)
+            self.assertEqual(set(manifest["reviewed_ids"]), admissions_catalog.institution_ids())
             self.assertFalse(manifest["assets_included"])
             self.assertGreater(summary["files"], 150)
 
@@ -78,7 +78,7 @@ class StaticSnapshotBuilderTests(unittest.TestCase):
                 self.assertLess(pack_path.stat().st_size, 1_000_000)
 
             # Per-institution admissions translations exist for all reviewed universities and languages.
-            for uid in sorted(admissions_catalog.INSTITUTION_IDS):
+            for uid in sorted(admissions_catalog.institution_ids()):
                 for lang in ("eng", "rus", "kaz"):
                     inst_pack = json.loads(
                         (out_dir / "admissions" / uid / "translations" / f"{lang}.json").read_text(encoding="utf-8")

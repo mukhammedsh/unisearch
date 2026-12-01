@@ -20,7 +20,7 @@ class AiSortFundingFilterTests(unittest.TestCase):
         legacy = [
             (row, dict(meta_row))
             for row, meta_row in zip(items, meta)
-            if row.get("id") not in admissions_catalog.INSTITUTION_IDS
+            if row.get("id") not in admissions_catalog.institution_ids()
         ][:3]
         self.assertEqual(len(legacy), 3)
         # Known no grant, known grant, unknown grant availability.

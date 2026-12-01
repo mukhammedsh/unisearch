@@ -99,7 +99,7 @@ def _normalize_university_schema(u: dict[str, Any]) -> dict[str, Any]:
     uid = str(u.get("id") or "")
     u["cover_available"] = cover_available(uid)
     u["admissions_catalog"] = admissions_catalog.get_public_contract(uid)
-    if uid in admissions_catalog.INSTITUTION_IDS:
+    if uid in admissions_catalog.institution_ids():
         summary = admissions_catalog.get_institution_summary(uid)
         options = summary["study_options"] if summary else []
         for key in (
@@ -286,7 +286,7 @@ def to_university_card(
         out["map_label"] = map_label
     if isinstance(u.get("admissions_catalog"), dict):
         out["admissions_catalog"] = u["admissions_catalog"]
-    if uid in admissions_catalog.INSTITUTION_IDS:
+    if uid in admissions_catalog.institution_ids():
         out.pop("finance")
         out.pop("aid_any")
     rank_meta = _rank_meta_from_university(u)

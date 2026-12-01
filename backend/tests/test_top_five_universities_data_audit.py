@@ -5,6 +5,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
+from app.services.admissions_catalog import institution_ids
 from scripts.audit_universities_data import (
     DEFAULT_ADMISSIONS_HISTORY_PATH,
     DEFAULT_DATA_PATH,
@@ -146,7 +147,7 @@ class TopFiveUniversityAuditTests(unittest.TestCase):
         universities = json.loads(DEFAULT_DATA_PATH.read_text(encoding="utf-8"))
         errors: list[str] = []
 
-        _audit_admissions_cutover(errors, universities)
+        _audit_admissions_cutover(errors, universities, institution_ids())
 
         self.assertEqual([], errors)
 
@@ -156,9 +157,23 @@ class TopFiveUniversityAuditTests(unittest.TestCase):
         row["description"] = row["description"] + " Updated neutral description."
         errors: list[str] = []
 
-        _audit_admissions_cutover(errors, universities)
+        _audit_admissions_cutover(errors, universities, institution_ids())
 
         self.assertEqual([], errors)
+
+    def test_cutover_checks_ownership_for_new_manifest_members(self) -> None:
+        universities = json.loads(DEFAULT_DATA_PATH.read_text(encoding="utf-8"))
+        uid = "new-reviewed-university"
+        reviewed_ids = institution_ids() | {uid}
+        row = {"id": uid, "admissions_catalog_id": uid}
+        universities.append(row)
+
+        errors: list[str] = []
+        _audit_admissions_cutover(errors, universities, reviewed_ids)
+        self.assertEqual([], errors)
+
+        _audit_admissions_cutover(errors, universities, institution_ids())
+        self.assertTrue(any(uid in error and "no entry in the active catalog" in error for error in errors))
 
     def test_accepted_cutover_rejects_retained_policy_fields(self) -> None:
         errors: list[str] = []

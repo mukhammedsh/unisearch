@@ -150,7 +150,7 @@ def annual_cost_usd_for_factors(university: Dict[str, Any], finance_usd: Optiona
         return finance_usd
     from app.services import admissions_catalog  # noqa: E402  (reviewed institutions only)
 
-    if university.get("id") not in admissions_catalog.INSTITUTION_IDS:
+    if university.get("id") not in admissions_catalog.institution_ids():
         return None
     costs = admissions_catalog.catalog_costs(university["id"], "bachelor") or {}
     for basis in ("annual_total", "tuition"):

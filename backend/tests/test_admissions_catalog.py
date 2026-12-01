@@ -30,7 +30,7 @@ def fact(record_id="minimum", **changes):
 
 def snapshot():
     institutions = []
-    for institution_id in sorted(service.INSTITUTION_IDS):
+    for institution_id in sorted(service.institution_ids()):
         institutions.append({"institution": {"id": institution_id, "official_name": institution_id},
                              "study_options": [], "application_routes": [], "facts": [], "unknowns": [], "sources": []})
     mit = next(row for row in institutions if row["institution"]["id"] == MIT)
@@ -364,6 +364,18 @@ class AdmissionsCatalogTests(unittest.TestCase):
         self.assertEqual(result["revision"], revision)
         self.assertEqual(result["facts"][0]["value"]["requirements"]["SAT"], 1200)
 
+    def test_membership_tracks_added_manifest_entries_without_loading_full_records(self):
+        new_id = "new-reviewed-university"
+        self.assertNotIn(new_id, service.institution_ids())
+        self.data["institutions"].append({
+            "institution": {"id": new_id, "official_name": "New Reviewed University"},
+            "study_options": [], "application_routes": [], "facts": [], "unknowns": [], "sources": [],
+        })
+        self.write()
+        self.assertIn(new_id, service.institution_ids())
+        self.assertEqual(service.get_public_contract(new_id)["availability"], "reviewed")
+        self.assertEqual(service.loaded_institution_ids(), [])
+
     def test_unreviewed_institution_not_found_and_wrong_contract_rejected(self):
         self.assertIsNone(service.get_institution("university-of-oxford-uk-oxford"))
         with self.assertRaises(service.InstitutionNotFoundError):
@@ -400,7 +412,7 @@ class AdmissionsCatalogTests(unittest.TestCase):
         self.assertEqual(service.loaded_institution_ids(), [MIT])
 
         # Bounded LRU evicts the least-recently-used institution when the cap is exceeded.
-        ordered = sorted(service.INSTITUTION_IDS)
+        ordered = sorted(service.institution_ids())
         with patch.object(service, "MAX_LOADED_INSTITUTIONS", 2):
             service.clear_cache()
             service.get_institution(ordered[0])

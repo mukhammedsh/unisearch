@@ -31,7 +31,7 @@ DEFAULT_ADMISSIONS_CATALOG_PATH = ROOT / "backend" / "data" / "admissions" / "in
 DEFAULT_PRICE_COVERAGE_EXCEPTIONS_PATH = ROOT / "backend" / "data" / "admissions" / "price_coverage_exceptions.json"
 DEFAULT_ADMISSIONS_HISTORY_PATH = ROOT / "backend" / "data" / "history" / "admissions-cutover-2026-10-13.json"
 NU_ADMISSIONS_HISTORY_PATH = ROOT / "backend" / "data" / "history" / "admissions-cutover-2026-10-25.json"
-ACCEPTED_ADMISSIONS_IDS = {
+HISTORICAL_CUTOVER_IDS = {
     "mit-usa-cambridge",
     "imperial-college-london-uk",
     "stanford-university-usa-ca",
@@ -59,12 +59,6 @@ RETIRED_ADMISSIONS_KEYS = {
     "qualification_guidance",
     "admission_portals",
     "fellowships_and_grants",
-}
-EXPECTED_ADMISSIONS_TOTALS = {
-    "study_options": 901,
-    "application_routes": 896,
-    "facts": 4079,
-    "sources": 1768,
 }
 ADMISSIONS_HISTORY_STATUS = "retired_runtime_history_not_reviewed"
 REQUIRED_TOP_LEVEL_KEYS = (
@@ -795,8 +789,8 @@ def _audit_top_five_pilot(errors: List[str], uid: str, university: Dict[str, Any
     _audit_scoped_fact_contract(errors, uid, university)
 
 
-def _audit_admissions_translations(errors: List[str], warnings: List[str]) -> Dict[str, Any]:
-    """Validate 4-university ID-indexed translations against active English hashes and report coverage."""
+def _audit_admissions_translations(errors: List[str], warnings: List[str]) -> None:
+    """Validate per-university ID-indexed translations against active English hashes and report coverage."""
     backend_path = str(ROOT / "backend")
     if backend_path not in sys.path:
         sys.path.insert(0, backend_path)
@@ -805,10 +799,9 @@ def _audit_admissions_translations(errors: List[str], warnings: List[str]) -> Di
     result = admissions_translations.validate_translations()
     errors.extend(result["errors"])
     warnings.extend(result["warnings"])
-    return result["stats"]
 
 
-def _audit_active_admissions_catalog(errors: List[str], warnings: List[str] | None = None) -> Dict[str, Any]:
+def _audit_active_admissions_catalog(errors: List[str], warnings: List[str]) -> frozenset[str]:
     """Reuse the runtime loader so active membership and scoped references stay in sync."""
     backend_path = str(ROOT / "backend")
     if backend_path not in sys.path:
@@ -821,16 +814,11 @@ def _audit_active_admissions_catalog(errors: List[str], warnings: List[str] | No
         indexes = admissions_catalog.validate_all_institutions()
     except Exception as exc:
         errors.append(f"Admissions catalog failed runtime validation: {exc}")
-        return {}
+        return frozenset()
 
-    totals = {
-        key: sum(len(institution[key]) for institution in indexes.values())
-        for key in EXPECTED_ADMISSIONS_TOTALS
-    }
-    if totals != EXPECTED_ADMISSIONS_TOTALS:
-        errors.append(f"Admissions catalog counts do not match the accepted snapshot: {totals}")
     _audit_price_coverage(errors)
-    return _audit_admissions_translations(errors, warnings if warnings is not None else [])
+    _audit_admissions_translations(errors, warnings)
+    return frozenset(indexes)
 
 
 def _priced_option_ids(
@@ -983,13 +971,19 @@ def _audit_price_coverage(
             )
 
 
-def _audit_admissions_cutover(errors: List[str], universities: List[Any]) -> None:
-    current = {
-        row.get("id"): row for row in universities
-        if isinstance(row, dict) and row.get("id") in ACCEPTED_ADMISSIONS_IDS
-    }
-    if set(current) != ACCEPTED_ADMISSIONS_IDS:
-        errors.append("University dataset must contain every accepted admissions institution")
+def _audit_admissions_cutover(errors: List[str], universities: List[Any], reviewed_ids: frozenset[str]) -> None:
+    current: set[str] = set()
+    for row in universities:
+        if not isinstance(row, dict) or not isinstance(uid := row.get("id"), str):
+            continue
+        if uid in reviewed_ids:
+            current.add(uid)
+            if row.get("admissions_catalog_id") != uid:
+                errors.append(f"{uid}: admissions_catalog_id must point to its accepted catalog record")
+        elif "admissions_catalog_id" in row:
+            errors.append(f"{uid}: admissions_catalog_id has no entry in the active catalog")
+    if current != reviewed_ids:
+        errors.append("University dataset must contain every active admissions institution")
 
     try:
         archives = [json.loads(path.read_text(encoding="utf-8")) for path in (DEFAULT_ADMISSIONS_HISTORY_PATH, NU_ADMISSIONS_HISTORY_PATH)]
@@ -1003,23 +997,16 @@ def _audit_admissions_cutover(errors: List[str], universities: List[Any]) -> Non
         errors.append("Admissions cutover history records must be a list")
         return
     records = [row for archive in archives for row in archive["records"]]
-    if len(records) != len(ACCEPTED_ADMISSIONS_IDS):
+    if len(records) != len(HISTORICAL_CUTOVER_IDS):
         errors.append("Admissions cutover history must contain exactly the retired accepted records")
         return
     archived = {
         row.get("id"): row for row in records
-        if isinstance(row, dict) and row.get("id") in ACCEPTED_ADMISSIONS_IDS
+        if isinstance(row, dict) and row.get("id") in HISTORICAL_CUTOVER_IDS
     }
-    if set(archived) != ACCEPTED_ADMISSIONS_IDS:
+    if set(archived) != HISTORICAL_CUTOVER_IDS:
         errors.append("Admissions cutover history must preserve every pre-cutover record")
         return
-
-    for uid in ACCEPTED_ADMISSIONS_IDS:
-        row = current.get(uid)
-        if row is None:
-            continue
-        if row.get("admissions_catalog_id") != uid:
-            errors.append(f"{uid}: admissions_catalog_id must point to its accepted catalog record")
 
 
 def _audit_retired_admissions_fields(errors: List[str], uid: str, row: Dict[str, Any]) -> None:
@@ -1243,8 +1230,8 @@ def audit_dataset(
     if not payload:
         return ["Dataset is empty"], warnings
 
-    _audit_active_admissions_catalog(errors, warnings)
-    _audit_admissions_cutover(errors, payload)
+    reviewed_ids = _audit_active_admissions_catalog(errors, warnings)
+    _audit_admissions_cutover(errors, payload, reviewed_ids)
 
     ids = Counter(str(row.get("id") or "").strip() for row in payload if isinstance(row, dict))
     duplicate_ids = [uid for uid, count in ids.items() if uid and count > 1]
@@ -1259,7 +1246,7 @@ def audit_dataset(
         uid = str(row.get("id") or f"row_{idx}").strip() or f"row_{idx}"
 
         required_keys = REQUIRED_TOP_LEVEL_KEYS
-        if uid in ACCEPTED_ADMISSIONS_IDS:
+        if uid in reviewed_ids:
             required_keys = tuple(key for key in REQUIRED_TOP_LEVEL_KEYS if key not in RETIRED_ADMISSIONS_KEYS)
             _audit_retired_admissions_fields(errors, uid, row)
 
@@ -1349,7 +1336,7 @@ def audit_dataset(
                 )
 
         academics = row.get("academics")
-        if uid in ACCEPTED_ADMISSIONS_IDS:
+        if uid in reviewed_ids:
             academics = None
         elif not isinstance(academics, dict):
             errors.append(f"{uid}: academics must be object")
@@ -1435,7 +1422,7 @@ def audit_dataset(
                 errors.append(f"{uid}: academics.major_tags must be a list when present")
 
         finance = row.get("finance")
-        if uid in ACCEPTED_ADMISSIONS_IDS:
+        if uid in reviewed_ids:
             finance = None
         elif not isinstance(finance, dict):
             errors.append(f"{uid}: finance must be object")
@@ -1448,7 +1435,7 @@ def audit_dataset(
             _audit_one_time_costs(errors, uid, finance)
 
         categories = row.get("admission_categories")
-        if uid in ACCEPTED_ADMISSIONS_IDS:
+        if uid in reviewed_ids:
             categories = None
         elif not isinstance(categories, list) or not categories:
             errors.append(f"{uid}: admission_categories is missing or empty")
@@ -1548,7 +1535,7 @@ def audit_dataset(
                         if f_type not in ("grant", "paid"):
                             warnings.append(f"{uid}: admission_categories[{c_idx}].requirement_profiles[{p_idx}].funding_options[{f_idx}].funding_type is '{f_type or 'empty'}'")
 
-        if uid not in ACCEPTED_ADMISSIONS_IDS:
+        if uid not in reviewed_ids:
             _audit_top_five_pilot(errors, uid, row)
 
         fact_provenance = row.get("fact_provenance")
@@ -1559,7 +1546,7 @@ def audit_dataset(
             if not isinstance(facts, dict):
                 errors.append(f"{uid}: fact_provenance.facts must be object")
             else:
-                for fact_key in (("rank",) if uid in ACCEPTED_ADMISSIONS_IDS else ("rank", "tuition_total_cost_year_usd")):
+                for fact_key in (("rank",) if uid in reviewed_ids else ("rank", "tuition_total_cost_year_usd")):
                     fact_row = facts.get(fact_key)
                     if not isinstance(fact_row, dict):
                         errors.append(f"{uid}: missing fact_provenance.facts.{fact_key}")

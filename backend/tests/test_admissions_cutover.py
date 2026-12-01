@@ -25,7 +25,7 @@ class AdmissionsCutoverTests(unittest.TestCase):
         cls.client = TestClient(app)
 
     def test_accepted_public_payloads_retire_legacy_rules_but_keep_identity(self):
-        for uid in admissions_catalog.INSTITUTION_IDS:
+        for uid in admissions_catalog.institution_ids():
             with self.subTest(uid=uid):
                 full = universities.get_university_by_id(uid, localized=True)
                 self.assertTrue(full["name"])
@@ -50,7 +50,7 @@ class AdmissionsCutoverTests(unittest.TestCase):
     def test_other_46_keep_native_data_and_explicit_unreviewed_status(self):
         rows = universities.load_universities()
         self.assertEqual(len(rows), 50)
-        legacy = [row for row in rows if row["id"] not in admissions_catalog.INSTITUTION_IDS]
+        legacy = [row for row in rows if row["id"] not in admissions_catalog.institution_ids()]
         self.assertEqual(len(legacy), 46)
         for row in legacy:
             self.assertEqual(row["admissions_catalog"]["availability"], "legacy_unreviewed")
@@ -61,7 +61,7 @@ class AdmissionsCutoverTests(unittest.TestCase):
         self.assertEqual(self.client.get(f"/universities/{OXFORD}/study-options").status_code, 404)
 
     def test_guest_and_retained_legacy_selections_cannot_restore_accepted_score_or_price(self):
-        for uid in admissions_catalog.INSTITUTION_IDS:
+        for uid in admissions_catalog.institution_ids():
             row = universities.get_university_by_id(uid)
             for profile in ({}, {"budget": 10000, "selectedAdmissionChoices": {uid: {"programId": "retired", "choiceKey": "retired"}}}):
                 with self.subTest(uid=uid, profile=profile):
@@ -84,13 +84,13 @@ class AdmissionsCutoverTests(unittest.TestCase):
     def test_canonical_discovery_level_aliases_and_unknown_cost_filters(self):
         for level in ("Bachelor", "undergraduate"):
             result = universities.list_universities(study_level=level, paginate=False)
-            self.assertTrue(admissions_catalog.INSTITUTION_IDS.issubset({row["id"] for row in result["items"]}))
+            self.assertTrue(admissions_catalog.institution_ids().issubset({row["id"] for row in result["items"]}))
         # A price range admits tuition-only universities as partial matches.
         rows = universities.list_universities(paginate=False, max_tuition=1000000)["items"]
-        self.assertEqual(admissions_catalog.INSTITUTION_IDS, admissions_catalog.INSTITUTION_IDS.intersection(row["id"] for row in rows))
+        self.assertEqual(admissions_catalog.institution_ids(), admissions_catalog.institution_ids().intersection(row["id"] for row in rows))
         for filters in ({"funding_type": "grant"}, {"funding_type": "paid"}):
             rows = universities.list_universities(paginate=False, **filters)["items"]
-            self.assertTrue(admissions_catalog.INSTITUTION_IDS.issubset(row["id"] for row in rows))
+            self.assertTrue(admissions_catalog.institution_ids().issubset(row["id"] for row in rows))
 
     def test_saved_per_institution_context_overrides_global_without_mutation(self):
         original = {"study_level": "Master", "applicant_route": "graduate", "intended_entry_cycle": "2028", "fee_status_context": "other",

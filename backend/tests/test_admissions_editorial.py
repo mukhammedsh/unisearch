@@ -62,7 +62,7 @@ def json_strings(value):
 def pack_strings(language):
     legacy = json.loads((DATA_DIR / "universities_translations.json").read_text(encoding="utf-8"))["languages"][language]
     out = set((legacy.get("admission_exact") or {}).values())
-    for uid in sorted(admissions_catalog.INSTITUTION_IDS):
+    for uid in sorted(admissions_catalog.institution_ids()):
         raw = admissions_translations.load_raw_translations(uid, language)
         for item in (raw.get("shared") or {}).values():
             if isinstance(item, dict) and isinstance(item.get("text"), str):
@@ -295,7 +295,7 @@ class AdmissionsEditorialEndpointTests(unittest.TestCase):
     def test_structured_value_summaries_follow_the_cleaned_value(self):
         notes = set(NOTES["clauses"]["rus"])
         total_summaries = 0
-        for uid in sorted(admissions_catalog.INSTITUTION_IDS):
+        for uid in sorted(admissions_catalog.institution_ids()):
             sources = admissions_translations.collect_institution_sources(uid)
             raw_rus = admissions_translations.load_raw_translations(uid, "rus")
             bundle = self.client.get(f"/universities/{uid}/admissions-translations", params={"lang": "rus"}).json()["data"]["admissions_summaries"]

@@ -17,7 +17,7 @@ OPEN_ROUTES_WITHOUT_CATEGORY = {"procedure-medicine-graduate-entry", "procedure-
 
 class ApplicantRouteImpliedByRouteTests(unittest.TestCase):
     def test_every_reviewed_route_implies_a_category_or_is_not_applicable(self):
-        for institution_id in sorted(admissions_catalog.INSTITUTION_IDS):
+        for institution_id in sorted(admissions_catalog.institution_ids()):
             institution = admissions_catalog.get_institution(institution_id)
             levels = {option["id"]: set(option["levels"]) for option in institution["study_options"]}
             for route in institution["application_routes"]:

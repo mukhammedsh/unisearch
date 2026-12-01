@@ -87,7 +87,7 @@ class AdmissionsTranslationsTests(unittest.TestCase):
             self.assertFalse(addr.endswith("#/basis"), addr)
             self.assertFalse(addr.endswith("/panel_status"), addr)
 
-        for uid in sorted(admissions_catalog.INSTITUTION_IDS):
+        for uid in sorted(admissions_catalog.institution_ids()):
             raw_rus = admissions_translations.load_raw_translations(uid, "rus")
             for addr in raw_rus["entries"]:
                 self.assertFalse(addr.endswith("#/publication_status"), addr)
@@ -197,7 +197,7 @@ class AdmissionsTranslationsTests(unittest.TestCase):
                     walk(item)
 
         for uni in all_unis:
-            if uni.get("id") not in admissions_catalog.INSTITUTION_IDS:
+            if uni.get("id") not in admissions_catalog.institution_ids():
                 walk(uni)
 
         for lang in ("rus", "kaz"):

@@ -141,7 +141,7 @@ class UniversityTranslationNumberFormatTests(unittest.TestCase):
 
         for language in ("rus", "kaz"):
             walk(languages[language], [language])
-            for uid in sorted(admissions_catalog.INSTITUTION_IDS):
+            for uid in sorted(admissions_catalog.institution_ids()):
                 walk(admissions_translations.load_raw_translations(uid, language), ["admissions", uid, language])
         self.assertEqual([], offenders)
 

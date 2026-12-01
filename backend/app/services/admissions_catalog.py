@@ -17,7 +17,6 @@ from app.services.university_tracks import _canonical_major, _major_tags_from_te
 
 CATALOG_PATH = DATA_DIR / "admissions" / "index.json"
 MAX_LOADED_INSTITUTIONS = 6
-INSTITUTION_IDS = {"mit-usa-cambridge", "imperial-college-london-uk", "stanford-university-usa-ca", "nazarbayev-university-kaz-astana"}
 LEVELS = {"preparation", "undergraduate", "masters", "doctoral", "professional", "residency", "non_degree"}
 # Closed values prepared from backend/data/drafts/integration/vocabulary.json.
 PUBLICATION_STATES = {"published", "published_with_limits", "partially_published", "not_yet_published", "not_found",
@@ -160,7 +159,7 @@ def _validate_and_index_institution(
         raise AdmissionsCatalogError("Invalid normalized admissions entity structure")
     try:
         declared_id = institution["institution"]["id"]
-        if declared_id != institution_id or declared_id not in INSTITUTION_IDS:
+        if declared_id != institution_id:
             raise AdmissionsCatalogError("Invalid normalized institution membership")
         entities: dict[str, Any] = {
             key: _records(institution[key], key)
@@ -212,7 +211,7 @@ def _validate_index_entry(entry: object, base_dir: Path) -> tuple[str, dict[str,
     if not isinstance(entry, dict):
         raise AdmissionsCatalogError("Invalid normalized admissions index entry")
     institution_id = entry.get("id")
-    if not isinstance(institution_id, str) or institution_id not in INSTITUTION_IDS:
+    if not isinstance(institution_id, str) or not institution_id:
         raise AdmissionsCatalogError("Invalid normalized institution membership")
     relpath = entry.get("file")
     sha256 = entry.get("sha256")
@@ -273,7 +272,7 @@ def _load_index_unlocked() -> dict[str, Any]:
     if not isinstance(data, dict) or data.get("schema_version") != "admissions-storage-1.0" or data.get("runtime_active") is not True:
         raise AdmissionsCatalogError("Unsupported normalized admissions catalog contract")
     raw_institutions = data.get("institutions")
-    if not isinstance(raw_institutions, list):
+    if not isinstance(raw_institutions, list) or not raw_institutions:
         raise AdmissionsCatalogError("Invalid normalized admissions entity structure")
     base_dir = resolved_path.parent
     summaries: dict[str, dict[str, Any]] = {}
@@ -284,8 +283,6 @@ def _load_index_unlocked() -> dict[str, Any]:
             raise AdmissionsCatalogError("Invalid normalized institution membership")
         summaries[institution_id] = summary
         file_paths[institution_id] = file_path
-    if set(summaries) != INSTITUTION_IDS:
-        raise AdmissionsCatalogError("Normalized admissions catalog must contain every accepted institution")
     structured_revision = hashlib.sha256(
         json.dumps(
             [[institution_id, summaries[institution_id]["structured_sha256"]] for institution_id in summaries],
@@ -298,6 +295,7 @@ def _load_index_unlocked() -> dict[str, Any]:
         "revision": admissions_index.content_sha256(raw),
         "structured_revision": structured_revision,
         "base_dir": base_dir,
+        "institution_ids": frozenset(summaries),
         "summaries": summaries,
         "file_paths": file_paths,
         "loaded": OrderedDict(),
@@ -385,6 +383,11 @@ def validate_all_institutions() -> dict[str, dict[str, Any]]:
 def _references(values, index):
     if not isinstance(values, list) or any(not isinstance(value, str) or value not in index for value in values):
         raise AdmissionsCatalogError("Broken normalized admissions reference")
+
+
+def institution_ids() -> frozenset[str]:
+    """Return membership from the active index without loading full institution records."""
+    return _load_index()["institution_ids"]
 
 
 def get_revision() -> str:
@@ -1103,6 +1106,8 @@ def resolve_context(institution_id, profile=None, context=None):
     for key, result in (("facts", facts), ("unknowns", unknowns)):
         for row in institution[key]:
             applicability = _fact_applicability(row, effective, statuses, shared_route_ids)
+            # This inventory gap is editorial. Other professional gaps still describe applicant-facing uncertainty.
+            # The accepted scope dimension is the only marker for this distinction.
             editorial_inventory = (key == "unknowns" and "professional_apprenticeship_inventory" in
                                    row["scope"]["additional_dimensions"].get("level_context", []))
             if editorial_inventory:

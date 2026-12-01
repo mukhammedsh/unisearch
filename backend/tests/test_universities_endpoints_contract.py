@@ -186,7 +186,7 @@ class UniversitiesEndpointsContractTests(unittest.TestCase):
             )
 
             finance = data.get("finance") or {}
-            if university_id in admissions_catalog.INSTITUTION_IDS:
+            if university_id in admissions_catalog.institution_ids():
                 self.assertNotIn("finance", data)
                 self.assertEqual(data["admissions_catalog"]["availability"], "reviewed")
                 self.assertNotIn("finance", item)
@@ -262,7 +262,7 @@ class UniversitiesEndpointsContractTests(unittest.TestCase):
             with self.subTest(university_id=university_id):
                 card = cards.get(university_id)
                 self.assertIsNotNone(card)
-                if university_id in admissions_catalog.INSTITUTION_IDS:
+                if university_id in admissions_catalog.institution_ids():
                     self.assertNotIn("finance", card)
                     detail = self.client.get(f"/universities/{university_id}")
                     self.assertEqual(detail.status_code, 200)
@@ -358,7 +358,7 @@ class UniversitiesEndpointsContractTests(unittest.TestCase):
             detail = self.client.get(f"/universities/{university_id}")
             self.assertEqual(detail.status_code, 200, university_id)
             finance = detail.json().get("finance") or {}
-            if university_id in admissions_catalog.INSTITUTION_IDS:
+            if university_id in admissions_catalog.institution_ids():
                 self.assertNotIn("finance", detail.json())
                 self.assertEqual(detail.json()["admissions_catalog"]["availability"], "reviewed")
                 continue

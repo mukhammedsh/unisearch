@@ -10,7 +10,11 @@ from app.services import admissions_catalog
 from app.services import exams as exams_service
 from app.services import languages as languages_service
 from app.services.admissions_catalog import AdmissionsCatalogError, _cycle_axis
-from app.services.admissions_structured import fact_content_sha256
+from app.services.admissions_structured import (
+    STRUCTURED_PUBLICATION_STATES,
+    STRUCTURED_REVIEW_STATES,
+    fact_content_sha256,
+)
 
 
 def get_assessment_revision() -> str:
@@ -252,7 +256,7 @@ def _annotated_checks(
     if fact_content_sha256(fact) != record["fact_sha256"]:
         return [{**base, "kind": "stale_annotation", "status": "unassessed", "reason": "source_fact_changed", "blocksNumericScore": True}]
     status = fact["normalized_status"]
-    if status["publication"] not in {"published", "published_with_limits", "partially_published"} or status["review"] not in {"verified", "verified_with_limits", "carried_forward"}:
+    if status["publication"] not in STRUCTURED_PUBLICATION_STATES or status["review"] not in STRUCTURED_REVIEW_STATES:
         exam_ids = {alternative.get("exam_id") for check in record["checks"] for alternative in check.get("alternatives", [])}
         credentials = {alternative.get("credential_id") for check in record["checks"] for alternative in check.get("alternatives", [])}
         observed = {"exams": [row for row in submissions if row.get("exam") in exam_ids],
@@ -386,7 +390,7 @@ def assess_resolved_context(resolved: dict[str, Any], profile: dict[str, Any]) -
     institution_id = resolved.get("institution_id")
     minimum_records = (
         _minimum_records(institution_id)
-        if requirement_facts and isinstance(institution_id, str) and institution_id in admissions_catalog.INSTITUTION_IDS
+        if requirement_facts and isinstance(institution_id, str) and institution_id in admissions_catalog.institution_ids()
         else {}
     )
     for fact in requirement_facts:

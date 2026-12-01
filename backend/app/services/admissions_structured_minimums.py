@@ -23,10 +23,15 @@ from app.schemas.admissions_structured import (
 )
 from app.services import exams as exams_service
 from app.services import languages as languages_service
-from app.services.admissions_structured import fact_content_sha256, scope_options
+from app.services.admissions_structured import (
+    STRUCTURED_PUBLICATION_STATES,
+    STRUCTURED_REVIEW_STATES,
+    fact_content_sha256,
+    scope_options,
+)
 
-MINIMUM_REVIEW_STATES = frozenset({"verified", "verified_with_limits", "carried_forward", "conflicting"})
-MINIMUM_PUBLICATION_STATES = frozenset({"published", "published_with_limits", "partially_published", "conflicting"})
+MINIMUM_REVIEW_STATES = STRUCTURED_REVIEW_STATES | {"conflicting"}
+MINIMUM_PUBLICATION_STATES = STRUCTURED_PUBLICATION_STATES | {"conflicting"}
 COVERED_TARGET_KINDS = frozenset({"scoped_gpa", "enrollment_units", "language_requirement"})
 KNOWN_CREDENTIALS: dict[str, frozenset[str]] = {
     "mit-usa-cambridge": frozenset({"mitx-dedp-micromasters", "sc0x-course-credential"}),
@@ -69,7 +74,7 @@ def _status_problems(record: MinimumRecord, fact: Mapping[str, Any]) -> list[str
     if covered_only:
         if review not in (MINIMUM_REVIEW_STATES | {"superseded"}):
             problems.append(f"fact {fact.get('id')} review status {review!r} cannot carry a covered minimum")
-        if publication not in {"published", "published_with_limits", "partially_published"}:
+        if publication not in STRUCTURED_PUBLICATION_STATES:
             problems.append(f"fact {fact.get('id')} publication status {publication!r} cannot carry a covered minimum")
     else:
         if review not in MINIMUM_REVIEW_STATES:

@@ -477,7 +477,7 @@ def get_university_by_id(
     if not localized:
         return item
     payload = _localize_university_payload(item, search_lang)
-    if str(item.get("id") or "") not in admissions_catalog.INSTITUTION_IDS:
+    if str(item.get("id") or "") not in admissions_catalog.institution_ids():
         payload["coverage_by_level"] = build_coverage_by_level(item)
         payload["coverage_by_program"] = build_coverage_by_program(item)
     return payload
@@ -620,11 +620,11 @@ def _filter_pairs_by_major(
         if (
             (
                 bool(admissions_catalog.matching_study_options(u["id"], major, study_level))
-                if u.get("id") in admissions_catalog.INSTITUTION_IDS
+                if u.get("id") in admissions_catalog.institution_ids()
                 else (bool(m_exact) and any(x == m_exact for x in meta_row.get("major_exact", [])))
             )
             or (
-                u.get("id") not in admissions_catalog.INSTITUTION_IDS
+                u.get("id") not in admissions_catalog.institution_ids()
                 and not m_exact
                 and (
                     any(_normalize_major_text(x) == m_raw for x in meta_row.get("majors", []))
@@ -646,7 +646,7 @@ def _filter_pairs_by_study_level(
         if any(
             _safe_lower(x) == sl
             or (
-                u.get("id") in admissions_catalog.INSTITUTION_IDS
+                u.get("id") in admissions_catalog.institution_ids()
                 and admissions_catalog._normalized_level(sl) == _safe_lower(x)
             )
             or (sl in ("undergraduate", "bachelor") and _safe_lower(x) in ("undergraduate", "bachelor"))
@@ -671,7 +671,7 @@ def _filter_pairs_by_tuition(
         basis = cost_basis
         cost = _catalog_cost_range_usd(u, basis, mode_pref)
         # A reviewed card without a published total shows its tuition, so the filter reads the same price.
-        if cost is None and basis == "annual_total" and u.get("id") in admissions_catalog.INSTITUTION_IDS:
+        if cost is None and basis == "annual_total" and u.get("id") in admissions_catalog.institution_ids():
             basis = "tuition"
             cost = _catalog_cost_range_usd(u, basis, mode_pref)
         if cost is None:
@@ -748,7 +748,7 @@ def _filter_university_pairs(
     # Reviewed institutions keep these facts in the admissions catalog, so an empty legacy value means
     # unknown, not "no": only a known mismatch excludes them, like the funding filter below.
     def reviewed_unknown(u: dict[str, Any], value: Any) -> bool:
-        return value is None and u.get("id") in admissions_catalog.INSTITUTION_IDS
+        return value is None and u.get("id") in admissions_catalog.institution_ids()
 
     if format:
         fm = _safe_lower(format)
@@ -851,7 +851,7 @@ def list_universities(
                     fee_status_context=fee_status_context,
                     intended_entry_cycle=intended_entry_cycle,
                 )
-                if u.get("id") in admissions_catalog.INSTITUTION_IDS
+                if u.get("id") in admissions_catalog.institution_ids()
                 else _profiled_legacy_costs(u, mode_pref, profile),
             },
             m,

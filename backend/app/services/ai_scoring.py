@@ -104,7 +104,7 @@ def _extract_university_factors(university: dict[str, Any], study_level: Any = "
     """
     uid = str(university.get("id") or "").strip()
     target_level = _normalize_study_level_str(study_level)
-    revision = admissions_catalog.get_revision() if uid in admissions_catalog.INSTITUTION_IDS else "legacy"
+    revision = admissions_catalog.get_revision() if uid in admissions_catalog.institution_ids() else "legacy"
     cache_key = f"{uid}:{target_level}:{revision}"
     if uid and cache_key in _FACTORS_CACHE:
         return _FACTORS_CACHE[cache_key]
@@ -589,7 +589,7 @@ def _score_university_for_ai(
     use_ml: bool,
 ) -> dict[str, Any]:
     row_id = str(row.get("id") or "").strip()
-    canonical_context = row_id in admissions_catalog.INSTITUTION_IDS
+    canonical_context = row_id in admissions_catalog.institution_ids()
     chance_general = estimate_uni_chance(row, profile_any, user_context=ctx, lang_cfg=lang_cfg)
     selection_state = _resolve_choice_selection_for_sort(
         row,

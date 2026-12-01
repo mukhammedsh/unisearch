@@ -8,10 +8,11 @@ from typing import Any
 
 from app.schemas.admissions_structured import RequirementRecord
 from app.services import languages as languages_service
-from app.services.admissions_structured import fact_content_sha256
-
-REQUIREMENT_REVIEW_STATES = frozenset({"verified", "verified_with_limits", "carried_forward"})
-REQUIREMENT_PUBLICATION_STATES = frozenset({"published", "published_with_limits", "partially_published"})
+from app.services.admissions_structured import (
+    STRUCTURED_PUBLICATION_STATES,
+    STRUCTURED_REVIEW_STATES,
+    fact_content_sha256,
+)
 
 _NOT_REQUIRED_RE = re.compile(r"English[- ]proficiency (?:exams?|tests?)\b[^.;]*?\bnot required", re.I)
 _CONDITIONAL_EXEMPT_RE = re.compile(r"\b(?:unless|except|waive[sd]?|exempt\w*|if you|applicants who)\b", re.I)
@@ -31,9 +32,9 @@ def _strings(value: object) -> list[str]:
 def _status_problems(fact: Mapping[str, Any]) -> list[str]:
     status = fact.get("normalized_status") or {}
     problems: list[str] = []
-    if status.get("review") not in REQUIREMENT_REVIEW_STATES:
+    if status.get("review") not in STRUCTURED_REVIEW_STATES:
         problems.append(f"fact {fact.get('id')} review status {status.get('review')!r} cannot carry a requirement record")
-    if status.get("publication") not in REQUIREMENT_PUBLICATION_STATES:
+    if status.get("publication") not in STRUCTURED_PUBLICATION_STATES:
         problems.append(
             f"fact {fact.get('id')} publication status {status.get('publication')!r} cannot carry a requirement record"
         )

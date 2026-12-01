@@ -26,9 +26,9 @@ from app.schemas.admissions_structured import (
 from pydantic import ValidationError
 
 STRUCTURED_DIR_NAME = "structured"
-PRICE_REVIEW_STATES = frozenset({"verified", "verified_with_limits", "carried_forward"})
-# Every price comes from an explicit strict record, which is what a limited or partial publication requires.
-PRICE_PUBLICATION_STATES = frozenset({"published", "published_with_limits", "partially_published"})
+STRUCTURED_REVIEW_STATES = frozenset({"verified", "verified_with_limits", "carried_forward"})
+# Limited or partial publication is usable only for values captured by explicit structured records.
+STRUCTURED_PUBLICATION_STATES = frozenset({"published", "published_with_limits", "partially_published"})
 # Labels that name the billing period itself rather than quote the source.
 GENERIC_PERIOD_LABELS = {"Academic year": "academic_year", "Whole program": "whole_program", "Per credit": "per_credit"}
 # The index treats one academic year as nine months, so a published nine-month figure states an academic year.
@@ -212,9 +212,9 @@ def _label_supported(label: str, text: str, billing_period: str) -> bool:
 def _status_problems(fact: Mapping[str, Any], role: str) -> list[str]:
     status = fact.get("normalized_status") or {}
     problems = []
-    if status.get("review") not in PRICE_REVIEW_STATES:
+    if status.get("review") not in STRUCTURED_REVIEW_STATES:
         problems.append(f"{role} {fact.get('id')} review status {status.get('review')!r} cannot carry a price")
-    if status.get("publication") not in PRICE_PUBLICATION_STATES:
+    if status.get("publication") not in STRUCTURED_PUBLICATION_STATES:
         problems.append(f"{role} {fact.get('id')} publication status {status.get('publication')!r} cannot carry a price")
     return problems
 
