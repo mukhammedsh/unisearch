@@ -111,9 +111,27 @@ This project uses or references the following third-party icon, font, and brand 
   - The permission covers this non-commercial use. Any commercial use of the rankings (advertising, paid features, selling data) needs written permission from QS via content@qs.com
   - Only the published position is shown; QS indicator scores and full ranking tables are not copied
 
+## 9. Bootstrap Icons and Mona Sans (UniSearch Logos)
+
+- Brand icon mark: Bootstrap Icons (`mortarboard-fill`)
+  - Author / Publisher: The Bootstrap Authors
+  - Project site: https://icons.getbootstrap.com/
+  - Source repository: https://github.com/twbs/icons
+  - License: MIT
+  - License text: [Bootstrap Icons MIT license](frontend/images/BOOTSTRAP-ICONS-LICENSE.txt)
+- Brand wordmark outlines: Mona Sans (`Expanded Black`)
+  - Author / Publisher: The Mona Sans Project Authors (GitHub / Degarism)
+  - Source repository: https://github.com/github/mona-sans
+  - License: SIL Open Font License 1.1 (OFL-1.1)
+  - License text: [Mona Sans SIL OFL 1.1 license](frontend/images/MONA-SANS-OFL.txt)
+- How this project uses them:
+  - Combined into the vector brand logos (`frontend/images/darklogo.svg`, `frontend/images/whitelogo.svg`, `frontend/images/minilogo.svg`) and the rendered social preview (`frontend/images/unisearch-preview.png`)
+  - Only static vector paths for the logo letterforms (`UNI SEARCH` / `US`) are embedded; no Mona Sans font binaries are distributed in the repository
+
 ## Summary
 
 - Main UI icon pack: Heroicons (MIT)
+- Brand logo assets: Bootstrap Icons `mortarboard-fill` (MIT) and Mona Sans vector outlines (SIL OFL 1.1)
 - UI typeface: Inter (SIL OFL 1.1)
 - Country flags: flag-icons (MIT)
 - Map libraries: Leaflet (BSD 2-Clause) and Leaflet.markercluster (MIT)

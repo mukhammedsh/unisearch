@@ -10,6 +10,7 @@ All notable changes to UniSearch are documented here.
 
 ### Changed
 
+- Rebuild the light, dark, and compact vector logos and social link preview using open-source Bootstrap Icons and Mona Sans outlines for crisp rendering and clear licensing.
 - Refresh the shared link preview image for messengers and social networks to match the dark Academic Atlas palette and standard 1200×630 card dimensions.
 
 ### Fixed
