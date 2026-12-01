@@ -56,7 +56,22 @@ test.describe("UniFit Tradeoff Sliders Interaction", () => {
     await expect(locationLabel).toContainText("City · moderate (60%)");
     await expect(page.locator("#locationSlider")).toHaveAttribute("aria-valuetext", "City · moderate (60%)");
 
-    // 10. Verify universities are re-sorted and catalog list displays correctly
+    // 10. Double-clicking Focus slider resets it cleanly to the neutral center (50)
+    await page.locator("#focusSlider").dblclick();
+    await expect(page.locator("#focusSlider")).toHaveValue("50");
+    await expect(focusLabel).toContainText("Doesn't matter");
+
+    // 11. Clicking along the budget track jumps the nearest thumb and updates inputs
+    const trackContainer = page.locator(".dual-slider-container");
+    await trackContainer.scrollIntoViewIfNeeded();
+    const box = await trackContainer.boundingBox();
+    expect(box).not.toBeNull();
+    await page.mouse.click(box.x + box.width * 0.25, box.y + box.height / 2);
+    await expect.poll(() => page.locator("#minCostSlider").evaluate((el) => Number(el.value))).toBeGreaterThan(15000);
+    await page.mouse.click(box.x + box.width * 0.75, box.y + box.height / 2);
+    await expect.poll(() => page.locator("#maxCostSlider").evaluate((el) => Number(el.value))).toBeLessThan(85000);
+
+    // 12. Verify universities are re-sorted and catalog list displays correctly
     await expect(page.locator("#universitiesList .uni-card").first()).toBeVisible();
   });
 });

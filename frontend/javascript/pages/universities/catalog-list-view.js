@@ -22,6 +22,7 @@ export function collectUniversitiesElements() {
         qInput: $("qInput"), searchClearBtn: $("searchClearBtn"), countrySelect: $("countrySelect"), stateDiv: $("stateDiv"),
         stateSelect: $("stateSelect"), cityDiv: $("cityDiv"), citySelect: $("citySelect"),
         minInput: $("minCostInput"), maxInput: $("maxCostInput"),
+        budgetSliderContainer: document.querySelector(".dual-slider-container"),
         minSlider: $("minCostSlider"), maxSlider: $("maxCostSlider"), track: $("sliderTrack"),
         minCostLabel: $("minCostLabel"), maxCostLabel: $("maxCostLabel"),
         sortSelect: $("sortSelect"), sliderContainer: $("aiSliderContainer"),

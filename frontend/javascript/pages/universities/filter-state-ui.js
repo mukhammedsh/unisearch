@@ -8,6 +8,7 @@ import {
 import { html, joinHtml, setHtml } from "../../utils/html.js";
 import { t, tFormat } from "../../i18n.js";
 import { formatTradeoffCaption } from "./unifit-explanation.js";
+import { formatBudgetThumbPosition } from "./budget-slider.js";
 import {
     clampPercent,
     countActiveFilters,
@@ -125,8 +126,8 @@ export function buildTradeoffViewState(value, config, { translate = t, translate
     return {
         value: clamped,
         text: caption.text,
-        fillStart: `${Math.min(50, clamped)}%`,
-        fillEnd: `${Math.max(50, clamped)}%`,
+        fillStart: formatBudgetThumbPosition(Math.min(50, clamped) / 100),
+        fillEnd: formatBudgetThumbPosition(Math.max(50, clamped) / 100),
     };
 }
 
@@ -228,6 +229,7 @@ export function createFilterStateUi({
             sliderEl.setAttribute("aria-valuetext", view.text);
             sliderEl.style.setProperty("--tradeoff-fill-start", view.fillStart);
             sliderEl.style.setProperty("--tradeoff-fill-end", view.fillEnd);
+            sliderEl.classList?.toggle("is-centered", view.value === 50);
         }
     };
 

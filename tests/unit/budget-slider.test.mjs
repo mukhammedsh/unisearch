@@ -9,6 +9,8 @@ import {
   convertBudgetRangeForCurrency,
   createBudgetSliderController,
   formatBudgetThumbPosition,
+  resolveActiveBudgetThumbLayer,
+  resolveBudgetThumbFromPointer,
 } from "../../frontend/javascript/pages/universities/budget-slider.js";
 
 function createInputStub(initial = "") {
@@ -194,6 +196,58 @@ describe("budget-slider pure calculations", () => {
       convertAmount: fakeConvert,
     });
     assert.equal(tightInMiddle.max - tightInMiddle.min, 50000);
+  });
+
+  test("resolveBudgetThumbFromPointer maps track clicks to nearest thumb and snaps to step", () => {
+    const limits = { min: 0, max: 100000, step: 500 };
+    const leftPick = resolveBudgetThumbFromPointer({
+      clientX: 39,
+      rectLeft: 10,
+      rectWidth: 218,
+      minValue: 10000,
+      maxValue: 80000,
+      limits,
+    });
+    assert.equal(leftPick.activeThumb, "min");
+    assert.equal(leftPick.value, 10000);
+
+    const rightPick = resolveBudgetThumbFromPointer({
+      clientX: 199,
+      rectLeft: 10,
+      rectWidth: 218,
+      minValue: 10000,
+      maxValue: 80000,
+      limits,
+    });
+    assert.equal(rightPick.activeThumb, "max");
+    assert.equal(rightPick.value, 90000);
+
+    const midCloserToMin = resolveBudgetThumbFromPointer({
+      clientX: 69,
+      rectLeft: 10,
+      rectWidth: 218,
+      minValue: 10000,
+      maxValue: 80000,
+      limits,
+    });
+    assert.equal(midCloserToMin.activeThumb, "min");
+    assert.equal(midCloserToMin.value, 25000);
+  });
+
+  test("resolveActiveBudgetThumbLayer keeps overlapping edge thumbs separable", () => {
+    const limits = { min: 0, max: 100000, step: 100 };
+    assert.equal(
+      resolveActiveBudgetThumbLayer({ minValue: 99900, maxValue: 100000, limits, preferredThumb: "max" }),
+      "min"
+    );
+    assert.equal(
+      resolveActiveBudgetThumbLayer({ minValue: 0, maxValue: 100, limits, preferredThumb: "min" }),
+      "max"
+    );
+    assert.equal(
+      resolveActiveBudgetThumbLayer({ minValue: 20000, maxValue: 70000, limits, preferredThumb: "min" }),
+      "min"
+    );
   });
 });
 

@@ -36,12 +36,33 @@
 .is-skeleton .uni-price::after {
     display: none !important;
   }
+
+  .dual-slider-container input[type="range"]::-webkit-slider-thumb,
+  .tradeoff-slider::-webkit-slider-thumb {
+    transition: none;
+    transform: none;
+  }
+
+  .dual-slider-container input[type="range"]::-moz-range-thumb,
+  .tradeoff-slider::-moz-range-thumb {
+    transition: none;
+    transform: none;
+  }
+
+  .tradeoff-slider-wrap::before,
+  .tradeoff-caption {
+    transition: none;
+  }
 }
 
 
 body[data-page="universities"] {
-  --slider-track-inactive: color-mix(in oklab, var(--text) 46%, var(--surface-soft));
+  --slider-track-inactive: color-mix(in oklab, var(--text) 40%, var(--surface-soft));
   --slider-track-active: var(--accent);
+  --slider-center-tick: color-mix(in oklab, var(--text) 48%, var(--surface-soft));
+  --slider-track-size: var(--space-1-5);
+  --slider-thumb-size: 18px;
+  --slider-hit-height: var(--space-8);
 }
 
 .u-page {
@@ -467,9 +488,10 @@ body[data-page="universities"] {
 .dual-slider-container {
   position: relative;
   width: 100%;
-  height: 20px;
+  height: var(--slider-hit-height);
   display: flex;
   align-items: center;
+  cursor: pointer;
   z-index: 1;
   isolation: isolate;
 }
@@ -480,11 +502,11 @@ body[data-page="universities"] {
   left: 0;
   right: 0;
   width: 100%;
-  height: 6px;
+  height: var(--slider-track-size);
   transform: translateY(-50%);
   background: var(--slider-track-inactive);
   border-radius: var(--radius-full);
-  z-index: 1;
+  z-index: 0;
 }
 
 .dual-slider-container input[type="range"] {
@@ -492,34 +514,40 @@ body[data-page="universities"] {
   top: 0;
   left: 0;
   width: 100%;
-  height: 20px;
+  height: 100%;
   -webkit-appearance: none;
   appearance: none;
   pointer-events: none;
   background: transparent;
   border: none;
-  z-index: 2;
+  outline: none;
+  z-index: 1;
   margin: 0;
   padding: 0;
   touch-action: pan-y;
 }
 
+.dual-slider-container input[type="range"].is-active-thumb,
+.dual-slider-container input[type="range"]:focus-visible {
+  z-index: 2;
+}
+
 .dual-slider-container input[type="range"]::-webkit-slider-runnable-track {
-  height: 6px;
+  height: var(--slider-track-size);
   background: transparent;
   border: none;
   border-radius: var(--radius-full);
 }
 
 .dual-slider-container input[type="range"]::-moz-range-track {
-  height: 6px;
+  height: var(--slider-track-size);
   background: transparent;
   border: none;
   border-radius: var(--radius-full);
 }
 
 .dual-slider-container input[type="range"]::-moz-range-progress {
-  height: 6px;
+  height: var(--slider-track-size);
   background: transparent;
   border-radius: var(--radius-full);
 }
@@ -529,36 +557,34 @@ body[data-page="universities"] {
   appearance: none;
   box-sizing: border-box;
   pointer-events: auto;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
+  width: var(--slider-thumb-size);
+  height: var(--slider-thumb-size);
+  border-radius: var(--radius-circle);
   background: var(--accent);
-  border: 2px solid var(--surface-solid);
+  border: var(--space-0-5) solid var(--surface-solid);
   box-shadow: var(--shadow-sm);
-  cursor: pointer;
-  margin-top: calc(-1 * var(--space-1-5));
+  cursor: grab;
+  margin-block-start: calc((var(--slider-track-size) - var(--slider-thumb-size)) / 2);
+  transition:
+    transform var(--motion-instant) var(--motion-ease-standard),
+    box-shadow var(--motion-fast) var(--motion-ease-standard),
+    background-color var(--motion-fast) var(--motion-ease-standard);
 }
 
 .dual-slider-container input[type="range"]::-moz-range-thumb {
   box-sizing: border-box;
   pointer-events: auto;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
+  width: var(--slider-thumb-size);
+  height: var(--slider-thumb-size);
+  border-radius: var(--radius-circle);
   background: var(--accent);
-  border: 2px solid var(--surface-solid);
+  border: var(--space-0-5) solid var(--surface-solid);
   box-shadow: var(--shadow-sm);
-  cursor: pointer;
-}
-
-.dual-slider-container input[type="range"]:focus {
-  outline: none;
-}
-
-.dual-slider-container input[type="range"]:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: var(--space-1);
-  border-radius: var(--radius-full);
+  cursor: grab;
+  transition:
+    transform var(--motion-instant) var(--motion-ease-standard),
+    box-shadow var(--motion-fast) var(--motion-ease-standard),
+    background-color var(--motion-fast) var(--motion-ease-standard);
 }
 
 .budget-range-labels {
@@ -613,29 +639,65 @@ body[data-page="universities"] {
   font-size: var(--text-xs);
   color: var(--text-muted);
   text-align: center;
-  margin-top: var(--space-2);
+  margin-top: var(--space-1);
   font-weight: var(--font-weight-medium);
+  transition: color var(--motion-fast) var(--motion-ease-standard);
+}
+
+.tradeoff-field:has(.tradeoff-slider:not(.is-centered)) .tradeoff-caption {
+  color: var(--accent-text);
+}
+
+.tradeoff-slider-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: var(--slider-hit-height);
+  isolation: isolate;
+}
+
+.tradeoff-slider-wrap::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--space-0-5);
+  height: var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--slider-center-tick);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 0;
+  transition: background-color var(--motion-fast) var(--motion-ease-standard);
+}
+
+.tradeoff-slider-wrap:has(.tradeoff-slider:not(.is-centered))::before {
+  background: var(--accent-text);
 }
 
 .tradeoff-slider {
   --tradeoff-fill-start: 50%;
   --tradeoff-fill-end: 50%;
 
+  position: relative;
+  z-index: 1;
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
-  height: 20px;
+  height: 100%;
   border-radius: var(--radius-md);
   background: transparent;
   border: none;
   padding: 0;
   margin: 0;
   outline: none;
+  cursor: pointer;
   touch-action: pan-y;
 }
 
 .tradeoff-slider::-webkit-slider-runnable-track {
-  height: 6px;
+  height: var(--slider-track-size);
   border-radius: var(--radius-full);
   background: linear-gradient(
     to right,
@@ -652,18 +714,22 @@ body[data-page="universities"] {
   -webkit-appearance: none;
   appearance: none;
   box-sizing: border-box;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
+  width: var(--slider-thumb-size);
+  height: var(--slider-thumb-size);
+  border-radius: var(--radius-circle);
   background: var(--accent);
-  border: 2px solid var(--surface-solid);
+  border: var(--space-0-5) solid var(--surface-solid);
   box-shadow: var(--shadow-sm);
-  cursor: pointer;
-  margin-top: calc(-1 * var(--space-1-5));
+  cursor: grab;
+  margin-block-start: calc((var(--slider-track-size) - var(--slider-thumb-size)) / 2);
+  transition:
+    transform var(--motion-instant) var(--motion-ease-standard),
+    box-shadow var(--motion-fast) var(--motion-ease-standard),
+    background-color var(--motion-fast) var(--motion-ease-standard);
 }
 
 .tradeoff-slider::-moz-range-track {
-  height: 6px;
+  height: var(--slider-track-size);
   border-radius: var(--radius-full);
   background: linear-gradient(
     to right,
@@ -678,25 +744,73 @@ body[data-page="universities"] {
 }
 
 .tradeoff-slider::-moz-range-progress {
-  height: 6px;
+  height: var(--slider-track-size);
   border-radius: var(--radius-full);
   background: transparent;
 }
 
 .tradeoff-slider::-moz-range-thumb {
   box-sizing: border-box;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
+  width: var(--slider-thumb-size);
+  height: var(--slider-thumb-size);
+  border-radius: var(--radius-circle);
   background: var(--accent);
-  border: 2px solid var(--surface-solid);
+  border: var(--space-0-5) solid var(--surface-solid);
   box-shadow: var(--shadow-sm);
-  cursor: pointer;
+  cursor: grab;
+  transition:
+    transform var(--motion-instant) var(--motion-ease-standard),
+    box-shadow var(--motion-fast) var(--motion-ease-standard),
+    background-color var(--motion-fast) var(--motion-ease-standard);
 }
 
-.tradeoff-slider:focus-visible {
+.dual-slider-container input[type="range"]:active::-webkit-slider-thumb,
+.tradeoff-slider:active::-webkit-slider-thumb {
+  cursor: grabbing;
+  background: var(--accent-strong);
+  transform: scale(1.12);
+  box-shadow: 0 0 0 var(--space-2) var(--accent-soft), var(--shadow-sm);
+}
+
+.dual-slider-container input[type="range"]:active::-moz-range-thumb,
+.tradeoff-slider:active::-moz-range-thumb {
+  cursor: grabbing;
+  background: var(--accent-strong);
+  transform: scale(1.12);
+  box-shadow: 0 0 0 var(--space-2) var(--accent-soft), var(--shadow-sm);
+}
+
+.dual-slider-container input[type="range"]:focus-visible::-webkit-slider-thumb,
+.tradeoff-slider:focus-visible::-webkit-slider-thumb {
   outline: 2px solid var(--focus-ring);
-  outline-offset: var(--space-1);
+  outline-offset: var(--space-0-5);
+  box-shadow: 0 0 0 var(--space-1-5) var(--accent-soft), var(--shadow-sm);
+}
+
+.dual-slider-container input[type="range"]:focus-visible::-moz-range-thumb,
+.tradeoff-slider:focus-visible::-moz-range-thumb {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: var(--space-0-5);
+  box-shadow: 0 0 0 var(--space-1-5) var(--accent-soft), var(--shadow-sm);
+}
+
+@media (forced-colors: active) {
+  .slider-track,
+  .tradeoff-slider-wrap::before {
+    outline: 1px solid CanvasText;
+  }
+
+  .dual-slider-container input[type="range"]::-webkit-slider-thumb,
+  .tradeoff-slider::-webkit-slider-thumb {
+    border-color: var(--line);
+    background: var(--accent);
+  }
+
+  .dual-slider-container input[type="range"]::-moz-range-thumb,
+  .tradeoff-slider::-moz-range-thumb {
+    border-color: var(--line);
+    background: var(--accent);
+  }
 }
 
 .view-toggles {
@@ -891,6 +1005,20 @@ body[data-page="universities"] {
     background: var(--accent-active-hover-surface);
     color: var(--interaction-active-text);
   }
+
+  .dual-slider-container input[type="range"]:not(:disabled, :active):hover::-webkit-slider-thumb,
+  .tradeoff-slider:not(:disabled, :active):hover::-webkit-slider-thumb {
+    background: var(--accent-strong);
+    transform: scale(1.08);
+    box-shadow: 0 0 0 var(--space-1-5) var(--accent-soft), var(--shadow-sm);
+  }
+
+  .dual-slider-container input[type="range"]:not(:disabled, :active):hover::-moz-range-thumb,
+  .tradeoff-slider:not(:disabled, :active):hover::-moz-range-thumb {
+    background: var(--accent-strong);
+    transform: scale(1.08);
+    box-shadow: 0 0 0 var(--space-1-5) var(--accent-soft), var(--shadow-sm);
+  }
 }
 
 :is(
@@ -902,6 +1030,10 @@ body[data-page="universities"] {
 }
 
 @media (hover: none), (pointer: coarse) {
+  body[data-page="universities"] {
+    --slider-hit-height: var(--control-height-lg);
+  }
+
   .u-unifit-context__info:active:not(:disabled) {
     background: var(--interaction-press-surface);
     color: var(--text);
