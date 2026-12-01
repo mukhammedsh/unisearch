@@ -2156,5 +2156,13 @@
   "university.deadlines.entry_name.english_test": "тест по английскому",
   "university.admissions.key_facts.cost_mismatched": "Программа, способ поступления и уровень в этой ссылке не сочетаются, поэтому цены для такого выбора нет. Выберите способ поступления на эту программу.",
   "university.admissions.key_facts.deadline_also": "Также: {text}",
-  "university.deadlines.applicant_category.external_applicant": "Поступающие, которые сейчас не учатся в Stanford"
+  "university.deadlines.applicant_category.external_applicant": "Поступающие, которые сейчас не учатся в Stanford",
+  "university.deadlines.applicant_category.current_stanford_undergraduate": "Студенты бакалавриата Stanford (котерминальная магистратура)",
+  "university.deadlines.applicant_category.current_stanford_graduate_student": "Нынешние докторанты и студенты профессиональных школ Stanford",
+  "university.deadlines.applicant_category.transfer_applicant": "Поступающие переводом",
+  "university.deadlines.applicant_category.transfer_need_based_aid": "Поступающие переводом, которые подают на финансовую помощь по потребности",
+  "university.deadlines.applicant_category.graduate_applicant": "Поступающие на эту программу магистратуры",
+  "university.deadlines.applicant_category.doctoral_applicant": "Поступающие на эту программу докторантуры",
+  "university.deadlines.applicant_category.partner_or_affiliate_school_student_or_graduate": "Студенты и выпускники школ-партнёров и аффилированных школ MIT Sloan",
+  "university.deadlines.applicant_category.current_mit_course_18_or_18_c_undergraduate": "Студенты бакалавриата MIT по математике (Course 18 или 18-C)"
 }

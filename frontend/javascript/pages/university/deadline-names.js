@@ -3,9 +3,18 @@
 import { t, tFormat } from "../../i18n.js";
 import { translateAdmissionSummary } from "../../university-translations.js";
 
-// Applicant categories that a reviewed fact keeps as a code. Stanford's "external_applicant" is a graduate applicant who
-// is not a current Stanford student: current students apply through coterm or by adding a graduate degree instead.
-const APPLICANT_CATEGORY_KEYS = { external_applicant: "external_applicant" };
+// Applicant categories that a reviewed fact keeps as a code, checked against the official pages on 2026-12-01.
+// Stanford's "external_applicant" is a graduate applicant who is not a current Stanford student (current students apply
+// through coterm or by adding a graduate degree); "current_stanford_undergraduate" is a coterminal master's applicant,
+// an undergraduate with 120 units; "current_stanford_graduate_student" applies to a master's taken with a doctoral or
+// professional degree (Neurosciences MS). MIT's MSMS is for "current students or graduates of an eligible partner or
+// affiliate institution", and the Mathematics of Data SM "is only available to current MIT Undergraduates majoring in
+// Mathematics" (Course 18 or 18-C).
+const APPLICANT_CATEGORY_KEYS = Object.fromEntries([
+  "external_applicant", "current_stanford_undergraduate", "current_stanford_graduate_student",
+  "transfer_applicant", "transfer_need_based_aid", "graduate_applicant", "doctoral_applicant",
+  "partner_or_affiliate_school_student_or_graduate", "current_mit_course_18_or_18_c_undergraduate",
+].map(code => [code, code]));
 
 /**
  * The applicant restriction of a calendar date in the reader's language; categories joined with "; " are read one by one.

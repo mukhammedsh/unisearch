@@ -181,3 +181,31 @@ test("an incompatible combination says so instead of an unpublished price", () =
   }
   setLanguage("eng", { emit: false });
 });
+
+test("every coded applicant category in MIT and Stanford dates reads as plain text in three languages", async () => {
+  const codes = new Set();
+  for (const id of ["mit-usa-cambridge", "stanford-university-usa-ca"]) {
+    const catalog = JSON.parse(await readFile(new URL(`../../backend/data/admissions/institutions/${id}.json`, import.meta.url), "utf8"));
+    const facts = new Map(catalog.facts.map(row => [row.id, row]));
+    const { records } = JSON.parse(await readFile(new URL(`../../backend/data/admissions/structured/${id}.json`, import.meta.url), "utf8"));
+    for (const record of records.filter(row => row.kind === "date")) {
+      for (const category of record.applicant_categories || facts.get(record.fact_id)?.scope?.applicant_categories || []) {
+        if (/^[a-z0-9_]+$/.test(category) && !["first_year", "transfer"].includes(category)) codes.add(category);
+      }
+    }
+  }
+  assert.ok(codes.has("partner_or_affiliate_school_student_or_graduate") && codes.has("current_stanford_undergraduate"));
+  for (const lang of ["eng", "rus", "kaz"]) {
+    setLanguage(lang, { emit: false });
+    for (const code of codes) {
+      const text = applicantCategoryText(code);
+      assert.ok(text && text !== code && !/_/.test(text), `${lang}: ${code} -> ${text}`);
+      if (lang !== "eng") assert.match(text, /[А-Яа-яЁёӘәҒғҚқҢңӨөҰұҮүҺһІі]/, `${lang}: ${code}`);
+      // The comparison PDF keeps published wording untranslated but still replaces a code.
+      assert.equal(applicantCategoryText(code, { translateWording: false }), text);
+    }
+  }
+  setLanguage("eng", { emit: false });
+  assert.equal(applicantCategoryText("transfer_applicant; US citizen"), "Transfer applicants; US citizen");
+  assert.equal(applicantCategoryText("current_mit_course_18_or_18_c_undergraduate"), "Current MIT undergraduates majoring in mathematics (Course 18 or 18-C)");
+});

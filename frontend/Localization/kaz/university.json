@@ -2144,5 +2144,13 @@
   "university.deadlines.entry_name.english_test": "ағылшын тілі тесті",
   "university.admissions.key_facts.cost_mismatched": "Бұл сілтемедегі бағдарлама, түсу жолы және деңгей бір-біріне сәйкес келмейді, сондықтан мұндай таңдауға баға жоқ. Осы бағдарламаға түсу жолын таңдаңыз.",
   "university.admissions.key_facts.deadline_also": "Сондай-ақ: {text}",
-  "university.deadlines.applicant_category.external_applicant": "Қазір Stanford-та оқымайтын үміткерлер"
+  "university.deadlines.applicant_category.external_applicant": "Қазір Stanford-та оқымайтын үміткерлер",
+  "university.deadlines.applicant_category.current_stanford_undergraduate": "Stanford бакалавриатының қазіргі студенттері (котерминалды магистратура)",
+  "university.deadlines.applicant_category.current_stanford_graduate_student": "Stanford докторанттары мен кәсіби мектептерінің қазіргі студенттері",
+  "university.deadlines.applicant_category.transfer_applicant": "Ауысу арқылы түсетін үміткерлер",
+  "university.deadlines.applicant_category.transfer_need_based_aid": "Қажеттілікке негізделген қаржылай көмекке өтінім беретін ауысу арқылы түсетін үміткерлер",
+  "university.deadlines.applicant_category.graduate_applicant": "Осы магистратура бағдарламасына түсетін үміткерлер",
+  "university.deadlines.applicant_category.doctoral_applicant": "Осы докторантура бағдарламасына түсетін үміткерлер",
+  "university.deadlines.applicant_category.partner_or_affiliate_school_student_or_graduate": "MIT Sloan серіктес және аффилиирленген мектептерінің студенттері мен түлектері",
+  "university.deadlines.applicant_category.current_mit_course_18_or_18_c_undergraduate": "MIT бакалавриатында математика бойынша оқитын студенттер (Course 18 немесе 18-C)"
 }

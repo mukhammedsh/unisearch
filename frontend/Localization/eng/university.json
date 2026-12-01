@@ -2144,5 +2144,13 @@
   "university.deadlines.entry_name.english_test": "English test",
   "university.admissions.key_facts.cost_mismatched": "The program, application route and level in this link do not go together, so no price applies. Choose a way to apply for this program.",
   "university.admissions.key_facts.deadline_also": "Also: {text}",
-  "university.deadlines.applicant_category.external_applicant": "Applicants who are not current Stanford students"
+  "university.deadlines.applicant_category.external_applicant": "Applicants who are not current Stanford students",
+  "university.deadlines.applicant_category.current_stanford_undergraduate": "Current Stanford undergraduates (coterminal master's)",
+  "university.deadlines.applicant_category.current_stanford_graduate_student": "Current Stanford doctoral and professional-school students",
+  "university.deadlines.applicant_category.transfer_applicant": "Transfer applicants",
+  "university.deadlines.applicant_category.transfer_need_based_aid": "Transfer applicants who apply for need-based aid",
+  "university.deadlines.applicant_category.graduate_applicant": "Applicants to this graduate program",
+  "university.deadlines.applicant_category.doctoral_applicant": "Applicants to this doctoral program",
+  "university.deadlines.applicant_category.partner_or_affiliate_school_student_or_graduate": "Current students and graduates of MIT Sloan partner or affiliate schools",
+  "university.deadlines.applicant_category.current_mit_course_18_or_18_c_undergraduate": "Current MIT undergraduates majoring in mathematics (Course 18 or 18-C)"
 }
