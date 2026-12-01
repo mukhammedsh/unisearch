@@ -1,6 +1,5 @@
 import "./setup.mjs";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { contextDateRecords, readAdmissionsCatalog, readDateRecords, readMergedTranslationBundle, readPriceRecords, stripEditorialPayload } from "./admissions-catalog-fixture.mjs";
 import { initTestI18n } from "./helpers/i18n-test-loader.mjs";
@@ -381,7 +380,7 @@ test("all sixteen completed Stanford overviews retain their exact official sourc
     for (const original of completed) {
       const profileIndex = original.evidence_profiles.findIndex(profile => profile.attributes.catalog_access_description);
       const profile = original.evidence_profiles[profileIndex];
-      const description = profile.attributes.description.text;
+      assert.ok(profile.attributes.description.text, original.id);
       const addr = `${original.id}#/overviews/${profileIndex}/text`;
       const source = stanford.sources.find(source => profile.source_ids.includes(source.id) && source.checked_at === "2026-10-19" && source.url.startsWith("https://bulletin.stanford.edu/programs/"));
       assert.ok(source, original.id);
@@ -670,5 +669,33 @@ test("Sloan's regular rounds stay distinct from deferred MBA Early and export th
     // Regular-round records remain available as general references; the focused deferred deadlines must not show them.
     assert.doesNotMatch(deferredHtml.split("data-general-references")[0], /Round 1|Round 2/);
     assert.doesNotMatch(html, /data-summary-fact="mba-early/);
+  }
+});
+
+test("dated reference deadline titles localize cycle labels by cycleId and keep year ranges formatted", async () => {
+  try {
+    setLanguage("rus", { emit: false });
+    await initUniversityTranslations();
+    const localized = admissionDeadlineTitle({
+      kind: "application",
+      name: "Round 1",
+      cycle: "2027 entry",
+      cycleId: "mit_sloan_mba_admissions-deadlines--date-1#/cycle",
+      publicationStatus: "published_dated_reference",
+    });
+    assert.match(localized, /Ориентир прошлого цикла/);
+    assert.doesNotMatch(localized, /2027 entry/);
+    assert.match(localized, /2027/);
+
+    const ranged = admissionDeadlineTitle({
+      kind: "application",
+      name: "grant_application",
+      cycle: "2026-2027",
+      cycleId: "nu-b-mpa-dates--date-1#/cycle",
+      publicationStatus: "published_dated_reference",
+    });
+    assert.match(ranged, /Ориентир прошлого цикла, 2026–2027/);
+  } finally {
+    setLanguage("eng", { emit: false });
   }
 });

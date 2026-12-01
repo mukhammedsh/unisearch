@@ -1,3 +1,4 @@
+/*! Heroicons (https://heroicons.com) | Copyright (c) Tailwind Labs, Inc. | MIT License */
 // Auto-generated from @heroicons/react 24/outline by scripts/sync-heroicons.mjs.
 // Do not edit by hand; run `npm run sync:heroicons`.
 

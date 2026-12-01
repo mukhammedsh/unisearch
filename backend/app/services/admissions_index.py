@@ -6,8 +6,6 @@ its records file. The records themselves are loaded only with the institution's 
 
 from __future__ import annotations
 
-import hashlib
-import json
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -15,25 +13,7 @@ from typing import Any
 from app.schemas.admissions_structured import PriceRecord
 from app.services import admissions_structured
 from app.services.admissions_structured import Record
-
-
-def content_sha256(raw: bytes) -> str:
-    """Hash UTF-8 JSON bytes after normalizing CRLF so checkouts match across OSes."""
-    return hashlib.sha256(raw.replace(b"\r\n", b"\n")).hexdigest()
-
-
-def dump_records(value: object, depth: int = 4, level: int = 0) -> str:
-    """Serialize JSON with one line per record and compact content inside each record."""
-    if level >= depth or not isinstance(value, (dict, list)) or not value:
-        return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
-    pad = " " * (level + 1)
-    if isinstance(value, dict):
-        rows = [
-            f"{pad}{json.dumps(key, ensure_ascii=False)}:{dump_records(item, depth, level + 1)}"
-            for key, item in value.items()
-        ]
-        return "{\n" + ",\n".join(rows) + "\n" + " " * level + "}"
-    return "[\n" + ",\n".join(pad + dump_records(item, depth, level + 1) for item in value) + "\n" + " " * level + "]"
+from app.services.admissions_structured_common import content_sha256, dump_records
 
 
 def _as_dict(value: object) -> dict[str, Any]:

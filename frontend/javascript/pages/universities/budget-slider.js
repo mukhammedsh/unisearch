@@ -66,6 +66,80 @@ export function computeBudgetTrackGradient({
 }
 
 /**
+ * Pick which thumb a track pointer coordinate targets and snap that coordinate to the active step.
+ * @param {{
+ *   clientX: number,
+ *   rectLeft: number,
+ *   rectWidth: number,
+ *   minValue: number,
+ *   maxValue: number,
+ *   limits: { min: number, max: number, step: number },
+ *   thumbSize?: number,
+ *   isRtl?: boolean,
+ * }} input
+ * @returns {{ activeThumb: "min" | "max", value: number }}
+ */
+export function resolveBudgetThumbFromPointer({
+    clientX,
+    rectLeft,
+    rectWidth,
+    minValue,
+    maxValue,
+    limits,
+    thumbSize = DEFAULT_THUMB_SIZE_PX,
+    isRtl = false,
+}) {
+    const minLimit = Number(limits.min) || 0;
+    const maxLimit = Number(limits.max) || 100000;
+    const step = Math.max(1, Number(limits.step) || 1);
+    const usableWidth = Math.max(1, Number(rectWidth) - thumbSize);
+    const rawRatio = Math.max(0, Math.min(1, (Number(clientX) - (Number(rectLeft) + thumbSize / 2)) / usableWidth));
+    const ratio = isRtl ? 1 - rawRatio : rawRatio;
+    const rawValue = minLimit + ratio * (maxLimit - minLimit);
+    const value = Math.max(
+        minLimit,
+        Math.min(maxLimit, Math.round((rawValue - minLimit) / step) * step + minLimit)
+    );
+    const curMin = Number.isFinite(Number(minValue)) ? Number(minValue) : minLimit;
+    const curMax = Number.isFinite(Number(maxValue)) ? Number(maxValue) : maxLimit;
+    let activeThumb;
+    if (value <= curMin) {
+        activeThumb = "min";
+    } else if (value >= curMax) {
+        activeThumb = "max";
+    } else {
+        activeThumb = Math.abs(value - curMin) <= Math.abs(curMax - value) ? "min" : "max";
+    }
+    return { activeThumb, value };
+}
+
+/**
+ * Decide which thumb input sits on top so overlapping thumbs at track edges stay separable.
+ * @param {{
+ *   minValue: number,
+ *   maxValue: number,
+ *   limits: { min: number, max: number, step: number },
+ *   preferredThumb?: "min" | "max",
+ * }} input
+ * @returns {"min" | "max"}
+ */
+export function resolveActiveBudgetThumbLayer({
+    minValue,
+    maxValue,
+    limits,
+    preferredThumb = "max",
+}) {
+    const minLimit = Number(limits.min) || 0;
+    const maxLimit = Number(limits.max) || 100000;
+    const step = Math.max(1, Number(limits.step) || 1);
+    const curMin = Number(minValue);
+    const curMax = Number(maxValue);
+    if (curMax >= maxLimit && curMin >= maxLimit - step * 2) return "min";
+    if (curMin <= minLimit && curMax <= minLimit + step * 2) return "max";
+    return preferredThumb === "min" ? "min" : "max";
+}
+
+/**
  * Enforce minimum step separation when dragging either the min or max slider thumb.
  * @param {{
  *   minValue: unknown,
@@ -204,6 +278,73 @@ export function convertBudgetRangeForCurrency({
 }
 
 /**
+ * Create a track pointerdown handler that jumps the closest thumb and supports continuous drag.
+ * @param {{
+ *   sliderContainer: Element,
+ *   minSlider: HTMLInputElement,
+ *   maxSlider: HTMLInputElement,
+ *   getCurrentLimits: () => { min: number, max: number, step: number },
+ *   onThumbValue: (activeThumb: "min" | "max", value: number) => void,
+ *   onCommit: () => void,
+ *   signal?: AbortSignal,
+ * }} options
+ */
+function createTrackPointerDownHandler({
+    sliderContainer,
+    minSlider,
+    maxSlider,
+    getCurrentLimits,
+    onThumbValue,
+    onCommit,
+    signal,
+}) {
+    const readIsRtl = () => (typeof getComputedStyle === "function"
+        ? getComputedStyle(sliderContainer).direction === "rtl"
+        : false);
+
+    const resolveAt = (clientX, rect) => resolveBudgetThumbFromPointer({
+        clientX,
+        rectLeft: rect.left,
+        rectWidth: rect.width,
+        minValue: Number(minSlider.value) || 0,
+        maxValue: Number(maxSlider.value) || getCurrentLimits().max,
+        limits: getCurrentLimits(),
+        isRtl: readIsRtl(),
+    });
+
+    return (event) => {
+        if (event.target === minSlider || event.target === maxSlider) return;
+        if (event.pointerType === "mouse" && event.button !== 0) return;
+        event.preventDefault();
+        const rect = sliderContainer.getBoundingClientRect();
+        if (!rect || rect.width <= 0) return;
+        const { activeThumb, value } = resolveAt(event.clientX, rect);
+        onThumbValue(activeThumb, value);
+        const targetSlider = activeThumb === "min" ? minSlider : maxSlider;
+        targetSlider.focus?.({ preventScroll: true });
+
+        const dragAc = new AbortController();
+        const onAbort = () => dragAc.abort();
+        signal?.addEventListener("abort", onAbort, { once: true });
+        const onMove = (moveEvent) => {
+            if (moveEvent.pointerId !== event.pointerId) return;
+            const liveRect = sliderContainer.getBoundingClientRect();
+            if (!liveRect || liveRect.width <= 0) return;
+            onThumbValue(activeThumb, resolveAt(moveEvent.clientX, liveRect).value);
+        };
+        const onFinish = (endEvent) => {
+            if (endEvent.pointerId !== event.pointerId) return;
+            dragAc.abort();
+            signal?.removeEventListener("abort", onAbort);
+            onCommit();
+        };
+        window.addEventListener("pointermove", onMove, { signal: dragAc.signal });
+        window.addEventListener("pointerup", onFinish, { signal: dragAc.signal });
+        window.addEventListener("pointercancel", onFinish, { signal: dragAc.signal });
+    };
+}
+
+/**
  * DOM controller for the dual-thumb tuition range slider and paired numeric inputs.
  * @param {{
  *   el: Record<string, any>,
@@ -267,6 +408,20 @@ export function createBudgetSliderController({
         el.track.style.background = background;
     };
 
+    let preferredThumb = "max";
+
+    const syncThumbLayer = () => {
+        if (!el.minSlider || !el.maxSlider) return;
+        const activeLayer = resolveActiveBudgetThumbLayer({
+            minValue: Number(el.minSlider.value) || 0,
+            maxValue: Number(el.maxSlider.value) || 0,
+            limits: getCurrentLimits(),
+            preferredThumb,
+        });
+        el.minSlider.classList?.toggle("is-active-thumb", activeLayer === "min");
+        el.maxSlider.classList?.toggle("is-active-thumb", activeLayer === "max");
+    };
+
     const syncFromState = () => {
         if (el.minSlider) el.minSlider.value = state.min_tuition;
         if (el.maxSlider) el.maxSlider.value = state.max_tuition;
@@ -274,9 +429,11 @@ export function createBudgetSliderController({
         if (el.maxInput) el.maxInput.value = formatTuitionInput(state.max_tuition);
         fillTrack();
         updateLabels();
+        syncThumbLayer();
     };
 
     const handleSlide = (activeThumb) => {
+        preferredThumb = activeThumb;
         const { min, max } = clampBudgetRangeOnSlide({
             minValue: el.minSlider.value,
             maxValue: el.maxSlider.value,
@@ -294,6 +451,7 @@ export function createBudgetSliderController({
         }
         fillTrack();
         updateLabels();
+        syncThumbLayer();
     };
 
     const handleInputChange = (side) => {
@@ -311,8 +469,10 @@ export function createBudgetSliderController({
         if (sliderEl) sliderEl.value = String(value);
         if (isMin) state.min_tuition = value;
         else state.max_tuition = value;
+        preferredThumb = side;
         fillTrack();
         updateLabels();
+        syncThumbLayer();
         refetch();
     };
 
@@ -348,6 +508,7 @@ export function createBudgetSliderController({
         saveFilters(state);
         fillTrack();
         updateLabels();
+        syncThumbLayer();
         return true;
     };
 
@@ -358,6 +519,27 @@ export function createBudgetSliderController({
             el.maxSlider.addEventListener("input", () => handleSlide("max"), listenerOpts);
             el.minSlider.addEventListener("change", () => refetch(), listenerOpts);
             el.maxSlider.addEventListener("change", () => refetch(), listenerOpts);
+            el.minSlider.addEventListener("pointerdown", () => { preferredThumb = "min"; syncThumbLayer(); }, listenerOpts);
+            el.maxSlider.addEventListener("pointerdown", () => { preferredThumb = "max"; syncThumbLayer(); }, listenerOpts);
+            el.minSlider.addEventListener("focus", () => { preferredThumb = "min"; syncThumbLayer(); }, listenerOpts);
+            el.maxSlider.addEventListener("focus", () => { preferredThumb = "max"; syncThumbLayer(); }, listenerOpts);
+        }
+        const sliderContainer = el.budgetSliderContainer || el.track?.parentElement;
+        if (sliderContainer && el.minSlider && el.maxSlider && typeof sliderContainer.addEventListener === "function") {
+            const onTrackPointerDown = createTrackPointerDownHandler({
+                sliderContainer,
+                minSlider: el.minSlider,
+                maxSlider: el.maxSlider,
+                getCurrentLimits,
+                onThumbValue: (activeThumb, value) => {
+                    const targetSlider = activeThumb === "min" ? el.minSlider : el.maxSlider;
+                    targetSlider.value = String(value);
+                    handleSlide(activeThumb);
+                },
+                onCommit: refetch,
+                signal,
+            });
+            sliderContainer.addEventListener("pointerdown", onTrackPointerDown, listenerOpts);
         }
         el.minInput?.addEventListener("change", () => handleInputChange("min"), listenerOpts);
         el.maxInput?.addEventListener("change", () => handleInputChange("max"), listenerOpts);

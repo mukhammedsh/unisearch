@@ -807,6 +807,54 @@ class RequirementRecordTests(unittest.TestCase):
                            "fact_id": "undergraduate-shared-evidence:stanford-ug-international-review"}],
                          stan["requirement_records"])
 
+    def test_admissions_services_have_no_cyclic_imports(self):
+        import ast
+        from app.services import admissions_structured_common as common
+
+        self.assertIs(structured.fact_content_sha256, common.fact_content_sha256)
+        self.assertIs(structured.scope_options, common.scope_options)
+        self.assertIs(admissions_index.content_sha256, common.content_sha256)
+        self.assertIs(admissions_index.dump_records, common.dump_records)
+
+        services_dir = Path(__file__).resolve().parents[1] / "app" / "services"
+        modules = {f"app.services.{path.stem}": path for path in services_dir.glob("admissions_*.py")}
+        graph: dict[str, set[str]] = {}
+        for module, path in modules.items():
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            deps: set[str] = set()
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Import):
+                    for alias in node.names:
+                        if alias.name in modules:
+                            deps.add(alias.name)
+                elif isinstance(node, ast.ImportFrom) and node.module:
+                    if node.module in modules:
+                        deps.add(node.module)
+                    for alias in node.names:
+                        candidate = f"{node.module}.{alias.name}"
+                        if candidate in modules:
+                            deps.add(candidate)
+            graph[module] = deps - {module}
+
+        visited: set[str] = set()
+        active: set[str] = set()
+        cycles: list[str] = []
+
+        def dfs(node: str, trail: list[str]) -> None:
+            visited.add(node)
+            active.add(node)
+            for dep in sorted(graph[node]):
+                if dep in active:
+                    cycles.append(" -> ".join([*trail[trail.index(dep):], dep]))
+                elif dep not in visited:
+                    dfs(dep, [*trail, dep])
+            active.remove(node)
+
+        for module in sorted(modules):
+            if module not in visited:
+                dfs(module, [module])
+        self.assertEqual([], cycles)
+
 
 if __name__ == "__main__":
     unittest.main()

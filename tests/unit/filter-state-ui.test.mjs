@@ -9,7 +9,7 @@ import {
   resolveLocationOptions,
   TRADEOFF_CONFIGS,
 } from "../../frontend/javascript/pages/universities/filter-state-ui.js";
-import { createFilterControls } from "../../frontend/javascript/pages/universities/filter-controls.js";
+import { createFilterControls, snapTradeoffPointerValue } from "../../frontend/javascript/pages/universities/filter-controls.js";
 
 describe("filter-state-ui pure helpers", () => {
   test("countActiveTradeoffs counts only sliders moved away from neutral 50", () => {
@@ -59,21 +59,29 @@ describe("filter-state-ui pure helpers", () => {
 
     const neutral = buildTradeoffViewState(50, config, { translate, translateFormat });
     assert.equal(neutral.value, 50);
-    assert.equal(neutral.fillStart, "50%");
-    assert.equal(neutral.fillEnd, "50%");
+    assert.equal(neutral.fillStart, "50.00%");
+    assert.equal(neutral.fillEnd, "50.00%");
     assert.equal(neutral.text, "Doesn't matter");
 
     const left = buildTradeoffViewState(20, config, { translate, translateFormat });
     assert.equal(left.value, 20);
-    assert.equal(left.fillStart, "20%");
-    assert.equal(left.fillEnd, "50%");
+    assert.equal(left.fillStart, "calc(20.00% + 5.40px)");
+    assert.equal(left.fillEnd, "50.00%");
     assert.ok(left.text.startsWith("Career & Practice:"));
 
     const right = buildTradeoffViewState(120, config, { translate, translateFormat });
     assert.equal(right.value, 100);
-    assert.equal(right.fillStart, "50%");
-    assert.equal(right.fillEnd, "100%");
+    assert.equal(right.fillStart, "50.00%");
+    assert.equal(right.fillEnd, "calc(100.00% - 9.00px)");
     assert.ok(right.text.startsWith("Science & Research:"));
+  });
+
+  test("snapTradeoffPointerValue gently snaps near-center pointer values to 50 without locking outer steps", () => {
+    assert.equal(snapTradeoffPointerValue(47), 50);
+    assert.equal(snapTradeoffPointerValue(50), 50);
+    assert.equal(snapTradeoffPointerValue(53), 50);
+    assert.equal(snapTradeoffPointerValue(46), 46);
+    assert.equal(snapTradeoffPointerValue(54), 54);
   });
 
   test("resolveLocationOptions handles empty, flat-array, and state-grouped country catalogs", () => {

@@ -115,7 +115,7 @@ export function renderMapResultsFooterInnerHtml(footerState) {
     ${footerState?.hasMore ? html`
       <button type="button" class="ui-btn u-map-results-more" data-action="load-more-map-results"${raw(footerState.loadingMore ? " disabled" : "")}>
         ${footerState.loadingMore
-          ? html`<span class="u-map-results-spinner" aria-hidden="true"></span>${loadingText}`
+          ? html`<span class="ui-spinner ui-spinner--xs" aria-hidden="true"></span>${loadingText}`
           : buttonLabel}
       </button>
     ` : html`<span class="u-map-results-complete">${t("universities.map_panel.all_loaded", "All matching universities are loaded")}</span>`}
@@ -183,7 +183,7 @@ export function renderMapPointPopupHtml(item, { stateName = "loading", linkAttrs
         </span>
       </div>
       <span class="map-point-popup__status" role="status">
-        ${isFailed ? null : html`<span class="u-map-results-spinner" aria-hidden="true"></span>`}
+        ${isFailed ? null : html`<span class="ui-spinner ui-spinner--xs" aria-hidden="true"></span>`}
         ${statusText}
       </span>
       <a class="uni-details" href="${routeUniversityDetail(id)}"${raw(linkAttrs)}>${t("universities.card.view_details", "View details")}<span aria-hidden="true">→</span></a>
@@ -469,6 +469,7 @@ export function buildUniversityMarker(L, item, index, deps) {
 
   const uniId = String(item.id || "");
   const mapLabel = String(item.map_label || "").trim();
+  const fullName = trUniversityName(item);
   const marker = L.marker([latitude, longitude], {
     icon: L.divIcon({
       className: "custom-div-icon",
@@ -476,15 +477,28 @@ export function buildUniversityMarker(L, item, index, deps) {
       iconSize: null,
       popupAnchor: [0, -24],
     }),
-    title: trUniversityName(item),
     uniId,
     mapLabel,
     mapRank: index,
   });
-  marker.bindTooltip(escapeHtml(trUniversityName(item)), {
+  marker.bindTooltip(escapeHtml(fullName), {
     direction: "top",
-    offset: [0, -18],
+    offset: [0, -24],
+    opacity: 1,
     className: "map-university-tooltip",
+  });
+  marker.on("add", () => {
+    const iconEl = typeof marker.getElement === "function" ? marker.getElement() : null;
+    if (!iconEl) return;
+    if (fullName) iconEl.setAttribute("aria-label", fullName);
+    if (iconEl.dataset?.mapTooltipBound === "1") return;
+    if (iconEl.dataset) iconEl.dataset.mapTooltipBound = "1";
+    iconEl.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && marker.isTooltipOpen?.()) {
+        event.stopPropagation();
+        marker.closeTooltip?.();
+      }
+    });
   });
   const loadedCard = deps.findLoadedCard(uniId);
   const initialPopup = loadedCard

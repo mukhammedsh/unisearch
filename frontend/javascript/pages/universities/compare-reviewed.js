@@ -472,7 +472,7 @@ export function renderReviewedComparisonPage(columns, { budgetUsd, profileExamId
 
 function loadingHtml() {
   return `<div class="compare-reviewed" data-reviewed-comparison aria-busy="true">
-    <div class="compare-reviewed__state" role="status"><div class="center-loading-spinner"></div><span>${escapeHtml(label("value.loading"))}</span></div>
+    <div class="compare-reviewed__state" role="status"><span class="ui-spinner ui-spinner--lg" aria-hidden="true"></span><span>${escapeHtml(label("value.loading"))}</span></div>
   </div>`;
 }
 
@@ -521,7 +521,7 @@ function pickerStateHtml(status, retryAttr) {
   if (status === "error") {
     return `<div class="compare-picker__state" role="alert"><p>${escapeHtml(catalogLabel("load_error"))}</p><button type="button" class="ui-btn ui-btn--sm compare-reviewed__button" ${retryAttr}>${escapeHtml(catalogLabel("retry"))}</button></div>`;
   }
-  return `<div class="compare-picker__state" role="status"><div class="center-loading-spinner"></div><span>${escapeHtml(catalogLabel("loading"))}</span></div>`;
+  return `<div class="compare-picker__state" role="status"><span class="ui-spinner ui-spinner--lg" aria-hidden="true"></span><span>${escapeHtml(catalogLabel("loading"))}</span></div>`;
 }
 
 // In-place university switcher modal shared by both reviewed and earlier-format comparison views.

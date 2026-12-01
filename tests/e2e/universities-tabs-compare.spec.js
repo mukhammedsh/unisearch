@@ -886,6 +886,8 @@ test("catalog toolbar keeps uniform control geometry, symmetric spacing, and gri
       const recentStyle = style("#recentlyViewedBtn");
       const togglesStyle = style("#viewToggles");
       const recentIcon = rect("#recentlyViewedBtn .u-recent-trigger__icon");
+      const recentChevron = document.querySelector("#recentlyViewedBtn .u-recent-trigger__chevron");
+      const recentChevronRect = recentChevron?.getBoundingClientRect();
       const listIcon = rect("#viewListBtn [data-heroicon], #viewListBtn .ui-icon");
       const compareIcon = rect("#compareModeBtn [data-heroicon], #compareModeBtn .ui-icon");
       return {
@@ -902,6 +904,13 @@ test("catalog toolbar keeps uniform control geometry, symmetric spacing, and gri
         recentPadX: [recentStyle.paddingLeft, recentStyle.paddingRight],
         comparePadX: [compareStyle.paddingLeft, compareStyle.paddingRight],
         iconSizes: [Math.round(recentIcon.width), Math.round(listIcon.width), Math.round(compareIcon.width)],
+        recentChevronVisible: Boolean(
+          recentChevron &&
+          getComputedStyle(recentChevron).display !== "none" &&
+          recentChevronRect &&
+          recentChevronRect.width >= 10 &&
+          recentChevronRect.right <= recent.right + 0.5
+        ),
         viewBtnSizes: [
           [Math.round(listBtn.width), Math.round(listBtn.height)],
           [Math.round(mapBtn.width), Math.round(mapBtn.height)],
@@ -917,6 +926,7 @@ test("catalog toolbar keeps uniform control geometry, symmetric spacing, and gri
     expect(metrics.radii[0], `${viewport.name}: radii`).toBe(metrics.radii[1]);
     expect(metrics.radii[1], `${viewport.name}: radii`).toBe(metrics.radii[2]);
     expect(metrics.iconSizes, `${viewport.name}: icon sizes`).toEqual(expectedIcons);
+    expect(metrics.recentChevronVisible, `${viewport.name}: recent chevron visible`).toBe(true);
     expect(metrics.viewBtnSizes[0], `${viewport.name}: matching view buttons`).toEqual(metrics.viewBtnSizes[1]);
     expect(metrics.viewBtnSizes[0][1], `${viewport.name}: view button fills full toggle height`).toBe(metrics.heights[1]);
     expect(metrics.viewBtnSizes[0][0], `${viewport.name}: view button fills segment width`).toBeGreaterThanOrEqual(metrics.viewBtnSizes[0][1]);

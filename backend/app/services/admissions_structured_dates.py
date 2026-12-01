@@ -13,7 +13,7 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from app.schemas.admissions_structured import DateRecord
-from app.services.admissions_structured import (
+from app.services.admissions_structured_common import (
     STRUCTURED_PUBLICATION_STATES,
     STRUCTURED_REVIEW_STATES,
     fact_content_sha256,

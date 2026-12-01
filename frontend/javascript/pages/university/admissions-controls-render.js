@@ -74,7 +74,7 @@ export function renderAdmissionsPromptHtml(message, actions) {
  * @returns {object}
  */
 export function renderAdmissionsLoadingHtml() {
-  return html`<div class="admissions-state" role="status"><div class="center-loading-spinner"></div><span>${admissionsLabel("loading")}</span></div>`;
+  return html`<div class="admissions-state" role="status"><span class="ui-spinner ui-spinner--lg" aria-hidden="true"></span><span>${admissionsLabel("loading")}</span></div>`;
 }
 
 /**

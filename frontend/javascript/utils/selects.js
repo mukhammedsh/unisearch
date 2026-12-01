@@ -279,15 +279,19 @@ function updateTriggerContent(trigger, select, isLanguageSelect, showFlags) {
   if (!selectedOption) return;
 
   const flag = showFlags ? getFlagImg(selectedOption.value) : "";
+  const isLoading = select.dataset.loading === "1";
+  const trailingIcon = isLoading
+    ? `<span class="ui-spinner ui-spinner--xs custom-select-spinner" aria-hidden="true"></span>`
+    : heroIcon("chevron-down", "custom-select-chevron");
   if (isLanguageSelect) {
     const shortLabel = (LANGUAGE_SHORT_LABELS[String(selectedOption.value || "").toLowerCase()] || String(selectedOption.value || "").toUpperCase() || selectedOption.text);
-    trigger.innerHTML = `<div class="custom-select-trigger-content custom-select-trigger-content--compact">${flag || ""}<span>${escapeHtml(shortLabel)}</span></div>`;
+    trigger.innerHTML = `<div class="custom-select-trigger-content custom-select-trigger-content--compact">${flag || ""}<span>${escapeHtml(shortLabel)}</span></div>${trailingIcon}`;
     return;
   }
   const label = flag
     ? `<div class="custom-select-trigger-content">${flag} <span>${escapeHtml(selectedOption.text)}</span></div>`
     : `<span>${escapeHtml(selectedOption.text)}</span>`;
-  trigger.innerHTML = label + heroIcon("chevron-down", "custom-select-chevron");
+  trigger.innerHTML = label + trailingIcon;
 }
 
 /**
@@ -669,7 +673,7 @@ function bindSelectObserverAndEvents(wrapper, select, syncFromNativeSelect) {
       subtree: true,
       characterData: true,
       attributes: true,
-      attributeFilter: ["disabled", "label", "selected"],
+      attributeFilter: ["disabled", "label", "selected", "data-loading"],
     });
     wrapper.__customSelectObserver = observer;
   }

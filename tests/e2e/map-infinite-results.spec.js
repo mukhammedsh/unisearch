@@ -174,6 +174,49 @@ test.describe("map interactions with route interception", () => {
   const marker = page.locator("#mapContainer .custom-div-icon").first();
   await expect(marker.locator(".map-university-marker")).toBeVisible();
   await expect(marker.locator("img")).toHaveCount(0);
+  await expect(marker).not.toHaveAttribute("title");
+  await expect(marker).toHaveAttribute("aria-label", "Marker Only University");
+
+  const restPillStyle = await marker.locator(".map-university-marker").evaluate((node) => {
+    const s = getComputedStyle(node);
+    return { backgroundColor: s.backgroundColor, boxShadow: s.boxShadow };
+  });
+  await marker.hover();
+  await expect.poll(() => marker.locator(".map-university-marker").evaluate((node) => (
+    getComputedStyle(node).backgroundColor
+  ))).not.toBe(restPillStyle.backgroundColor);
+  const hoverPillStyle = await marker.locator(".map-university-marker").evaluate((node) => {
+    const s = getComputedStyle(node);
+    return { backgroundColor: s.backgroundColor, boxShadow: s.boxShadow };
+  });
+  expect(hoverPillStyle.boxShadow).toBe(restPillStyle.boxShadow);
+  const mapTooltip = page.locator("#mapContainer .leaflet-tooltip.map-university-tooltip");
+  await expect(mapTooltip).toHaveCount(1);
+  await expect(mapTooltip).toBeVisible();
+  await expect.poll(() => mapTooltip.evaluate((node) => getComputedStyle(node).opacity)).toBe("1");
+  const tooltipStyle = await mapTooltip.evaluate((node) => {
+    const s = getComputedStyle(node);
+    const before = getComputedStyle(node, "::before");
+    const probe = document.createElement("span");
+    probe.style.backgroundColor = "var(--tooltip-bg)";
+    probe.style.color = "var(--tooltip-text)";
+    document.body.appendChild(probe);
+    const expectedBg = getComputedStyle(probe).backgroundColor;
+    const expectedColor = getComputedStyle(probe).color;
+    probe.remove();
+    return {
+      bg: s.backgroundColor,
+      color: s.color,
+      expectedBg,
+      expectedColor,
+      beforeDisplay: before.display,
+      borderRadius: s.borderRadius,
+    };
+  });
+  expect(tooltipStyle.bg).toBe(tooltipStyle.expectedBg);
+  expect(tooltipStyle.color).toBe(tooltipStyle.expectedColor);
+  expect(tooltipStyle.beforeDisplay).toBe("none");
+  expect(tooltipStyle.borderRadius).toBe("10px");
 
   const map = page.locator("#mapContainer");
   const mapBox = await map.boundingBox();

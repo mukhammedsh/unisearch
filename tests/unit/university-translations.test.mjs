@@ -1,6 +1,5 @@
 import "./setup.mjs";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { initTestI18n, tryFetchLocalizationJson } from "./helpers/i18n-test-loader.mjs";
 import { readMergedTranslationBundle } from "./admissions-catalog-fixture.mjs";

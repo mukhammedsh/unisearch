@@ -116,6 +116,11 @@ export const RETIRED_COMPONENT_CLASSES = new Map([
   ["overview-summary__sources-count", ".ui-counter"],
   ["d-facts-sources__count", ".ui-counter"],
   ["map-cluster-pill__count", ".ui-counter--accent"],
+  // Spinners
+  ["center-loading-spinner", ".ui-spinner"],
+  ["center-loading-spinner--sm", ".ui-spinner"],
+  ["site-initial-loader__spinner", ".ui-spinner"],
+  ["u-map-results-spinner", ".ui-spinner"],
 ]);
 
 /** Numbered step dots (the catalog tour) are a tablist with their own round style, not an underline bar. */

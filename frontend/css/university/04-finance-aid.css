@@ -206,6 +206,11 @@
   background: var(--accent);
 }
 
+.cost-color-other,
+.cost-legend-dot.cost-color-other {
+  background: var(--text-muted);
+}
+
 .cost-legend-label-wrap {
   flex: 1 1 auto;
   display: flex;
@@ -616,7 +621,7 @@
   height: var(--space-2);
   border-radius: var(--radius-full);
   overflow: hidden;
-  background: var(--surface-solid);
+  background: var(--line-faint);
   gap: 0;
 }
 

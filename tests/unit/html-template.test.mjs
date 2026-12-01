@@ -43,7 +43,11 @@ test("html tracks quoted > inside static attributes and HTML comments", () => {
 });
 
 test("html handles null, undefined, false, true, empty string, and numeric values", () => {
-  assert.equal(String(html`<div>${null}${undefined}${false}${""}</div>`), "<div></div>");
+  const omittedValues = [null, undefined, false, ""];
+  for (const value of omittedValues) {
+    assert.equal(String(html`<div>${value}</div>`), "<div></div>");
+  }
+  assert.equal(String(html`<div>${omittedValues}</div>`), "<div></div>");
   assert.equal(String(html`<span>${0}</span>`), "<span>0</span>");
   assert.equal(String(html`<span>${42}</span>`), "<span>42</span>");
   assert.equal(String(html`<span>${true}</span>`), "<span>true</span>");

@@ -67,9 +67,12 @@ export function deadlineEntryName(name) {
 /**
  * "Past-cycle reference" with the cycle the dated entry names ("2026–2027"), when it names one.
  * @param {string} [cycle]
+ * @param {{ id?: string }} [options]
  * @returns {string}
  */
-export function datedReferenceLabel(cycle) {
-  const text = String(cycle || "").trim().replace(/^(20\d{2})-(20\d{2})$/, "$1–$2");
+export function datedReferenceLabel(cycle, { id = "" } = {}) {
+  const raw = String(cycle || "").trim();
+  const localized = id && raw ? translateAdmissionEntry(id, raw) : raw;
+  const text = localized.replace(/^(20\d{2})-(20\d{2})$/, "$1–$2");
   return text ? tFormat("university.deadlines.dated_reference_cycle", { cycle: text }) : t("university.deadlines.dated_reference");
 }

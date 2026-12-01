@@ -418,25 +418,135 @@ p, li {
   text-wrap: pretty;
 }
 
-/* Shared centered loading spinner */
-.center-loading-spinner {
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  border: 8px solid var(--line);
-  border-top-color: var(--accent);
-  box-shadow: none;
+@property --ui-spinner-arc-start {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
 }
 
-.center-loading-spinner--sm {
-  width: 40px;
-  height: 40px;
-  border-width: 6px;
+@property --ui-spinner-arc-end {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
 }
 
-@keyframes center-loading-spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+/* Conditionally attach the growing/shrinking arc animation only when @property is supported. */
+@property --ui-spinner-dash-animation {
+  syntax: "*";
+  inherits: false;
+  initial-value: , ui-spinner-dash 2.4s ease-in-out infinite;
+}
+
+/* Shared indeterminate loading spinner (native <progress> or decorative <span>). */
+.ui-spinner {
+  --ui-spinner-from: calc(90deg + var(--ui-spinner-arc-start, 0deg));
+  --ui-spinner-to: calc(90deg + var(--ui-spinner-arc-end, 158deg));
+  --ui-spinner-size: 40px;
+  --ui-spinner-thickness: 4px;
+  --ui-spinner-color: var(--accent);
+  --ui-spinner-track: var(--line);
+  --ui-spinner-duration: 1.4s;
+  --ui-spinner-used-duration: var(--ui-spinner-duration);
+
+  position: relative;
+  display: inline-block;
+  flex: none;
+  box-sizing: border-box;
+  width: var(--ui-spinner-size);
+  height: var(--ui-spinner-size);
+  border: 0;
+  border-radius: var(--radius-circle);
+  appearance: none;
+  background:
+    conic-gradient(
+      from var(--ui-spinner-from),
+      var(--ui-spinner-color) calc(var(--ui-spinner-to) - var(--ui-spinner-from)),
+      transparent 0
+    )
+    var(--ui-spinner-track);
+  animation:
+    ui-spinner-rotate var(--ui-spinner-used-duration) var(--motion-ease-linear) infinite
+    var(--ui-spinner-dash-animation, );
+}
+
+.ui-spinner[hidden] {
+  display: none;
+}
+
+.ui-spinner--xs {
+  --ui-spinner-size: 14px;
+  --ui-spinner-thickness: 2px;
+}
+
+.ui-spinner--lg {
+  --ui-spinner-size: 48px;
+  --ui-spinner-thickness: 4px;
+}
+
+/* Each vendor pseudo-element stays in its own rule so an unknown selector cannot void siblings. */
+progress.ui-spinner:indeterminate::-webkit-progress-bar {
+  display: none;
+  background: none;
+}
+
+progress.ui-spinner:indeterminate::-webkit-progress-value {
+  display: none;
+  background: none;
+}
+
+progress.ui-spinner:indeterminate::-moz-progress-bar {
+  display: none;
+  background: none;
+}
+
+progress.ui-spinner:indeterminate::slider-fill {
+  display: none;
+  background: none;
+}
+
+@supports (background-clip: border-area) {
+  .ui-spinner {
+    background-clip: border-area;
+    border: var(--ui-spinner-thickness) solid transparent;
+    background-origin: border-box;
+  }
+}
+
+@supports not (background-clip: border-area) {
+  .ui-spinner {
+    --ui-spinner-clip: calc(100% - var(--ui-spinner-thickness));
+    -webkit-mask-image: radial-gradient(
+      farthest-side,
+      transparent calc(var(--ui-spinner-clip) - 0.5px),
+      black var(--ui-spinner-clip)
+    );
+    mask-image: radial-gradient(
+      farthest-side,
+      transparent calc(var(--ui-spinner-clip) - 0.5px),
+      black var(--ui-spinner-clip)
+    );
+  }
+}
+
+@keyframes ui-spinner-rotate {
+  to {
+    rotate: 1turn;
+  }
+}
+
+@keyframes ui-spinner-dash {
+  from {
+    --ui-spinner-arc-start: 0deg;
+    --ui-spinner-arc-end: 3deg;
+  }
+  50% {
+    --ui-spinner-arc-start: 100deg;
+    --ui-spinner-arc-end: 358deg;
+  }
+  to {
+    --ui-spinner-arc-start: 360deg;
+    --ui-spinner-arc-end: 363deg;
+  }
 }
 
 .inline-loading-note {
@@ -531,10 +641,6 @@ main {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .center-loading-spinner {
-    animation: center-loading-spin var(--motion-spinner-loop) linear infinite;
-  }
-
   .d-card.is-mounted {
     animation: detail-enter var(--motion-slow) var(--motion-ease-enter) both;
   }
@@ -1308,6 +1414,13 @@ label:where(:has(> .ui-switch:not(:disabled))):active .ui-switch:checked,
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ui-spinner {
+    /* Slow rotation keeps ongoing activity visible without fast vestibular motion. */
+    --ui-spinner-used-duration: 6s;
+    --ui-spinner-dash-animation: ;
+    --ui-spinner-arc-end: 158deg;
+  }
+
   .ui-btn,
   .ui-segmented__item,
   .ui-tabs__tab,
@@ -1402,6 +1515,12 @@ dialog::backdrop {
   .profile-section-tab.is-active {
     outline: 2px solid Highlight;
     outline-offset: -2px;
+  }
+
+  .ui-spinner {
+    forced-color-adjust: none;
+    --ui-spinner-color: CanvasText;
+    --ui-spinner-track: Canvas;
   }
 
   .sliding-indicator,

@@ -478,10 +478,20 @@ test.describe("Responsive Layout and Overflow Verification", () => {
       await page.setViewportSize(vp);
       const pad = await page.evaluate(() => {
         const trigger = document.querySelector(".navbar-right .lang-control .custom-select-trigger");
+        const chevron = trigger?.querySelector(".custom-select-chevron");
         const cs = getComputedStyle(trigger);
-        return { left: Number.parseFloat(cs.paddingLeft), right: Number.parseFloat(cs.paddingRight) };
+        const triggerRect = trigger.getBoundingClientRect();
+        const chevronRect = chevron?.getBoundingClientRect();
+        return {
+          left: Number.parseFloat(cs.paddingLeft),
+          right: Number.parseFloat(cs.paddingRight),
+          chevronVisible: Boolean(chevron && getComputedStyle(chevron).display !== "none" && chevronRect && chevronRect.width >= 10),
+          chevronInside: Boolean(chevronRect && chevronRect.right <= triggerRect.right + 0.5),
+        };
       });
       expect(Math.abs(pad.left - pad.right), `symmetric lang padding at ${vp.width}px`).toBeLessThanOrEqual(1);
+      expect(pad.chevronVisible, `visible lang chevron at ${vp.width}px`).toBe(true);
+      expect(pad.chevronInside, `unclipped lang chevron at ${vp.width}px`).toBe(true);
     }
 
     for (const vp of [

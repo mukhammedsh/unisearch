@@ -167,8 +167,6 @@ test("settings modal synchronizes controls, persists changes, and closes accessi
 });
 
 test("settings modal displays and reactively updates currency rate status in user language and timezone", async () => {
-  const fs = await import("node:fs");
-  const path = await import("node:path");
   const localValues = {};
   const sessionValues = {};
   global.localStorage = window.localStorage = {

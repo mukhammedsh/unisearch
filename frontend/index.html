@@ -18,8 +18,8 @@
   <meta property="og:image" content="https://unisearch.web.app/images/unisearch-preview.png" />
   <meta property="og:image:secure_url" content="https://unisearch.web.app/images/unisearch-preview.png" />
   <meta property="og:image:type" content="image/png" />
-  <meta property="og:image:width" content="1586" />
-  <meta property="og:image:height" content="992" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
   <meta property="og:image:alt" content="UniSearch university discovery and admissions comparison platform" />
 
   <!-- Twitter -->
@@ -49,7 +49,7 @@
 
 <body data-page="universities">
   <div id="siteInitialLoader" class="site-initial-loader">
-    <div class="site-initial-loader__spinner"></div>
+    <progress class="ui-spinner ui-spinner--lg" aria-label="Loading" data-i18n-aria-label="common.loading"></progress>
   </div>
   <main class="u-page">
     <h1 class="sr-only" id="universitiesPageHeading" data-i18n="universities.page_heading">Universities</h1>
@@ -266,7 +266,9 @@
                 <span data-i18n="universities.tradeoff.focus.right">Science & Research</span>
               </div>
               <label class="sr-only" for="focusSlider" data-i18n="universities.tradeoff.focus">Focus</label>
-              <input class="tradeoff-slider" type="range" id="focusSlider" min="0" max="100" value="50" aria-label="focus" data-i18n-aria-label="universities.tradeoff.focus">
+              <div class="tradeoff-slider-wrap">
+                <input class="tradeoff-slider" type="range" id="focusSlider" min="0" max="100" value="50" aria-label="focus" data-i18n-aria-label="universities.tradeoff.focus">
+              </div>
               <div class="tradeoff-caption">
                 <span id="focusLabel" data-i18n="universities.tradeoff.balanced">Doesn't matter</span>
               </div>
@@ -285,7 +287,9 @@
                 <span data-i18n="universities.tradeoff.atmosphere.right">More competitive</span>
               </div>
               <label class="sr-only" for="atmosphereSlider" data-i18n="universities.tradeoff.atmosphere">Selectivity</label>
-              <input class="tradeoff-slider" type="range" id="atmosphereSlider" min="0" max="100" value="50" aria-label="atmosphere" data-i18n-aria-label="universities.tradeoff.atmosphere">
+              <div class="tradeoff-slider-wrap">
+                <input class="tradeoff-slider" type="range" id="atmosphereSlider" min="0" max="100" value="50" aria-label="atmosphere" data-i18n-aria-label="universities.tradeoff.atmosphere">
+              </div>
               <div class="tradeoff-caption">
                 <span id="atmosphereLabel" data-i18n="universities.tradeoff.balanced">Doesn't matter</span>
               </div>
@@ -304,7 +308,9 @@
                 <span data-i18n="universities.tradeoff.finance.right">Prestige & Higher Cost</span>
               </div>
               <label class="sr-only" for="financeSlider" data-i18n="universities.tradeoff.finance">Cost vs Prestige</label>
-              <input class="tradeoff-slider" type="range" id="financeSlider" min="0" max="100" value="50" aria-label="finance" data-i18n-aria-label="universities.tradeoff.finance">
+              <div class="tradeoff-slider-wrap">
+                <input class="tradeoff-slider" type="range" id="financeSlider" min="0" max="100" value="50" aria-label="finance" data-i18n-aria-label="universities.tradeoff.finance">
+              </div>
               <div class="tradeoff-caption">
                 <span id="financeLabel" data-i18n="universities.tradeoff.balanced">Doesn't matter</span>
               </div>
@@ -323,7 +329,9 @@
                 <span data-i18n="universities.tradeoff.location.right">Outside City</span>
               </div>
               <label class="sr-only" for="locationSlider" data-i18n="universities.tradeoff.location">Location</label>
-              <input class="tradeoff-slider" type="range" id="locationSlider" min="0" max="100" value="50" aria-label="location" data-i18n-aria-label="universities.tradeoff.location">
+              <div class="tradeoff-slider-wrap">
+                <input class="tradeoff-slider" type="range" id="locationSlider" min="0" max="100" value="50" aria-label="location" data-i18n-aria-label="universities.tradeoff.location">
+              </div>
               <div class="tradeoff-caption">
                 <span id="locationLabel" data-i18n="universities.tradeoff.balanced">Doesn't matter</span>
               </div>
@@ -381,6 +389,7 @@
               </a>
           </div>
           <p class="footer-attribution" data-i18n-html="footer.qs_attribution">Global ranks: Source: QS Quacquarelli Symonds (<a href="https://www.qs.com" target="_blank">www.qs.com</a>). With permission from QS Quacquarelli Symonds. Copyright &copy; QS Quacquarelli Symonds Ltd.</p>
+          <p class="footer-attribution" data-i18n-html="footer.photos_attribution">Campus photographs: <a href="https://commons.wikimedia.org" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a> (author, license, and crop notice shown on each university page).</p>
       </div>
   </footer>
 </body>

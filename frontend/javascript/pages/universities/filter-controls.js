@@ -77,6 +77,21 @@ function setupMobileFilterDrawer(opts) {
     };
 }
 
+const TRADEOFF_CENTER = 50;
+const TRADEOFF_CENTER_SNAP_THRESHOLD = 3;
+
+/**
+ * Gently snap pointer drags near the neutral midpoint (50) back to 50 so users can clear
+ * a criterion without fighting 1-unit precision, while leaving keyboard stepping unconstrained.
+ * @param {unknown} rawValue
+ * @param {{ center?: number, threshold?: number }} [options]
+ * @returns {number}
+ */
+export function snapTradeoffPointerValue(rawValue, { center = TRADEOFF_CENTER, threshold = TRADEOFF_CENTER_SNAP_THRESHOLD } = {}) {
+    const clamped = clampPercent(rawValue, center);
+    return Math.abs(clamped - center) <= threshold ? center : clamped;
+}
+
 /**
  * Bind DOM change/input/click handlers for location selects, toggles, tradeoffs, budget slider, and reset.
  * @param {Record<string, any>} options
@@ -124,13 +139,28 @@ function bindFilterControlInputs({ el, state, stateUi, budgetSlider, handleReset
         const sliderEl = el[config.sliderProp];
         const labelEl = el[config.labelProp];
         if (!sliderEl) return;
-        const syncTradeoff = () => {
-            state[config.sliderKey] = clampPercent(sliderEl.value, 50);
-            stateUi.updateTradeoffLabel(sliderEl, labelEl, state[config.sliderKey], config);
+        let isPointerDrag = false;
+        const syncTradeoff = ({ allowCenterSnap = false } = {}) => {
+            const raw = clampPercent(sliderEl.value, TRADEOFF_CENTER);
+            const nextValue = allowCenterSnap ? snapTradeoffPointerValue(raw) : raw;
+            if (String(nextValue) !== String(sliderEl.value)) {
+                sliderEl.value = String(nextValue);
+            }
+            state[config.sliderKey] = nextValue;
+            stateUi.updateTradeoffLabel(sliderEl, labelEl, nextValue, config);
             stateUi.updateUnifitPrefsCount();
         };
-        sliderEl.addEventListener("input", syncTradeoff, opts);
+        sliderEl.addEventListener("pointerdown", () => { isPointerDrag = true; }, opts);
+        sliderEl.addEventListener("keydown", () => { isPointerDrag = false; }, opts);
+        sliderEl.addEventListener("input", () => syncTradeoff({ allowCenterSnap: isPointerDrag }), opts);
         sliderEl.addEventListener("change", () => {
+            syncTradeoff({ allowCenterSnap: isPointerDrag });
+            isPointerDrag = false;
+            refetch();
+        }, opts);
+        sliderEl.addEventListener("dblclick", () => {
+            isPointerDrag = false;
+            sliderEl.value = String(TRADEOFF_CENTER);
             syncTradeoff();
             refetch();
         }, opts);
