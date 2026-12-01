@@ -25,6 +25,12 @@ The typed records use `admissions-structured-1.3`. The common [status gate](../.
 
 The API exposes projections of the snapshot. Use the paginated study-options API and the selected-context API documented in [the runtime contract](../../../docs/admissions-runtime-contract.md). Sources and narrative conditions retain their publication/review state; unsupported conditions remain unassessed, and unknown annual costs are not replaced by tuition or assumed aid.
 
+### Official source monitoring
+
+The [weekly workflow](../../../.github/workflows/source-freshness-monitor.yml) also runs on demand. It checks the official URLs cited by strict price, date, minimum, and requirement records in the active catalog. It uploads Markdown and JSON reports and opens or refreshes a single GitHub issue when a page fails or its normalized text changes. HTTP 403/429 responses require a manual check. Documents such as PDFs still get an HTTP check and require manual content review.
+
+Run `python backend/scripts/monitor_official_sources.py --check` from the repository root. The default report directory is `.tmp_test/data-trust/monitor/`. After reviewing official pages and any affected facts, run the same command with `--update-baseline` in place of `--check` and review the resulting `source_monitor_baseline.json` diff. Only readable responses acquire new fingerprints. The baseline belongs to the monitor and is independent of the API and the catalog's evidence review dates.
+
 The retired Imperial Computing PhD representation included four dates labelled as 2027 departmental rounds. Do not restore that archived schedule or inherit MSc Computing rounds. The current official Computing PhD table identifies the April/October 2027 round dates as application deadlines and provides corresponding decision dates. Read them with the stated cycle; do not invent an exact closing time.
 
 Minimum records in `structured/<university_id>.json` (`kind: "minimum"`) contain bounded, reviewed interpretations of specific published checks, not replacements for source facts. Each record identifies its fact, canonical fact-content hash, explicit selection scope, supported checks and remaining conditions. Missing/corrupt records fail explicitly, and changed source content leaves its minimum unassessed until reviewed. Update affected records after a snapshot change, rebuild the index, and run `test_admissions_assessment` and `test_admissions_structured`; never relax a condition or invent a threshold to restore a numeric result.
