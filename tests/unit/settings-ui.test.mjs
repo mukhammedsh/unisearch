@@ -311,3 +311,112 @@ test("settings modal displays and reactively updates currency rate status in use
     global.fetch = originalFetch;
   }
 });
+
+test("settings modal updates price preview, clears recent history, launches tour, and resets settings", async () => {
+  const localValues = {
+    unisearch_recent_university_ids_v1: JSON.stringify(["mit", "stanford"]),
+    unisearch_theme: "dark",
+  };
+  const sessionValues = {};
+  global.localStorage = window.localStorage = {
+    getItem: (key) => (Object.hasOwn(localValues, key) ? localValues[key] : null),
+    setItem: (key, value) => { localValues[key] = String(value); },
+    removeItem: (key) => { delete localValues[key]; },
+  };
+  global.sessionStorage = window.sessionStorage = {
+    getItem: (key) => (Object.hasOwn(sessionValues, key) ? sessionValues[key] : null),
+    setItem: (key, value) => { sessionValues[key] = String(value); },
+    removeItem: (key) => { delete sessionValues[key]; },
+  };
+
+  const originalDocument = global.document;
+  const originalAdd = window.addEventListener;
+  const originalDispatch = window.dispatchEvent;
+  const originalMatchMedia = window.matchMedia;
+  const originalTimeout = window.setTimeout;
+  const dispatched = [];
+
+  const modal = new FakeElement({ tagName: "DIALOG" });
+  const openButton = new FakeElement();
+  const currency = new FakeElement({ tagName: "SELECT", settingKey: "preferred_currency" });
+  const display = new FakeElement({ tagName: "SELECT", settingKey: "currency_display_mode" });
+  const theme = new FakeElement({ tagName: "SELECT", theme: true });
+  const previewEl = new FakeElement({ tagName: "P", id: "settingsPricePreview" });
+  const clearRecentBtn = new FakeElement({ tagName: "BUTTON", id: "settingsClearRecentBtn" });
+  const startTourBtn = new FakeElement({ tagName: "BUTTON", id: "settingsStartTourBtn" });
+  const resetBtn = new FakeElement({ tagName: "BUTTON", id: "settingsResetBtn" });
+  const byId = {
+    settingsModal: modal,
+    settingsBtn: openButton,
+    settingsPricePreview: previewEl,
+    settingsClearRecentBtn: clearRecentBtn,
+    settingsStartTourBtn: startTourBtn,
+    settingsResetBtn: resetBtn,
+  };
+  modal.querySelector = (selector) => byId[selector.replace(/^#/, "")] || null;
+  modal.querySelectorAll = (selector) => {
+    if (selector === "[data-setting-input]") return [currency, display];
+    if (selector === "[data-theme-input]") return [theme];
+    return [];
+  };
+  modal.contains = () => false;
+
+  const body = new FakeElement();
+  body.dataset = { page: "universities" };
+  const htmlAttrs = { "data-theme": "dark", lang: "en" };
+  global.document = {
+    body,
+    documentElement: {
+      getAttribute: (name) => htmlAttrs[name] ?? null,
+      setAttribute: (name, value) => { htmlAttrs[name] = String(value); },
+      style: {},
+      classList: { add() {}, remove() {} },
+    },
+    getElementById: (id) => byId[id] || null,
+    querySelectorAll: () => [],
+    addEventListener: () => {},
+  };
+  window.addEventListener = () => {};
+  window.dispatchEvent = (event) => { dispatched.push(event); };
+  window.matchMedia = () => ({ matches: true });
+  window.setTimeout = (callback) => { callback(); return 1; };
+  global.CustomEvent = class CustomEvent {
+    constructor(type, options = {}) { this.type = type; this.detail = options.detail; }
+  };
+
+  try {
+    const { initSettingsUI } = await import("../../frontend/javascript/components/settings-ui.js?case=actions");
+    initSettingsUI();
+
+    assert.match(previewEl.textContent, /≈/);
+    assert.equal(clearRecentBtn.disabled, false);
+    assert.match(clearRecentBtn.textContent, /2/);
+
+    clearRecentBtn.emit("click");
+    assert.deepEqual(JSON.parse(localValues.unisearch_recent_university_ids_v1), []);
+    assert.equal(clearRecentBtn.disabled, true);
+
+    openButton.emit("click");
+    assert.equal(modal.open, true);
+    startTourBtn.emit("click");
+    await new Promise((resolve) => { setTimeout(resolve, 0); });
+    assert.equal(modal.open, false);
+    assert.ok(dispatched.some((e) => e.type === "unisearch:open-tour"));
+
+    currency.value = "KZT";
+    currency.emit("change");
+    display.value = "original";
+    display.emit("change");
+    assert.equal(previewEl.textContent.includes("≈"), false);
+
+    resetBtn.emit("click");
+    assert.equal(theme.value, "system");
+    assert.equal(display.value, "preferred");
+  } finally {
+    global.document = originalDocument;
+    window.addEventListener = originalAdd;
+    window.dispatchEvent = originalDispatch;
+    window.matchMedia = originalMatchMedia;
+    window.setTimeout = originalTimeout;
+  }
+});

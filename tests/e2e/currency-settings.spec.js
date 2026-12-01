@@ -262,4 +262,100 @@ test.describe("Settings Modal — Multi-Currency Controls", () => {
     await expect(currencySelect).toHaveValue("UZS");
     await expect(currencyTrigger).toContainText("Uzbekistani Som (UZS, soʻm)");
   });
+
+  test("Searchable currency filter hides empty optgroups and Escape keeps modal open", async ({ page }) => {
+    await page.goto("/index.html");
+    await page.click("#settingsBtn");
+    const modal = page.locator("#settingsModal");
+    await expect(modal).toHaveAttribute("open", "");
+
+    const currencyRow = modal.locator('[data-setting-key="preferred_currency"]');
+    await currencyRow.locator(".custom-select-trigger").click();
+
+    const searchInput = currencyRow.locator(".custom-select-search");
+    await expect(searchInput).toBeVisible();
+    await searchInput.fill("KZT");
+
+    await expect(currencyRow.locator('.custom-option[data-value="KZT"]')).toBeVisible();
+    await expect(currencyRow.locator('.custom-option[data-value="USD"]')).toBeHidden();
+    await expect(currencyRow.locator(".custom-optgroup-label:visible")).toHaveCount(1);
+
+    // Pressing Escape inside the currency search closes the dropdown without dismissing Settings.
+    await searchInput.press("Escape");
+    await expect(currencyRow.locator(".custom-select-trigger")).toHaveAttribute("aria-expanded", "false");
+    await expect(modal).toHaveAttribute("open", "");
+  });
+
+  test("Price preview, clear history, tour launch, and JSON export/import work in Settings", async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem("unisearch_recent_university_ids_v1", JSON.stringify(["mit", "stanford"]));
+      localStorage.setItem("unisearch_saved_university_ids_v1", JSON.stringify(["mit"]));
+    });
+    await page.goto("/index.html");
+    await page.click("#settingsBtn");
+
+    const modal = page.locator("#settingsModal");
+    await expect(modal).toHaveAttribute("open", "");
+
+    // Live price preview responds to display mode changes.
+    const preview = modal.locator("#settingsPricePreview");
+    await expect(preview).toContainText("≈");
+    await modal.locator('[data-setting-key="currency_display_mode"] .custom-select-trigger').click();
+    await modal.locator('[data-setting-key="currency_display_mode"] .custom-option[data-value="original"]').click();
+    await expect(preview).not.toContainText("≈");
+
+    // Clear history button shows count and clears recent history.
+    const clearRecentBtn = modal.locator("#settingsClearRecentBtn");
+    await expect(clearRecentBtn).toBeEnabled();
+    await expect(clearRecentBtn).toContainText("2");
+    await clearRecentBtn.click();
+    await expect(clearRecentBtn).toBeDisabled();
+    const recentAfterClear = await page.evaluate(() => JSON.parse(localStorage.getItem("unisearch_recent_university_ids_v1") || "[]"));
+    expect(recentAfterClear).toEqual([]);
+
+    // Export JSON produces a valid UniSearch backup download.
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      modal.locator("#settingsExportDataBtn").click(),
+    ]);
+    expect(download.suggestedFilename()).toMatch(/^unisearch-backup-\d{4}-\d{2}-\d{2}\.json$/);
+
+    // Import JSON previews backup and restores data on confirm.
+    const backupPayload = JSON.stringify({
+      app: "UniSearch",
+      format: "unisearch-user-data",
+      version: 1,
+      exportedAt: "2026-12-02T00:00:00.000Z",
+      data: {
+        profile: { major: "Computer Science", budget: 20000, budgetCurrency: "USD" },
+        savedUniversities: ["stanford", "imperial"],
+        compareUniversities: ["stanford", "imperial"],
+        recentUniversities: ["imperial"],
+        settings: [
+          { key: "preferred_currency", value: "KZT" },
+          { key: "currency_display_mode", value: "both" },
+          { key: "open_universities_new_tab", value: true },
+        ],
+        theme: "dark",
+      },
+    });
+    await modal.locator("#settingsImportFileInput").setInputFiles({
+      name: "backup.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(backupPayload, "utf8"),
+    });
+    const confirmPanel = modal.locator("#settingsImportConfirm");
+    await expect(confirmPanel).toBeVisible();
+    await expect(modal.locator("#settingsImportSummary")).toContainText("saved (2)");
+    await modal.locator("#settingsImportApplyBtn").click();
+    await expect(confirmPanel).toBeHidden();
+    await expect(modal.locator('[data-setting-input="preferred_currency"]')).toHaveValue("KZT");
+    await expect(modal.locator('[data-setting-input="currency_display_mode"]')).toHaveValue("both");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+
+    // Start tour closes Settings and launches the interactive catalog tour.
+    await modal.locator("#settingsStartTourBtn").click();
+    await expect(modal).not.toHaveAttribute("open", "");
+    await expect(page.locator("#uTourModal")).toHaveAttribute("open", "");
+  });
 });

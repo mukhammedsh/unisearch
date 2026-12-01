@@ -27,6 +27,7 @@ import { initSettingsUI } from "./components/settings-ui.js";
 import { initGlobalNavbarSearch } from "./components/navbar-search.js";
 import { mountBottomNav } from "./components/bottom-nav.js";
 import { renderSearchFieldHtml } from "./utils/search-field.js";
+import { CURRENCY_GROUPS } from "./data/currency-options.js";
 import {
   SETTING_STORE_RECENT_UNIVERSITIES,
   SETTING_OPEN_UNIVERSITIES_NEW_TAB,
@@ -34,6 +35,16 @@ import {
   SETTING_CURRENCY_DISPLAY,
 } from "./settings.js";
 import { safeSessionStorage } from "./utils/safe-storage.js";
+
+function renderCurrencyOptionsHtml() {
+  const attr = (name, value) => (value ? ` ${name}="${escapeHtml(value)}"` : "");
+  return CURRENCY_GROUPS.map((group) => {
+    const optionsHtml = group.options.map((opt) => (
+      `<option value="${escapeHtml(opt.value)}"${attr("data-i18n", opt.labelKey)}>${escapeHtml(opt.label)}</option>`
+    )).join("");
+    return `<optgroup label="${escapeHtml(group.label)}"${attr("data-i18n-label", group.labelKey)}>${optionsHtml}</optgroup>`;
+  }).join("");
+}
 
 const PROFILE_RETURN_URL_KEY = "unisearch_profile_return_url";
 const LANGUAGE_TRANSITION_DELAY_MS = 160;
@@ -131,7 +142,7 @@ const LAYOUT_HTML = `
 
 <div id="navbarSearchScrim" class="navbar-search-scrim" hidden aria-hidden="true"></div>
 
-<dialog class="ui-dialog motion-top-layer" id="settingsModal" closedby="any" aria-labelledby="settingsTitle">
+<dialog class="ui-dialog ui-dialog--sheet motion-top-layer" id="settingsModal" closedby="any" aria-labelledby="settingsTitle">
     <div class="ui-dialog__header">
       <h2 class="ui-dialog__title" id="settingsTitle" data-i18n="settings.title">Settings</h2>
       <button class="ui-btn ui-btn--icon ui-btn--ghost ui-dialog__close" id="settingsCloseBtn" type="button" data-dialog-close autofocus title="Close" aria-label="Close" data-i18n-title="profile.action.close" data-i18n-aria-label="profile.action.close">
@@ -150,14 +161,8 @@ const LAYOUT_HTML = `
           <option value="dark" data-i18n="theme.opt.dark">Dark</option>
         </select>
       </article>
-      <article class="settings-row settings-row--switch" data-setting-key="${SETTING_STORE_RECENT_UNIVERSITIES}">
-        <label class="settings-switch">
-          <span class="settings-copy">
-            <span class="settings-copy__title" data-i18n="settings.option.store_recent.title">Save recently opened</span>
-          </span>
-          <input class="ui-switch" type="checkbox" role="switch" data-setting-input="${SETTING_STORE_RECENT_UNIVERSITIES}" />
-        </label>
-      </article>
+
+      <h3 class="settings-section-title" data-i18n="settings.section.browsing">Browsing</h3>
       <article class="settings-row settings-row--switch" data-setting-key="${SETTING_OPEN_UNIVERSITIES_NEW_TAB}">
         <label class="settings-switch">
           <span class="settings-copy">
@@ -165,6 +170,24 @@ const LAYOUT_HTML = `
           </span>
           <input class="ui-switch" type="checkbox" role="switch" data-setting-input="${SETTING_OPEN_UNIVERSITIES_NEW_TAB}" />
         </label>
+      </article>
+      <article class="settings-row settings-row--switch settings-row--recent" data-setting-key="${SETTING_STORE_RECENT_UNIVERSITIES}">
+        <label class="settings-switch">
+          <span class="settings-copy">
+            <span class="settings-copy__title" data-i18n="settings.option.store_recent.title">Save recently opened</span>
+          </span>
+          <input class="ui-switch" type="checkbox" role="switch" data-setting-input="${SETTING_STORE_RECENT_UNIVERSITIES}" />
+        </label>
+        <div class="settings-subaction">
+          <button id="settingsClearRecentBtn" class="ui-btn ui-btn--sm ui-btn--ghost settings-clear-recent-btn" type="button">Clear history</button>
+        </div>
+      </article>
+      <article class="settings-row" data-setting-key="site_tour">
+        <div class="settings-copy">
+          <h3 data-i18n="settings.option.tour.title">Quick site tour</h3>
+          <p data-i18n="settings.option.tour.desc">Walk through catalog filters, profile matching, and comparison.</p>
+        </div>
+        <button id="settingsStartTourBtn" class="ui-btn ui-btn--sm" type="button" data-i18n="settings.option.tour.action">Start tour</button>
       </article>
 
       <h3 class="settings-section-title" data-i18n="settings.section.regional">Language &amp; region</h3>
@@ -183,191 +206,22 @@ const LAYOUT_HTML = `
         <div class="settings-copy">
           <h3 data-i18n="settings.option.preferred_currency.title">Preferred Currency</h3>
         </div>
-        <select id="settingPreferredCurrency" class="ui-select ui-select--sm settings-select" data-setting-input="${SETTING_PREFERRED_CURRENCY}" aria-label="Preferred Currency" data-i18n-aria-label="settings.option.preferred_currency.title">
-          <optgroup label="Post-Soviet" data-i18n-label="currency.region.cis">
-            <option value="KZT" data-i18n="currency.opt.kzt">Kazakhstani Tenge (KZT, ₸)</option>
-            <option value="RUB" data-i18n="currency.opt.rub">Russian Ruble (RUB, ₽)</option>
-            <option value="UZS" data-i18n="currency.opt.uzs">Uzbekistani Som (UZS, soʻm)</option>
-            <option value="KGS" data-i18n="currency.opt.kgs">Kyrgyzstani Som (KGS, сом)</option>
-            <option value="BYN" data-i18n="currency.opt.byn">Belarusian Ruble (BYN, Br)</option>
-            <option value="TJS" data-i18n="currency.opt.tjs">Tajikistani Somoni (TJS, смн)</option>
-            <option value="UAH" data-i18n="currency.opt.uah">Ukrainian Hryvnia (UAH, ₴)</option>
-            <option value="MDL" data-i18n="currency.opt.mdl">Moldovan Leu (MDL, L)</option>
-            <option value="AZN" data-i18n="currency.opt.azn">Azerbaijani Manat (AZN, ₼)</option>
-            <option value="GEL" data-i18n="currency.opt.gel">Georgian Lari (GEL, ₾)</option>
-            <option value="AMD" data-i18n="currency.opt.amd">Armenian Dram (AMD, ֏)</option>
-          </optgroup>
-          <optgroup label="Europe" data-i18n-label="currency.region.europe">
-            <option value="EUR" data-i18n="currency.opt.eur">Euro (EUR, €)</option>
-            <option value="GBP" data-i18n="currency.opt.gbp">British Pound (GBP, £)</option>
-            <option value="CHF" data-i18n="currency.opt.chf">Swiss Franc (CHF, Fr.)</option>
-            <option value="PLN" data-i18n="currency.opt.pln">Polish Zloty (PLN, zł)</option>
-            <option value="CZK" data-i18n="currency.opt.czk">Czech Koruna (CZK, Kč)</option>
-            <option value="HUF" data-i18n="currency.opt.huf">Hungarian Forint (HUF, Ft)</option>
-            <option value="RON" data-i18n="currency.opt.ron">Romanian Leu (RON, lei)</option>
-            <option value="BGN" data-i18n="currency.opt.bgn">Bulgarian Lev (BGN, лв.)</option>
-            <option value="RSD" data-i18n="currency.opt.rsd">Serbian Dinar (RSD, дин.)</option>
-            <option value="SEK" data-i18n="currency.opt.sek">Swedish Krona (SEK, kr)</option>
-            <option value="NOK" data-i18n="currency.opt.nok">Norwegian Krone (NOK, kr)</option>
-            <option value="DKK" data-i18n="currency.opt.dkk">Danish Krone (DKK, kr)</option>
-            <option value="ISK" data-i18n="currency.opt.isk">Icelandic Krona (ISK, kr)</option>
-          </optgroup>
-          <optgroup label="Americas" data-i18n-label="currency.region.americas">
-            <option value="USD" data-i18n="currency.opt.usd">US Dollar (USD, $)</option>
-            <option value="CAD" data-i18n="currency.opt.cad">Canadian Dollar (CAD, CA$)</option>
-            <option value="BRL" data-i18n="currency.opt.brl">Brazilian Real (BRL, R$)</option>
-            <option value="MXN" data-i18n="currency.opt.mxn">Mexican Peso (MXN, Mex$)</option>
-            <option value="ARS" data-i18n="currency.opt.ars">Argentine Peso (ARS, $)</option>
-            <option value="CLP" data-i18n="currency.opt.clp">Chilean Peso (CLP, $)</option>
-            <option value="COP" data-i18n="currency.opt.cop">Colombian Peso (COP, $)</option>
-            <option value="PEN" data-i18n="currency.opt.pen">Peruvian Sol (PEN, S/)</option>
-          </optgroup>
-          <optgroup label="Asia-Pacific" data-i18n-label="currency.region.asia_pacific">
-            <option value="AUD" data-i18n="currency.opt.aud">Australian Dollar (AUD, A$)</option>
-            <option value="CNY" data-i18n="currency.opt.cny">Chinese Yuan (CNY, ¥)</option>
-            <option value="HKD" data-i18n="currency.opt.hkd">Hong Kong Dollar (HKD, HK$)</option>
-            <option value="IDR" data-i18n="currency.opt.idr">Indonesian Rupiah (IDR, Rp)</option>
-            <option value="INR" data-i18n="currency.opt.inr">Indian Rupee (INR, ₹)</option>
-            <option value="JPY" data-i18n="currency.opt.jpy">Japanese Yen (JPY, ¥)</option>
-            <option value="KRW" data-i18n="currency.opt.krw">South Korean Won (KRW, ₩)</option>
-            <option value="MYR" data-i18n="currency.opt.myr">Malaysian Ringgit (MYR, RM)</option>
-            <option value="NZD" data-i18n="currency.opt.nzd">New Zealand Dollar (NZD, NZ$)</option>
-            <option value="PHP" data-i18n="currency.opt.php">Philippine Peso (PHP, ₱)</option>
-            <option value="PKR" data-i18n="currency.opt.pkr">Pakistani Rupee (PKR, ₨)</option>
-            <option value="BDT" data-i18n="currency.opt.bdt">Bangladeshi Taka (BDT, ৳)</option>
-            <option value="SGD" data-i18n="currency.opt.sgd">Singapore Dollar (SGD, S$)</option>
-            <option value="THB" data-i18n="currency.opt.thb">Thai Baht (THB, ฿)</option>
-            <option value="TWD" data-i18n="currency.opt.twd">New Taiwan Dollar (TWD, NT$)</option>
-            <option value="VND" data-i18n="currency.opt.vnd">Vietnamese Dong (VND, ₫)</option>
-            <option value="MNT" data-i18n="currency.opt.mnt">Mongolian Tugrik (MNT, ₮)</option>
-          </optgroup>
-          <optgroup label="Middle East & Africa" data-i18n-label="currency.region.middle_east_africa">
-            <option value="AED" data-i18n="currency.opt.aed">UAE Dirham (AED, د.إ)</option>
-            <option value="SAR" data-i18n="currency.opt.sar">Saudi Riyal (SAR, ﷼)</option>
-            <option value="QAR" data-i18n="currency.opt.qar">Qatari Riyal (QAR, ر.ق)</option>
-            <option value="TRY" data-i18n="currency.opt.try">Turkish Lira (TRY, ₺)</option>
-            <option value="ILS" data-i18n="currency.opt.ils">Israeli New Shekel (ILS, ₪)</option>
-            <option value="EGP" data-i18n="currency.opt.egp">Egyptian Pound (EGP, E£)</option>
-            <option value="ZAR" data-i18n="currency.opt.zar">South African Rand (ZAR, R)</option>
-            <option value="NGN" data-i18n="currency.opt.ngn">Nigerian Naira (NGN, ₦)</option>
-            <option value="KES" data-i18n="currency.opt.kes">Kenyan Shilling (KES, KSh)</option>
-            <option value="MAD" data-i18n="currency.opt.mad">Moroccan Dirham (MAD, DH)</option>
-            <option value="KWD" data-i18n="currency.opt.kwd">Kuwaiti Dinar (KWD, KD)</option>
-            <option value="BHD" data-i18n="currency.opt.bhd">Bahraini Dinar (BHD, BD)</option>
-            <option value="OMR" data-i18n="currency.opt.omr">Omani Rial (OMR, OMR)</option>
-          </optgroup>
-          <optgroup label="Other Currencies" data-i18n-label="currency.region.other">
-            <option value="AFN">Afghan Afghani (AFN)</option>
-            <option value="ALL">Albanian Lek (ALL)</option>
-            <option value="ANG">Netherlands Antillean Guilder (ANG)</option>
-            <option value="AOA">Angolan Kwanza (AOA)</option>
-            <option value="AWG">Aruban Florin (AWG)</option>
-            <option value="BAM">Bosnia-Herzegovina Convertible Mark (BAM)</option>
-            <option value="BBD">Barbadian Dollar (BBD)</option>
-            <option value="BIF">Burundian Franc (BIF)</option>
-            <option value="BMD">Bermudan Dollar (BMD)</option>
-            <option value="BND">Brunei Dollar (BND)</option>
-            <option value="BOB">Bolivian Boliviano (BOB)</option>
-            <option value="BSD">Bahamian Dollar (BSD)</option>
-            <option value="BTN">Bhutanese Ngultrum (BTN)</option>
-            <option value="BWP">Botswanan Pula (BWP)</option>
-            <option value="BZD">Belize Dollar (BZD)</option>
-            <option value="CDF">Congolese Franc (CDF)</option>
-            <option value="CLF">Chilean Unit of Account (UF) (CLF)</option>
-            <option value="CNH">Chinese Yuan (Offshore) (CNH)</option>
-            <option value="CRC">Costa Rican Colón (CRC)</option>
-            <option value="CUP">Cuban Peso (CUP)</option>
-            <option value="CVE">Cape Verdean Escudo (CVE)</option>
-            <option value="DJF">Djiboutian Franc (DJF)</option>
-            <option value="DOP">Dominican Peso (DOP)</option>
-            <option value="DZD">Algerian Dinar (DZD)</option>
-            <option value="ERN">Eritrean Nakfa (ERN)</option>
-            <option value="ETB">Ethiopian Birr (ETB)</option>
-            <option value="FJD">Fijian Dollar (FJD)</option>
-            <option value="FKP">Falkland Islands Pound (FKP)</option>
-            <option value="FOK">Faroese Króna (FOK)</option>
-            <option value="GGP">Guernsey Pound (GGP)</option>
-            <option value="GHS">Ghanaian Cedi (GHS)</option>
-            <option value="GIP">Gibraltar Pound (GIP)</option>
-            <option value="GMD">Gambian Dalasi (GMD)</option>
-            <option value="GNF">Guinean Franc (GNF)</option>
-            <option value="GTQ">Guatemalan Quetzal (GTQ)</option>
-            <option value="GYD">Guyanaese Dollar (GYD)</option>
-            <option value="HNL">Honduran Lempira (HNL)</option>
-            <option value="HRK">Croatian Kuna (HRK)</option>
-            <option value="HTG">Haitian Gourde (HTG)</option>
-            <option value="IMP">Isle of Man Pound (IMP)</option>
-            <option value="IQD">Iraqi Dinar (IQD)</option>
-            <option value="IRR">Iranian Rial (IRR)</option>
-            <option value="JEP">Jersey Pound (JEP)</option>
-            <option value="JMD">Jamaican Dollar (JMD)</option>
-            <option value="JOD">Jordanian Dinar (JOD)</option>
-            <option value="KHR">Cambodian Riel (KHR)</option>
-            <option value="KID">Kiribati Dollar (KID)</option>
-            <option value="KMF">Comorian Franc (KMF)</option>
-            <option value="KYD">Cayman Islands Dollar (KYD)</option>
-            <option value="LAK">Laotian Kip (LAK)</option>
-            <option value="LBP">Lebanese Pound (LBP)</option>
-            <option value="LKR">Sri Lankan Rupee (LKR)</option>
-            <option value="LRD">Liberian Dollar (LRD)</option>
-            <option value="LSL">Lesotho Loti (LSL)</option>
-            <option value="LYD">Libyan Dinar (LYD)</option>
-            <option value="MGA">Malagasy Ariary (MGA)</option>
-            <option value="MKD">Macedonian Denar (MKD)</option>
-            <option value="MMK">Myanmar Kyat (MMK)</option>
-            <option value="MOP">Macanese Pataca (MOP)</option>
-            <option value="MRU">Mauritanian Ouguiya (MRU)</option>
-            <option value="MUR">Mauritian Rupee (MUR)</option>
-            <option value="MVR">Maldivian Rufiyaa (MVR)</option>
-            <option value="MWK">Malawian Kwacha (MWK)</option>
-            <option value="MZN">Mozambican Metical (MZN)</option>
-            <option value="NAD">Namibian Dollar (NAD)</option>
-            <option value="NIO">Nicaraguan Córdoba (NIO)</option>
-            <option value="NPR">Nepalese Rupee (NPR)</option>
-            <option value="PAB">Panamanian Balboa (PAB)</option>
-            <option value="PGK">Papua New Guinean Kina (PGK)</option>
-            <option value="PYG">Paraguayan Guarani (PYG)</option>
-            <option value="RWF">Rwandan Franc (RWF)</option>
-            <option value="SBD">Solomon Islands Dollar (SBD)</option>
-            <option value="SCR">Seychellois Rupee (SCR)</option>
-            <option value="SDG">Sudanese Pound (SDG)</option>
-            <option value="SHP">St. Helena Pound (SHP)</option>
-            <option value="SLE">Sierra Leonean Leone (SLE)</option>
-            <option value="SLL">Sierra Leonean Leone (Old) (SLL)</option>
-            <option value="SOS">Somali Shilling (SOS)</option>
-            <option value="SRD">Surinamese Dollar (SRD)</option>
-            <option value="SSP">South Sudanese Pound (SSP)</option>
-            <option value="STN">São Tomé & Príncipe Dobra (STN)</option>
-            <option value="SYP">Syrian Pound (SYP)</option>
-            <option value="SZL">Swazi Lilangeni (SZL)</option>
-            <option value="TMT">Turkmenistani Manat (TMT)</option>
-            <option value="TND">Tunisian Dinar (TND)</option>
-            <option value="TOP">Tongan Paʻanga (TOP)</option>
-            <option value="TTD">Trinidad & Tobago Dollar (TTD)</option>
-            <option value="TVD">Tuvaluan Dollar (TVD)</option>
-            <option value="TZS">Tanzanian Shilling (TZS)</option>
-            <option value="UGX">Ugandan Shilling (UGX)</option>
-            <option value="UYU">Uruguayan Peso (UYU)</option>
-            <option value="VES">Venezuelan Bolívar (VES)</option>
-            <option value="VUV">Vanuatu Vatu (VUV)</option>
-            <option value="WST">Samoan Tala (WST)</option>
-            <option value="XAF">Central African CFA Franc (XAF)</option>
-            <option value="XCD">East Caribbean Dollar (XCD)</option>
-            <option value="XCG">Caribbean Guilder (XCG)</option>
-            <option value="XDR">Special Drawing Rights (XDR)</option>
-            <option value="XOF">West African CFA Franc (XOF)</option>
-            <option value="XPF">CFP Franc (XPF)</option>
-            <option value="YER">Yemeni Rial (YER)</option>
-            <option value="ZMW">Zambian Kwacha (ZMW)</option>
-            <option value="ZWG">Zimbabwean Gold (ZWG)</option>
-            <option value="ZWL">Zimbabwean Dollar (ZWL)</option>
-          </optgroup>
-        </select>
+        <select
+          id="settingPreferredCurrency"
+          class="ui-select ui-select--sm settings-select"
+          data-setting-input="${SETTING_PREFERRED_CURRENCY}"
+          data-searchable="true"
+          data-search-placeholder="Search currency..."
+          data-search-placeholder-key="settings.option.preferred_currency.search_placeholder"
+          aria-label="Preferred Currency"
+          data-i18n-aria-label="settings.option.preferred_currency.title"
+        >${renderCurrencyOptionsHtml()}</select>
       </article>
 
       <article class="settings-row" data-setting-key="${SETTING_CURRENCY_DISPLAY}">
         <div class="settings-copy">
           <h3 data-i18n="settings.option.currency_display.title">Price Display</h3>
+          <p class="settings-preview" id="settingsPricePreview" aria-live="polite"></p>
         </div>
         <select id="settingCurrencyDisplay" class="ui-select ui-select--sm settings-select" data-setting-input="${SETTING_CURRENCY_DISPLAY}" aria-label="Price Display" data-i18n-aria-label="settings.option.currency_display.title">
           <option value="preferred" data-i18n="currency.display.preferred">In preferred currency</option>
@@ -382,6 +236,28 @@ const LAYOUT_HTML = `
         </p>
         <p class="settings-attribution-status" id="currencyRatesStatus" aria-live="polite" hidden></p>
       </div>
+
+      <h3 class="settings-section-title" data-i18n="settings.section.data">Data on this device</h3>
+      <article class="settings-row settings-row--data" data-setting-key="device_data">
+        <div class="settings-copy">
+          <h3 data-i18n="settings.data.backup.title">Backup and transfer</h3>
+          <p data-i18n="settings.data.backup.desc">Export your profile, saved universities, comparison, and preferences to a JSON file, or restore a backup on another device.</p>
+        </div>
+        <div class="settings-data-actions">
+          <button id="settingsExportDataBtn" class="ui-btn ui-btn--sm" type="button" data-i18n="settings.data.export">Export JSON</button>
+          <button id="settingsImportDataBtn" class="ui-btn ui-btn--sm" type="button" data-i18n="settings.data.import">Import JSON</button>
+          <button id="settingsResetBtn" class="ui-btn ui-btn--sm ui-btn--ghost" type="button" data-i18n="settings.data.reset_settings">Reset settings</button>
+          <input id="settingsImportFileInput" type="file" accept="application/json,.json" hidden />
+        </div>
+        <div id="settingsImportConfirm" class="settings-import-confirm" hidden>
+          <p id="settingsImportSummary" class="settings-import-confirm__summary"></p>
+          <p class="settings-import-confirm__warning" data-i18n="settings.data.import_warning">Importing replaces your current profile, saved list, and preferences on this device.</p>
+          <div class="settings-import-confirm__actions">
+            <button id="settingsImportCancelBtn" class="ui-btn ui-btn--sm ui-btn--ghost" type="button" data-i18n="settings.data.import_cancel">Cancel</button>
+            <button id="settingsImportApplyBtn" class="ui-btn ui-btn--sm ui-btn--primary" type="button" data-i18n="settings.data.import_apply">Replace data</button>
+          </div>
+        </div>
+      </article>
     </div>
 </dialog>
 

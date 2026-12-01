@@ -4,6 +4,7 @@ import assert from 'node:assert';
 import {
   getSettingValue,
   readSettingsArray,
+  resetSettingsToDefaults,
   setSettingValue,
   SETTINGS_CACHE_KEY,
   SETTINGS_DEFINITIONS,
@@ -139,6 +140,23 @@ describe('settings.js', () => {
 
     assert.doesNotThrow(() => setSettingValue(SETTING_STORE_RECENT_UNIVERSITIES, true));
     assert.strictEqual(getSettingValue(SETTING_STORE_RECENT_UNIVERSITIES), true);
+  });
+
+  test('resetSettingsToDefaults clears stored overrides and emits settings and currency updates', () => {
+    setSettingValue(SETTING_STORE_RECENT_UNIVERSITIES, true);
+    setSettingValue(SETTING_OPEN_UNIVERSITIES_NEW_TAB, true);
+    setSettingValue(SETTING_PREFERRED_CURRENCY, 'KZT');
+    setSettingValue(SETTING_CURRENCY_DISPLAY, 'both');
+    mockStorage.unisearch_preferred_currency = 'KZT';
+    dispatchedEvents = [];
+
+    const defaults = resetSettingsToDefaults();
+    assert.strictEqual(defaults.find((row) => row.key === SETTING_STORE_RECENT_UNIVERSITIES).value, false);
+    assert.strictEqual(defaults.find((row) => row.key === SETTING_OPEN_UNIVERSITIES_NEW_TAB).value, false);
+    assert.strictEqual(defaults.find((row) => row.key === SETTING_CURRENCY_DISPLAY).value, 'preferred');
+    assert.strictEqual(mockStorage.unisearch_preferred_currency, undefined);
+    assert.ok(dispatchedEvents.some((e) => e.type === 'settingsChanged' && e.detail.key === 'reset'));
+    assert.ok(dispatchedEvents.some((e) => e.type === 'currencyChanged'));
   });
 });
 

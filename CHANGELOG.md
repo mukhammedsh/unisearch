@@ -2,6 +2,20 @@
 
 All notable changes to UniSearch are documented here.
 
+## 10.11.2 (2026-12-02) - Settings usability, currency search, and local data backup
+
+### Added
+
+- Add JSON backup export and validated import in Settings so applicants can back up or transfer their profile, saved universities, comparison choices, recent history, program filters, and preferences across devices with an inline summary before replacing local data.
+- Add a search field to the preferred currency picker that filters across all supported currencies, hides empty regional groups, and lets Escape close the dropdown without dismissing Settings.
+- Add a live example tuition preview under Price Display that updates immediately when changing currency, display mode, exchange rates, or site language.
+- Add a Clear history action directly under Save recently opened, a Quick site tour launcher in Settings, and a Reset settings action that restores theme and browsing/currency preferences to defaults without clearing profile or saved universities.
+
+### Changed
+
+- Reorganize Settings into clearer sections (Appearance, Browsing, Language & region, and Data on this device) and present the Settings dialog as a bottom sheet on phones.
+- Keep background page scroll contained under modal dialogs and consolidate currency definitions into a single shared catalog.
+
 ## 10.11.1 (2026-12-02) - Social preview refresh and code quality fixes
 
 ### Added
