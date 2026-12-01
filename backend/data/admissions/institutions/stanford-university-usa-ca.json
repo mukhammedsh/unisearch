@@ -12,7 +12,7 @@
  "inputs":[
   {
    "path":"backend/data/drafts/stanford-university-usa-ca/catalog.json",
-   "sha256":"067ed65f514497592f19cc8048f15677b7ba90c034cb44ea07c1bcdfc4d57ee5"
+   "sha256":"2bfc2ace98ba2aef849e5f878b440b9ffc6786f734a4b93c0e2965d735af79e4"
   },
   {
    "path":"backend/data/drafts/stanford-university-usa-ca/coterm-central-evidence.json",
@@ -52,7 +52,7 @@
   },
   {
    "path":"backend/data/drafts/stanford-university-usa-ca/professional-evidence.json",
-   "sha256":"75fb42b3b088d30b0a4afdcc882f4d4b5862d86a3754911c1a7f413bde2cfdf4"
+   "sha256":"3761039f0fe05c9edd6151ecfab15a79d7439d66a7bfacbb0648142ca292db43"
   },
   {
    "path":"backend/data/drafts/stanford-university-usa-ca/recheck-owner.json",
@@ -64,7 +64,7 @@
   },
   {
    "path":"backend/data/drafts/stanford-university-usa-ca/sources.json",
-   "sha256":"b2eac205b271a029499b48b5160eaa849329d3f848bbb73eae57984ec882567e"
+   "sha256":"11266d0ebb5e229e8e5c46ce7e2eab7e9aefc465d7709550fba845360f2e58a3"
   },
   {
    "path":"backend/data/drafts/stanford-university-usa-ca/supplementary-degree-evidence.json",
@@ -4590,9 +4590,9 @@
   },
   {
    "id":"professional-evidence:med_md_bulletin",
-   "url":"https://bulletin.stanford.edu/programs/MED-MD/learning-outcomes-I5h8h",
-   "title":"MED-MD Program, Stanford Bulletin",
-   "checked_at":"2026-10-02",
+   "url":"https://bulletin.stanford.edu/programs/graduate/medicine/doctor-of-medicine",
+   "title":"Doctor of Medicine | Stanford University Bulletin",
+   "checked_at":"2026-12-02",
    "attributes":{"content_review_status":"reviewed","original_id":"med_md_bulletin","evidence_file":"professional-evidence.json"}
   },
   {
@@ -4786,9 +4786,9 @@
   },
   {
    "id":"professional-evidence:law_jd_fee_waiver",
-   "url":"https://law.stanford.edu/wp-content/uploads/2025/09/2026-SLS-JD-Application-Fee-Waiver-Instructions.pdf",
-   "title":"Fall 2026 JD Application Fee Waiver Instructions",
-   "checked_at":"2026-10-02",
+   "url":"https://law.stanford.edu/wp-content/uploads/2026/09/2027-SLS-Application-Fee-Waiver-Instructions.pdf",
+   "title":"Fall 2027 JD Application Fee Waiver Instructions",
+   "checked_at":"2026-12-02",
    "attributes":{"content_review_status":"reviewed","original_id":"law_jd_fee_waiver","evidence_file":"professional-evidence.json"}
   },
   {

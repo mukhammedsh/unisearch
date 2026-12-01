@@ -19,7 +19,7 @@
   },
   {
    "path":"backend/data/drafts/imperial-college-london-uk/catalog.json",
-   "sha256":"ee617ec66e567483b19bc46789f35e7fc51649f8971000719b90b935eaf835b9"
+   "sha256":"d313a618d722c5934daa7c50b2aa5ebe3f0f026c09a714e92ffc3e7192e6f18a"
   },
   {
    "path":"backend/data/drafts/imperial-college-london-uk/course-qualification-panels.json",
@@ -35,7 +35,7 @@
   },
   {
    "path":"backend/data/drafts/imperial-college-london-uk/medicine-business-evidence.json",
-   "sha256":"c020b47a43c524f992ad2662711427a961e52c6d7761349bc951bfe166c86501"
+   "sha256":"042e6c193e53994cdd44ead91ad775af43179ada605a848c75b26a02fa1f4138"
   },
   {
    "path":"backend/data/drafts/imperial-college-london-uk/programme-overviews-evidence.json",
@@ -51,7 +51,7 @@
   },
   {
    "path":"backend/data/drafts/imperial-college-london-uk/sources.json",
-   "sha256":"dcdb0847d96d3eaebf8b9c09a6969401dc38e8fb7f68cc644430242b5d8533f8"
+   "sha256":"a365fd62664fef950d33a9b85b5d0bad9e29079fa146b5e766205b1d66ffc532"
   }
  ],
  "sources":[
@@ -2199,10 +2199,10 @@
   },
   {
    "id":"imperial_english_rules",
-   "url":"https://www.imperial.ac.uk/study/apply/english-language-requirements/",
+   "url":"https://www.imperial.ac.uk/study/apply/english-language/",
    "title":"English language requirements | Study | Imperial College London",
-   "checked_at":"2026-10-01",
-   "attributes":{"access_status":"official_content_reviewed","review_note":"Visible official-page content checked; evidence is limited to the facts referencing this source.","evidence_records":[{"id":"imperial_english_rules","url":"https://www.imperial.ac.uk/study/apply/english-language-requirements/","title":"English language requirements | Study | Imperial College London","checked_at":"2026-10-01","access_status":"official_content_reviewed","review_note":"Visible official-page content checked; evidence is limited to the facts referencing this source."}]}
+   "checked_at":"2026-12-02",
+   "attributes":{"access_status":"official_content_reviewed","review_note":"Visible official-page content checked; evidence is limited to the facts referencing this source.","evidence_records":[{"id":"imperial_english_rules","url":"https://www.imperial.ac.uk/study/apply/english-language/","title":"English language requirements | Study | Imperial College London","checked_at":"2026-12-02","access_status":"official_content_reviewed","review_note":"Visible official-page content checked; evidence is limited to the facts referencing this source."}]}
   },
   {
    "id":"imperial_efds_apply",

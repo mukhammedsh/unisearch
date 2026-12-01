@@ -5950,9 +5950,9 @@
     },
     {
       "id": "professional-evidence:med_md_bulletin",
-      "url": "https://bulletin.stanford.edu/programs/MED-MD/learning-outcomes-I5h8h",
-      "title": "MED-MD Program, Stanford Bulletin",
-      "checked_at": "2026-10-02",
+      "url": "https://bulletin.stanford.edu/programs/graduate/medicine/doctor-of-medicine",
+      "title": "Doctor of Medicine | Stanford University Bulletin",
+      "checked_at": "2026-12-02",
       "content_review_status": "reviewed",
       "original_id": "med_md_bulletin",
       "evidence_file": "professional-evidence.json"
@@ -6203,9 +6203,9 @@
     },
     {
       "id": "professional-evidence:law_jd_fee_waiver",
-      "url": "https://law.stanford.edu/wp-content/uploads/2025/09/2026-SLS-JD-Application-Fee-Waiver-Instructions.pdf",
-      "title": "Fall 2026 JD Application Fee Waiver Instructions",
-      "checked_at": "2026-10-02",
+      "url": "https://law.stanford.edu/wp-content/uploads/2026/09/2027-SLS-Application-Fee-Waiver-Instructions.pdf",
+      "title": "Fall 2027 JD Application Fee Waiver Instructions",
+      "checked_at": "2026-12-02",
       "content_review_status": "reviewed",
       "original_id": "law_jd_fee_waiver",
       "evidence_file": "professional-evidence.json"
