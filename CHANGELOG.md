@@ -2,103 +2,44 @@
 
 All notable changes to UniSearch are documented here.
 
-## 10.11.0 (2026-11-30) - Bottom tab bar on phones
+## 10.11.0 (2026-12-02) - Phone navigation and clearer admissions information
 
-On a phone, Universities, Saved, and Profile are now one tap away in a tab bar at the bottom of the screen, and saved universities have a list of their own.
+On phones, a bottom tab bar puts Universities, Saved, and Profile one tap away. The Academic Atlas design refreshes the site, and four reviewed universities have updated admissions dates, tuition, and requirements.
 
 ### Added
-- University pages now have a **Report an error** link that fills in the university and the section you were viewing.
-- Weekly checks flag changed or unreachable official admissions pages for review.
-- A bottom tab bar on phones with Universities, Saved (with the number of saved universities), and Profile. Tapping the tab you are on scrolls back to the top. The bar steps aside while you edit a profile section, set up a comparison, use the filters, or search.
-- A Saved list with its own address (`?saved=1`) that you can bookmark or share. It shows every university you saved, whatever filters you use in the catalog, and changing filters there leaves the catalog's filters as they were.
-- Verified 2026–2027 general Graduate School tuition (\$21,815 per quarter × 3 = \$65,445/year, clearly marked as our calculation) for 18 eligible Stanford University master's programs, and Nazarbayev University's \$6,000 annual tuition for Bachelor in Nursing.
-- Two-way price-completeness validation in dataset checks requiring every open program at reviewed institutions to carry either an active published price or a documented exception reason.
+
+- Add a bottom tab bar on phones with a saved count. Tap the active tab to scroll to the top. The bar makes room while you edit your profile, compare, filter, or search.
+- Add a bookmarkable Saved list at `?saved=1` with its own filters. University pages opened from that list keep the Saved tab highlighted.
+- Add a **Report an error** link to university pages. It fills in the university and the section you were viewing.
+- Check official admissions pages weekly and flag changed or unreachable sources for review.
 
 ### Changed
-- Nazarbayev University no longer shows a yearly total that we added up from its monthly living estimate. Cards and the comparison show the $15,000 yearly tuition, and the university page shows about $400 a month for living costs separately, with its source and conditions.
-- Calculated prices say how they were made: Stanford's graduate engineering tuition is marked as our calculation (per-term price × 3), and a study-and-living total names the year of its living-cost estimate.
-- Grant or paid places are now chosen with a Funding filter in the catalog instead of in the profile; it hides universities known to lack that option. A funding choice saved in an older profile is not carried over, so set the filter once if you need it. The low-budget suggestion to pick grants only is gone with it.
-- On phones, Profile moves from the header to the tab bar; search, language, and settings stay in the header. The comparison bar and notifications sit above the tab bar.
-- The "All / Saved" switch in the catalog filters opens the Saved list. On phones the Saved tab replaces it.
-- A university opened from the Saved list keeps the Saved tab highlighted.
-- When nothing is saved yet, the Saved list says so and offers a way to browse universities, instead of saying that no universities match your filters.
-- The section tabs on a university page (Overview, Programs, Admissions, Dates, Cost) stay under the header while you scroll, so you can switch sections without scrolling back up. Switching a tab from further down the page opens the new section at its start.
-- Program search on a university page updates the list as you type, so the Search button is gone; Enter shows results right away without reloading the page.
-- The arrow on a program card on a university page points down while the card is closed and up once it opens, so it reads as "show details" rather than "go to another page".
-- Keep the admission button clickable on a selected program card with a separate "Selected for admission" status label, move the chosen program to the top of the list right away, and open the Admission tab from program cards on every university page.
-- Use one consistent search input across the header, university program lists, comparison pickers, and searchable dropdowns, with the same icon, clear button, keyboard handling, and matching (including abbreviations and wrong keyboard layout when swapping a university in comparison).
-- All info tooltips (catalog filters, university cards, university metrics, the profile grade scale) now share one look, size, and behavior.
-- Settings, profile confirmations, the date picker, the comparison picker, the Guide contents, and the catalog tour now share one dialog style, close button, and opening and closing motion. Each closes with Escape, its close button, or a click outside. On phones, settings and confirmations open as centered cards, while the comparison picker and Guide contents rise from the bottom.
-- University section tabs, study level filters (Programs, Admission, Dates), admission requirement profiles, the All / Saved switch, and the comparison level and fee status choices now share one tab style with a rounded underline. On phones, level filters stay on one line and scroll instead of wrapping.
-- Catalog filters on phones and tablets use the same dialog as the rest of the site. On tablets they now fill the full height of the screen, over the header.
-- Status, funding, and level labels and number counters (the Saved tab, filters, map clusters, sources, the comparison tray) now share one badge and one counter style across the catalog, university pages, comparison, and profile. In comparison, majors and funding details appear as labels.
-- Refresh the site palette and logos to deep teal accents on warm paper surfaces in light mode and balanced slate surfaces in dark mode, keeping status colors and text contrast distinct.
-- Align prices, rankings, counters, comparison table values, admission dates, and calendar numbers with tabular figures across the site.
-- Tighten dark-mode primary button hover contrast to meet WCAG AA, right-align university reference cost amounts, refine Guide reading rhythm, and align numbers across scholarship and comparison checklists.
-- Each page now downloads only the interface text it needs in the current language, instead of every phrase in all three languages, so pages open faster on slow connections. Switching language fetches only the text for the pages you have open.
-- Opening the university catalog no longer downloads full admissions translations for all four reviewed universities (~13 MB); each reviewed university's admissions translations now load on demand only when opening its page or comparing it, with per-university caching and safe fallback.
-- Counts read naturally in English, Russian, and Kazakh: the number of universities found or saved, extra badges on a card, matching programs, more exam results in the profile, and the number of requirement profiles, funding options, qualifications, source rules, and official rows on a university page.
+
+- Refresh both themes and the logos with the Academic Atlas palette, using warm paper and deep teal in light mode and slate in dark mode. Improve contrast and number alignment.
+- Use consistent search fields, dialogs, tabs, tooltips, badges, and counters. On phones, comparison and notifications sit above the bottom bar, and study level tabs scroll on one line.
+- Keep university section tabs visible as you scroll. Update program results as you type, and move a program to the top when you select it for admission. Its admissions button stays available.
+- Move grant and paid-place choices from the profile to the catalog's Funding filter. Set the filter again if you previously saved a funding preference in your profile.
+- Load interface text by page and reviewed admissions translations by university. Use natural plurals and readable applicant categories in English, Russian, and Kazakh, with English fallback for updated facts.
+- Update MIT admissions dates and program-specific tuition, including Sloan degrees and the 12- and 18-month Master of Finance. Restore the explanation that the SAT and ACT have no passing score.
+- Update Imperial's MBA application rounds and Executive MBA fee, and add 2027-entry tuition for 63 more programs. Label annual and whole-programme fees clearly.
+- Update Stanford's Bioengineering and Civil and Environmental Engineering deadlines. Add 2026–2027 professional and graduate tuition, including the general Graduate School rate for 18 eligible master's programs.
+- Update Nazarbayev University's Foundation, undergraduate, and graduate admissions dates and add Bachelor in Nursing tuition. Show monthly living costs separately from annual tuition.
 
 ### Fixed
-- Nazarbayev University MBA, MSc Finance, and Doctor of Medicine prices no longer disappear when you choose Home or Overseas fee status. Their own payment categories (such as individual or company payer) stay visible, and the page says the price depends on that category instead of asking for Home or Overseas.
-- Keep the list/map switch usable on an empty Saved list in map view.
-- Your profile study level now fills the catalog's level filter instead of quietly hiding universities: change or clear it there, and Reset clears it. UniFit no longer narrows the list to your profile level when the level filter is set to all levels.
-- Remove the duplicate browser clear button that appeared next to the clear icon in university program search.
-- Info buttons on university metrics no longer show the browser's own tooltip on top of the explanation.
-- The comparison table header on phones stays above the table rows while you scroll.
-- The date picker no longer closes when you select text in it and release the mouse outside.
-- The photo viewer's close button works in browsers without the newest button commands, and the recently viewed list closes with Escape or a click outside in older browsers.
-- Clicking Profile in the header while already on the profile page no longer discards unsaved edits.
-- Study level filters and admission requirement profiles keep keyboard focus after you choose an option, and screen readers announce which one is selected. Requirement profiles also support arrow keys.
-- After you change the study level on the Dates tab a second time, the Admission and Cost tabs still follow your choice.
-- In high-contrast mode, the selected list/map view button is visible again.
-- Admission status labels on university pages show their color again; before, they had no background.
-- Translations for the four reviewed universities (MIT, Imperial, Stanford, and Nazarbayev University) now stay tied to each item's current English wording and fall back to English if an underlying fact changes before translations are updated, while resolved historical gaps stay consistently hidden across all variants.
-- The connection status banner stays visible above open dialogs.
-- Opening catalog filters on a phone or tablet moves keyboard focus into them; before, it stayed on the page behind.
-- In comparison, choosing a fee status from the keyboard keeps focus on your choice after the prices reload.
-- MIT's required SAT/ACT checklist entry again notes that there is no passing score and decisions review the whole application.
-- Info tooltips in catalog filters and scrollable panels are no longer clipped by the filter sidebar or drawer and stay above surrounding layers.
-- Keep the details arrow still on university cards while compare mode is active.
-- Admission dates rechecked on the universities' own pages. Imperial's Executive MBA shows all seven rounds for January 2027 entry, including the late seventh round (October 27, 2026), with their 23:59 UK deadlines and decision dates. MIT's Linguistics, HST Bioastronautics, EECS, SES, TPP and Brain and Cognitive Sciences deadlines appear in the dates table as the department publishes them (only HST says it repeats every year), DEDP shows January 15, 2027 at 11:59 PM ET, Political Science December 15, 2026, Evening MBA rounds close at 3:00 p.m. EST, and transfer windows say when admitted students reply. Stanford Bioengineering and Civil and Environmental Engineering show their December 1, 2026 deadline. MFC CDT doctoral deadlines show the day without a year, as the page does.
-- Nazarbayev University: the 2027-2028 IELTS/TOEFL deadline for Foundation and undergraduate applicants (June 1, 2027, 2 p.m. Astana time) is listed beside the application period; the mid-year intake shows its exact opening, closing and test-result dates; the DBA says applications are rolling; the joint MA with SOAS shows its yearless July 31 deadline; and the Mining micro-credential's July 30, 2026 deadline appears on the calendar as a past date.
-- Nazarbayev University master's and Doctor of Medicine dates from 2026-2027 that NU's own announcements still confirm now appear on the calendar and in the dates table, labelled as a past-cycle reference with the cycle; dates the school pages no longer show stay hidden. Their categories read as plain names in English, Russian and Kazakh (for example "Fee-paying, international applicants who need a visa before arrival") instead of internal keys, and the MSN date shows as a normal date and time.
-- Past-cycle dates no longer offer an "Add to calendar" file. Nazarbayev University dates that its pages no longer confirm (MPA March 3 and 5, MPP February 24, MSN June 19, 2026) are left out of the calendar and the dates tables; the other MPA and MPP dates stay.
-- Times that a university writes as EST, PST, GMT or BST now follow that place's local clock, including summer time, so calendar files for MIT Architecture's April 15 reply deadline and the Evening MBA's April 2 and June 1 rounds are one hour earlier than before. The label stays as the university writes it.
-- Imperial Full-Time MBA application rounds show their 23:59 UK time closing time, from Imperial's postgraduate application rounds page; decision dates keep no time.
-- Imperial's Executive MBA shows its £84,500 fee for the whole 23-month programme (January 2027 start, the same for UK and international students, living costs in London not included) wherever the site shows prices.
-- A calendar file names a round or a test once instead of twice, and Stanford dates read "Applicants who are not current Stanford students" in English, Russian and Kazakh instead of an internal code.
-- MIT programs with their own tuition no longer show the standard graduate price ($66,720 a year, $109,017 budget). For 2026-2027 the MBA, MSMS and Leaders for Global Operations show $91,892 a year with the $2,200 program fee included, as MIT's Registrar lists it; Business Analytics shows $96,884, the Sloan Fellows MBA $161,663, residential Supply Chain Management $89,692 and Real Estate Development $98,662 a year; the Master of Finance shows $96,884 or $133,007 for the whole 12- or 18-month program (not the catalog's older $93,834). Programs whose own price is not published for a new entry (Executive MBA, Evening MBA, System Design and Management, blended Supply Chain Management, DEDP, the Sloan PhD) show no price instead of the standard one.
-- A price a university publishes for one application route no longer appears for programs outside that route. Nazarbayev University's Doctor of Public Management shows its own $18,000 again instead of the 2025-2026 PhD fee, other NU doctoral programs show their own fee pages, and Stanford's internal and closed undergraduate degrees no longer borrow the first-year price.
-- Imperial shows the 2027-entry tuition of 63 more programs that its course pages publish, including Medicine (£10,050 Home, £61,550 Overseas a year), Mathematics and Finance (£49,900), Business Analytics and AI, the Full-Time MBA (£81,000 for the whole programme) and the Global Online MBA (£57,000 for January 2027, £60,500 for September 2027). A course fee printed without a period is read as a yearly fee because Imperial states that it charges tuition for every year a course lasts; a "total fee" stays a whole-programme price, and where a course also has part-time rates only the full-time price is shown and labelled.
-- Stanford shows tuition for the MBA ($89,187 a year), the JD ($79,779), the LLM, the MD and the Doerr School graduate programs for 2026-27. The LLM, MD and Doerr figures are our calculation from the published quarterly rate and number of quarters, and the page says so.
-- When no single price is recorded for a selection but the university's cost details are shown, the page now says to read those details instead of claiming that no price is published.
-- MIT and Stanford dates now say in English, Russian and Kazakh who they apply to instead of showing internal codes, for example "Transfer applicants", "Current students and graduates of MIT Sloan partner or affiliate schools", "Current MIT undergraduates majoring in mathematics (Course 18 or 18-C)" and "Current Stanford undergraduates (coterminal master's)", in the calendar and the comparison PDF.
-- A university page opened from a link to another program no longer takes the application route, level and entry year of the program saved in your profile, so the price of the linked program shows (for example Nazarbayev University's Doctor of Medicine). If the link itself names a route or level that does not fit the program, the page says so instead of "no price is published".
+
+- Use the profile study level to prefill an editable catalog filter. Clearing it also lets UniFit consider universities across all study levels.
+- Keep list and map controls usable when Saved is empty, and offer a link back to the catalog. Preserve unsaved edits when reopening the current Profile page.
+- Keep keyboard focus on the selected study level, admissions requirement profile, or comparison fee status. Move focus into catalog filters when they open.
+- Keep tooltips visible in scrolling panels, the connection banner above dialogs, and comparison headers above rows on phones. Make the selected list or map control visible in high contrast.
+- Fix dialog dismissal and older-browser controls for the photo viewer and recently viewed list. Keep the date picker open while selecting text.
+- Keep Admissions and Cost in sync with study level changes on the Dates tab. Resolve directly linked programs and their prices using the linked program's own admissions options.
+- Use each university's local time, including daylight saving, for calendar files. Label confirmed earlier-cycle dates and omit calendar downloads for them.
+- Keep tuition tied to the program, application route, and payment category it covers. Keep Nazarbayev University payment-category prices visible when Home or Overseas is selected.
 
 ### Maintenance
-- Use the active admissions catalog to recognize reviewed universities throughout browsing, comparison, and saved-choice migration. The data audit checks the same membership and flags missing ownership references.
-- Remove obsolete admissions display rules and share application document labels across the university page.
-- Update the admissions maintenance guide for structured facts and per-university translations.
-- Tooltip listeners are bound once for the whole app instead of once per page.
-- Repository checks now fail when a retired component style is used again, and the design-lint and UI primitive checks run in CI.
-- Remove unused translation entries, icon definitions, and stylesheet variables, and tighten repository checks to catch stale entries automatically.
-- Dispose page-scoped listeners, timers, and animation frames when leaving Guide, legal, comparison, and catalog tour views; remove an unused mobile filter scroll layout calculation; consolidate repeated event/storage guards while logging unexpected fallbacks.
-- Add an auto-escaping HTML template utility and split the reviewed university admissions controller, catalog page, filter controls, map controller, and profile languages panel into focused, unit-tested modules with consistent listener disposal.
-- Remove the redundant frontend Kazakh university translation mirror so all languages load through the shared static snapshot and API flow.
-- Add CI quality gates for zero-clone duplicate detection, file and function complexity limits, and opt-in JSDoc static typechecking on core utility and routing modules.
-- Add a production Firebase Hosting build pipeline with code-split JavaScript bundles, minified shared and per-page stylesheets, immutable asset caching, and CI bundle-size budgets while keeping local development and browser tests running directly from source.
-- Replace the design system reference archetypes with the Academic Atlas and Admissions Handbook principles, move global layout and motion tokens into the shared foundation stylesheet, and flatten high-specificity selectors.
-- Move interface translations from three single text files to per-language JSON namespaces (common, catalog, university, compare, profile, guide, legal) loaded per route and cached per session, with plural forms chosen by the browser's built-in plural rules. The translation check now validates JSON, duplicate and cross-namespace keys, key parity per namespace, placeholders, and the plural forms each language needs.
-- Move the four reviewed universities' admissions translations into an ID-indexed store with `source_sha256` staleness verification against cleaned English originals, remove redundant reviewed-only exact/summary text lookups while keeping all 46 other institutions' translations untouched, replace the last raw status string checks with normalized catalog flags, and enforce translation address/hash checks plus Russian/Kazakh parity reporting in dataset audits.
-- Split reviewed admissions translations into compact per-university, per-language files served lazily by a dedicated endpoint and static snapshot path, exclude repeated closed-vocabulary status and level codes from per-address entries in favor of shared UI maps, and tighten dataset audits to reject shared translation references whose source hash disagrees with the referencing entry or summary.
-- Reviewed university prices and living-cost estimates now come from strict price records tied to each source fact, instead of being guessed from the shape of the source data. Catalog prices stay the same. Preparation, a new index rebuild command, and the data audit reject records that disagree with their source, and the audit catches an outdated price index.
-- The university page now reads its tuition tables and published budgets from the same price records, and the older per-fact price copy has been removed from the data. Recorded source fingerprints no longer depend on Windows or Unix line endings.
-- Admission dates of MIT, Imperial, Stanford and Nazarbayev University now come from strict date records tied to each source fact, covering exact and yearly dates, times and time zones, test bookings, applicant restrictions and earlier-cycle references. The calendar, its calendar file export, the next deadline, the date tables, the comparison and its PDF read these records instead of parsing source text, and show the same dates as before. A university's price and date records now load only with its full data and are checked against a fingerprint in the catalog index, which no longer keeps its own copy of the prices; a page served by an older API says that dates could not be loaded instead of showing none.
-- The data audit rejects a program that has its own tuition but still receives a university-wide price, and MIT's Sloan fee and Master of Finance price conflicts are resolved in the accepted research draft with the Registrar's tuition tables as the source.
-- Date records accept a day written as "December 15th", a whole hour written as "2 pm" or "2 p.m", and the PST time-zone label; the corrected facts were changed in the accepted research drafts, so a new preparation keeps them.
-- Published entry minimums for MIT, Imperial, Stanford and Nazarbayev University now live as strict minimum records alongside each university's price and date records, replacing the separate assessments file and eliminating per-request fact-value guessing and repeated file hashing; requirements match and UniFit results remain unchanged, and data checks validate every exam, language, GPA scale, date window and covered-minimum reference against the catalog registries.
-- Non-assessed English guidance (MIT's non-native English recommendation, Imperial's Standard and Higher IELTS bands, Stanford's no-English-test policy, and no-passing-score test flags) now comes from strict requirement records validated against the language registry and fact hashes instead of frontend text matching, and minimum checks apply one unified status rule across published, limited, and partial records.
+
+- Build the production Firebase Hosting frontend with smaller, cacheable assets and check bundle sizes in CI.
+- Validate reviewed admissions prices, dates, entry minimums, and translations against their source records. Check that open programs have a published price or a documented exception.
 
 ## 10.10.4 (2026-11-29) - Faster university loading and stable source disclosures
 

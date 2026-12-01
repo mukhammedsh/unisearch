@@ -438,4 +438,3 @@ test("a card tooltip marks tuition multiplied from a per-term price as a calcula
     levels: ["masters"], term_calculations: [{ tuition: 69717, per_term: 23239, terms: 3, currency: "USD" }] } } };
   assert.match(renderUniversityCardCosts(university, "annual_total"), /Tuition \$69,717 = \$23,239 × 3 terms, our calculation/);
 });
-
