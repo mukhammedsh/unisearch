@@ -254,7 +254,9 @@ function withoutUnusedAlternatives(entries, profileExamIds) {
 // the period or rounds its records list.
 function deadlineRows(resolved) {
   const ids = new Set(resolved?.fact_groups?.deadlines || []);
-  return (resolved?.facts || []).filter(row => ids.has(row.id) && row.applicability?.status !== "mismatched" && isEvidenceReviewed(row)
+  // Application rounds answer the next date even when their fact is filed elsewhere, as on the dates tab.
+  return (resolved?.facts || []).filter(row => (ids.has(row.id) || groupedDateRecords(resolved, row.id, "rounds").length > 0)
+    && row.applicability?.status !== "mismatched" && isEvidenceReviewed(row)
     && (isPublishedReference(row) || publishesDateRecords(resolved, row)));
 }
 

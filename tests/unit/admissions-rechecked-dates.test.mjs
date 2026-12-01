@@ -93,6 +93,21 @@ test("MIT transfer windows show when admitted students reply", () => {
   setLanguage("eng", { emit: false });
 });
 
+test("MFC CDT rounds filed under funding still answer the dates, without an invented year", async () => {
+  setLanguage("eng", { emit: false });
+  const imperial = "imperial-college-london-uk";
+  records[imperial] = await readDateRecords(imperial);
+  const resolved = context(imperial, "imperial-math-future-climate", "procedure-math-future-climate");
+  // As in the API response, the scheme fact is an application and funding fact, not a deadline fact.
+  resolved.fact_groups = { application: ["imperial-mfc-current-application-process"], funding: ["imperial-mfc-current-application-process"] };
+  const fact = deadlineFact(resolved, new Date("2026-12-01T12:00:00Z"));
+  assert.equal(fact.status, "yearless");
+  assert.match(fact.text, /First Application Deadline: November 8; Second Application Deadline: January 10; Final Application Deadline: March 7/);
+  const html = renderApplicantSection(resolved, ["deadlines"]);
+  assert.match(html, /First Application Deadline/);
+  assert.doesNotMatch(html.split('<details class="admissions-reading__references motion-disclosure"')[0], /November 8, 2026|2026-11-08/);
+});
+
 test("a link to another program does not inherit the saved route, level or cycle; the saved fee status stays", () => {
   const saved = { selectedAdmissionChoices: { [NU]: { studyOptionId: "nu-a-study-bachelor-of-science-in-computer-science", applicationRouteId: "nu-a-route-regular-foundation-undergraduate",
     studyLevel: "undergraduate", intendedEntryCycle: "Fall 2027", feeStatusContext: "self_reported_international_overseas" } } };
