@@ -13,6 +13,15 @@ from fastapi import APIRouter, HTTPException, Query, Request, Response
 
 router = APIRouter()
 
+REVIEWED_IDS_PATH = "/universities/admissions/reviewed-ids"
+
+
+@router.get(REVIEWED_IDS_PATH, summary="List reviewed admissions university IDs")
+def list_reviewed_ids(response: Response) -> dict[str, list[str]]:
+    reviewed_ids = sorted(admissions_catalog.institution_ids())
+    response.headers["Cache-Control"] = "no-store"
+    return {"reviewed_ids": reviewed_ids}
+
 
 def _catalog_error(error: admissions_catalog.AdmissionsCatalogError) -> HTTPException:
     if isinstance(error, admissions_catalog.InstitutionNotFoundError):

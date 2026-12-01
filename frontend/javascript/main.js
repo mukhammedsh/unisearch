@@ -10,6 +10,7 @@ import { applyRouteLinks, extractUniversityIdFromLocation, isAboutPath, isCompar
 import { safeParseUrl } from "./utils/runtime.js";
 import { safeSessionStorage } from "./utils/safe-storage.js";
 import { isStaticSnapshotReady, loadStaticSnapshotManifest } from "./utils/static-snapshot.js";
+import { ensureAdmissionsMembership } from "./utils/admissions-membership.js";
 import { startRatesLoading } from "./currency.js";
 import { initGlobalNavbarSearch, hideGlobalSearchSuggestions, syncMobileSearchOverlay } from "./components/navbar-search.js";
 import { bindInfoTooltips } from "./tooltip.js";
@@ -336,7 +337,8 @@ function hydrateRouteShell(ctx = currentRouteContext(), options = {}) {
 }
 
 async function initRoutePage(ctx = currentRouteContext(), { skipLoadingSkeleton = false } = {}) {
-  if (ctx.isUniversitiesPage || ctx.isUniversityPage || ctx.isComparePage || ctx.isProfilePage || ctx.isGuidePage) {
+  const usesAdmissionsMembership = ctx.isUniversitiesPage || ctx.isUniversityPage || ctx.isComparePage || ctx.isProfilePage;
+  if (usesAdmissionsMembership || ctx.isGuidePage) {
     await loadStaticSnapshotManifest();
   }
   if (ctx.isUniversitiesPage || ctx.isUniversityPage || ctx.isComparePage) {
@@ -354,6 +356,8 @@ async function initRoutePage(ctx = currentRouteContext(), { skipLoadingSkeleton 
     // so UniFit and requirements checks are warm without showing a sleep banner over instant catalog pages.
     maybeWakeBackend({ silent: isStaticSnapshotReady() && !ctx.isProfilePage });
   }
+
+  if (usesAdmissionsMembership) await ensureAdmissionsMembership();
 
   if (ctx.isComparePage) {
     const [module] = await Promise.all([

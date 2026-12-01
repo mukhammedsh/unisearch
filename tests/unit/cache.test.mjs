@@ -20,6 +20,7 @@ global.sessionStorage = window.sessionStorage;
 
 const cache = await import("../../frontend/javascript/pages/shared/cache.js");
 const { SETTINGS_CACHE_KEY, SETTING_STORE_RECENT_UNIVERSITIES } = await import("../../frontend/javascript/settings.js");
+const legacyCatalog = { availability: "legacy_unreviewed" };
 
 beforeEach(() => {
   localValues = {};
@@ -105,10 +106,10 @@ test("detail cache validates entries, isolates languages, and updates timestamps
   let now = 100;
   Date.now = () => now;
   try {
-    cache.setDetailCacheEntry(" uni ", { name: "English" }, "etag-eng", "ENG");
-    cache.setDetailCacheEntry("uni", { name: "Russian" }, "etag-rus", "rus");
+    cache.setDetailCacheEntry(" uni ", { name: "English", admissions_catalog: legacyCatalog }, "etag-eng", "ENG");
+    cache.setDetailCacheEntry("uni", { name: "Russian", admissions_catalog: legacyCatalog }, "etag-rus", "rus");
     assert.deepEqual(cache.getDetailCacheEntry("uni", "eng"), {
-      key: "uni::eng", data: { name: "English" }, etag: "etag-eng", ts: 100,
+      key: "uni::eng", data: { name: "English", admissions_catalog: legacyCatalog }, etag: "etag-eng", ts: 100,
     });
     assert.equal(cache.getDetailCacheEntry("uni", "de"), null);
 
@@ -151,11 +152,12 @@ function response({ ok = true, status = 200, body = {}, etag = "" } = {}) {
 }
 
 test("detail fetch returns fresh cache without a request", async () => {
-  cache.setDetailCacheEntry("fresh", { name: "Fresh" }, "v1", "eng");
+  const detail = { name: "Fresh", admissions_catalog: legacyCatalog };
+  cache.setDetailCacheEntry("fresh", detail, "v1", "eng");
   const originalFetch = global.fetch;
   global.fetch = async () => { throw new Error("fetch should not run"); };
   try {
-    assert.deepEqual(await cache.fetchUniversityDetailCached("fresh"), { name: "Fresh" });
+    assert.deepEqual(await cache.fetchUniversityDetailCached("fresh"), detail);
   } finally {
     global.fetch = originalFetch;
   }
@@ -209,19 +211,24 @@ test("unavailable reviewed catalog does not silently return stale detail data", 
   finally { global.fetch = originalFetch; }
 });
 
-test("the pre-cutover detail cache cannot supply retired admissions fields", async () => {
-  localValues.unisearch_detail_cache_v3 = JSON.stringify({ "mit-usa-cambridge::eng": { ts: Date.now(), data: { finance: { total_cost_year_usd: 100 } } } });
-  const originalFetch = global.fetch;
-  const replacement = { id: "mit-usa-cambridge", admissions_catalog: { availability: "reviewed", revision: "active" } };
-  global.fetch = async () => response({ body: replacement });
-  try { assert.deepEqual(await cache.fetchUniversityDetailCached("mit-usa-cambridge"), replacement); }
-  finally { global.fetch = originalFetch; }
+test("fresh cache entries with missing or invalid membership are ignored before membership is known", async (t) => {
+  const replacement = { id: "future-university", admissions_catalog: legacyCatalog };
+  for (const admissionsCatalog of [undefined, { availability: "unknown" }]) {
+    cache.setDetailCacheEntry(replacement.id, { admissions_catalog: admissionsCatalog }, "obsolete-etag", "eng");
+    assert.equal(cache.getDetailCacheEntry(replacement.id, "eng"), null);
+    const fetchMock = t.mock.method(global, "fetch", async () => response({ body: replacement }));
+    // oxlint-disable-next-line no-await-in-loop
+    assert.deepEqual(await cache.fetchUniversityDetailCached(replacement.id), replacement);
+    assert.deepEqual(fetchMock.mock.calls.map(call => call.arguments[1].headers), [{}]);
+    fetchMock.mock.restore();
+  }
 });
 
 test("detail fetch revalidates stale cache with ETag and handles 304", async () => {
   const originalNow = Date.now;
   Date.now = () => 1;
-  cache.setDetailCacheEntry("stale", { name: "Cached" }, "v1", "eng");
+  const detail = { name: "Cached", admissions_catalog: legacyCatalog };
+  cache.setDetailCacheEntry("stale", detail, "v1", "eng");
   Date.now = () => cache.DETAIL_CACHE_TTL_MS + 10;
   const originalFetch = global.fetch;
   let options;
@@ -230,7 +237,7 @@ test("detail fetch revalidates stale cache with ETag and handles 304", async () 
     return response({ ok: false, status: 304 });
   };
   try {
-    assert.deepEqual(await cache.fetchUniversityDetailCached("stale"), { name: "Cached" });
+    assert.deepEqual(await cache.fetchUniversityDetailCached("stale"), detail);
     assert.equal(options.headers["If-None-Match"], "v1");
     assert.equal(cache.getDetailCacheEntry("stale", "eng").ts, cache.DETAIL_CACHE_TTL_MS + 10);
   } finally {
@@ -243,16 +250,17 @@ test("detail fetch stores successful responses and retries transient failures", 
   const originalFetch = global.fetch;
   const originalTimeout = global.setTimeout;
   let attempts = 0;
+  const detail = { id: "a/b", admissions_catalog: legacyCatalog };
   global.setTimeout = (callback) => { callback(); return 1; };
   global.fetch = async (url, options) => {
     attempts += 1;
     assert.match(String(url), /\/universities\/a%2Fb\?lang=eng$/);
     assert.deepEqual(options.headers, {});
     if (attempts === 1) throw new Error("temporary network failure");
-    return response({ body: { id: "a/b" }, etag: "v2" });
+    return response({ body: detail, etag: "v2" });
   };
   try {
-    assert.deepEqual(await cache.fetchUniversityDetailCached("a/b"), { id: "a/b" });
+    assert.deepEqual(await cache.fetchUniversityDetailCached("a/b"), detail);
     assert.equal(attempts, 2);
     assert.equal(cache.getDetailCacheEntry("a/b", "eng").etag, "v2");
   } finally {
@@ -266,12 +274,13 @@ test("detail fetch falls back to stale data and otherwise exposes the final erro
   const originalFetch = global.fetch;
   const originalTimeout = global.setTimeout;
   Date.now = () => 1;
-  cache.setDetailCacheEntry("cached", { id: "cached" }, "", "eng");
+  const detail = { id: "cached", admissions_catalog: legacyCatalog };
+  cache.setDetailCacheEntry("cached", detail, "", "eng");
   Date.now = () => cache.DETAIL_CACHE_TTL_MS + 50;
   global.setTimeout = (callback) => { callback(); return 1; };
   global.fetch = async () => response({ ok: false, status: 503 });
   try {
-    assert.deepEqual(await cache.fetchUniversityDetailCached("cached"), { id: "cached" });
+    assert.deepEqual(await cache.fetchUniversityDetailCached("cached"), detail);
     await assert.rejects(cache.fetchUniversityDetailCached("missing"), /Backend error/);
     await assert.rejects(cache.fetchUniversityDetailCached("  "), /University ID is required/);
   } finally {

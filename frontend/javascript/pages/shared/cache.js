@@ -144,6 +144,8 @@ export function getDetailCacheEntry(universityId, lang = getCurrentLanguage()) {
   const cacheKey = `${key}::${normalizedLang}`;
   const entry = readDetailCache()[cacheKey];
   if (!entry || typeof entry !== "object" || !entry.data || typeof entry.data !== "object") return null;
+  const availability = entry.data.admissions_catalog?.availability;
+  if (availability !== "reviewed" && availability !== "legacy_unreviewed") return null;
   return {
     key: cacheKey,
     data: entry.data,
@@ -206,7 +208,7 @@ export function hasInstantUniversityDetail(universityId, lang = getCurrentLangua
 
   const cached = getDetailCacheEntry(key, normalizedLang);
   if (!cached) return false;
-  if (cached.data?.admissions_catalog?.availability === "reviewed") return false;
+  if (isReviewedAdmissionsId(key) || cached.data.admissions_catalog.availability === "reviewed") return false;
   return (Date.now() - cached.ts) < DETAIL_CACHE_TTL_MS;
 }
 

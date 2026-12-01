@@ -24,6 +24,24 @@ class AdmissionsCutoverTests(unittest.TestCase):
     def setUpClass(cls):
         cls.client = TestClient(app)
 
+    def test_reviewed_membership_endpoint_uses_the_active_index_without_redis(self):
+        with (
+            patch("app.main.RATE_LIMIT_ENABLED", True),
+            patch("app.main._GLOBAL_RATE_LIMITER.check", side_effect=AssertionError("Unexpected global rate limit")),
+            patch.object(admissions_catalog, "_load_institution", side_effect=AssertionError("Unexpected institution load")),
+        ):
+            response = self.client.get("/universities/admissions/reviewed-ids")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers["Cache-Control"], "no-store")
+        self.assertEqual(response.json(), {"reviewed_ids": sorted(admissions_catalog.institution_ids())})
+
+    def test_reviewed_membership_endpoint_returns_503_for_an_unavailable_index(self):
+        unavailable = admissions_catalog.AdmissionsCatalogError("Index unavailable")
+        with patch.object(admissions_catalog, "institution_ids", side_effect=unavailable):
+            response = self.client.get("/universities/admissions/reviewed-ids")
+        self.assertEqual(response.status_code, 503)
+        self.assertNotIn("reviewed_ids", response.json())
+
     def test_accepted_public_payloads_retire_legacy_rules_but_keep_identity(self):
         for uid in admissions_catalog.institution_ids():
             with self.subTest(uid=uid):

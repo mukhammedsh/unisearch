@@ -27,6 +27,7 @@ On phones, a bottom tab bar puts Universities, Saved, and Profile one tap away. 
 
 ### Fixed
 
+- Opening the profile or comparison directly now clears obsolete admissions choices for reviewed universities and keeps choices for other universities. University pages refresh older cached details that lack the current admissions status.
 - Use the profile study level to prefill an editable catalog filter. Clearing it also lets UniFit consider universities across all study levels.
 - Keep list and map controls usable when Saved is empty, and offer a link back to the catalog. Preserve unsaved edits when reopening the current Profile page.
 - Keep keyboard focus on the selected study level, admissions requirement profile, or comparison fee status. Move focus into catalog filters when they open.
