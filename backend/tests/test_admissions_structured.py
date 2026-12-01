@@ -476,7 +476,7 @@ class DateRecordTests(unittest.TestCase):
             counts[entry["id"]] = len(dates)
             facts = read(DATA / entry["file"])["facts"]
             self.assertEqual([], [row["id"] for row in facts if "deadline_events" in (row.get("attributes") or {})])
-        self.assertEqual({"mit-usa-cambridge": 48, "imperial-college-london-uk": 1360, STANFORD: 73, NU: 46}, counts)
+        self.assertEqual({"mit-usa-cambridge": 48, "imperial-college-london-uk": 1348, STANFORD: 73, NU: 46}, counts)
         nu = [record for record in records(NU) if isinstance(record, DateRecord)]
         past = [record for record in nu if record.past_cycle and record.fact_id in {
             "nu-b-msbm-dates", "nu-b-mph-dates", "nu-b-msn-process-dates", "nu-b-md-process-dates"}]
@@ -508,9 +508,11 @@ class DateRecordTests(unittest.TestCase):
             for record in records(institution):
                 if isinstance(record, DateRecord):
                     by_fact.setdefault(record.fact_id, []).append(record)
-        emba = by_fact["fact_executive_mba_application_2027"]
-        self.assertEqual(7, sum(record.event == "application" for record in emba))
+        # The course-page fact feeds the EMBA calendar (the application fact is not a deadline fact) and lists all seven rounds.
+        emba = by_fact["fact_imperial_executive_mba_course_admission_dates_fees_awards"]
+        self.assertEqual([f"Round {number}" for number in range(1, 8)], [record.name for record in emba if record.event == "application"])
         self.assertTrue(all(record.time == "23:59" and record.timezone == "Europe/London" for record in emba if record.event == "application"))
+        self.assertNotIn("fact_executive_mba_application_2027", by_fact, "no second, never-shown copy of the rounds")
         self.assertEqual(["Round 1", "Round 2", "Round 3", "Round 4"],
                          [record.name for record in by_fact["fact_full_time_mba_application_2027"] if record.event == "application"])
         mfc = by_fact["imperial-mfc-current-application-process"]
