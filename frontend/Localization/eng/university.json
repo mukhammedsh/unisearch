@@ -2132,5 +2132,15 @@
   "university.ux2.sources.many": "Sources",
   "university.ux2.sources.one": "Source",
   "university.ux2.title": "Key admission facts",
-  "university.visit_website": "Visit Official Website"
+  "university.visit_website": "Visit Official Website",
+  "university.admissions.reading.late_month": "Late {month}",
+  "university.deadlines.dated_reference_cycle": "Past-cycle reference, {cycle}",
+  "university.deadlines.entry_name.grant_all": "Grants, all applicants",
+  "university.deadlines.entry_name.grant_kazakhstan": "Grants, citizens of Kazakhstan",
+  "university.deadlines.entry_name.grant_international": "Grants, international applicants (second round)",
+  "university.deadlines.entry_name.paid_visa": "Fee-paying, international applicants who need a visa before arrival",
+  "university.deadlines.entry_name.paid_other": "Fee-paying, all other applicants",
+  "university.deadlines.entry_name.english_test": "English test",
+  "university.admissions.key_facts.cost_mismatched": "The program, application route and level in this link do not go together, so no price applies. Choose a way to apply for this program.",
+  "university.admissions.key_facts.deadline_also": "Also: {text}"
 }

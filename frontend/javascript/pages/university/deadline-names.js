@@ -1,0 +1,43 @@
+// Readable names of reviewed deadline entries whose records keep the research key of their source table, and the label of
+// a dated reference from an earlier cycle. The record keeps the key; only the page shows the localized name.
+import { t, tFormat } from "../../i18n.js";
+
+// Nazarbayev University's master's and MD dates by applicant category, as NU's central 2026-2027 announcements define them:
+// all grant types (international applicants and citizens of Kazakhstan), the second grant round for international applicants,
+// fee-paying international applicants who need a visa before arrival, and all other fee-paying applicants.
+const CATEGORY_BY_NAME = {
+  grant_application: "grant_all", grant_test_submission: "grant_all",
+  paid_international: "paid_visa", paid_kazakhstan: "paid_other",
+  paid_prior_visa_application: "paid_visa", paid_prior_visa_test: "paid_visa",
+  paid_other_application: "paid_other", paid_other_test: "paid_other",
+  grant_kazakhstan_application: "grant_kazakhstan", grant_kazakhstan_test: "grant_kazakhstan",
+  grant_international_application: "grant_international", grant_international_test: "grant_international",
+};
+// MD records name "<category> / <document>" (application, English, MCAT).
+const MD_CATEGORY = { paid_prior_visa: "paid_visa", paid_other: "paid_other", grant_all: "grant_all" };
+const MD_ENTRY = /^(paid_prior_visa|paid_other|grant_all) \/ (application|English|MCAT)$/;
+
+/**
+ * The localized name of a deadline entry kept as a research key, or "" when the name is published wording.
+ * @param {string} name The record's `name`.
+ * @returns {string}
+ */
+export function deadlineEntryName(name) {
+  const text = String(name || "");
+  if (text === "application_deadline") return t("university.admissions.reading.application_deadline");
+  if (CATEGORY_BY_NAME[text]) return t(`university.deadlines.entry_name.${CATEGORY_BY_NAME[text]}`);
+  const md = text.match(MD_ENTRY);
+  if (!md) return "";
+  const category = t(`university.deadlines.entry_name.${MD_CATEGORY[md[1]]}`);
+  return md[2] === "application" ? category : `${category} · ${md[2] === "English" ? t("university.deadlines.entry_name.english_test") : md[2]}`;
+}
+
+/**
+ * "Past-cycle reference" with the cycle the dated entry names ("2026–2027"), when it names one.
+ * @param {string} [cycle]
+ * @returns {string}
+ */
+export function datedReferenceLabel(cycle) {
+  const text = String(cycle || "").trim().replace(/^(20\d{2})-(20\d{2})$/, "$1–$2");
+  return text ? tFormat("university.deadlines.dated_reference_cycle", { cycle: text }) : t("university.deadlines.dated_reference");
+}

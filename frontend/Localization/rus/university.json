@@ -2144,5 +2144,15 @@
   "university.ux2.sources.many": "Источники",
   "university.ux2.sources.one": "Источник",
   "university.ux2.title": "Главное для поступления",
-  "university.visit_website": "Открыть официальный сайт"
+  "university.visit_website": "Открыть официальный сайт",
+  "university.admissions.reading.late_month": "Конец {month}",
+  "university.deadlines.dated_reference_cycle": "Ориентир прошлого цикла, {cycle}",
+  "university.deadlines.entry_name.grant_all": "Гранты, все кандидаты",
+  "university.deadlines.entry_name.grant_kazakhstan": "Гранты, граждане Казахстана",
+  "university.deadlines.entry_name.grant_international": "Гранты, иностранные кандидаты (второй раунд)",
+  "university.deadlines.entry_name.paid_visa": "Платное обучение, иностранцы, которым виза нужна до приезда",
+  "university.deadlines.entry_name.paid_other": "Платное обучение, остальные кандидаты",
+  "university.deadlines.entry_name.english_test": "тест по английскому",
+  "university.admissions.key_facts.cost_mismatched": "Программа, способ поступления и уровень в этой ссылке не сочетаются, поэтому цены для такого выбора нет. Выберите способ поступления на эту программу.",
+  "university.admissions.key_facts.deadline_also": "Также: {text}"
 }

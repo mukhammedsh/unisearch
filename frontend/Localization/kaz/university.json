@@ -2132,5 +2132,15 @@
   "university.ux2.sources.many": "Дереккөздер",
   "university.ux2.sources.one": "Дереккөз",
   "university.ux2.title": "Қабылдаудың негізгі деректері",
-  "university.visit_website": "Ресми веб-сайтқа өту"
+  "university.visit_website": "Ресми веб-сайтқа өту",
+  "university.admissions.reading.late_month": "{month} айының соңы",
+  "university.deadlines.dated_reference_cycle": "Өткен циклдің бағдары, {cycle}",
+  "university.deadlines.entry_name.grant_all": "Гранттар, барлық үміткерлер",
+  "university.deadlines.entry_name.grant_kazakhstan": "Гранттар, Қазақстан азаматтары",
+  "university.deadlines.entry_name.grant_international": "Гранттар, шетелдік үміткерлер (екінші кезең)",
+  "university.deadlines.entry_name.paid_visa": "Ақылы оқу, келгенге дейін виза алуы керек шетелдіктер",
+  "university.deadlines.entry_name.paid_other": "Ақылы оқу, қалған үміткерлер",
+  "university.deadlines.entry_name.english_test": "ағылшын тілі тесті",
+  "university.admissions.key_facts.cost_mismatched": "Бұл сілтемедегі бағдарлама, түсу жолы және деңгей бір-біріне сәйкес келмейді, сондықтан мұндай таңдауға баға жоқ. Осы бағдарламаға түсу жолын таңдаңыз.",
+  "university.admissions.key_facts.deadline_also": "Сондай-ақ: {text}"
 }

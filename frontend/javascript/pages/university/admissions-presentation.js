@@ -2,7 +2,8 @@ import { escapeHtml, escapeHtmlAttr } from "../../utils/format.js";
 import { formatPrice, formatPriceRange } from "../../currency.js";
 import { getCurrentLanguage, t, tFormat } from "../../i18n.js";
 import { admissionsCycleLabel, admissionDeadlineTitle, admissionWindowName, renderAdmissionsContext, renderAdmissionsUnknowns, renderAdmissionsValue } from "./admissions-render.js";
-import { factDateRecords, getReviewedDeadlineEvents, groupedDateRecords, hasDateRecords, publishedCategories, publishedDateText } from "./reviewed-dates.js";
+import { datedReferenceLabel } from "./deadline-names.js";
+import { factDateRecords, getReviewedDeadlineEvents, groupedDateRecords, hasDateRecords, publishedCategories, publishedDateText, publishesDateRecords } from "./reviewed-dates.js";
 import { monthlyLivingEstimates } from "./admissions-living.js";
 import { trStudyMode } from "../_shared.js";
 import { translateAdmissionSummary, translateFactSource } from "../../university-translations.js";
@@ -22,11 +23,11 @@ export function formatPublishedDate(value) {
     const month = label(`month.${Number(iso[2])}`);
     return getCurrentLanguage() === "eng" ? `${month} ${Number(iso[3])}, ${iso[1]}` : `${Number(iso[3])} ${month} ${iso[1]}`;
   }
-  // "mid-April" and "early April" are published as approximate dates; both read in the interface language.
-  const middle = text.match(/^(mid-|early )(January|February|March|April|May|June|July|August|September|October|November|December)$/i);
+  // "mid-April", "early April" and "late May" are published as approximate dates; they read in the interface language.
+  const middle = text.match(/^(mid-|early |late )(January|February|March|April|May|June|July|August|September|October|November|December)$/i);
   if (middle) {
     const month = formatPublishedDate(`${middle[2][0].toUpperCase()}${middle[2].slice(1).toLowerCase()} 1`).replace(/\b1\b/, "").trim();
-    return label(/^mid/i.test(middle[1]) ? "mid_month" : "early_month").replace("{month}", month);
+    return label(/^mid/i.test(middle[1]) ? "mid_month" : /^early/i.test(middle[1]) ? "early_month" : "late_month").replace("{month}", month);
   }
   const match = text.match(/^(January|February|March|April|May|June|July|August|September|October|November|December) (\d{1,2})$/);
   if (!match) return text === "January test dates accepted" ? label("january_tests") : text;
@@ -276,16 +277,21 @@ function requirements(rows, resolved, coveredFactIds = null) {
 function deadlines(rows, resolved) {
   const group = (row, name) => groupedDateRecords(resolved, row.id, name);
   const shown = record => escapeHtml(formatPublishedDate(publishedDateText(record)));
-  // A reference with limits shows its listed events; a dated reference shows when its own review is complete.
-  return rows.filter(row => reviewed(row) || group(row, "events").length || group(row, "dated_reference").length && evidenceReviewed(row))
+  const localTime = record => escapeHtml([record?.time || record?.time_text, record?.timezone_label].filter(Boolean).join(" · "));
+  // A published fact shows all its dates; a reference with limits or a partly published fact shows the dated entries
+  // its records list.
+  return rows.filter(row => reviewed(row) || publishesDateRecords(resolved, row))
     .sort((left, right) => Number(group(right, "rounds").some(record => record.event === "application")) - Number(group(left, "rounds").some(record => record.event === "application"))).map(row => {
     const reference = group(row, "dated_reference");
     if (reference.length) {
       const application = reference.find(record => record.event === "application");
       const start = reference.find(record => record.event === "start");
-      const entries = [[escapeHtml(t("university.deadlines.kind.application")), shown(application)]];
-      if (start) entries.push([escapeHtml(t("university.admissions.catalog.field.start_date")), shown(start)]);
-      return `<section class="admissions-reading__section" data-dated-source-reference>${row.publication_status.includes("_past") ? `<p class="admissions-reading__note">${escapeHtml(t("university.deadlines.dated_reference"))}</p>` : ""}${table(label("application_dates"), [label("window"), label("date")], entries)}${sourceNote(row, resolved)}</section>`;
+      const timed = reference.some(record => record.time || record.time_text);
+      const entries = [[escapeHtml(t("university.deadlines.kind.application")), shown(application), ...(timed ? [localTime(application)] : [])]];
+      if (start) entries.push([escapeHtml(t("university.admissions.catalog.field.start_date")), shown(start), ...(timed ? [localTime(start)] : [])]);
+      const past = reference.find(record => record.past_cycle);
+      const note = past ? datedReferenceLabel(past.cycle) : row.publication_status.includes("_past") ? t("university.deadlines.dated_reference") : "";
+      return `<section class="admissions-reading__section" data-dated-source-reference>${note ? `<p class="admissions-reading__note">${escapeHtml(note)}</p>` : ""}${table(label("application_dates"), [label("window"), label("date"), ...(timed ? [label("local_time")] : [])], entries)}${sourceNote(row, resolved)}</section>`;
     }
     if (group(row, "events").length) {
       const events = getReviewedDeadlineEvents(resolved).filter(event => event.sourceFactId === row.id);
@@ -295,13 +301,17 @@ function deadlines(rows, resolved) {
       ]);
       return entries.length ? `<section class="admissions-reading__section" data-published-deadline-array>${table(t("university.admissions.catalog.domain.deadlines"), [label("window"), label("date"), label("local_time")], entries)}${renderTermList(glossaryTerms(events.map(event => event.name)), resolved.readingTerms)}${sourceNote(row, resolved)}</section>` : "";
     }
-    const windows = group(row, "entries");
+    const windows = group(row, "entries").filter(record => record.event === "application");
     if (windows.length) {
+      // The reply wording an entry publishes ("mid-December") stays as published, in its own column.
+      const replies = group(row, "entries").filter(record => record.event === "reply");
+      const reply = record => replies.find(item => item.name === record.name);
       const entries = windows.map(record => [
         escapeHtml(admissionsCycleLabel(record.name)), shown(record),
         escapeHtml(translateAdmissionSummary(JSON.stringify(publishedCategories(record)), { section: "applicant_scope" }) || translateAdmissionSummary(publishedCategories(record), { section: "applicant_scope" }) || label("check_source_conditions")),
+        ...(replies.length ? [reply(record) ? shown(reply(record)) : escapeHtml(label("unknown"))] : []),
       ]);
-      return `<section class="admissions-reading__section" data-transfer-windows>${table(label("application_dates"), [label("window"), label("apply_by"), label("applicant_scope")], entries)}${sourceNote(row, resolved)}</section>`;
+      return `<section class="admissions-reading__section" data-transfer-windows>${table(label("application_dates"), [label("window"), label("apply_by"), label("applicant_scope"), ...(replies.length ? [label("reply_by")] : [])], entries)}${sourceNote(row, resolved)}</section>`;
     }
     const programs = group(row, "programs");
     if (programs.length && resolved.selected_option) {

@@ -1,7 +1,7 @@
 // Reviewed admission dates of the four reviewed universities, read only from the strict date records that the
 // admissions-context response carries (`date_records`). No fact value or official wording is parsed for a date here;
 // the wording a record keeps is shown as published.
-import { isEvidenceReviewed, isPublished, isPublishedReference, isReviewedPublished } from "./admissions-status.js";
+import { isEvidenceReviewed, isPublished, isPublishedReference, isReviewedPublished, publicationState } from "./admissions-status.js";
 
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -90,15 +90,30 @@ function timeSourceFact(resolved, record) {
 
 const sourceUrlOf = (resolved, row) => resolved.sources?.find(source => row?.source_ids?.includes(source.id))?.url || "";
 
-// Reviewed facts of the selected path whose dates reach the calendar. A reference with limits contributes only the
-// dates its review lists as explicit events.
+const REFERENCE_GROUPS = new Set(["events", "dated_reference"]);
+
+/**
+ * Whether a reviewed fact publishes dates through its records. A published fact does; a fact published with limits or
+ * only partly published publishes the dated entries its records list as events or as a dated reference, and nothing
+ * else of it is shown here (an unconfirmed entry keeps `calendar: false`).
+ * @param {object|null} resolved
+ * @param {object} row A fact.
+ * @returns {boolean}
+ */
+export function publishesDateRecords(resolved, row) {
+  if (!isEvidenceReviewed(row)) return false;
+  if (isPublished(row)) return true;
+  return (isPublishedReference(row) || publicationState(row) === "partially_published")
+    && factDateRecords(resolved, row.id).some(record => REFERENCE_GROUPS.has(record.group) || record.group === "rounds" || record.group === "period");
+}
+
+// Reviewed facts of the selected path whose dates reach the calendar.
 function calendarFacts(resolved) {
   const option = resolved.selected_option;
   const ids = new Set([...(resolved.fact_groups?.deadlines || []), ...(resolved.fact_groups?.funding || []), ...(resolved.fact_groups?.requirements || [])]);
   const routeIds = new Set([resolved.selected_route.id, ...(resolved.selected_route.shared_policy_context_ids || [])]);
   return (resolved.facts || []).filter(row => ids.has(row.id) && row.applicability?.status !== "mismatched"
-    && (isPublished(row) || isPublishedReference(row) && groupedDateRecords(resolved, row.id, "events").length > 0)
-    && isEvidenceReviewed(row)
+    && publishesDateRecords(resolved, row)
     && (!row.scope?.option_ids?.length || row.scope.option_ids.includes(option?.id))
     && (!row.scope?.route_ids?.length || row.scope.route_ids.some(id => routeIds.has(id))));
 }
@@ -131,7 +146,7 @@ export function getReviewedDeadlineEvents(resolved) {
   const events = new Map();
   for (const row of calendarFacts(resolved)) {
     for (const record of factDateRecords(resolved, row.id)) {
-      if (!record.date || record.calendar === false) continue;
+      if (!record.date || record.calendar === false || !isPublished(row) && !REFERENCE_GROUPS.has(record.group)) continue;
       const event = recordEvent(resolved, row, record);
       const key = JSON.stringify([event.kind, event.deadline, event.name, event.applicantCategoryLabel]);
       const existing = events.get(key);

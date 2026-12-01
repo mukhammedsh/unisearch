@@ -9,8 +9,9 @@ global.fetch = async url => ({ ok: true, text: () => readFile(new URL(`../../fro
 const i18n = await import("../../frontend/javascript/i18n.js");
 const { setLanguage } = i18n;
 const { publishedTuitionQuotes, renderApplicantSection } = await import("../../frontend/javascript/pages/university/admissions-presentation.js");
-const { admissionDeadlineTitle, admissionsCycleLabel, renderAdmissionsContext, renderAdmissionsValue, renderStudyOptionOverview } = await import("../../frontend/javascript/pages/university/admissions-render.js");
+const { admissionDeadlineTitle, renderAdmissionsContext, renderAdmissionsValue, renderStudyOptionOverview } = await import("../../frontend/javascript/pages/university/admissions-render.js");
 const { translateFactSource } = await import("../../frontend/javascript/university-translations.js");
+const { deadlineFact } = await import("../../frontend/javascript/pages/university/admissions-key-facts.js");
 await initTestI18n(i18n);
 window.location.href = "http://127.0.0.1/compare.html";
 const catalog = await readAdmissionsCatalog();
@@ -166,14 +167,32 @@ test("Russian NU scope descriptions render without English fallback", () => {
   assert.deepEqual(missing, []);
 });
 
-test("NU deadline event names use Russian labels while English keeps source labels", () => {
+test("NU deadline event names read as applicant categories in every language, never as research keys", () => {
   const names = new Set(nuDateRecords.filter(record => record.group === "events" && record.name).map(record => record.name));
   assert.ok(names.size > 20, "NU's listed dated events keep their names in date records");
-  setLanguage("rus", { emit: false });
-  for (const name of names) assert.match(admissionsCycleLabel(name), /[а-яё]/iu, name);
-  assert.match(admissionDeadlineTitle({ kind: "application", name: "paid_prior_visa / MCAT" }), /Платное обучение.*MCAT/);
-  setLanguage("eng", { emit: false });
-  assert.equal(admissionsCycleLabel("paid_prior_visa / MCAT"), "paid_prior_visa / MCAT");
+  const expected = {
+    eng: [/^Application deadline · Fee-paying, international applicants who need a visa before arrival$/, /Grants, all applicants/, /Test-result submission deadline · Fee-paying, all other applicants · MCAT/],
+    rus: [/^Срок подачи заявления · Платное обучение, иностранцы, которым виза нужна до приезда$/, /Гранты, все кандидаты/, /Платное обучение, остальные кандидаты · MCAT/],
+    kaz: [/^Өтініш беру мерзімі · Ақылы оқу, келгенге дейін виза алуы керек шетелдіктер$/, /Гранттар, барлық үміткерлер/, /Ақылы оқу, қалған үміткерлер · MCAT/],
+  };
+  try {
+    for (const [lang, [visa, grant, mcat]] of Object.entries(expected)) {
+      setLanguage(lang, { emit: false });
+      for (const name of names) {
+        const title = admissionDeadlineTitle({ kind: "application", name });
+        assert.doesNotMatch(title, /[a-z]+_[a-z_]+| \/ /, `${lang}: ${name} -> ${title}`);
+      }
+      // MPA's "paid_international" is NU's June 1 category: international applicants who need a visa before arrival.
+      assert.match(admissionDeadlineTitle({ kind: "application", name: "paid_international" }), visa);
+      assert.match(admissionDeadlineTitle({ kind: "application", name: "grant_application" }), grant);
+      assert.match(admissionDeadlineTitle({ kind: "test_submission", name: "paid_other / MCAT" }), mcat);
+    }
+    setLanguage("eng", { emit: false });
+    assert.equal(admissionDeadlineTitle({ kind: "application", name: "grant_application", cycle: "2026-2027", publicationStatus: "published_dated_reference" }),
+      "Application deadline · Grants, all applicants · Past-cycle reference, 2026–2027");
+  } finally {
+    setLanguage("eng", { emit: false });
+  }
 });
 
 test("pure NU study facts remain readable before choosing an application route", () => {
@@ -231,15 +250,17 @@ test("a source-conflict assessment status uses plain language instead of a class
 
 test("a dated micro-credential source stays findable in Dates without becoming a current deadline", () => {
   setLanguage("eng", { emit: false });
-  const resolved = context("nu-a-study-mining-microcredential", "nu-a-route-mining-microcredential", { costs: ["nu-a-fact-microcredential-entry-cost-cycle"] });
+  // As in the API response, the fact is both a cost and a requirement of the path.
+  const resolved = context("nu-a-study-mining-microcredential", "nu-a-route-mining-microcredential", { costs: ["nu-a-fact-microcredential-entry-cost-cycle"], requirements: ["nu-a-fact-microcredential-entry-cost-cycle"] });
   const primary = renderApplicantSection(resolved, ["deadlines"]).split('<details class="admissions-reading__references motion-disclosure"')[0];
   assert.match(primary, /Past-cycle reference/);
   assert.match(primary, /July 30, 2026/);
   assert.match(primary, /2026[-‑]08/);
   assert.doesNotMatch(primary, /4,806|267|USD|2027/);
-  // The past-cycle date stays off the calendar.
+  // The 2026 intake deadline (rechecked on the official page) is on the calendar as a passed date, never as the next one.
   const reference = resolved.date_records.find(record => record.fact_id === "nu-a-fact-microcredential-entry-cost-cycle" && record.event === "application");
-  assert.equal(reference.calendar, false);
+  assert.equal(reference.calendar, undefined);
+  assert.equal(deadlineFact(resolved, new Date("2026-12-01T12:00:00Z")).status, "passed");
   const row = resolved.facts.find(row => row.id === "nu-a-fact-microcredential-entry-cost-cycle");
   row.publication_status = "published";
   row.value = { application_deadline: "2027-02-01" };

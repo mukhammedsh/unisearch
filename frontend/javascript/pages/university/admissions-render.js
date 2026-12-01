@@ -6,6 +6,7 @@ import { formatExamValue, getExamConfig, getExamDisplayName } from "../../utils/
 import { translateAdmissionSummary, translateAdmissionText, translateFactSource, translateProgramName } from "../../university-translations.js";
 import { localizeDuration, safeUrl as safeSharedUrl, trProgramLanguage, trStudyMode } from "../_shared.js";
 import { hasReviewWarning, isPublished, needsResolution, publicationState, PUBLICATION_LABEL_KEYS, reviewState, REVIEW_LABEL_KEYS } from "./admissions-status.js";
+import { datedReferenceLabel, deadlineEntryName } from "./deadline-names.js";
 
 const PREFIX = "university.admissions.catalog.";
 
@@ -181,10 +182,10 @@ export function admissionDeadlineTitle(event) {
   const name = round ? tFormat("university.deadlines.round", { number: round[1] })
     : event.name === "Early Action" ? t("university.admissions.reading.early_action")
       : event.name === "Regular Action" ? t("university.admissions.reading.regular_action")
-        : event.name === "MBA Early" ? t("university.deadlines.mba_early") : admissionsCycleLabel(event.name);
+        : event.name === "MBA Early" ? t("university.deadlines.mba_early") : deadlineEntryName(event.name) || admissionsCycleLabel(event.name);
   const title = event.kind === "test" && event.applicationCategory === "financial_support" && event.examId
     ? tFormat("university.deadlines.test_for_funding", { exam: getExamDisplayName(event.examId) }) : name ? `${kind} · ${name}` : kind;
-  return event.publicationStatus === "published_dated_reference" ? `${title} · ${t("university.deadlines.dated_reference")}` : title;
+  return event.publicationStatus === "published_dated_reference" ? `${title} · ${datedReferenceLabel(event.cycle)}` : title;
 }
 
 // Prepared bulletin notes can embed a Python dict literal, e.g. "...: {'externalAdmissions': True}.".

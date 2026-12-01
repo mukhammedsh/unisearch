@@ -3,7 +3,7 @@ import { formatPrice, formatPriceRange } from "../../currency.js";
 import { getCurrentLanguage, t, tFormat } from "../../i18n.js";
 import { ASSESSMENT_RECORD_DOMAINS, admissionDeadlineTitle, admissionsCycleLabel, admissionsRouteName, admissionWindowName, renderAssessmentChecks } from "./admissions-render.js";
 import { formatPublishedDate } from "./admissions-presentation.js";
-import { getReviewedDeadlineEvents, groupedDateRecords, hasDateRecords, nextAnnualOccurrence, publishedDateText } from "./reviewed-dates.js";
+import { getReviewedDeadlineEvents, groupedDateRecords, hasDateRecords, nextAnnualOccurrence, publishedDateText, publishesDateRecords } from "./reviewed-dates.js";
 import { isEvidenceReviewed, isPublishedReference, isReviewedPublished } from "./admissions-status.js";
 import { translateAdmissionSummary, translateAdmissionText } from "../../university-translations.js";
 import { heroIcon } from "../../icons.js";
@@ -250,6 +250,22 @@ function withoutUnusedAlternatives(entries, profileExamIds) {
   });
 }
 
+// Reviewed deadline facts of the path that publish yearless rounds or a period; a partly published fact still publishes
+// the period or rounds its records list.
+function deadlineRows(resolved) {
+  const ids = new Set(resolved?.fact_groups?.deadlines || []);
+  return (resolved?.facts || []).filter(row => ids.has(row.id) && row.applicability?.status !== "mismatched" && isEvidenceReviewed(row)
+    && (isPublishedReference(row) || publishesDateRecords(resolved, row)));
+}
+
+const applicationPeriod = resolved => deadlineRows(resolved).flatMap(row => groupedDateRecords(resolved, row.id, "period")).find(record => record.text?.trim()) || null;
+
+// A rolling intake and dates not yet published for some applicants are said beside the period, so it is not read as a deadline.
+function periodAnswer(period, terms, extraNotes = []) {
+  const notes = [period.rolling ? label("deadline_rolling") : "", period.international_dates_pending ? label("deadline_international_tba") : "", ...extraNotes].filter(Boolean);
+  return { status: "period", tone: "", terms, notes, text: tFormat("university.admissions.key_facts.deadline_period", { period: translateAdmissionText(period.text, period.text) }) };
+}
+
 export function deadlineFact(resolved, now = new Date(), { profileExamIds = [] } = {}) {
   const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
   // Dated references from an earlier cycle do not describe the next date to meet.
@@ -269,6 +285,9 @@ export function deadlineFact(resolved, now = new Date(), { profileExamIds = [] }
   const ahead = dated.filter(entry => entry.day >= today);
   // The application deadline is the headline; a test or booking date that comes first is shown beneath it.
   const upcoming = ahead.find(entry => entry.event.kind === "application") || ahead[0];
+  // Without a dated application deadline, a published application period stays the answer and a test date is a note.
+  const period = upcoming && upcoming.event.kind !== "application" && hasDateRecords(resolved) ? applicationPeriod(resolved) : null;
+  if (period) return periodAnswer(period, termsFor(upcoming.event.name), [tFormat("university.admissions.key_facts.deadline_also", { text: countdown(upcoming).text })]);
   if (upcoming) {
     const { days, text } = countdown(upcoming);
     const earlier = ahead.find(entry => entry.day < upcoming.day && TEST_KINDS.has(entry.event.kind));
@@ -282,9 +301,7 @@ export function deadlineFact(resolved, now = new Date(), { profileExamIds = [] }
   const ids = new Set(resolved?.fact_groups?.deadlines || []);
   // Without date records (an older API response) the page cannot tell which dates apply, so it says they are unavailable.
   if (!hasDateRecords(resolved)) return ids.size ? { status: "unavailable", tone: "", terms: termsFor(), text: label("deadline_unavailable") } : { status: "none", tone: "", text: label("deadline_none") };
-  // A partly published window record still publishes its application period.
-  const rows = (resolved?.facts || []).filter(row => ids.has(row.id) && row.applicability?.status !== "mismatched" && isEvidenceReviewed(row)
-    && (isPublishedReference(row) || groupedDateRecords(resolved, row.id, "period").length > 0));
+  const rows = deadlineRows(resolved);
   const windowName = admissionWindowName;
   // Round dates the source publishes without a year: a yearless day or approximate wording.
   const yearlessRounds = rows.flatMap(row => groupedDateRecords(resolved, row.id, "rounds"))
@@ -311,12 +328,8 @@ export function deadlineFact(resolved, now = new Date(), { profileExamIds = [] }
   const yearless = yearlessRounds.map(record => `${windowName(record.name)}: ${formatPublishedDate(publishedDateText(record))}`);
   if (yearless.length) return { status: "yearless", tone: "", terms: termsFor(yearlessRounds.map(record => record.name)),
     text: tFormat("university.admissions.key_facts.deadline_yearless", { dates: [...new Set(yearless)].join("; ") }) };
-  const period = rows.flatMap(row => groupedDateRecords(resolved, row.id, "period")).find(record => record.text?.trim());
-  if (period) {
-    // A rolling intake and dates not yet published for some applicants are said beside the period, so it is not read as a deadline.
-    const notes = [period.rolling ? label("deadline_rolling") : "", period.international_dates_pending ? label("deadline_international_tba") : ""].filter(Boolean);
-    return { status: "period", tone: "", terms: termsFor(), notes, text: tFormat("university.admissions.key_facts.deadline_period", { period: translateAdmissionText(period.text, period.text) }) };
-  }
+  const published = applicationPeriod(resolved);
+  if (published) return periodAnswer(published, termsFor());
   return ids.size ? { status: "described", tone: "", terms: termsFor(), text: label("deadline_described") } : { status: "none", tone: "", text: label("deadline_none") };
 }
 
@@ -330,6 +343,8 @@ function feeStatusSource(resolved) {
 export function costFact(resolved, budgetUsd, { original = false } = {}) {
   const costs = resolved?.selected_costs || {};
   const basis = costs.annual_total ? "annual_total" : costs.tuition ? "tuition" : "";
+  // A program, route and level that do not go together have no price; that is not an unpublished price.
+  if (!basis && Object.values(resolved?.context_applicability || {}).includes("mismatched")) return { status: "mismatched", tone: "", text: label("cost_mismatched"), notes: [] };
   if (!basis) return { status: "unknown", tone: "", text: label("cost_unknown"), notes: [] };
   const quote = costs[basis];
   const priceOptions = { ...summary(), original };

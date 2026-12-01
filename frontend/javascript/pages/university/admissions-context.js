@@ -149,13 +149,24 @@ export function getApplicationLink(resolved) {
   return "";
 }
 
+/**
+ * The admissions context of a page: the saved choice for this university, with the link's own parameters on top. A link
+ * that opens another program than the saved one does not inherit the saved route, level or entry cycle, which belong to
+ * that other program; the saved fee status describes the applicant and is kept.
+ * @param {URL} url
+ * @param {object|null} profile
+ * @param {string} institutionId
+ * @returns {{study_option_id: string, application_route_id: string, study_level: string, intended_entry_cycle: string, fee_status_context: string}}
+ */
 export function readAdmissionContext(url, profile, institutionId) {
   const choice = profile?.selectedAdmissionChoices?.[institutionId] || {};
+  const linkedOption = url.searchParams.has(QUERY_KEYS.study_option_id) ? url.searchParams.get(QUERY_KEYS.study_option_id).trim() : null;
+  const otherProgram = linkedOption !== null && linkedOption !== (choice.studyOptionId || "");
   const context = {
     study_option_id: choice.studyOptionId || "",
-    application_route_id: choice.applicationRouteId || "",
-    study_level: choice.studyLevel || "",
-    intended_entry_cycle: choice.intendedEntryCycle || "",
+    application_route_id: otherProgram ? "" : choice.applicationRouteId || "",
+    study_level: otherProgram ? "" : choice.studyLevel || "",
+    intended_entry_cycle: otherProgram ? "" : choice.intendedEntryCycle || "",
     fee_status_context: choice.feeStatusContext || "unknown",
   };
   for (const [key, query] of Object.entries(QUERY_KEYS)) {
