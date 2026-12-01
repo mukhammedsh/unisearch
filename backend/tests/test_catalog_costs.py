@@ -100,7 +100,9 @@ class CatalogCostTests(unittest.TestCase):
         self.assertIn("insurance", mit["annual_total"]["exclusions"])
         stanford = admissions_catalog.catalog_costs(STANFORD)
         self.assertEqual(97545, stanford["annual_total"]["min"])
-        self.assertEqual(67731, stanford["tuition"]["min"])
+        self.assertEqual(67731, admissions_catalog.catalog_costs(STANFORD, "undergraduate")["tuition"]["min"])
+        # Across all levels the lowest tuition is now the Doerr School graduate rate (21,815 x 3 quarters).
+        self.assertEqual(65445, stanford["tuition"]["min"])
         self.assertIn("one_time_fees", stanford["annual_total"]["exclusions"])
 
     def test_selected_costs_convert_only_annual_quotes_for_budget_comparison(self):
@@ -121,18 +123,19 @@ class CatalogCostTests(unittest.TestCase):
 
     def test_imperial_does_not_sum_different_years_or_use_placement_year_fees(self):
         costs = admissions_catalog.catalog_costs(IMPERIAL)
-        self.assertEqual(26442, costs["annual_total"]["min"])
-        self.assertEqual(69342, costs["annual_total"]["max"])
+        # The lowest calculated reference is the Digital Chemistry PG Cert (8,200 + the 2026 living estimate).
+        self.assertEqual(24592, costs["annual_total"]["min"])
+        self.assertEqual(78592, costs["annual_total"]["max"])
         self.assertEqual("2026 estimate", costs["annual_total"]["living_reference"])
         self.assertIn("imperial-london-living-2026", costs["annual_total"]["fact_ids"])
-        self.assertEqual(10050, costs["tuition"]["min"])
+        self.assertEqual(8200, costs["tuition"]["min"])
         self.assertGreaterEqual(costs["tuition"]["max"], 47800)
         self.assertEqual("2027 entry", costs["tuition"]["period"])
-        self.assertEqual(["Home fee", "Overseas fee"], costs["tuition"]["fee_statuses"])
+        self.assertEqual(["Home and overseas", "Home fee", "Overseas fee"], costs["tuition"]["fee_statuses"])
 
     def test_level_and_mode_do_not_borrow_undergraduate_or_campus_budgets(self):
         self.assertEqual(109017, admissions_catalog.catalog_costs(MIT, "masters")["annual_total"]["min"])
-        self.assertEqual(118833, admissions_catalog.catalog_costs(STANFORD, "doctoral")["annual_total"]["min"])
+        self.assertEqual(114561, admissions_catalog.catalog_costs(STANFORD, "doctoral")["annual_total"]["min"])
         self.assertIsNone(admissions_catalog.catalog_costs(MIT, study_mode="online")["annual_total"])
 
     def test_price_basis_drives_card_filters_and_sort_without_restoring_legacy_finance(self):
@@ -166,9 +169,9 @@ class CatalogCostTests(unittest.TestCase):
 
     def test_profiled_ranges_filter_individual_prices_and_living_intervals(self):
         costs = admissions_catalog.catalog_costs(IMPERIAL, "undergraduate", profile={})
-        self.assertEqual([10050, 44850, 47800], costs["tuition"]["amounts"])
-        self.assertEqual((26442, 64842), (costs["annual_total"]["min"], costs["annual_total"]["max"]))
-        self.assertEqual(3, len(costs["annual_total"]["intervals"]))
+        self.assertEqual([10050, 44800, 44850, 47800, 61550], costs["tuition"]["amounts"])
+        self.assertEqual((26442, 78592), (costs["annual_total"]["min"], costs["annual_total"]["max"]))
+        self.assertEqual(5, len(costs["annual_total"]["intervals"]))
         home = admissions_catalog.catalog_costs(IMPERIAL, "undergraduate", profile={"fee_status_context": "self_reported_home_domestic"})
         self.assertEqual([10050], home["tuition"]["amounts"])
 
@@ -257,7 +260,7 @@ class CatalogCostTests(unittest.TestCase):
         costs = admissions_catalog.catalog_costs(IMPERIAL, "masters", major="computer science",
             fee_status_context="self_reported_international_overseas", intended_entry_cycle="Fall 2027")
         self.assertEqual(64692, costs["annual_total"]["min"])
-        self.assertEqual(65342, costs["annual_total"]["max"])
+        self.assertEqual(66692, costs["annual_total"]["max"])
         self.assertEqual(48300, costs["tuition"]["min"])
         self.assertEqual(["Overseas fee"], costs["tuition"]["fee_statuses"])
         self.assertEqual("matched", costs["tuition"]["cycle_status"])
@@ -273,7 +276,7 @@ class CatalogCostTests(unittest.TestCase):
         self.assertIn("undergraduate", costs["tuition"]["levels"])
         profiled = admissions_catalog.catalog_costs(IMPERIAL, profile={})
         self.assertIn("masters", profiled["tuition"]["levels"])
-        self.assertEqual(26442, profiled["annual_total"]["min"])
+        self.assertEqual(24592, profiled["annual_total"]["min"])
         with patch("app.services.currency.convert", side_effect=lambda amount, _source, _target: amount):
             result = universities.list_universities(q="Imperial", study_level="undergraduate", max_tuition=20000, cost_basis="tuition")
         quote = next(row for row in result["items"] if row["id"] == IMPERIAL)["catalog_costs"]["tuition"]
@@ -395,3 +398,35 @@ class ProgramPriceScopeTests(unittest.TestCase):
             with self.subTest(option_id=option_id):
                 self.assertIsNone(tuition(option_id))
                 self.assertIsNone(admissions_catalog.selected_costs(MIT, {"study_option_id": option_id})["annual_total"])
+
+    def test_confirmed_course_and_school_prices_reach_their_programs(self):
+        def tuition(institution_id, option_id, fee="unknown"):
+            costs = admissions_catalog.selected_costs(institution_id, {"study_option_id": option_id, "fee_status_context": fee, "intended_entry_cycle": "2027"})
+            quote = costs["tuition"]
+            return quote and (quote["amounts"], quote["billing_period"], quote["period"], [row["tuition"] for row in quote["term_calculations"]])
+
+        self.assertEqual(([49900], "academic_year", "2027 entry", []), tuition(IMPERIAL, "imperial-option-mathematics-finance"))
+        self.assertEqual(([10050, 61550], "academic_year", "2027 entry", []), tuition(IMPERIAL, "imperial-option-medicine"))
+        self.assertEqual(([61550], "academic_year", "2027 entry", []), tuition(IMPERIAL, "imperial-option-medicine", "self_reported_international_overseas"))
+        self.assertEqual(([15900, 44800], "whole_program", "2027 entry, full-time", []), tuition(IMPERIAL, "imperial-option-applied-mathematics"))
+        self.assertEqual(([81000], "whole_program", "Whole program", []), tuition(IMPERIAL, "imperial-option-full-time-mba"))
+        self.assertEqual(([68500], "whole_program", "Whole program", []), tuition(IMPERIAL, "imperial-option-weekend-mba"))
+        self.assertEqual(([54000], "academic_year", "2027 entry", []), tuition(IMPERIAL, "imperial-option-finance", "self_reported_international_overseas"))
+        self.assertEqual(([17100, 49650], "academic_year", "2027 entry", []), tuition(IMPERIAL, "imperial-option-epidemiology"))
+        self.assertEqual(([89187], "academic_year", "2026-27", []), tuition(STANFORD, "stanford-option-gsb-mba"))
+        self.assertEqual(([79779], "academic_year", "2026-27", []), tuition(STANFORD, "stanford-option-law-jd"))
+        # Quarterly prices become a yearly figure only with a published number of quarters, and say it is our calculation.
+        self.assertEqual(([79779], "academic_year", "2026-27", [79779]), tuition(STANFORD, "stanford-option-law-llm"))
+        self.assertEqual(([96136], "academic_year", "2026-27", [96136]), tuition(STANFORD, "stanford-option-med-md"))
+        self.assertEqual(([65445], "academic_year", "2026-27", [65445]), tuition(STANFORD, "stanford-option-energy-ms"))
+        # No quarter count, an earlier class, or a rate the source leaves open: no price rather than a guess.
+        for institution_id, option_id in ((STANFORD, "stanford-option-law-jsd"), (STANFORD, "stanford-option-gsb-msx"),
+                                          ("nazarbayev-university-kaz-astana", "nu-a-study-master-of-engineering-management")):
+            with self.subTest(option_id=option_id):
+                self.assertIsNone(tuition(institution_id, option_id))
+
+    def test_imperial_course_fee_without_a_period_records_the_published_yearly_rule(self):
+        institution = admissions_catalog._load_institution(IMPERIAL)[1]
+        fact = next(row for row in institution["facts"] if row["id"] == "imperial-mathematics-finance-course-profile")
+        self.assertIn("We charge tuition fees for every year that your course lasts", fact["value"]["fee_period_rule"])
+        self.assertIn("imperial-pgt-tuition-fees-page", fact["source_ids"])

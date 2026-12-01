@@ -49,7 +49,7 @@ EXPECTED_ADMISSIONS_TOTALS = {
     "study_options": 901,
     "application_routes": 896,
     "facts": 4077,
-    "sources": 1763,
+    "sources": 1766,
 }
 ADMISSIONS_HISTORY_STATUS = "retired_runtime_history_not_reviewed"
 REQUIRED_TOP_LEVEL_KEYS = (

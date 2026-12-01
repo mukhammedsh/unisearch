@@ -6473,6 +6473,26 @@
       ]
     },
     {
+      "id": "imperial-pgt-tuition-fees-page",
+      "url": "https://www.imperial.ac.uk/study/fees-and-funding/postgraduate-taught/tuition-fees/",
+      "title": "Tuition fees | Postgraduate taught | Imperial College London",
+      "checked_at": "2026-12-01",
+      "access": "accessible",
+      "content_review": "Read 2026-12-01: \"We charge tuition fees for every year that your course lasts.\"",
+      "source_kind": "official_fees_page",
+      "evidence_records": [
+        {
+          "id": "imperial-pgt-tuition-fees-page",
+          "url": "https://www.imperial.ac.uk/study/fees-and-funding/postgraduate-taught/tuition-fees/",
+          "title": "Tuition fees | Postgraduate taught | Imperial College London",
+          "checked_at": "2026-12-01",
+          "access": "accessible",
+          "content_review": "Read 2026-12-01: \"We charge tuition fees for every year that your course lasts.\"",
+          "source_kind": "official_fees_page"
+        }
+      ]
+    },
+    {
       "id": "imperial_page_ai_economics_policy",
       "url": "https://www.imperial.ac.uk/study/courses/postgraduate-taught/2027/ai-economics-policy/",
       "title": "AI, Economics and Policy | Study | Imperial College London",
@@ -8403,6 +8423,46 @@
           "relationship_source_ids": [
             "imperial_page_medicine_graduate_entry"
           ]
+        }
+      ]
+    },
+    {
+      "id": "imperial-ug-tuition-fees-page",
+      "url": "https://www.imperial.ac.uk/study/fees-and-funding/undergraduate/tuition-fees/",
+      "title": "Tuition fees | Undergraduate | Imperial College London",
+      "checked_at": "2026-12-01",
+      "access": "accessible",
+      "content_review": "Read 2026-12-01: \"We charge tuition fees for every year that your course lasts.\"",
+      "source_kind": "official_fees_page",
+      "evidence_records": [
+        {
+          "id": "imperial-ug-tuition-fees-page",
+          "url": "https://www.imperial.ac.uk/study/fees-and-funding/undergraduate/tuition-fees/",
+          "title": "Tuition fees | Undergraduate | Imperial College London",
+          "checked_at": "2026-12-01",
+          "access": "accessible",
+          "content_review": "Read 2026-12-01: \"We charge tuition fees for every year that your course lasts.\"",
+          "source_kind": "official_fees_page"
+        }
+      ]
+    },
+    {
+      "id": "imperial-weekend-mba-programme-page",
+      "url": "https://www.imperial.ac.uk/business-school/study/mba/weekend-mba/",
+      "title": "Weekend MBA | Imperial Business School | Imperial College London",
+      "checked_at": "2026-12-01",
+      "access": "accessible",
+      "content_review": "Read 2026-12-01: \"Duration 23 months, Part-time ... Tuition fee £68,500\"; \"The non-refundable confirmation deposit counts towards the cost of the programme.\"",
+      "source_kind": "official_fees_page",
+      "evidence_records": [
+        {
+          "id": "imperial-weekend-mba-programme-page",
+          "url": "https://www.imperial.ac.uk/business-school/study/mba/weekend-mba/",
+          "title": "Weekend MBA | Imperial Business School | Imperial College London",
+          "checked_at": "2026-12-01",
+          "access": "accessible",
+          "content_review": "Read 2026-12-01: \"Duration 23 months, Part-time ... Tuition fee £68,500\"; \"The non-refundable confirmation deposit counts towards the cost of the programme.\"",
+          "source_kind": "official_fees_page"
         }
       ]
     },

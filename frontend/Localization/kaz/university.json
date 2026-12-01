@@ -854,6 +854,7 @@
   "university.admissions.key_facts.cost_tuition": "Оқу ақысы: {amount}. Тұру шығыны кірмейді",
   "university.admissions.key_facts.cost_tuition_share": "Оның ішінде оқу — {tuition}, қалғаны — тұрғын үй, тамақ және басқа шығындар.",
   "university.admissions.key_facts.cost_unknown": "Бұл таңдау үшін баға жарияланбаған",
+  "university.admissions.key_facts.cost_described": "Бұл таңдау үшін бір баға көрсетілмеген; ресми құн мәліметтерін қараңыз",
   "university.admissions.key_facts.coverage_full_annual_tuition_single_payment": "жылдық оқу ақысын бір реттік төлеу (төлем жеңілдігі, грант емес)",
   "university.admissions.key_facts.coverage_kazakhstan_government_institution_or_enterprise_employee": "Қазақстанның мемлекеттік мекемелері мен кәсіпорындарының қызметкерлері",
   "university.admissions.key_facts.coverage_second_and_later_fee_paying_sibling": "ақылы оқитын екінші және кейінгі бауырлар",

@@ -21,8 +21,8 @@
   "historical_provenance_file": "runtime-provenance.json",
   "evidence_fingerprints": {
     "shared-evidence.json": "277cf41f91e6042a09e72c936c00572b0c6d45aa98e3f612c40763e9981ef3de",
-    "engineering-sciences-evidence.json": "018acb91cbc1a137ce5a21a9d1d1c5ac30c6d3b6aafce7c1646eca076cbbeba7",
-    "medicine-business-evidence.json": "8b8c88d91823ede751c0f530af2769d4045b658857808a13896159143130adc2",
+    "engineering-sciences-evidence.json": "24b84fe896d0ca3681ff6b434de1207213ae05aad3dadec20ace436ad6d2eb6d",
+    "medicine-business-evidence.json": "c020b47a43c524f992ad2662711427a961e52c6d7761349bc951bfe166c86501",
     "doctoral-evidence.json": "0a993d08831ccb3538ca7f3554f874c866d8b3b9badce765d6e9dc26be0c3633",
     "course-qualification-panels.json": "5a768a9e14341f765ed2a7578411e4358efa1d168e7439b24205f4d87d712a9c",
     "programme-overviews-evidence.json": "55b8dce133adc8df6c76aedb0fb3daf540092e505d793e6a504c880810109903",
@@ -24488,7 +24488,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-advanced-aeronautical-engineering-2027"
+        "imperial-course-advanced-aeronautical-engineering-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -24562,7 +24563,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-advanced-chemical-engineering-2027"
+        "imperial-course-advanced-chemical-engineering-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -24636,7 +24638,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-chemical-engineering-biotechnology-2027"
+        "imperial-course-chemical-engineering-biotechnology-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -24710,7 +24713,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-computational-methods-2027"
+        "imperial-course-computational-methods-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -24784,7 +24788,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-advanced-computing-2027"
+        "imperial-course-advanced-computing-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -24932,7 +24937,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-advanced-materials-2027"
+        "imperial-course-advanced-materials-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -25006,7 +25012,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-advanced-mechanical-engineering-2027"
+        "imperial-course-advanced-mechanical-engineering-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -25154,7 +25161,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-advanced-structural-engineering-2027"
+        "imperial-course-advanced-structural-engineering-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -25228,7 +25236,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-structural-engineering-data-science-2027"
+        "imperial-course-structural-engineering-data-science-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -25302,7 +25311,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-aerospace-sciences-2027"
+        "imperial-course-aerospace-sciences-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -25450,7 +25460,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-analogue-digital-circuit-design-2027"
+        "imperial-course-analogue-digital-circuit-design-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -25524,7 +25535,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-biosciences-biotechnology-2027"
+        "imperial-course-biosciences-biotechnology-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -25598,7 +25610,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-applied-computational-science-2027"
+        "imperial-course-applied-computational-science-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -25672,7 +25685,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-applied-machine-learning-2027"
+        "imperial-course-applied-machine-learning-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -25820,7 +25834,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-artificial-intelligence-2027"
+        "imperial-course-artificial-intelligence-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -25894,7 +25909,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-artificial-intelligence-machine-learning-2027"
+        "imperial-course-artificial-intelligence-machine-learning-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -25968,7 +25984,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-nature-based-solutions-2027"
+        "imperial-course-nature-based-solutions-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -26116,7 +26133,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-bioinformatics-2027"
+        "imperial-course-bioinformatics-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -26190,7 +26208,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-biomedical-engineering-biomaterials-2027"
+        "imperial-course-biomedical-engineering-biomaterials-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -26264,7 +26283,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-biomedical-engineering-biomechanics-2027"
+        "imperial-course-biomedical-engineering-biomechanics-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -26338,7 +26358,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-biomedical-engineering-computational-2027"
+        "imperial-course-biomedical-engineering-computational-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -26412,7 +26433,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-biomedical-engineering-medical-2027"
+        "imperial-course-biomedical-engineering-medical-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -26486,7 +26508,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-biomedical-engineering-neurotechnology-2027"
+        "imperial-course-biomedical-engineering-neurotechnology-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -26560,7 +26583,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-biosystematics-2027"
+        "imperial-course-biosystematics-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -26856,7 +26880,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-cleantech-innovation-2027"
+        "imperial-course-cleantech-innovation-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -26930,7 +26955,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-communications-signal-processing-2027"
+        "imperial-course-communications-signal-processing-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -27004,7 +27030,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-composites-2027"
+        "imperial-course-composites-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -27078,7 +27105,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-computational-methods-ecology-evolution-msc-2027"
+        "imperial-course-computational-methods-ecology-evolution-msc-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -27152,7 +27180,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-computing-2027"
+        "imperial-course-computing-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -27226,7 +27255,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-computing-artificial-intelligence-msc-2027"
+        "imperial-course-computing-artificial-intelligence-msc-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -27300,7 +27330,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-computing-security-reliability-msc-2027"
+        "imperial-course-computing-security-reliability-msc-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -27374,7 +27405,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-computing-software-engineering-msc-2027"
+        "imperial-course-computing-software-engineering-msc-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -27448,7 +27480,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-computing-visual-computing-robotics-msc-2027"
+        "imperial-course-computing-visual-computing-robotics-msc-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -27597,7 +27630,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-control-optimisation-2027"
+        "imperial-course-control-optimisation-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -27671,7 +27705,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-design-engineering-msc-2027"
+        "imperial-course-design-engineering-msc-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -27745,7 +27780,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-design-engineering-mres-2027"
+        "imperial-course-design-engineering-mres-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -27819,7 +27855,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-design-behaviour-2027"
+        "imperial-course-design-behaviour-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -27893,7 +27930,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-digital-chemistry-2027"
+        "imperial-course-digital-chemistry-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -28043,7 +28081,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-earthquake-engineering-2027"
+        "imperial-course-earthquake-engineering-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -28191,7 +28230,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-ecology-evolution-conservation-2027"
+        "imperial-course-ecology-evolution-conservation-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -28265,7 +28305,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-ecology-evolution-conservation-ai-methods-2027"
+        "imperial-course-ecology-evolution-conservation-ai-methods-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -28413,7 +28454,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-fluid-mechanics-2027"
+        "imperial-course-fluid-mechanics-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -28487,7 +28529,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-engineering-biomedicine-2027"
+        "imperial-course-engineering-biomedicine-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -28561,7 +28604,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-environmental-data-science-machine-learning-2027"
+        "imperial-course-environmental-data-science-machine-learning-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -28635,7 +28679,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-environmental-engineering-2027"
+        "imperial-course-environmental-engineering-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -28709,7 +28754,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-environmental-engineering-data-science-2027"
+        "imperial-course-environmental-engineering-data-science-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -28783,7 +28829,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-future-power-networks-2027"
+        "imperial-course-future-power-networks-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -28857,7 +28904,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-geo-energy-machine-learning-data-science-2027"
+        "imperial-course-geo-energy-machine-learning-data-science-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -29227,7 +29275,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-human-biological-robotics-2027"
+        "imperial-course-human-biological-robotics-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -29301,7 +29350,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-hydrology-2027"
+        "imperial-course-hydrology-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -29451,7 +29501,8 @@
       },
       "source_ids": [
         "imperial-recheck-20261020-09",
-        "imperial-course-machine-learning-physical-sciences-2027"
+        "imperial-course-machine-learning-physical-sciences-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-20",
       "publication_status": "published",
@@ -29599,7 +29650,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-process-systems-engineering-2027"
+        "imperial-course-process-systems-engineering-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -29673,7 +29725,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-mathematics-finance-2027"
+        "imperial-course-mathematics-finance-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -29747,7 +29800,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-medical-device-design-2027"
+        "imperial-course-medical-device-design-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -29821,7 +29875,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-molecular-cellular-biosciences-2027"
+        "imperial-course-molecular-cellular-biosciences-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -29895,7 +29950,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-molecular-plant-microbial-sciences-2027"
+        "imperial-course-molecular-plant-microbial-sciences-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -30265,7 +30321,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-photonics-2027"
+        "imperial-course-photonics-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -30339,7 +30396,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-physics-2027"
+        "imperial-course-physics-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -30413,7 +30471,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-physics-extended-research-2027"
+        "imperial-course-physics-extended-research-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -30487,7 +30546,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-fusion-plasma-2027"
+        "imperial-course-fusion-plasma-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -30561,7 +30621,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-physics-quantum-dynamics-2027"
+        "imperial-course-physics-quantum-dynamics-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -30857,7 +30918,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-renewable-energy-2027"
+        "imperial-course-renewable-energy-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -31006,7 +31068,8 @@
       },
       "source_ids": [
         "imperial-recheck-20261020-13",
-        "imperial-course-science-media-production-2027"
+        "imperial-course-science-media-production-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-20",
       "publication_status": "published",
@@ -31080,7 +31143,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-sensor-systems-2027"
+        "imperial-course-sensor-systems-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -31154,7 +31218,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-soft-electronic-materials-2027"
+        "imperial-course-soft-electronic-materials-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -31228,7 +31293,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-statistics-2027"
+        "imperial-course-statistics-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -31302,7 +31368,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-statistics-applied-statistics-2027"
+        "imperial-course-statistics-applied-statistics-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -31376,7 +31443,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-statistics-data-science-2027"
+        "imperial-course-statistics-data-science-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -31450,7 +31518,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-statistics-statistical-finance-2027"
+        "imperial-course-statistics-statistical-finance-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -31524,7 +31593,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-statistics-theory-methods-2027"
+        "imperial-course-statistics-theory-methods-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -31598,7 +31668,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-structural-biology-2027"
+        "imperial-course-structural-biology-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -31673,7 +31744,8 @@
       },
       "source_ids": [
         "imperial-recheck-20261020-14",
-        "imperial-course-sustainability-environmental-policy-innovation-2027"
+        "imperial-course-sustainability-environmental-policy-innovation-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-20",
       "publication_status": "published",
@@ -31747,7 +31819,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-sustainable-agriculture-technology-2027"
+        "imperial-course-sustainable-agriculture-technology-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -31821,7 +31894,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-sustainable-energy-futures-2027"
+        "imperial-course-sustainable-energy-futures-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -31969,7 +32043,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-systems-synthetic-biology-2027"
+        "imperial-course-systems-synthetic-biology-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -32043,7 +32118,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-taxonomy-biodiversity-2027"
+        "imperial-course-taxonomy-biodiversity-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -46144,7 +46220,8 @@
         }
       },
       "source_ids": [
-        "imperial-course-digital-chemistry-2027"
+        "imperial-course-digital-chemistry-2027",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -57408,7 +57485,8 @@
         }
       },
       "source_ids": [
-        "imperial_page_ai_economics_policy"
+        "imperial_page_ai_economics_policy",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -57441,7 +57519,8 @@
         }
       },
       "source_ids": [
-        "imperial_page_applications_innovation"
+        "imperial_page_applications_innovation",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -57474,7 +57553,8 @@
         }
       },
       "source_ids": [
-        "imperial_page_applied_multiomics_biomedicine"
+        "imperial_page_applied_multiomics_biomedicine",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -57507,7 +57587,8 @@
         }
       },
       "source_ids": [
-        "imperial_page_bacterial_pathogenesis_infection"
+        "imperial_page_bacterial_pathogenesis_infection",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -57540,7 +57621,8 @@
         }
       },
       "source_ids": [
-        "imperial_page_biomedical_research"
+        "imperial_page_biomedical_research",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -57573,7 +57655,8 @@
         }
       },
       "source_ids": [
-        "imperial_page_bioscience_futures"
+        "imperial_page_bioscience_futures",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -57606,7 +57689,8 @@
         }
       },
       "source_ids": [
-        "imperial_page_business_analytics"
+        "imperial_page_business_analytics",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -57672,7 +57756,8 @@
         }
       },
       "source_ids": [
-        "imperial_page_cancer_biology"
+        "imperial_page_cancer_biology",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -57705,7 +57790,8 @@
         }
       },
       "source_ids": [
-        "imperial_page_cancer_informatics"
+        "imperial_page_cancer_informatics",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -57738,7 +57824,8 @@
         }
       },
       "source_ids": [
-        "imperial_page_cancer_innovation"
+        "imperial_page_cancer_innovation",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -57804,7 +57891,8 @@
         }
       },
       "source_ids": [
-        "imperial_page_climate_change_management_finance"
+        "imperial_page_climate_change_management_finance",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -57870,7 +57958,8 @@
         }
       },
       "source_ids": [
-        "imperial_page_clinical_robotics_ai"
+        "imperial_page_clinical_robotics_ai",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -57969,7 +58058,8 @@
         }
       },
       "source_ids": [
-        "imperial_page_data_science"
+        "imperial_page_data_science",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -58068,7 +58158,8 @@
         }
       },
       "source_ids": [
-        "imperial_page_economics_strategy_business"
+        "imperial_page_economics_strategy_business",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -58101,7 +58192,8 @@
         }
       },
       "source_ids": [
-        "imperial_page_epidemiology_evolution_control_infectious_diseases"
+        "imperial_page_epidemiology_evolution_control_infectious_diseases",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -58234,7 +58326,8 @@
         }
       },
       "source_ids": [
-        "imperial_page_experimental_neuroscience"
+        "imperial_page_experimental_neuroscience",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -58267,7 +58360,8 @@
         }
       },
       "source_ids": [
-        "imperial_page_finance_accounting"
+        "imperial_page_finance_accounting",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -58300,7 +58394,8 @@
         }
       },
       "source_ids": [
-        "imperial_page_finance"
+        "imperial_page_finance",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -58333,7 +58428,8 @@
         }
       },
       "source_ids": [
-        "imperial_page_financial_technology"
+        "imperial_page_financial_technology",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -58467,7 +58563,8 @@
         }
       },
       "source_ids": [
-        "imperial_page_global_health_management"
+        "imperial_page_global_health_management",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -58602,7 +58699,8 @@
         }
       },
       "source_ids": [
-        "imperial_page_human_molecular_genetics"
+        "imperial_page_human_molecular_genetics",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -58701,7 +58799,8 @@
         }
       },
       "source_ids": [
-        "imperial_page_innovation_entrepreneurship_management"
+        "imperial_page_innovation_entrepreneurship_management",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -58734,7 +58833,8 @@
         }
       },
       "source_ids": [
-        "imperial_page_investment_wealth_management"
+        "imperial_page_investment_wealth_management",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -58767,7 +58867,8 @@
         }
       },
       "source_ids": [
-        "imperial_page_management"
+        "imperial_page_management",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -58800,7 +58901,8 @@
         }
       },
       "source_ids": [
-        "imperial_page_medical_robotics"
+        "imperial_page_medical_robotics",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -58833,7 +58935,8 @@
         }
       },
       "source_ids": [
-        "imperial_page_medical_ultrasound_echocardiography"
+        "imperial_page_medical_ultrasound_echocardiography",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -58899,7 +59002,8 @@
         }
       },
       "source_ids": [
-        "imperial_page_microbiome_health_disease"
+        "imperial_page_microbiome_health_disease",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -58932,7 +59036,8 @@
         }
       },
       "source_ids": [
-        "imperial_page_molecular_basis_of_human_disease"
+        "imperial_page_molecular_basis_of_human_disease",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -58965,7 +59070,8 @@
         }
       },
       "source_ids": [
-        "imperial_page_molecular_biology"
+        "imperial_page_molecular_biology",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -58998,7 +59104,8 @@
         }
       },
       "source_ids": [
-        "imperial_page_molecular_medicine"
+        "imperial_page_molecular_medicine",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -59163,7 +59270,8 @@
         }
       },
       "source_ids": [
-        "imperial_page_respiratory_cardiovascular_science"
+        "imperial_page_respiratory_cardiovascular_science",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -59196,7 +59304,8 @@
         }
       },
       "source_ids": [
-        "imperial_page_responsible_mining_metals_finance"
+        "imperial_page_responsible_mining_metals_finance",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -59229,7 +59338,8 @@
         }
       },
       "source_ids": [
-        "imperial_page_risk_management_financial_engineering"
+        "imperial_page_risk_management_financial_engineering",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -59295,7 +59405,8 @@
         }
       },
       "source_ids": [
-        "imperial_page_strategic_marketing"
+        "imperial_page_strategic_marketing",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -59328,7 +59439,8 @@
         }
       },
       "source_ids": [
-        "imperial_page_translational_neuroscience"
+        "imperial_page_translational_neuroscience",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -59361,7 +59473,8 @@
         }
       },
       "source_ids": [
-        "imperial_page_translational_research_perioperative"
+        "imperial_page_translational_research_perioperative",
+        "imperial-pgt-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -59395,7 +59508,8 @@
       },
       "source_ids": [
         "imperial_page_weekend_mba",
-        "imperial_weekend_mba_admissions"
+        "imperial_weekend_mba_admissions",
+        "imperial-weekend-mba-programme-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",
@@ -59428,7 +59542,8 @@
         }
       },
       "source_ids": [
-        "imperial_page_economics_finance_data_science"
+        "imperial_page_economics_finance_data_science",
+        "imperial-ug-tuition-fees-page"
       ],
       "content_reviewed_at": "2026-10-01",
       "publication_status": "published",

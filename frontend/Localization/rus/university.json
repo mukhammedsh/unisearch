@@ -862,6 +862,7 @@
   "university.admissions.key_facts.cost_tuition": "Обучение: {amount}. Проживание не включено",
   "university.admissions.key_facts.cost_tuition_share": "Из них обучение — {tuition}, остальное — жильё, питание и другие расходы.",
   "university.admissions.key_facts.cost_unknown": "Для этого выбора цена не опубликована",
+  "university.admissions.key_facts.cost_described": "Для этого выбора единая цена не указана; смотрите официальные сведения о стоимости",
   "university.admissions.key_facts.coverage_full_annual_tuition_single_payment": "оплата обучения за весь год одним платежом (скидка за оплату, не грант)",
   "university.admissions.key_facts.coverage_kazakhstan_government_institution_or_enterprise_employee": "сотрудники государственных учреждений и предприятий Казахстана",
   "university.admissions.key_facts.coverage_second_and_later_fee_paying_sibling": "второй и последующие братья и сёстры на платном обучении",

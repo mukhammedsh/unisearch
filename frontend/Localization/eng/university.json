@@ -854,6 +854,7 @@
   "university.admissions.key_facts.cost_tuition": "Tuition: {amount}. Living costs are not included",
   "university.admissions.key_facts.cost_tuition_share": "Of this, tuition is {tuition}; the rest is housing, meals and other costs.",
   "university.admissions.key_facts.cost_unknown": "No price is published for this selection",
+  "university.admissions.key_facts.cost_described": "No single price is recorded for this selection; see the official cost details",
   "university.admissions.key_facts.coverage_full_annual_tuition_single_payment": "the whole year's tuition paid in one payment (a payment discount, not a grant)",
   "university.admissions.key_facts.coverage_kazakhstan_government_institution_or_enterprise_employee": "employees of Kazakhstan government institutions and enterprises",
   "university.admissions.key_facts.coverage_second_and_later_fee_paying_sibling": "second and later siblings who study for a fee",

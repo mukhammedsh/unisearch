@@ -653,3 +653,15 @@ test("earlier-cycle dates stay in the calendar list but never lead the countdown
   assert.notEqual(deadlineFact(past, NOW).status, "upcoming");
   assert.deepEqual(pdfDeadlineItems(past), []);
 });
+
+test("a selection without a recorded price points to reviewed cost details instead of saying none is published", () => {
+  const costRow = { id: "emba-cost", topic: "costs", value: { amount: 222205, currency: "USD", cohort: "Class of 2028" },
+    publication_status: "published", review_status: "verified", normalized_status: { publication: "published", review: "verified" } };
+  const described = costFact(context({ selected_costs: {}, facts: [costRow], fact_groups: { costs: ["emba-cost"] } }), 0);
+  assert.equal(described.status, "described");
+  assert.equal(described.text, "No single price is recorded for this selection; see the official cost details");
+  // A fact outside the cost group, or one that does not apply to the selection, does not count.
+  assert.equal(costFact(context({ selected_costs: {}, facts: [costRow], fact_groups: { costs: [] } }), 0).status, "unknown");
+  const mismatched = { ...costRow, applicability: { status: "mismatched" } };
+  assert.equal(costFact(context({ selected_costs: {}, facts: [mismatched], fact_groups: { costs: ["emba-cost"] } }), 0).status, "unknown");
+});

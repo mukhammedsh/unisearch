@@ -347,11 +347,24 @@ function feeStatusSource(resolved) {
   return source ? safeUrl(source.url) : "";
 }
 
+/**
+ * Whether the selection has a reviewed, published fact in the cost group that applies to it.
+ * @param {{facts?: Array<{id: string, applicability?: {status?: string}}>, fact_groups?: {costs?: string[]}}} resolved
+ * @returns {boolean}
+ */
+function hasReviewedCostDetails(resolved) {
+  const ids = new Set(resolved?.fact_groups?.costs || []);
+  return (resolved?.facts || []).some(row => ids.has(row.id) && isReviewedPublished(row) && row.applicability?.status !== "mismatched");
+}
+
 export function costFact(resolved, budgetUsd, { original = false } = {}) {
   const costs = resolved?.selected_costs || {};
   const basis = costs.annual_total ? "annual_total" : costs.tuition ? "tuition" : "";
   // A program, route and level that do not go together have no price; that is not an unpublished price.
   if (!basis && Object.values(resolved?.context_applicability || {}).includes("mismatched")) return { status: "mismatched", tone: "", text: label("cost_mismatched"), notes: [] };
+  // Without a recorded price, a reviewed cost fact may still publish an amount in its own wording (a past intake, a
+  // part-time or award variant); the answer then points to those details instead of saying no price is published.
+  if (!basis && hasReviewedCostDetails(resolved)) return { status: "described", tone: "", text: label("cost_described"), notes: [] };
   if (!basis) return { status: "unknown", tone: "", text: label("cost_unknown"), notes: [] };
   const quote = costs[basis];
   const priceOptions = { ...summary(), original };
