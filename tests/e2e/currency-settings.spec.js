@@ -353,6 +353,17 @@ test.describe("Settings Modal — Multi-Currency Controls", () => {
     await expect(modal.locator('[data-setting-input="currency_display_mode"]')).toHaveValue("both");
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 
+    // Erase all data opens confirmation dialog and wipes local data when confirmed.
+    await modal.locator("#settingsClearAllBtn").click();
+    const clearAllModal = page.locator("#settingsClearAllModal");
+    await expect(clearAllModal).toHaveAttribute("open", "");
+    await clearAllModal.locator("#settingsClearAllConfirmBtn").click();
+    await expect(clearAllModal).not.toHaveAttribute("open", "");
+    await expect(modal.locator('[data-setting-input="currency_display_mode"]')).toHaveValue("preferred");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    const savedAfterErase = await page.evaluate(() => JSON.parse(localStorage.getItem("unisearch_saved_university_ids_v1") || "[]"));
+    expect(savedAfterErase).toEqual([]);
+
     // Start tour closes Settings and launches the interactive catalog tour.
     await modal.locator("#settingsStartTourBtn").click();
     await expect(modal).not.toHaveAttribute("open", "");

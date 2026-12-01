@@ -6,6 +6,7 @@ import {
   BACKUP_VERSION,
   applyUserDataBackup,
   buildUserDataBackup,
+  clearAllDeviceData,
   parseUserDataBackup,
   serializeUserDataBackup,
 } from "../../frontend/javascript/data-transfer.js";
@@ -174,5 +175,32 @@ describe("data-transfer.js", () => {
     assert.ok(JSON.parse(mockStorage[SETTINGS_CACHE_KEY]).length === 4);
     assert.ok(dispatchedEvents.some((e) => e.type === "unisearch:data-imported"));
     assert.ok(dispatchedEvents.some((e) => e.type === "currencyChanged"));
+  });
+
+  test("clearAllDeviceData erases profile, lists, choices, filters, settings, and theme", () => {
+    saveProfile({ major: "Physics", budget: 30000, budgetCurrency: "USD" });
+    writeIdListStorage(SAVED_UNIVERSITIES_KEY, ["mit"]);
+    writeIdListStorage(COMPARE_UNIVERSITIES_KEY, ["mit", "stanford"]);
+    writeIdListStorage(RECENT_UNIVERSITIES_KEY, ["mit"]);
+    mockStorage[COMPARE_ADMISSION_CHOICES_KEY] = JSON.stringify({ mit: { choiceKey: "ug" } });
+    mockStorage.unisearch_program_filters_v1 = JSON.stringify({ mit: { level: "undergraduate" } });
+    setSettingValue(SETTING_PREFERRED_CURRENCY, "KZT");
+    setSettingValue(SETTING_CURRENCY_DISPLAY, "both");
+    setSettingValue(SETTING_OPEN_UNIVERSITIES_NEW_TAB, true);
+    mockStorage.unisearch_theme = "dark";
+    dispatchedEvents = [];
+
+    clearAllDeviceData();
+
+    assert.equal(loadProfile().major, "");
+    assert.deepEqual(readIdListStorage(SAVED_UNIVERSITIES_KEY), []);
+    assert.deepEqual(readIdListStorage(COMPARE_UNIVERSITIES_KEY), []);
+    assert.deepEqual(readIdListStorage(RECENT_UNIVERSITIES_KEY), []);
+    assert.equal(mockStorage[COMPARE_ADMISSION_CHOICES_KEY], undefined);
+    assert.equal(mockStorage.unisearch_program_filters_v1, undefined);
+    assert.equal(getCurrencyDisplayModeSetting(), "preferred");
+    assert.equal(shouldOpenUniversitiesInNewTab(), false);
+    assert.equal(mockStorage.unisearch_theme, "system");
+    assert.ok(dispatchedEvents.some((e) => e.type === "unisearch:data-cleared"));
   });
 });

@@ -258,7 +258,25 @@ const LAYOUT_HTML = `
           </div>
         </div>
       </article>
+      <article class="settings-row settings-row--danger" data-setting-key="clear_all_data">
+        <div class="settings-copy">
+          <h3 data-i18n="settings.data.clear_all.title">Erase all data on this device</h3>
+          <p data-i18n="settings.data.clear_all.desc">Removes your profile, saved universities, comparison, history, and settings from this browser.</p>
+        </div>
+        <button id="settingsClearAllBtn" class="ui-btn ui-btn--sm ui-btn--danger-soft settings-clear-all-btn" type="button" data-i18n="settings.data.clear_all.action">Erase all data</button>
+      </article>
     </div>
+</dialog>
+
+<dialog class="ui-dialog ui-dialog--sm motion-top-layer" id="settingsClearAllModal" closedby="any" aria-labelledby="settingsClearAllTitle" aria-describedby="settingsClearAllMessage">
+  <div class="ui-dialog__header">
+    <h2 class="ui-dialog__title" id="settingsClearAllTitle" data-i18n="settings.data.clear_all.confirm_title">Erase all data on this device?</h2>
+  </div>
+  <p class="ui-dialog__body" id="settingsClearAllMessage" data-i18n="settings.data.clear_all.confirm_message">This removes your profile, saved universities, comparison list, browsing history, and settings from this browser. Export a backup first if you want to keep a copy.</p>
+  <div class="ui-dialog__footer">
+    <button id="settingsClearAllCancelBtn" class="ui-btn ui-btn--sm" type="button" data-dialog-close autofocus data-i18n="settings.data.import_cancel">Cancel</button>
+    <button id="settingsClearAllConfirmBtn" class="ui-btn ui-btn--sm ui-btn--danger-soft" type="button" data-i18n="settings.data.clear_all.confirm_action">Erase all data</button>
+  </div>
 </dialog>
 
 <div id="toast-container" class="toast-container" role="region" aria-label="Notifications" data-i18n-aria-label="common.notifications"></div>

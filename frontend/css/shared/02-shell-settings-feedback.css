@@ -682,6 +682,10 @@ p.ui-dialog__body {
   gap: var(--space-3);
 }
 
+.settings-clear-all-btn {
+  flex-shrink: 0;
+}
+
 .settings-data-actions {
   display: flex;
   flex-wrap: wrap;
@@ -933,7 +937,8 @@ p.ui-dialog__body {
   .settings-row[data-setting-key="site_tour"],
   .settings-row[data-setting-key="site_language"],
   .settings-row[data-setting-key="preferred_currency"],
-  .settings-row[data-setting-key="currency_display_mode"] {
+  .settings-row[data-setting-key="currency_display_mode"],
+  .settings-row[data-setting-key="clear_all_data"] {
     flex-direction: column;
     align-items: stretch;
     gap: var(--space-2);

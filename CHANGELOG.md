@@ -9,7 +9,7 @@ All notable changes to UniSearch are documented here.
 - Add JSON backup export and validated import in Settings so applicants can back up or transfer their profile, saved universities, comparison choices, recent history, program filters, and preferences across devices with an inline summary before replacing local data.
 - Add a search field to the preferred currency picker that filters across all supported currencies, hides empty regional groups, and lets Escape close the dropdown without dismissing Settings.
 - Add a live example tuition preview under Price Display that updates immediately when changing currency, display mode, exchange rates, or site language.
-- Add a Clear history action directly under Save recently opened, a Quick site tour launcher in Settings, and a Reset settings action that restores theme and browsing/currency preferences to defaults without clearing profile or saved universities.
+- Add a Clear history action directly under Save recently opened, a Quick site tour launcher in Settings, a Reset settings action for appearance/browsing/currency defaults, and a confirmed Erase all data action to clear all local user data from the browser.
 
 ### Changed
 

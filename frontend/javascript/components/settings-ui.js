@@ -25,6 +25,7 @@ import {
 } from "../settings.js";
 import {
   applyUserDataBackup,
+  clearAllDeviceData,
   downloadUserDataBackup,
   parseUserDataBackup,
 } from "../data-transfer.js";
@@ -231,6 +232,28 @@ function bindSettingsActionButtons({ modal, findInModal, syncAll, syncClearRecen
     applyTheme("system", { persist: true });
     syncAll();
     showToast(t("settings.data.reset_settings_success", "Settings restored to defaults."), "success");
+  });
+
+  const clearAllBtn = findInModal("settingsClearAllBtn");
+  const clearAllModal = document.getElementById("settingsClearAllModal");
+  const clearAllCancelBtn = document.getElementById("settingsClearAllCancelBtn");
+  const clearAllConfirmBtn = document.getElementById("settingsClearAllConfirmBtn");
+
+  if (clearAllModal) {
+    bindDialogDismiss(clearAllModal);
+  }
+
+  clearAllBtn?.addEventListener("click", () => {
+    if (!clearAllModal) return;
+    openDialog(clearAllModal);
+    clearAllCancelBtn?.focus?.();
+  });
+
+  clearAllConfirmBtn?.addEventListener("click", () => {
+    clearAllDeviceData();
+    syncAll();
+    if (clearAllModal) void closeDialog(clearAllModal);
+    showToast(t("settings.data.clear_all.success", "All local data erased."), "success");
   });
 }
 

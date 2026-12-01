@@ -347,11 +347,13 @@ export function createCatalogDataFlow({
                 renderRecentlyViewedBar();
             }
         });
-        bindWindowListener("unisearch:data-imported", () => {
+        const refreshAfterBulkDataChange = () => {
             renderRecentlyViewedBar();
             compareController.renderCompareTray();
             fetchAndRender().catch((err) => console.error(err));
-        });
+        };
+        bindWindowListener("unisearch:data-imported", refreshAfterBulkDataChange);
+        bindWindowListener("unisearch:data-cleared", refreshAfterBulkDataChange);
         bindWindowListener("app:online-reconnect", () => {
             fetchAndRender().catch((err) => console.error(err));
         });

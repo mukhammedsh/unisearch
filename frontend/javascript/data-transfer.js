@@ -22,6 +22,7 @@ import {
   getCurrencyDisplayModeSetting,
   getPreferredCurrencySetting,
   readSettingsArray,
+  resetSettingsToDefaults,
   writeSettingsArray,
 } from "./settings.js";
 import { loadProfile, saveProfile, clearProfile, normalizeProfileData, isFutureProfile, calculateProfileCompletion } from "./utils/persistence.js";
@@ -384,6 +385,22 @@ export async function applyUserDataBackup(backup) {
   }
   safeDispatchEvent("unisearch:data-imported", { version: backup.version });
   return true;
+}
+
+/**
+ * Erase all user-owned data stored in this browser (profile, saved/compare/recent lists,
+ * saved program filters, settings, and theme) while keeping the current interface language.
+ */
+export function clearAllDeviceData() {
+  clearProfile();
+  writeIdListStorage(SAVED_UNIVERSITIES_KEY, []);
+  writeIdListStorage(COMPARE_UNIVERSITIES_KEY, []);
+  safeLocalStorage.remove(COMPARE_ADMISSION_CHOICES_KEY);
+  writeIdListStorage(RECENT_UNIVERSITIES_KEY, []);
+  safeLocalStorage.remove(PROGRAM_FILTERS_STORAGE_KEY);
+  resetSettingsToDefaults();
+  applyTheme("system", { persist: true });
+  safeDispatchEvent("unisearch:data-cleared", { scope: "all" });
 }
 
 /**
