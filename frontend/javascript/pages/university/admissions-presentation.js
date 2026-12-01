@@ -10,6 +10,7 @@ import { trStudyMode } from "../_shared.js";
 import { translateAdmissionEntry, translateAdmissionSummary, translateFactSource } from "../../university-translations.js";
 import { glossaryTerms, renderTermList } from "./admissions-glossary.js";
 import { isEvidenceReviewed as evidenceReviewed, isPublishedReference, isReviewedPublished as reviewed, needsResolution, publicationState, reviewNeedsResolution, reviewState } from "./admissions-status.js";
+import { buildCostBreakdown, renderCostProgressBar } from "./cost-breakdown.js";
 
 const label = key => t(`university.admissions.reading.${key}`);
 const period = row => typeof row.period === "object" ? row.period?.label || "" : row.period || "";
@@ -402,10 +403,27 @@ function finance(rows, resolved) {
     const money = amount => escapeHtml(formatPrice(amount, value.currency));
     const items = ["tuition", "student_life_fee", "housing_estimate", "food_estimate", "materials_estimate", "personal_estimate"]
       .filter(key => Number.isFinite(value[key]));
+    const breakdown = buildCostBreakdown(
+      items.map(key => ({ label: label(key), value: value[key], formattedValue: formatPrice(value[key], value.currency) })),
+      { total: value.total_before_aid },
+    );
+    const barHtml = renderCostProgressBar(breakdown.segments);
+    const showDots = breakdown.segments.length > 1;
+    const colorByLabel = new Map(breakdown.items.map(item => [item.label, item.colorClass]));
+    const rowsHtml = showDots
+      ? items.map(key => {
+        const text = label(key);
+        const colorClass = colorByLabel.get(text);
+        const dt = colorClass
+          ? `<dt class="cost-legend-label-wrap"><span class="cost-legend-dot ${colorClass}" aria-hidden="true"></span><span>${escapeHtml(text)}</span></dt>`
+          : `<dt>${escapeHtml(text)}</dt>`;
+        return `<div>${dt}<dd>${money(value[key])}</dd></div>`;
+      }).join("")
+      : items.map(key => `<div><dt>${escapeHtml(label(key))}</dt><dd>${money(value[key])}</dd></div>`).join("");
     const insurance = value.health_insurance === "Additional required coverage, not in this total" ? label("insurance_not_included") : value.health_insurance;
     const exclusions = (value.exclusions || []).map(key => label(`exclusion.${key}`)).join(" ");
     // The total and its original currency are the tab's cost answer above; this section only says what the total is made of.
-    return `<section class="admissions-reading__section"><h3>${escapeHtml(label("reference_budget"))} · ${escapeHtml(period(row))}</h3><dl class="admissions-reading__costs">${items.map(key => `<div><dt>${escapeHtml(label(key))}</dt><dd>${money(value[key])}</dd></div>`).join("")}<div data-budget-total><dt>${escapeHtml(label("budget_total"))}</dt><dd>${money(value.total_before_aid)}</dd></div></dl>${insurance ? `<p>${escapeHtml(label("insurance_extra"))} ${escapeHtml(insurance)}</p>` : ""}${exclusions ? `<p>${escapeHtml(exclusions)}</p>` : ""}${sourceNote(row, resolved, { omitPeriod: true })}</section>`;
+    return `<section class="admissions-reading__section"><h3>${escapeHtml(label("reference_budget"))} · ${escapeHtml(period(row))}</h3>${barHtml}<dl class="admissions-reading__costs">${rowsHtml}<div data-budget-total><dt>${escapeHtml(label("budget_total"))}</dt><dd>${money(value.total_before_aid)}</dd></div></dl>${insurance ? `<p>${escapeHtml(label("insurance_extra"))} ${escapeHtml(insurance)}</p>` : ""}${exclusions ? `<p>${escapeHtml(exclusions)}</p>` : ""}${sourceNote(row, resolved, { omitPeriod: true })}</section>`;
   }).join("");
   const funding = new Map();
   for (const row of rows.filter(reviewed)) {

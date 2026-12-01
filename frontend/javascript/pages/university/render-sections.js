@@ -44,6 +44,7 @@ import {
   renderOneTimeCosts,
   resolveFeeStatusAndAid,
 } from "./funding-awards.js";
+import { buildCostBreakdown, renderCostLegendDot, renderCostProgressBar } from "./cost-breakdown.js";
 import { extractUniversityDeadlines, renderDeadlinesTabSection } from "./deadlines-section.js";
 import { renderAdmissionSection } from "./admission-section.js";
 
@@ -381,18 +382,14 @@ export function renderFinanceSection({
           const originalPriceNoteHtml = originalPriceNote
             ? `<p class="finance-cost-range-context" data-cost-original>${escapeHtml(originalPriceNote)}</p>`
             : "";
-          const colorClasses = ["cost-color-1", "cost-color-2", "cost-color-3", "cost-color-4", "cost-color-5"];
-          const breakdownEntries = Object.entries(breakdown || {})
-            .map(([key, value], idx) => {
-              const numericVal = Number(value) || 0;
-              return {
-                colorClass: colorClasses[idx % colorClasses.length],
-                label: translateCostBreakdownLabel(key),
-                percent: Number.isFinite(Number(total)) && Number(total) > 0 ? ((numericVal / Number(total)) * 100) : 0,
-                value: numericVal,
-              };
-            })
-            .filter((entry) => entry.value > 0);
+          const costBreakdown = buildCostBreakdown(
+            Object.entries(breakdown || {}).map(([key, value]) => ({
+              label: translateCostBreakdownLabel(key),
+              value: Number(value),
+            })),
+            { total },
+          );
+          const breakdownEntries = costBreakdown.items;
           const breakdownNote = costBreakdownCoverageNote(financeData || {}, breakdownEntries, total);
 
           const optionLabel = trTrackLabel(option.funding_label || option.label || option.name || option.requirement_profile_label || "");
@@ -425,15 +422,12 @@ export function renderFinanceSection({
             : "";
           const breakdownHtml = breakdownEntries.length > 1
             ? `
-              <div class="cost-progress-bar" aria-hidden="true">
-                ${breakdownEntries.map((entry) => `<span class="cost-progress-segment ${entry.colorClass}" data-width-pct="${escapeHtmlAttr(entry.percent)}"></span>`).join("")}
-              </div>
+              ${renderCostProgressBar(costBreakdown.segments)}
               <dl class="cost-legend">
                 ${breakdownEntries.map((entry) => `
                   <div class="cost-legend-row">
                     <dt class="cost-legend-label-wrap">
-                      <span class="cost-legend-dot ${entry.colorClass}"></span>
-                      <span class="cost-legend-label">${escapeHtml(entry.label)}</span>
+                      ${renderCostLegendDot(entry.label, entry.colorClass)}
                     </dt>
                     <dd class="cost-legend-value">${escapeHtml(formatPrice(entry.value, uniCurrency))}</dd>
                   </div>

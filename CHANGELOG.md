@@ -4,20 +4,22 @@ All notable changes to UniSearch are documented here.
 
 ## 10.11.1 (2026-12-02) - Social preview refresh and code quality fixes
 
+### Added
+
+- Show the itemized cost proportion bar and matching legend markers on reviewed university budgets that publish multiple annual components, grouping smaller items beyond the top five into one neutral bar segment while keeping every line item listed.
+
 ### Changed
 
 - Refresh the shared link preview image for messengers and social networks to match the dark Academic Atlas palette and standard 1200×630 card dimensions.
 
 ### Fixed
 
+- Fix empty cost breakdown bars for universities that publish an annual cost range, prevent repeated segment colors on six-or-more item budgets, and add Russian and Kazakh labels for Books, College Fee, and Student Services Fee.
 - Localize past-cycle deadline reference labels using their cycle translation entries when available, instead of ignoring the cycle identifier.
 
 ### Maintenance
 
 - Break cyclic module dependencies across the admissions structured-record validators and catalog index builder, and resolve static-analysis warnings in unit tests.
-
-### Maintenance
-
 - Include the upstream MIT license text alongside the bundled country flags and update third-party notices to document the Simple Icons source and brand trademark terms for the GitHub and Telegram contact icons.
 
 ## 10.11.0 (2026-12-02) - Phone navigation and clearer admissions information

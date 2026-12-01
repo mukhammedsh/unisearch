@@ -1,4 +1,5 @@
 import { initCustomSelect, loadProfile, loadProfileForApi, saveSelectedAdmissionChoice } from "../../utils.js";
+import { applyPercentWidths } from "../../university-detail-helpers.js";
 import { html, raw, setHtml } from "../../utils/html.js";
 import { renderApplicantSection } from "./admissions-presentation.js";
 import { coveredRequirementFactIds, renderAdmissionsKeyFacts, renderTabAnswers, requirementsCheckDetails } from "./admissions-key-facts.js";
@@ -387,6 +388,7 @@ function renderTabTargets({ requirementsContent, root, programsEl, state, status
       const checkDetails = id === "detailRequirements" ? requirementsCheckDetails(state.resolved) : "";
       const coveredFactIds = id === "detailRequirements" ? coveredRequirementFactIds(state.resolved, apiProfile) : null;
       setHtml(target, html`${raw(answers)}${id === "detailDeadlines" ? raw('<div data-reviewed-calendar></div>') : ""}${raw(renderApplicantSection(state.resolved, domains, { checkDetails, coveredFactIds }))}`);
+      applyPercentWidths(target);
       actions.bindKeyFacts(target);
       if (id === "detailDeadlines") {
         mountDeadlineCalendar(target.querySelector("[data-reviewed-calendar]"), getReviewedDeadlineEvents(state.resolved), state.calendarState, { emptyNote: false });
