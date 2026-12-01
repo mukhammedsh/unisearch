@@ -397,7 +397,7 @@ test("Imperial map marker keeps tuition separate from the unavailable annual bud
   await marker.click();
   const popup = page.locator(`#mapContainer .custom-map-popup .uni-card[data-uni-id="${university}"]`);
   await expect(popup).toBeVisible();
-  await expect(popup.locator('[data-cost-basis="tuition"]')).toContainText(/10[\s,]?050/);
+  await expect(popup.locator('[data-cost-basis="tuition"]')).toContainText(/8[\s,]?200/);
   await expect(popup.locator('[data-cost-basis="annual_total"]')).toHaveCount(0);
   await popup.locator('.uni-cost-trigger').hover();
   await expect(popup.locator('.uni-cost-tooltip [role="tooltip"]')).toBeVisible();

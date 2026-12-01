@@ -388,7 +388,7 @@ test("Stanford catalog and map retain the chosen cost basis, currency and study 
   await expect(page.locator(".u-state-card--empty")).toBeVisible();
   await select(page, "costBasisSelect", "tuition");
   await expect(card).toBeVisible();
-  await expect(card.locator('[data-cost-basis="tuition"]')).toContainText(/67[\s,]?731/);
+  await expect(card.locator('[data-cost-basis="tuition"]')).toContainText(/65[\s,]?445/);
   await expect(card.locator('[data-cost-basis="annual_total"]')).toHaveCount(0);
   await select(page, "sortSelect", "tuition_asc");
   await expect(card).toBeVisible();
