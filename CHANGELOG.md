@@ -39,6 +39,10 @@ On phones, a bottom tab bar puts Universities, Saved, and Profile one tap away. 
 - Update outdated official admissions source links for Stanford MD, Stanford Law JD fee waivers, and Imperial English language requirements.
 - Polish Russian and Kazakh interface copy and reviewed admissions translations, fixing terminology, grammar, and mistranslated figures.
 
+### Security
+
+- Update development dependency overrides for `minimatch` (11.0.10), `glob` (14.0.7), and `cross-spawn` (7.1.2) to resolve transitive security advisories.
+
 ### Maintenance
 
 - Build the production Firebase Hosting frontend with smaller, cacheable assets and check bundle sizes in CI.

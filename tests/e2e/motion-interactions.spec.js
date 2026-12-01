@@ -1,6 +1,6 @@
 const { test, expect } = require("./helpers/coverage-test.cjs");
 const { markTourAsSeen } = require("./helpers/personas");
-const { selectors, setNativeSelect } = require("./helpers/selectors");
+const { selectors } = require("./helpers/selectors");
 
 async function installMotionRecorder(page) {
   await page.evaluate(() => {
