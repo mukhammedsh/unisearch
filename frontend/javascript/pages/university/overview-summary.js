@@ -7,7 +7,7 @@ import { escapeHtml, escapeHtmlAttr } from "../../utils/format.js";
 import { getCurrentLanguage, t, tFormat } from "../../i18n.js";
 import { heroIcon } from "../../icons.js";
 import { formatPrice } from "../../currency.js";
-import { translateAdmissionText } from "../../university-translations.js";
+import { translateAdmissionEntry } from "../../university-translations.js";
 import { getExamDisplayName } from "../../utils/config.js";
 import { withoutBracketedText } from "../../utils/text.js";
 import { formatUiNumber, originalPriceDisclosure, safeUrl, toFiniteNumber, trFactSource, trTrackDescription } from "../_shared.js";
@@ -88,15 +88,16 @@ export function checklistItems(resolved, profile = null) {
     const value = row.value;
     if (value && typeof value === "object" && !Array.isArray(value)) {
       if (Array.isArray(value.required) && value.required.every(isString) && DOCUMENT_TOPICS.has(row.topic)) {
-        for (const document of value.required.filter(entry => !TEST_ONLY_DOCUMENT.test(entry))) {
+        for (const [index, document] of value.required.entries()) {
+          if (TEST_ONLY_DOCUMENT.test(document)) continue;
           const key = DOCUMENT_LABEL_KEYS[document];
-          structured.documents.push(item("documents", row, key ? t(`university.admissions.reading.${key}`) : translateAdmissionText(document, document)));
+          structured.documents.push(item("documents", row, key ? t(`university.admissions.reading.${key}`) : translateAdmissionEntry(row.id ? `${row.id}#/value/required/${index}` : "", document)));
         }
       }
     } else if (isString(value)) {
       // A university that publishes these as one sentence keeps its own (translated) wording.
-      if (TEST_TOPICS.has(row.topic)) plain.tests.push(item("tests", row, translateAdmissionText(value, value), false, { prose: true }));
-      else if (row.topic === "application_documents") plain.documents.push(item("documents", row, translateAdmissionText(value, value), false, { prose: true }));
+      if (TEST_TOPICS.has(row.topic)) plain.tests.push(item("tests", row, translateAdmissionEntry(row.id ? `${row.id}#/value` : "", value), false, { prose: true }));
+      else if (row.topic === "application_documents") plain.documents.push(item("documents", row, translateAdmissionEntry(row.id ? `${row.id}#/value` : "", value), false, { prose: true }));
     }
   }
   const tests = structured.tests.slice(0, 1).concat(structured.tests.length ? [] : plain.tests.slice(0, 1));
@@ -233,7 +234,7 @@ export function costCard(fact, policy = "") {
   if (!fact.amount) return { ...base, answerKind: "text", headline: fact.text, lines: [] };
   const lines = fact.status === "not_annual" ? [] : [
     [label("cost.before_aid"), fact.period ? tFormat("university.admissions.key_facts.cost_period", {
-      period: /\bentry\b/i.test(fact.period) ? admissionsCycleLabel(fact.period) || fact.period : fact.period }) : ""].filter(Boolean).join(" "),
+      period: /\bentry\b/i.test(fact.period) ? admissionsCycleLabel(fact.period, { id: fact.periodId || "" }) || fact.period : fact.period }) : ""].filter(Boolean).join(" "),
     fact.referenceNote,
     fact.termNote,
     fact.livingYearNote,

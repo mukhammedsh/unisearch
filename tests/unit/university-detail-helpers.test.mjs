@@ -1134,11 +1134,9 @@ test("comparison setup keeps a program that exists only on admission categories"
 });
 
 test("admission descriptions deduplicate the localized paragraph", async () => {
-  const translations = JSON.parse(await readFile(new URL("../../backend/data/universities_translations.json", import.meta.url), "utf8"));
-  const pack = translations.languages.rus;
-  const source = "One university-wide first-year application through the Common Application; applicants apply to Stanford, not to a selected major. SAT or ACT is required. Need-blind for US applicants; international applicants are need-aware if requesting aid.";
-  const localized = pack.admission_exact[source];
-  assert.ok(localized);
+  const source = "Legacy university-wide application description paragraph.";
+  const localized = "Единое описание поступления в старый университет.";
+  const pack = { admission_exact: { [source]: localized } };
   const previousFetch = global.fetch;
   global.fetch = async () => ({ ok: true, json: async () => ({ lang: "rus", data: pack }) });
   try {

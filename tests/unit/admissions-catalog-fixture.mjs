@@ -2,6 +2,30 @@ import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 
 const ADMISSIONS_DIR = new URL("../../backend/data/admissions/", import.meta.url);
+const EDITORIAL_NOTES = JSON.parse(readFileSync(new URL("editorial_notes.json", ADMISSIONS_DIR), "utf8"));
+const ENG_CLAUSES = new Set((EDITORIAL_NOTES?.clauses?.eng || []).map((s) => String(s).trim().replace(/[.;,\s]+$/u, "").toLowerCase()));
+const OFFICIAL_TEXT_KEYS = new Set(["published_text", "raw_text", "source_quote", "source_excerpt"]);
+
+export function stripEditorialText(text) {
+  if (typeof text !== "string" || !text.trim()) return text;
+  const parts = text.split(/(?<=[.;\n])\s+|;\s+/);
+  const kept = parts.filter((piece) => {
+    const core = piece.trim().replace(/[.;,\s]+$/u, "").toLowerCase();
+    return core && !ENG_CLAUSES.has(core);
+  });
+  return kept.join(" ").trim();
+}
+
+export function stripEditorialPayload(value) {
+  if (Array.isArray(value)) {
+    return value.map((item) => stripEditorialPayload(item)).filter((item, idx) => !(typeof value[idx] === "string" && value[idx] && item === ""));
+  }
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, OFFICIAL_TEXT_KEYS.has(k) ? v : stripEditorialPayload(v)]));
+  }
+  if (typeof value === "string") return stripEditorialText(value);
+  return value;
+}
 
 /**
  * Synchronously loads the split admissions index and all per-institution records
@@ -83,6 +107,53 @@ export const readRequirementRecords = (institutionId) => readStructuredRecords(i
  * @param {{facts?: Array<{id: string}>, selected_option?: {id?: string}|null}} resolved
  * @returns {Array<object>}
  */
+/**
+ * Loads the merged translation bundle shape served by `/universities/translations?lang=...`
+ * (combining legacy `universities_translations.json` with resolved `admissions/translations/<lang>.json`).
+ * @param {"eng"|"rus"|"kaz"} language
+ * @returns {Promise<Record<string, any>>}
+ */
+export async function readMergedTranslationBundle(language) {
+  const legacyAll = JSON.parse(await readFile(new URL("../universities_translations.json", ADMISSIONS_DIR), "utf8"));
+  const legacyPack = { ...(legacyAll?.languages?.[language] || {}) };
+  let admPack = {};
+  try {
+    admPack = JSON.parse(await readFile(new URL(`translations/${language}.json`, ADMISSIONS_DIR), "utf8"));
+  } catch {
+    return legacyPack;
+  }
+  const shared = admPack.shared && typeof admPack.shared === "object" ? admPack.shared : {};
+  const resolveText = (item) => {
+    if (!item || typeof item !== "object") return null;
+    if (typeof item.text === "string") return item.text;
+    if (typeof item.ref === "string" && typeof shared[item.ref]?.text === "string") return shared[item.ref].text;
+    return null;
+  };
+  const admissions_entries = {};
+  for (const [addr, item] of Object.entries(admPack.entries || {})) {
+    const text = resolveText(item);
+    if (typeof text === "string") admissions_entries[addr] = text;
+  }
+  const admissions_fields = {};
+  for (const [skey, item] of Object.entries(shared)) {
+    if (skey.startsWith("field:") && typeof item?.text === "string") {
+      admissions_fields[skey.slice(6)] = item.text;
+    }
+  }
+  const admissions_summaries = {};
+  for (const [addr, item] of Object.entries(admPack.summaries || {})) {
+    const secs = item?.sections;
+    if (!secs || typeof secs !== "object") continue;
+    const out = {};
+    for (const [sec, val] of Object.entries(secs)) {
+      const text = typeof val === "string" ? val : resolveText(val);
+      if (typeof text === "string") out[sec] = text;
+    }
+    if (Object.keys(out).length) admissions_summaries[addr] = out;
+  }
+  return { ...legacyPack, admissions_entries, admissions_fields, admissions_summaries };
+}
+
 export function contextDateRecords(records, resolved) {
   const factIds = new Set((resolved.facts || []).map((row) => row.id));
   const optionId = resolved.selected_option?.id;

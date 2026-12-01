@@ -126,10 +126,13 @@ function recordEvent(resolved, row, record) {
   const time = !record.time_source || timeSourceUrl ? record.time || record.time_text || "" : "";
   const name = record.name || "";
   return { id: `${row.id}:${record.event}:${record.date}:${name}`, kind: record.event, name, title: name || option?.title || resolved.selected_route.title,
+    nameId: name && record.id ? `${record.id}#/name` : "",
     deadline: record.date, time, timezone: time ? record.timezone_label || "" : "", timezoneId: time ? record.timezone || "" : "", sourceFactId: row.id,
     sourceUrl: record.source_url || sourceUrlOf(resolved, row), cycle: record.cycle || row.scope?.cycle || "",
+    cycleId: record.cycle && record.id ? `${record.id}#/cycle` : (row.scope?.cycle && row.id ? `${row.id}#/scope/cycle` : ""),
     scope: [option?.title, resolved.selected_route.title].filter(Boolean).join(" · "),
     applicantCategoryLabel: (record.applicant_categories || row.scope?.applicant_categories || []).join("; "),
+    applicantCategoryId: record.applicant_categories?.length && record.id ? `${record.id}#/applicant_categories` : (row.scope?.applicant_categories?.length && row.id ? `${row.id}#/scope/applicant_categories` : ""),
     publicationStatus: record.past_cycle ? "published_dated_reference" : row.publication_status, applicationCategory: record.application_category || "",
     examId: record.exam_id || "", timeSourceUrl: record.time_source ? timeSourceUrl : "" };
 }

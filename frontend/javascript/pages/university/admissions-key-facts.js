@@ -5,7 +5,7 @@ import { ASSESSMENT_RECORD_DOMAINS, admissionDeadlineTitle, admissionsCycleLabel
 import { formatPublishedDate } from "./admissions-presentation.js";
 import { getReviewedDeadlineEvents, groupedDateRecords, hasDateRecords, nextAnnualOccurrence, publishedDateText, publishesDateRecords } from "./reviewed-dates.js";
 import { isEvidenceReviewed, isPublishedReference, isReviewedPublished } from "./admissions-status.js";
-import { translateAdmissionSummary, translateAdmissionText } from "../../university-translations.js";
+import { translateAdmissionEntry } from "../../university-translations.js";
 import { heroIcon } from "../../icons.js";
 import { badgeClass } from "../../components/badge.js";
 import { getExamDisplayName } from "../../utils/config.js";
@@ -269,7 +269,7 @@ const applicationPeriod = resolved => deadlineRows(resolved).flatMap(row => grou
 // A rolling intake and dates not yet published for some applicants are said beside the period, so it is not read as a deadline.
 function periodAnswer(period, terms, extraNotes = []) {
   const notes = [period.rolling ? label("deadline_rolling") : "", period.international_dates_pending ? label("deadline_international_tba") : "", ...extraNotes].filter(Boolean);
-  return { status: "period", tone: "", terms, notes, text: tFormat("university.admissions.key_facts.deadline_period", { period: translateAdmissionText(period.text, period.text) }) };
+  return { status: "period", tone: "", terms, notes, text: tFormat("university.admissions.key_facts.deadline_period", { period: translateAdmissionEntry(period.id ? `${period.id}#/text` : "", period.text) }) };
 }
 
 export function deadlineFact(resolved, now = new Date(), { profileExamIds = [] } = {}) {
@@ -387,7 +387,9 @@ export function costFact(resolved, budgetUsd, { original = false } = {}) {
     ? tFormat("university.admissions.key_facts.cost_tuition_share", { tuition: formatPriceRange(costs.tuition.min, costs.tuition.max, costs.tuition.currency, priceOptions) }) : "";
   // The amount and its basis are also returned separately, so a summary can lead with the figure.
   const originalPriceNote = original ? "" : originalPriceDisclosure(quote.min, quote.max, quote.currency);
-  const parts = { amount, basis, period: quote.period || "", originalPriceNote };
+  const periodRecord = quote.period ? (resolved?.price_records || []).find(record => (!quote.fact_ids?.length || quote.fact_ids.includes(record.fact_id)) && record.period_label === quote.period) : null;
+  const periodId = periodRecord?.id ? `${periodRecord.id}#/period_label` : "";
+  const parts = { amount, basis, period: quote.period || "", periodId, originalPriceNote };
   // A monthly estimate is shown as published, beside the price, and never multiplied into a yearly total.
   const monthly = monthlyLivingEstimates(resolved);
   parts.livingMonthlyNote = monthly.length ? tFormat("university.admissions.key_facts.cost_living_monthly", {
@@ -401,7 +403,7 @@ export function costFact(resolved, budgetUsd, { original = false } = {}) {
     per_term: formatPriceRange(entry.per_term, entry.per_term, entry.currency, priceOptions), terms: entry.terms })).join(" ");
   const notes = [originalPriceNote, breakdown || tuitionShare, parts.termNote, parts.livingYearNote, parts.livingMonthlyNote, quote.period ? tFormat("university.admissions.key_facts.cost_period", {
     // Only an explicit entry label names an intake; an academic-year price period stays as published.
-    period: /\bentry\b/i.test(quote.period) ? admissionsCycleLabel(quote.period) || quote.period : quote.period }) : ""];
+    period: /\bentry\b/i.test(quote.period) ? admissionsCycleLabel(quote.period, { id: periodId }) || quote.period : quote.period }) : ""];
   const referenceNote = breakdown || tuitionShare || (quote.calculation === "tuition_plus_living_range"
     ? t("university.admissions.key_facts.cost_calculated_reference") : "");
   // The explanation is general: the university, not the applicant's nationality or residence, sets the classification.
@@ -409,7 +411,10 @@ export function costFact(resolved, budgetUsd, { original = false } = {}) {
   const feeStatusDepends = quote.fee_status_match === "unknown" && (quote.fee_codes || []).length > 1;
   if (feeStatusDepends) notes.push(label("cost_fee_status"), t("university.admissions.glossary.fee_status.text"));
   const uncodedCategories = quote.fee_status_match === "not_required" && (quote.fee_statuses || []).length > 1
-    ? quote.fee_statuses.map(status => translateAdmissionSummary(status) || status) : [];
+    ? quote.fee_statuses.map(status => {
+      const record = (resolved?.price_records || []).find(item => (!quote.fact_ids?.length || quote.fact_ids.includes(item.fact_id)) && item.fee_category?.label === status);
+      return translateAdmissionEntry(record?.id ? `${record.id}#/fee_category/label` : "", status);
+    }) : [];
   // Named, never chosen: the comparison repeats the same line under its price.
   parts.feeCategoryNote = uncodedCategories.length ? tFormat("university.admissions.key_facts.cost_fee_category", { categories: uncodedCategories.join(", ") }) : "";
   if (parts.feeCategoryNote) notes.push(parts.feeCategoryNote);
@@ -446,7 +451,7 @@ function fundingPolicy(rows) {
   for (const row of rows.filter(item => item.applicability?.route === "matched")) {
     for (const field of FUNDING_POLICY_FIELDS) {
       const statement = typeof row.value?.[field] === "string" ? row.value[field].trim() : "";
-      if (statement) return translateAdmissionText(statement, statement);
+      if (statement) return translateAdmissionEntry(row.id ? `${row.id}#/value/${field}` : "", statement);
     }
   }
   return "";

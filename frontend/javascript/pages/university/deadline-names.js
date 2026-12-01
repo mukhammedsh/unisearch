@@ -1,7 +1,7 @@
 // Readable names of reviewed deadline entries whose records keep the research key of their source table, and the label of
 // a dated reference from an earlier cycle. The record keeps the key; only the page shows the localized name.
 import { t, tFormat } from "../../i18n.js";
-import { translateAdmissionSummary } from "../../university-translations.js";
+import { translateAdmissionEntry, translateAdmissionSummary } from "../../university-translations.js";
 
 // Applicant categories that a reviewed fact keeps as a code, checked against the official pages on 2026-12-01.
 // Stanford's "external_applicant" is a graduate applicant who is not a current Stanford student (current students apply
@@ -23,9 +23,11 @@ const APPLICANT_CATEGORY_KEYS = Object.fromEntries([
  *   replaces coded categories (the comparison PDF lists published wording untranslated).
  * @returns {string}
  */
-export function applicantCategoryText(label, { translateWording = true } = {}) {
+export function applicantCategoryText(label, { translateWording = true, id = "" } = {}) {
   const text = String(label || "");
-  const translate = value => (translateWording ? translateAdmissionSummary(value, { section: "applicant_scope" }) || translateAdmissionSummary(value) || value : value);
+  const translate = value => (translateWording
+    ? (id ? translateAdmissionSummary(id, { section: "applicant_scope" }) || translateAdmissionEntry(id, value) : translateAdmissionEntry("", value)) || value
+    : value);
   const parts = text.split("; ");
   // Published wording keeps its whole-label translation; only a coded category is read part by part.
   if (!parts.some(part => APPLICANT_CATEGORY_KEYS[part])) return text ? translate(text) : "";

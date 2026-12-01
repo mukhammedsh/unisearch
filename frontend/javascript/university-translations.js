@@ -208,11 +208,55 @@ export function translateAdmissionText(value, fallback = "") {
   return translateStandaloneLabel(raw, pack?.admission_replace) || raw;
 }
 
-export function translateAdmissionSummary(value, { section = "" } = {}) {
-  const raw = String(value || "").trim();
-  if (section) return String(getPack()?.admission_summaries?.[raw]?.[section] || "");
+/**
+ * Look up a reviewed admissions translation by its stable entity/pointer ID.
+ * Falls back to universal single-word replacement labels or the source text.
+ * @param {string} id
+ * @param {string} [fallback=""]
+ * @returns {string}
+ */
+export function translateAdmissionEntry(id, fallback = "") {
+  const raw = String(fallback || "").trim();
+  const key = String(id || "").trim();
+  if (!key && !raw) return "";
   if (normalizeLang(getCurrentLanguage()) === "eng") return raw;
-  return String(getPack()?.admission_exact?.[raw] || "");
+  const pack = getPack();
+  const entries = pack && typeof pack.admissions_entries === "object" ? pack.admissions_entries : null;
+  if (entries && key && Object.hasOwn(entries, key)) return String(entries[key]);
+  return raw ? (translateStandaloneLabel(raw, pack?.admission_replace) || raw) : "";
+}
+
+/**
+ * Look up a localized field label for a reviewed admissions JSON key.
+ * @param {string} fieldKey
+ * @param {string} [fallback=""]
+ * @returns {string}
+ */
+export function translateAdmissionField(fieldKey, fallback = "") {
+  const key = String(fieldKey || "").trim();
+  if (!key) return String(fallback || "");
+  if (normalizeLang(getCurrentLanguage()) === "eng") return String(fallback || "");
+  const fields = getPack()?.admissions_fields;
+  if (fields && typeof fields === "object" && Object.hasOwn(fields, key)) {
+    return String(fields[key]);
+  }
+  return String(fallback || "");
+}
+
+/**
+ * Look up a reviewed admissions section summary by stable entity/pointer ID and section.
+ * @param {string} id
+ * @param {{ section?: string }} [options]
+ * @returns {string}
+ */
+export function translateAdmissionSummary(id, { section = "" } = {}) {
+  const key = String(id || "").trim();
+  const sec = String(section || "").trim();
+  if (!key || !sec) return "";
+  const sums = getPack()?.admissions_summaries;
+  return sums && typeof sums === "object" && Object.hasOwn(sums, key)
+    ? String(sums[key]?.[sec] || "")
+    : "";
 }
 
 export function translateFundingAwardField(award, field, value) {
@@ -221,7 +265,7 @@ export function translateFundingAwardField(award, field, value) {
   const awardId = String(award?.id || "").trim();
   const fieldKey = String(field || "").trim();
   if (!awardId || !fieldKey) return raw;
-  const localized = translateAdmissionSummary(raw) || translateAdmissionText(raw, raw);
+  const localized = translateAdmissionText(raw, raw);
   return t(`university.finance.award.copy.${awardId}.${fieldKey}`, localized);
 }
 
@@ -242,12 +286,25 @@ export function translateTrackLabel(value, fallback = "") {
   return out !== raw ? out : translateStandaloneLabel(raw, pack?.track_label_fallback_replace) || raw;
 }
 
-export function translateProgramName(value, fallback = "") {
+export function translateProgramName(value, fallback = "", { optionId = "", preferBase = false } = {}) {
   const raw = String(value || "").trim();
-  if (!raw) return String(fallback || "");
-  if (normalizeLang(getCurrentLanguage()) === "eng") return raw;
+  const id = String(optionId || "").trim();
+  if (!raw && !id) return String(fallback || "");
+  if (normalizeLang(getCurrentLanguage()) === "eng") return raw || String(fallback || "");
 
   const pack = getPack();
+  if (id) {
+    const entries = pack && typeof pack.admissions_entries === "object" ? pack.admissions_entries : null;
+    if (entries) {
+      const addr = preferBase ? `${id}#/program_name` : `${id}#/title`;
+      if (Object.hasOwn(entries, addr)) return String(entries[addr]);
+      if (!preferBase && Object.hasOwn(entries, `${id}#/program_name`) && !raw.includes("(")) {
+        return String(entries[`${id}#/program_name`]);
+      }
+    }
+    return raw || String(fallback || "");
+  }
+
   const map = pack && typeof pack.program_names === "object" ? pack.program_names : null;
   if (map) {
     const k = normalizeTranslationKey(raw);
@@ -258,12 +315,18 @@ export function translateProgramName(value, fallback = "") {
   return raw;
 }
 
-export function translateFactSource(value, fallback = "") {
+export function translateFactSource(value, fallback = "", { sourceId = "" } = {}) {
   const raw = String(value || fallback || "").trim();
-  if (!raw) return String(fallback || "");
-  if (normalizeLang(getCurrentLanguage()) === "eng") return raw;
+  const id = String(sourceId || "").trim();
+  if (!raw && !id) return String(fallback || "");
+  if (normalizeLang(getCurrentLanguage()) === "eng") return raw || String(fallback || "");
 
   const pack = getPack();
+  if (id) {
+    const entries = pack && typeof pack.admissions_entries === "object" ? pack.admissions_entries : null;
+    return entries && Object.hasOwn(entries, id) ? String(entries[id]) : (raw || String(fallback || ""));
+  }
+
   const map = pack && typeof pack.fact_sources === "object" ? pack.fact_sources : null;
   if (map && map[raw]) return String(map[raw]);
 

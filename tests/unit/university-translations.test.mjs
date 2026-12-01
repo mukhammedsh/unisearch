@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { initTestI18n, tryFetchLocalizationJson } from "./helpers/i18n-test-loader.mjs";
+import { readMergedTranslationBundle } from "./admissions-catalog-fixture.mjs";
 
-const backendPacks = JSON.parse(await readFile(new URL("../../backend/data/universities_translations.json", import.meta.url), "utf8"));
+const kazBundle = await readMergedTranslationBundle("kaz");
 
 const calls = [];
 let kazApiUnavailable = false;
@@ -24,7 +25,7 @@ global.fetch = async (url) => {
     return {
       ok: true,
       headers: { get: () => "application/json" },
-      json: async () => ({ lang: "kaz", data: backendPacks.languages.kaz }),
+      json: async () => ({ lang: "kaz", data: kazBundle }),
     };
   }
   if (target.includes("/universities/translations?lang=rus")) {
@@ -38,6 +39,17 @@ global.fetch = async (url) => {
           words: { custom_word: "Слово", "common.placeholder_unknown": "Нет данных: {field}" },
           university_names: { "test-university": "Тестовый университет" },
           admission_exact: { "Official route": "Официальный путь" },
+          admissions_entries: {
+            "fact-1#/value": "Перевод по стабильному ID",
+            "src-1": "Официальный источник по ID",
+            "opt-1#/program_name": "Программная инженерия",
+          },
+          admissions_fields: {
+            interpretation_boundary: "Граница толкования",
+          },
+          admissions_summaries: {
+            "fact-1": { requirements: "Сводка требований по ID" },
+          },
           admission_replace: [["Academic", "Академический"], ["Interview", "Собеседование"], ["transcript", "транскрипт"], ["Application fee", "Регистрационный сбор"], ["document", "документ"], ["final", "финальный"]],
           track_labels: { merit_grant: "Грант за заслуги" },
           track_label_fallback_replace: [["Paid", "Платное"]],
@@ -51,7 +63,7 @@ global.fetch = async (url) => {
     if (kazApiUnavailable) return { ok: false, status: 503, json: async () => ({}) };
     return {
       ok: true,
-      json: async () => ({ lang: "kaz", data: backendPacks.languages.kaz }),
+      json: async () => ({ lang: "kaz", data: kazBundle }),
     };
   }
   return { ok: false, status: 503, json: async () => ({}) };
@@ -76,8 +88,15 @@ test("university translation packs load once per language and drive typed transl
   assert.equal(translations.translateUniversityName("", "Fallback"), "Fallback");
   assert.equal(translations.translateAdmissionText("Official route"), "Официальный путь");
   assert.equal(translations.translateAdmissionText("Interview required"), "Interview required");
-  assert.equal(translations.translateAdmissionSummary("Official route"), "Официальный путь");
+  assert.equal(translations.translateAdmissionEntry("fact-1#/value", "English fallback"), "Перевод по стабильному ID");
+  assert.equal(translations.translateAdmissionEntry("stale-id#/value", "Updated English source"), "Updated English source");
+  assert.equal(translations.translateAdmissionField("interpretation_boundary", "Interpretation boundary"), "Граница толкования");
+  assert.equal(translations.translateAdmissionSummary("fact-1", { section: "requirements" }), "Сводка требований по ID");
+  assert.equal(translations.translateAdmissionSummary("Official route"), "");
   assert.equal(translations.translateAdmissionSummary("Interview required"), "");
+  assert.equal(translations.translateProgramName("Software Engineering", "Software Engineering", { optionId: "opt-1", preferBase: true }), "Программная инженерия");
+  assert.equal(translations.translateFactSource("Source fallback", "Source fallback", { sourceId: "src-1" }), "Официальный источник по ID");
+  assert.equal(translations.translateFactSource("Updated source", "Updated source", { sourceId: "missing-src" }), "Updated source");
   assert.equal(translations.translateTrackLabel("Merit Grant"), "Грант за заслуги");
   assert.equal(translations.translateTrackLabel("Paid"), "Платное");
   assert.equal(translations.translateTrackLabel("Paid route"), "Paid route");

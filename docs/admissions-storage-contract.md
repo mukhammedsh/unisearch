@@ -117,6 +117,16 @@ Preparation, the rebuild command below and `npm run audit:data` use one index bu
 
 Without `--write` the command only reports whether `index.json` is current (exit code 1 when stale). `--write` replaces it atomically after the complete rebuild; any failure leaves the previous index unchanged.
 
+### ID-indexed admissions translations
+
+Reviewed-institution translations live in `backend/data/admissions/translations/{eng,rus,kaz}.json` (`schema_version: 1`) instead of English-text lookup maps. Each file stores:
+
+- `shared`: deduplicated phrase translations (`s:<hash>`) and localized field/column labels (`field:<key>`), each with `text` and `source_sha256`.
+- `entries`: translations addressed by stable entity and RFC 6901 JSON Pointer IDs (`<fact_id>#<pointer>`, `<unknown_id>#<pointer>`, `<option_id>#<pointer>`, `<route_id>#<pointer>`, `<record_id>#<pointer>`, or `<source_id>`), referencing `shared` or carrying inline `text`, plus `source_sha256` of the cleaned English original.
+- `summaries`: section summaries (`study`, `requirements`, `application`, `deadlines`, `costs`, `funding`) keyed by `<fact_id>`, `<fact_id>#/value/<field>`, `<option_id>#/overviews/<idx>/text`, or `<entity_id>#/scope/applicant_categories` / `#/applicant_categories`, each with `source_sha256` and per-section text or `shared` refs.
+
+Runtime packing (`/universities/translations` and `build_static_snapshot.py`) verifies every `source_sha256` against the current editorial-cleaned English original, omits any stale entry rather than serving mismatched text, and sends compact `id -> text` maps (`admissions_entries`, `admissions_fields`, `admissions_summaries`) without hashes. `npm run audit:data` fails on broken addresses, missing or malformed `source_sha256`, or stale hashes, and reports `rus`/`kaz` coverage and parity. `backend/data/universities_translations.json` retains `admission_exact` only for the 46 non-reviewed institutions.
+
 ## Shared representation
 
 The envelope identifies the contract version and contains four institution records. Preparation explicitly emits `runtime_active: false`; the production loader requires `runtime_active: true` after the coordinated review and activation. The shared shape supports both states without changing evidence records. Each institution retains its catalog snapshot and an input manifest with repository-relative paths and SHA-256 hashes. The blocks only maintainers use (`organization`, `dossier_metadata`, `collection_tasks`, `supporting_records`, `historical_provenance`) are stored per institution in `backend/data/admissions/research.json` (`admissions-research-1.0`) instead of the runtime snapshot; the backend does not read that file. Hashes identify the exact input bytes; they do not establish source freshness or research completeness.

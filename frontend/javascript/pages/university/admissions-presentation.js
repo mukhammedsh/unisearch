@@ -3,10 +3,10 @@ import { formatPrice, formatPriceRange } from "../../currency.js";
 import { getCurrentLanguage, t, tFormat } from "../../i18n.js";
 import { admissionsCycleLabel, admissionDeadlineTitle, admissionWindowName, renderAdmissionsContext, renderAdmissionsUnknowns, renderAdmissionsValue } from "./admissions-render.js";
 import { datedReferenceLabel } from "./deadline-names.js";
-import { factDateRecords, getReviewedDeadlineEvents, groupedDateRecords, hasDateRecords, publishedCategories, publishedDateText, publishesDateRecords } from "./reviewed-dates.js";
+import { factDateRecords, getReviewedDeadlineEvents, groupedDateRecords, hasDateRecords, publishedDateText, publishesDateRecords } from "./reviewed-dates.js";
 import { monthlyLivingEstimates } from "./admissions-living.js";
 import { trStudyMode } from "../_shared.js";
-import { translateAdmissionSummary, translateFactSource } from "../../university-translations.js";
+import { translateAdmissionEntry, translateAdmissionSummary, translateFactSource } from "../../university-translations.js";
 import { glossaryTerms, renderTermList } from "./admissions-glossary.js";
 import { isEvidenceReviewed as evidenceReviewed, isPublishedReference, isReviewedPublished as reviewed, needsResolution, publicationState, reviewNeedsResolution, reviewState } from "./admissions-status.js";
 
@@ -65,7 +65,7 @@ function createSourceRegistry(resolved) {
       if (!url) continue;
       let entry = entries.get(url);
       if (!entry) entries.set(url, entry = { number: entries.size + 1, url, titles: new Set(), dates: new Set() });
-      if (source.title) entry.titles.add(translateFactSource(source.title, source.title));
+      if (source.title) entry.titles.add(translateFactSource(source.title, source.title, { sourceId: source.id }));
       if (source.checked_at) entry.dates.add(source.checked_at);
       if (!cited.includes(entry)) cited.push(entry);
     }
@@ -181,10 +181,27 @@ function sourceSummaries(rows, resolved, section) {
     .filter(row => evidenceReviewed(row) || needsResolution(row)).filter(row => !row.scope?.levels?.length || !resolved.selected_option?.levels?.length
     || row.scope.levels.some(level => resolved.selected_option.levels.includes(level))).sort((left, right) => Number(linked(right, resolved)) - Number(linked(left, resolved))).map(row => {
     const value = row.value || {};
-    const values = typeof value === "string" ? [value] : [JSON.stringify(value), value.full_course_specific_academic_requirement_and_exceptions, value.A_level_rules_by_option_panel, value.IB_rules_by_option_panel, ...Object.values(value)].flat();
+    const escapePtr = segment => String(segment).replace(/~/g, "~0").replace(/\//g, "~1");
+    const subCandidates = [];
+    if (value && typeof value === "object" && !Array.isArray(value)) {
+      const priorityKeys = ["full_course_specific_academic_requirement_and_exceptions", "A_level_rules_by_option_panel", "IB_rules_by_option_panel"];
+      const seenKeys = new Set();
+      for (const k of [...priorityKeys, ...Object.keys(value)]) {
+        if (seenKeys.has(k) || !Object.hasOwn(value, k)) continue;
+        seenKeys.add(k);
+        const entry = value[k];
+        if (typeof entry === "string") subCandidates.push(`${row.id}#/value/${escapePtr(k)}`);
+        else if (Array.isArray(entry)) {
+          entry.forEach((item, idx) => {
+            if (typeof item === "string") subCandidates.push(`${row.id}#/value/${escapePtr(k)}/${idx}`);
+          });
+        }
+      }
+    }
+    const candidateIds = typeof value === "string" ? [row.id] : [row.id, ...subCandidates];
     const status = reviewState(row) === "carried_forward" ? "carried_forward" : evidenceReviewed(row) ? "reviewed" : reviewNeedsResolution(row) ? "conflict" : "unverified";
     // An excerpt that would read exactly like one already shown on this tab (same text, sources, period and status) is printed once.
-    const texts = [...new Set([...new Set(values.filter(item => typeof item === "string"))].map(item => translateAdmissionSummary(item, { section })).filter(Boolean))].filter(text => {
+    const texts = [...new Set([...new Set(candidateIds)].map(id => translateAdmissionSummary(id, { section })).filter(Boolean))].filter(text => {
       const key = JSON.stringify([text, sourceUrls(row), period(row) || row.scope?.cycle || "", status]);
       if (seen.has(key)) return false;
       seen.add(key);
@@ -213,16 +230,23 @@ function aidSummary(rows, resolved) {
   const priority = groupedDateRecords(resolved, process.id, "aid_priority");
   const dates = stages.map(([stage, name]) => [name, priority.find(record => record.name === stage)]).filter(([, record]) => record)
     .map(([name, record]) => [escapeHtml(name), escapeHtml(formatPublishedDate(publishedDateText(record)))]);
-  const text = value => escapeHtml(translateAdmissionSummary(value) || label("summary_translation_missing"));
-  const documents = process.value.required.filter(item => item !== "FAFSA for federal-aid eligible domestic applicants").map(item =>
-    item === "CSS Profile" ? `${escapeHtml(label("aid_css"))}${international ? ` ${escapeHtml(tFormat("university.admissions.reading.aid_css_code", { code: international.value.css_code }))}` : ""}${renderTermList(["css_profile"], resolved.readingTerms)}` : text(item));
+  const isEng = getCurrentLanguage() === "eng";
+  const text = (id, fallback) => escapeHtml(isEng ? fallback : translateAdmissionEntry(id, "") || label("summary_translation_missing"));
+  const documents = process.value.required
+    .map((item, index) => ({ item, index }))
+    .filter(({ item }) => item !== "FAFSA for federal-aid eligible domestic applicants")
+    .map(({ item, index }) => (
+      item === "CSS Profile"
+        ? `${escapeHtml(label("aid_css"))}${international ? ` ${escapeHtml(tFormat("university.admissions.reading.aid_css_code", { code: international.value.css_code }))}` : ""}${renderTermList(["css_profile"], resolved.readingTerms)}`
+        : text(`${process.id}#/value/required/${index}`, item)
+    ));
   const timeline = dates.length ? table(label("aid_priority_dates"), [label("window"), label("aid_by")], dates) : "";
   // The need policy is the Costs tab's funding answer above, so this section keeps only what to prepare and when.
   return `<section class="admissions-reading__section" data-aid-summary><h3>${escapeHtml(label("aid_title"))}</h3><p>${escapeHtml(label("aid_explained"))}</p>
     <h4>${escapeHtml(label("aid_documents"))}</h4><ol class="admissions-catalog__items">${documents.map(document => `<li>${document}</li>`).join("")}</ol>
     ${timeline}
-    ${international ? `<h4>${escapeHtml(label("aid_finances_title"))}</h4>${renderAdmissionsValue((international.value.parent_finances || []).map(value => translateAdmissionSummary(value) || label("summary_translation_missing")))}${["separated_divorced_parents", "non_english", "submission"].filter(key => international.value[key]).map(key => `<p>${text(international.value[key])}</p>`).join("")}${sourceNote(international, resolved)}` : ""}
-    ${process.value.late ? `<p>${text(process.value.late)}</p>` : ""}${sourceNote(process, resolved)}</section>`;
+    ${international ? `<h4>${escapeHtml(label("aid_finances_title"))}</h4>${renderAdmissionsValue((international.value.parent_finances || []).map((val, index) => (isEng ? val : translateAdmissionEntry(`${international.id}#/value/parent_finances/${index}`, "") || label("summary_translation_missing"))))}${["separated_divorced_parents", "non_english", "submission"].filter(key => international.value[key]).map(key => `<p>${text(`${international.id}#/value/${key}`, international.value[key])}</p>`).join("")}${sourceNote(international, resolved)}` : ""}
+    ${process.value.late ? `<p>${text(`${process.id}#/value/late`, process.value.late)}</p>` : ""}${sourceNote(process, resolved)}</section>`;
 }
 
 function table(caption, headings, rows) {
@@ -263,11 +287,11 @@ function requirements(rows, resolved, coveredFactIds = null) {
         "Two teacher recommendations": "document_references",
         "SAT or ACT": "document_tests",
       };
-      const items = hasAcademicTests || coveredFactIds?.size
-        ? value.required.filter(item => !TEST_ONLY_DOCUMENT.test(item))
-        : value.required;
+      const items = value.required
+        .map((item, index) => ({ item, index }))
+        .filter(({ item }) => !(hasAcademicTests || coveredFactIds?.size) || !TEST_ONLY_DOCUMENT.test(item));
       if (!items.length) return "";
-      return `<section class="admissions-reading__section"><h3>${escapeHtml(label("documents"))}</h3>${renderAdmissionsValue(items.map(item => documentLabels[item] ? label(documentLabels[item]) : translateAdmissionSummary(item) || item))}${sourceNote(row, resolved)}</section>`;
+      return `<section class="admissions-reading__section"><h3>${escapeHtml(label("documents"))}</h3>${renderAdmissionsValue(items.map(({ item, index }) => documentLabels[item] ? label(documentLabels[item]) : translateAdmissionEntry(`${row.id}#/value/required/${index}`, item)))}${sourceNote(row, resolved)}</section>`;
     }
     return "";
   }).join("");
@@ -310,11 +334,16 @@ function deadlines(rows, resolved) {
       // The reply wording an entry publishes ("mid-December") stays as published, in its own column.
       const replies = group(row, "entries").filter(record => record.event === "reply");
       const reply = record => replies.find(item => item.name === record.name);
-      const entries = windows.map(record => [
-        escapeHtml(admissionsCycleLabel(record.name)), shown(record),
-        escapeHtml(translateAdmissionSummary(JSON.stringify(publishedCategories(record)), { section: "applicant_scope" }) || translateAdmissionSummary(publishedCategories(record), { section: "applicant_scope" }) || label("check_source_conditions")),
-        ...(replies.length ? [reply(record) ? shown(reply(record)) : escapeHtml(label("unknown"))] : []),
-      ]);
+      const entries = windows.map(record => {
+        const catId = Array.isArray(record.applicant_categories) && record.applicant_categories.length
+          ? `${record.id}#/applicant_categories`
+          : (row.id ? `${row.id}#/scope/applicant_categories` : "");
+        return [
+          escapeHtml(admissionsCycleLabel(record.name, { id: record.id ? `${record.id}#/name` : "" })), shown(record),
+          escapeHtml((catId ? (translateAdmissionSummary(catId, { section: "applicant_scope" }) || translateAdmissionEntry(catId, "")) : "") || label("check_source_conditions")),
+          ...(replies.length ? [reply(record) ? shown(reply(record)) : escapeHtml(label("unknown"))] : []),
+        ];
+      });
       return `<section class="admissions-reading__section" data-transfer-windows>${table(label("application_dates"), [label("window"), label("apply_by"), label("applicant_scope"), ...(replies.length ? [label("reply_by")] : [])], entries)}${sourceNote(row, resolved)}</section>`;
     }
     const programs = group(row, "programs");
@@ -396,7 +425,7 @@ function finance(rows, resolved) {
     const availability = row.value.availability;
     const status = availability === "excluded_by_published_course_rules" ? "funding_excluded"
       : availability === "not_established" ? "funding_unconfirmed" : "potential_aid";
-    return `<section class="admissions-reading__section" data-funding-availability="${escapeHtmlAttr(availability || "conditional")}"><h3>${escapeHtml(row.value.funding_program === "Need-based Aid" ? label("aid_title") : row.value.funding_program)}</h3><p>${escapeHtml(label(status))}</p>${row.value.eligibility_note ? `<p>${escapeHtml(translateAdmissionSummary(row.value.eligibility_note) || row.value.eligibility_note)}</p>` : ""}${sourceNote(row, resolved)}</section>`;
+    return `<section class="admissions-reading__section" data-funding-availability="${escapeHtmlAttr(availability || "conditional")}"><h3>${escapeHtml(row.value.funding_program === "Need-based Aid" ? label("aid_title") : row.value.funding_program)}</h3><p>${escapeHtml(label(status))}</p>${row.value.eligibility_note ? `<p>${escapeHtml(translateAdmissionEntry(`${row.id}#/value/eligibility_note`, row.value.eligibility_note))}</p>` : ""}${sourceNote(row, resolved)}</section>`;
   }).join("");
   // Without a published budget the tab's cost answer above already says what is known; no extra note repeats it.
   return `${budgetHtml}${fundingHtml}`;
@@ -424,8 +453,8 @@ export function publishedTuitionQuotes(row, optionId, priceRecords = []) {
   if (!reviewed(row) && !(publishedReference && evidenceReviewed(row))) return [];
   if (tuition.length) return tuition.filter(quote => TABLE_BILLING_PERIODS.has(quote.billing_period) && Number.isFinite(quote.amount) && quote.amount >= 0 && quote.currency
     && (!quote.option_ids?.length || quote.option_ids.includes(optionId))).map(quote => ({
-    feeStatus: translateAdmissionSummary(quote.fee_category?.label) || quote.fee_category?.label || "",
-    campus: translateAdmissionSummary(quote.campus) || quote.campus || "", currency: "",
+    feeStatus: quote.fee_category?.label ? translateAdmissionEntry(quote.id ? `${quote.id}#/fee_category/label` : "", quote.fee_category.label) : "",
+    campus: quote.campus ? translateAdmissionEntry(quote.id ? `${quote.id}#/campus` : "", quote.campus) : "", currency: "",
     studyYears: quote.study_years?.length ? tFormat("universities.cost.study_years", { years: quote.study_years.join(", ") }) : "",
     reference: quote.reference_only ? t("universities.cost.reference_short") : "",
     // The amount already names its currency in the reader's display setting.
@@ -466,7 +495,7 @@ function livingReferences(rows, resolved) {
     const money = amount => escapeHtml(formatPrice(amount, value.currency));
     const range = value.average_9months;
     if (!Number.isFinite(range.min) || !Number.isFinite(range.max)) return "";
-    return `<section class="admissions-reading__section" data-living-reference><h3>${escapeHtml(label("living_reference"))} · ${escapeHtml(translateAdmissionSummary(value.cycle) || value.cycle)}</h3><dl class="admissions-reading__costs"><div><dt>${escapeHtml(label("living_nine_months"))}</dt><dd>${escapeHtml(formatPriceRange(range.min, range.max, value.currency))}</dd></div><div><dt>${escapeHtml(label("living_twelve_months"))}</dt><dd>${money(value.private_sector_total_12months)}</dd></div></dl><p>${escapeHtml(translateAdmissionSummary(value.exclusions) || value.exclusions)}</p><p class="admissions-reading__note">${escapeHtml(label("different_cost_periods"))}</p>${sourceNote(row, resolved)}</section>`;
+    return `<section class="admissions-reading__section" data-living-reference><h3>${escapeHtml(label("living_reference"))} · ${escapeHtml(translateAdmissionEntry(`${row.id}#/value/cycle`, value.cycle))}</h3><dl class="admissions-reading__costs"><div><dt>${escapeHtml(label("living_nine_months"))}</dt><dd>${escapeHtml(formatPriceRange(range.min, range.max, value.currency))}</dd></div><div><dt>${escapeHtml(label("living_twelve_months"))}</dt><dd>${money(value.private_sector_total_12months)}</dd></div></dl><p>${escapeHtml(translateAdmissionEntry(`${row.id}#/value/exclusions`, value.exclusions))}</p><p class="admissions-reading__note">${escapeHtml(label("different_cost_periods"))}</p>${sourceNote(row, resolved)}</section>`;
   }).join("");
 }
 
@@ -476,8 +505,10 @@ function livingReferences(rows, resolved) {
  */
 function monthlyLiving(resolved) {
   return monthlyLivingEstimates(resolved).map(entry => {
-    const conditions = [...new Set(entry.rows.flatMap(row => Array.isArray(row.conditions) ? row.conditions : []))]
-      .map(text => `<p>${escapeHtml(translateAdmissionSummary(text) || text)}</p>`).join("");
+    const conditions = [...new Set(entry.rows.flatMap(row => Array.isArray(row.conditions)
+      ? row.conditions.map((text, idx) => translateAdmissionEntry(row.id ? `${row.id}#/conditions/${idx}` : "", text))
+      : []))]
+      .map(text => `<p>${escapeHtml(text)}</p>`).join("");
     return `<section class="admissions-reading__section" data-living-monthly><h3>${escapeHtml(label("living_monthly"))}</h3><dl class="admissions-reading__costs"><div><dt>${escapeHtml(label("living_monthly_amount"))}</dt><dd>${escapeHtml(formatPriceRange(entry.amount, entry.amount, entry.currency))}</dd></div></dl>${conditions}${entry.rows.map(row => sourceNote(row, resolved)).join("")}</section>`;
   }).join("");
 }

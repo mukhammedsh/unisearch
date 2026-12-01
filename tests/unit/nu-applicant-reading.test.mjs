@@ -3,7 +3,7 @@ import { initTestI18n } from "./helpers/i18n-test-loader.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { contextDateRecords, readAdmissionsCatalog, readDateRecords, readPriceRecords } from "./admissions-catalog-fixture.mjs";
+import { contextDateRecords, readAdmissionsCatalog, readDateRecords, readMergedTranslationBundle, readPriceRecords, stripEditorialPayload } from "./admissions-catalog-fixture.mjs";
 
 global.fetch = async url => ({ ok: true, text: () => readFile(new URL(`../../frontend/${String(url).split("?")[0]}`, import.meta.url), "utf8") });
 const i18n = await import("../../frontend/javascript/i18n.js");
@@ -60,7 +60,7 @@ test("a reviewed untranslated NU study description remains visible with its offi
 });
 
 test("Russian NU Foundation translations render while English keeps the original facts", async () => {
-  const pack = JSON.parse(await readFile(new URL("../../backend/data/universities_translations.json", import.meta.url), "utf8")).languages.rus;
+  const pack = await readMergedTranslationBundle("rus");
   const { loadUniversityTranslationsForLanguage } = await import("../../frontend/javascript/university-translations.js");
   const previousFetch = global.fetch;
   global.fetch = async () => ({ ok: true, json: async () => ({ lang: "rus", data: pack }) });
@@ -82,12 +82,18 @@ test("Russian NU Foundation translations render while English keeps the original
 });
 
 test("all available NU overview descriptions and unknowns have Russian translations", async () => {
-  const pack = JSON.parse(await readFile(new URL("../../backend/data/universities_translations.json", import.meta.url), "utf8")).languages.rus;
-  const descriptions = nu.study_options.flatMap(option => option.evidence_profiles.map(profile => profile.attributes.description?.text).filter(Boolean));
-  descriptions.push(nu.facts.find(row => row.id === "nu-a-fact-nursing-study").value.content);
-  assert.equal(descriptions.length, 94);
-  for (const source of [...descriptions, ...nu.unknowns.flatMap(row => [row.reason, row.official_next_step])]) {
-    assert.match(pack.admission_exact[source] || "", /[а-яё]/iu, source);
+  const pack = await readMergedTranslationBundle("rus");
+  const overviewEntries = nu.study_options.flatMap(option => option.evidence_profiles
+    .filter(profile => profile.attributes.description?.text)
+    .map((profile, idx) => [`${option.id}#/overviews/${idx}/text`, profile.attributes.description.text]));
+  overviewEntries.push(["nu-a-fact-nursing-study#/value/content", nu.facts.find(row => row.id === "nu-a-fact-nursing-study").value.content]);
+  assert.equal(overviewEntries.length, 94);
+  for (const [addr] of overviewEntries) {
+    assert.match(pack.admissions_entries[addr] || "", /[а-яё]/iu, addr);
+  }
+  for (const row of stripEditorialPayload(nu.unknowns)) {
+    if (row.reason) assert.match(pack.admissions_entries[`${row.id}#/reason`] || "", /[а-яё]/iu, row.id);
+    if (row.official_next_step) assert.match(pack.admissions_entries[`${row.id}#/official_next_step`] || "", /[а-яё]/iu, row.id);
   }
 });
 
@@ -120,16 +126,17 @@ test("source-specific field labels translate without changing values or English"
 
 test("Russian NU source facts render their available narrative translations", () => {
   const originals = new Set(["TOEFL iBT Home Edition", "IELTS Indicator", "TOEFL Home Edition", "Academic IELTS"]);
-  const texts = new Set();
-  const collect = value => {
-    if (typeof value === "string" && value.length > 12 && value.includes(" ") && !/^(?:https?:|nu-)/.test(value) && !originals.has(value)) texts.add(value);
-    else if (Array.isArray(value)) value.forEach(collect);
-    else if (value && typeof value === "object") Object.values(value).forEach(collect);
+  const entries = new Map();
+  const esc = s => String(s).replace(/~/g, "~0").replace(/\//g, "~1");
+  const collect = (value, addr) => {
+    if (typeof value === "string" && value.length > 12 && value.includes(" ") && !/^(?:https?:|nu-)/.test(value) && !originals.has(value)) entries.set(addr, value);
+    else if (Array.isArray(value)) value.forEach((item, idx) => collect(item, `${addr}/${idx}`));
+    else if (value && typeof value === "object") Object.entries(value).forEach(([k, item]) => collect(item, `${addr}/${esc(k)}`));
   };
-  for (const fact of nu.facts) for (const key of ["value", "conditions", "conditions_and_exceptions", "exceptions"]) collect(fact[key]);
+  for (const fact of stripEditorialPayload(nu.facts)) for (const key of ["value", "conditions", "conditions_and_exceptions", "exceptions"]) collect(fact[key], `${fact.id}#/${key}`);
   setLanguage("rus", { emit: false });
-  const missing = [...texts].filter(text => !/[а-яё]/iu.test(renderAdmissionsValue(text)));
-  const missingSources = nu.sources.map(source => source.title).filter(title => !/[а-яё]/iu.test(translateFactSource(title)));
+  const missing = [...entries].filter(([addr, text]) => !/[а-яё]/iu.test(renderAdmissionsValue(text, {}, addr)));
+  const missingSources = nu.sources.filter(source => !/[а-яё]/iu.test(translateFactSource(source.title, source.title, { sourceId: source.id }))).map(s => s.title);
   setLanguage("eng", { emit: false });
   assert.deepEqual(missing, []);
   assert.deepEqual(missingSources, []);
@@ -154,15 +161,16 @@ test("Russian NU structured fact labels remain readable", () => {
 });
 
 test("Russian NU scope descriptions render without English fallback", () => {
-  const texts = new Set();
-  const collect = value => {
-    if (typeof value === "string" && value.length > 12 && value.includes(" ") && !/^(?:https?:|nu-)/.test(value)) texts.add(value);
-    else if (Array.isArray(value)) value.forEach(collect);
-    else if (value && typeof value === "object") Object.entries(value).filter(([key]) => !/(?:^|_)(?:ids?|refs?)$/.test(key)).forEach(([, entry]) => collect(entry));
+  const entries = new Map();
+  const esc = s => String(s).replace(/~/g, "~0").replace(/\//g, "~1");
+  const collect = (value, addr) => {
+    if (typeof value === "string" && value.length > 12 && value.includes(" ") && !/^(?:https?:|nu-)/.test(value)) entries.set(addr, value);
+    else if (Array.isArray(value)) value.forEach((item, idx) => collect(item, `${addr}/${idx}`));
+    else if (value && typeof value === "object") Object.entries(value).filter(([key]) => !/(?:^|_)(?:ids?|refs?)$/.test(key)).forEach(([key, entry]) => collect(entry, `${addr}/${esc(key)}`));
   };
-  for (const row of [...nu.facts, ...nu.unknowns]) collect(row.scope?.additional_dimensions);
+  for (const row of [...nu.facts, ...nu.unknowns]) collect(row.scope?.additional_dimensions, `${row.id}#/scope/additional_dimensions`);
   setLanguage("rus", { emit: false });
-  const missing = [...texts].filter(text => !/[а-яё]/iu.test(renderAdmissionsValue(text)));
+  const missing = [...entries].filter(([addr, text]) => !/[а-яё]/iu.test(renderAdmissionsValue(text, {}, addr)));
   setLanguage("eng", { emit: false });
   assert.deepEqual(missing, []);
 });

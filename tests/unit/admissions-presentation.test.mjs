@@ -186,7 +186,7 @@ test("periods are plain text: an entry year is stated once when shared, beside e
   setLanguage("eng", { emit: false });
   const { loadUniversityTranslationsForLanguage } = await import("../../frontend/javascript/university-translations.js");
   const originalFetch = global.fetch;
-  global.fetch = async () => ({ ok: true, json: async () => ({ lang: "eng", data: { admission_summaries: { "Rule A": { requirements: "Rule A" }, "Rule B": { requirements: "Rule B" } } } }) });
+  global.fetch = async () => ({ ok: true, json: async () => ({ lang: "eng", data: { admissions_summaries: { a: { requirements: "Rule A" }, b: { requirements: "Rule B" } } } }) });
   try { await loadUniversityTranslationsForLanguage("eng", true); } finally { global.fetch = originalFetch; }
   const same = [fact("a", "Rule A", { period: { label: "Current published policy; year not stated" } }), fact("b", "Rule B", { period: { label: "Current published policy; year not stated" } })];
   const shared = renderApplicantSection(context(same, { requirements: ["a", "b"] }), ["requirements"]).split('<details class="admissions-reading__references')[0];
@@ -418,7 +418,7 @@ test("identical source versions share a summary without losing scope, conditions
   setLanguage("eng", { emit: false });
   const { loadUniversityTranslationsForLanguage } = await import("../../frontend/javascript/university-translations.js");
   const originalFetch = global.fetch;
-  global.fetch = async () => ({ ok: true, json: async () => ({ lang: "eng", data: { admission_summaries: { "Published rule": { requirements: "Published rule" } } } }) });
+  global.fetch = async () => ({ ok: true, json: async () => ({ lang: "eng", data: { admissions_summaries: { one: { requirements: "Published rule" }, two: { requirements: "Published rule" }, condition: { requirements: "Published rule" }, period: { requirements: "Published rule" } } } }) });
   try { await loadUniversityTranslationsForLanguage("eng", true); } finally { global.fetch = originalFetch; }
   const rows = [fact("one", "Published rule", { source_ids: ["a"], checked_at: "2026-01-01" }),
     fact("two", "Published rule", { source_ids: ["b"], checked_at: "2026-02-01" }),

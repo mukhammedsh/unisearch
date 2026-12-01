@@ -509,7 +509,7 @@ export function queryStaticNavbarSearch(catalog, query, limit = 5) {
 /**
  * Filter and paginate a static reviewed institution's study-options payload locally.
  * @param {Record<string, any>} payload
- * @param {{ search?: string, major?: string, study_level?: string, page?: number, limit?: number, translateTitle?: (title: string) => string }} [options]
+ * @param {{ search?: string, major?: string, study_level?: string, page?: number, limit?: number, translateTitle?: (title: string, fallback?: string, options?: { optionId?: string }) => string }} [options]
  * @returns {Record<string, any>}
  */
 export function queryStaticStudyOptions(payload, {
@@ -535,7 +535,7 @@ export function queryStaticStudyOptions(payload, {
     }
     let score = 0;
     if (searchTokenSets.length) {
-      const localizedTitle = typeof translateTitle === "function" ? translateTitle(option.title) : "";
+      const localizedTitle = typeof translateTitle === "function" ? translateTitle(option.title, option.title, { optionId: option.id }) : "";
       const haystack = normalizeText([
         option.title,
         localizedTitle,

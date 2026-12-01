@@ -26,7 +26,7 @@ import { admissionsCycleLabel, admissionsProgramLabel, admissionsRouteName, stud
 import { costFact, deadlineFact, fundingFact, MARK_ICONS } from "../university/admissions-key-facts.js";
 import { isEvidenceReviewed, isPublished } from "../university/admissions-status.js";
 import { billingPeriodLabel } from "../university/admissions-presentation.js";
-import { translateAdmissionText } from "../../university-translations.js";
+import { translateAdmissionEntry } from "../../university-translations.js";
 import { checklistItems, costCard, deadlineCard, firstYearSharedRoute, peopleItems } from "../university/overview-summary.js";
 import { comparisonPdfButton, pdfDeadlineItems, printComparisonPdf } from "./compare-pdf.js";
 
@@ -229,7 +229,8 @@ function fundingPrograms(resolved) {
   const unique = new Map(rows.map((row) => [JSON.stringify([row.value.funding_program, row.value.availability]), row]));
   return [...unique.values()].map((row) => {
     const name = row.value.funding_program === "Need-based Aid"
-      ? t("university.admissions.reading.aid_title") : translateAdmissionText(row.value.funding_program, row.value.funding_program);
+      ? t("university.admissions.reading.aid_title")
+      : translateAdmissionEntry(row.id ? `${row.id}#/value/funding_program` : "", row.value.funding_program);
     // A possible award is named alone; the policy note above already says that nothing is awarded or deducted.
     const status = FUNDING_AVAILABILITY[row.value.availability];
     return { factId: row.id, text: status ? `${name}: ${t(`university.admissions.reading.${status}`)}` : name };
