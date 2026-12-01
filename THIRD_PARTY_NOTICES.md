@@ -21,30 +21,34 @@ This project uses or references the following third-party icon, font, and brand 
 ## 2. flag-icons
 
 - Name: flag-icons
-- Author / Publisher: Lipis
+- Author / Publisher: Panayiotis Lipiridis (Lipis)
 - Project site: https://flagicons.lipis.dev/
 - Source repository: https://github.com/lipis/flag-icons
 - License: MIT
-- License note: The `lipis/flag-icons` repository is published under the MIT license.
+- License text: [flag-icons MIT license](frontend/images/flags/LICENSE.txt)
 - How this project uses it:
   - Country flag SVG assets stored under `frontend/images/flags`
-  - Rendered through `frontend/javascript/utils.js` in `getFlagImg()`
+  - Rendered through `frontend/javascript/utils/format.js` in `getFlagImg()`
 - Integration note:
   - These assets are kept as a separate country-flag set and are not part of the main UI icon system
-  - The local SVG files use the `flag-icons-*` identifier pattern that matches the upstream `flag-icons` project
+  - The local SVG files use the `flag-icons-*` identifier pattern that matches the upstream `flag-icons` project and retain the upstream MIT license text alongside the bundled flags
 
-## 3. GitHub Logomark / Invertocat
+## 3. GitHub and Telegram Contact Marks (Simple Icons)
 
-- Name: GitHub logomark / Invertocat
-- Owner: GitHub, Inc.
-- Brand guidelines: https://github.com/logos
-- Additional brand guidance: https://brand.github.com/foundations/logo
-- Usage policy note:
-  - GitHub logos are brand assets governed by GitHub logo usage rules and trademark policy, not by the Heroicons MIT license used for the UI icon set
-- How this project uses it:
-  - The footer links to the project's GitHub repository with the text label "GitHub"; the logomark image is not currently shown
+- SVG source: Simple Icons (https://github.com/simple-icons/simple-icons), SVG files distributed under CC0-1.0
+- Assets location:
+  - `frontend/images/contact/github.svg`
+  - `frontend/images/contact/telegram.svg`
+- Rights & Trademark note:
+  - Simple Icons' CC0-1.0 dedication applies only to the SVG file artwork and does **not** grant rights to the underlying brand trademarks.
+  - The GitHub logomark / Invertocat is a trademark of GitHub, Inc. (brand guidelines: https://github.com/logos and https://brand.github.com/foundations/logo).
+  - The Telegram logo is a trademark of Telegram Messenger Inc.
+  - Both marks are governed by their owners' trademark and brand usage rules and are excluded from the repository's MIT License.
+- How this project uses them:
+  - Rendered as monochrome CSS mask icons (`currentColor`) next to the repository link (GitHub) and `@unisearch_kz` channel link (Telegram) in the Contact section of `frontend/about.html` (`frontend/css/about.css`)
+  - The shared footer links to the GitHub repository with the text label "GitHub" without displaying the logomark
 - Integration note:
-  - If the mark is added, it should link only to the project's GitHub page, follow GitHub's logo rules, and stay visually secondary to the UniSearch brand
+  - Both icons are used solely for nominative identification of UniSearch's own GitHub repository and Telegram channel, remain visually secondary to the UniSearch brand, preserve original proportions, and do not imply endorsement or affiliation
 
 ## 4. University Trademarks, Logos, and Campus Imagery
 
@@ -115,5 +119,5 @@ This project uses or references the following third-party icon, font, and brand 
 - Map libraries: Leaflet (BSD 2-Clause) and Leaflet.markercluster (MIT)
 - Map data and tiles: OpenStreetMap (ODbL, attribution required; Tile Usage Policy)
 - Global ranks: QS World University Rankings, shown with QS's required source notice; commercial use needs QS's written permission
-- GitHub: text link only; the logomark is governed by GitHub brand usage rules
+- Contact brand marks (GitHub, Telegram): SVG files sourced from Simple Icons (CC0-1.0); underlying marks remain trademarks of GitHub, Inc. and Telegram Messenger Inc., used only next to UniSearch's own contact links on the About page (footer uses a text link for GitHub)
 - University media: UniSearch identifies institutions by name and credited campus photographs; their logos, crests, and emblems are not displayed. Campus photographs remain the property of their respective rights holders, are excluded from the MIT License, and are reused only under the listed Wikimedia Commons licenses with attribution and a Notice & Takedown procedure.
