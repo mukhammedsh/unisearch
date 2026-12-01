@@ -282,7 +282,8 @@ function deadlines(rows, resolved) {
   // its records list.
   return rows.filter(row => reviewed(row) || publishesDateRecords(resolved, row))
     .sort((left, right) => Number(group(right, "rounds").some(record => record.event === "application")) - Number(group(left, "rounds").some(record => record.event === "application"))).map(row => {
-    const reference = group(row, "dated_reference");
+    // A dated reference its source no longer confirms (`calendar: false`) stays out of the table as well as the calendar.
+    const reference = group(row, "dated_reference").filter(record => record.calendar !== false || !record.past_cycle);
     if (reference.length) {
       const application = reference.find(record => record.event === "application");
       const start = reference.find(record => record.event === "start");

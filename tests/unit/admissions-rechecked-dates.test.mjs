@@ -12,7 +12,9 @@ await initTestI18n(i18n);
 const { getReviewedDeadlineEvents } = await import("../../frontend/javascript/pages/university/reviewed-dates.js");
 const { renderApplicantSection } = await import("../../frontend/javascript/pages/university/admissions-presentation.js");
 const { costFact, deadlineFact } = await import("../../frontend/javascript/pages/university/admissions-key-facts.js");
-const { renderDeadlineCalendar } = await import("../../frontend/javascript/pages/university/deadline-calendar-view.js");
+const { calendarFileTitle, renderDeadlineCalendar } = await import("../../frontend/javascript/pages/university/deadline-calendar-view.js");
+const { createDeadlineIcs } = await import("../../frontend/javascript/pages/university/deadline-calendar.js");
+const { applicantCategoryText } = await import("../../frontend/javascript/pages/university/deadline-names.js");
 const { readAdmissionContext } = await import("../../frontend/javascript/pages/university/admissions-context.js");
 
 const catalog = await readAdmissionsCatalog();
@@ -65,14 +67,55 @@ test("past-cycle dates show their cycle in the dates tab and offer no calendar f
   assert.match(current, /data-calendar-export/, "a current date keeps its calendar file");
 });
 
-test("the MSN table shows its date and time instead of the raw source text", () => {
+test("unconfirmed NU dates stay out of the calendar and the dates tables; the confirmed MPA and MPP dates stay", () => {
   setLanguage("eng", { emit: false });
-  const html = renderApplicantSection(context(NU, "nu-b-study-master-of-science-in-nursing", "nu-b-route-master-of-science-in-nursing"), ["deadlines"]);
-  const table = html.match(/<section class="admissions-reading__section" data-dated-source-reference>.*?<\/section>/s)[0];
-  assert.match(table, /June 19, 2026/);
-  assert.match(table, /23:59 · Asia\/Almaty/);
-  assert.match(table, /Past-cycle reference, 2026–2027/);
-  assert.doesNotMatch(table, /2026-06-19 23:59 Astana/);
+  const msn = renderApplicantSection(context(NU, "nu-b-study-master-of-science-in-nursing", "nu-b-route-master-of-science-in-nursing"), ["deadlines"]);
+  // The date stays only in the full source record of the fact; no dates table shows it.
+  assert.doesNotMatch(msn, /data-dated-source-reference/);
+  assert.ok(!getReviewedDeadlineEvents(context(NU, "nu-b-study-master-of-science-in-nursing", "nu-b-route-master-of-science-in-nursing")).length);
+  const mpa = context(NU, "nu-b-study-master-in-public-administration", "nu-b-route-master-in-public-administration");
+  assert.deepEqual(getReviewedDeadlineEvents(mpa).map(event => event.deadline), ["2026-06-01", "2026-07-24"]);
+  assert.doesNotMatch(renderApplicantSection(mpa, ["deadlines"]).split('<details class="admissions-reading__references motion-disclosure"')[0], /March 3, 2026|March 5, 2026/);
+  const mpp = context(NU, "nu-b-study-master-in-public-policy", "nu-b-route-master-in-public-policy");
+  assert.deepEqual(getReviewedDeadlineEvents(mpp).map(event => event.deadline), ["2026-02-13", "2026-06-01", "2026-07-24"]);
+});
+
+test("calendar files read the local time of EST, PST and GMT labels in winter and summer", () => {
+  const mit = getReviewedDeadlineEvents(context("mit-usa-cambridge", "mit-mit-sloan-evening-mba-program-mba-mit-grad-mit-sloan-evening-mba-program", "mit_sloan_evening_mba_admissions"));
+  const start = deadline => createDeadlineIcs(mit.find(event => event.deadline === deadline)).match(/DTSTART:(\w+)/)[1];
+  // 3:00 p.m. EST: 20:00 UTC in winter (EST), 19:00 UTC after the spring change (EDT).
+  assert.deepEqual(["2026-11-03", "2027-02-02", "2027-04-02", "2027-06-01"].map(start), ["20261103T200000Z", "20270202T200000Z", "20270402T190000Z", "20270601T190000Z"]);
+  assert.ok(mit.every(event => event.timezone === "EST" && event.timezoneId === "America/New_York"));
+  const arch = getReviewedDeadlineEvents(context("mit-usa-cambridge", "mit-architecture-march-mit-grad-architecture", "mit_grad_architecture_admissions"));
+  const ics = deadline => createDeadlineIcs(arch.find(event => event.deadline === deadline))?.match(/DTSTART:(\w+)/)?.[1];
+  assert.equal(ics("2027-01-07"), "20270108T045900Z", "11:59 p.m. EST in January");
+  assert.equal(ics("2027-04-15"), "20270415T210000Z", "5 p.m. EST in April is 5 p.m. local (EDT)");
+  // PST and GMT follow their local zones too.
+  assert.match(createDeadlineIcs({ title: "x", deadline: "2026-12-01", time: "23:59", timezone: "PST", timezoneId: "America/Los_Angeles" }), /DTSTART:20261202T075900Z/);
+  assert.match(createDeadlineIcs({ title: "x", deadline: "2027-07-01", time: "23:59", timezone: "PST", timezoneId: "America/Los_Angeles" }), /DTSTART:20270702T065900Z/);
+  assert.match(createDeadlineIcs({ title: "x", deadline: "2026-11-11", time: "12:00", timezone: "GMT", timezoneId: "Europe/London" }), /DTSTART:20261111T120000Z/);
+  assert.match(createDeadlineIcs({ title: "x", deadline: "2027-06-01", time: "12:00", timezone: "BST", timezoneId: "Europe/London" }), /DTSTART:20270601T110000Z/);
+});
+
+test("a calendar file names a round or test once, and the program only when the date has no name", () => {
+  setLanguage("eng", { emit: false });
+  assert.equal(calendarFileTitle({ kind: "application", name: "Round 1", title: "Round 1" }), "Application deadline · Round 1");
+  assert.equal(calendarFileTitle({ kind: "test_submission", name: "IELTS/TOEFL", title: "IELTS/TOEFL" }), "Test-result submission deadline · IELTS/TOEFL");
+  assert.equal(calendarFileTitle({ kind: "application", name: "", title: "Computer Science (MS)" }), "Application deadline · Computer Science (MS)");
+  assert.equal(calendarFileTitle({ title: "Legacy deadline" }), "Legacy deadline");
+});
+
+test("Stanford's external applicants read as applicants who are not current Stanford students", () => {
+  for (const [lang, text] of [["eng", "Applicants who are not current Stanford students"], ["rus", "Поступающие, которые сейчас не учатся в Stanford"],
+    ["kaz", "Қазір Stanford-та оқымайтын үміткерлер"]]) {
+    setLanguage(lang, { emit: false });
+    const html = renderDeadlineCalendar([{ id: "cs", kind: "application", deadline: "2026-12-08", name: "", title: "Computer Science (MS)", sourceFactId: "f",
+      sourceUrl: "https://applygrad.stanford.edu", applicantCategoryLabel: "external_applicant" }], { monthKey: "2026-12" });
+    assert.ok(html.includes(text), lang);
+    assert.ok(!html.includes("external_applicant"), lang);
+  }
+  setLanguage("eng", { emit: false });
+  assert.equal(applicantCategoryText("US citizen; US permanent resident", { translateWording: false }), "US citizen; US permanent resident");
 });
 
 test("NU undergraduate keeps its rolling period as the answer and adds the 2027 IELTS/TOEFL deadline", () => {

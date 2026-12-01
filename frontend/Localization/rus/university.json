@@ -2154,5 +2154,6 @@
   "university.deadlines.entry_name.paid_other": "Платное обучение, остальные кандидаты",
   "university.deadlines.entry_name.english_test": "тест по английскому",
   "university.admissions.key_facts.cost_mismatched": "Программа, способ поступления и уровень в этой ссылке не сочетаются, поэтому цены для такого выбора нет. Выберите способ поступления на эту программу.",
-  "university.admissions.key_facts.deadline_also": "Также: {text}"
+  "university.admissions.key_facts.deadline_also": "Также: {text}",
+  "university.deadlines.applicant_category.external_applicant": "Поступающие, которые сейчас не учатся в Stanford"
 }

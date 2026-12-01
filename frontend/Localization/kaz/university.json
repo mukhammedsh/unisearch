@@ -2142,5 +2142,6 @@
   "university.deadlines.entry_name.paid_other": "Ақылы оқу, қалған үміткерлер",
   "university.deadlines.entry_name.english_test": "ағылшын тілі тесті",
   "university.admissions.key_facts.cost_mismatched": "Бұл сілтемедегі бағдарлама, түсу жолы және деңгей бір-біріне сәйкес келмейді, сондықтан мұндай таңдауға баға жоқ. Осы бағдарламаға түсу жолын таңдаңыз.",
-  "university.admissions.key_facts.deadline_also": "Сондай-ақ: {text}"
+  "university.admissions.key_facts.deadline_also": "Сондай-ақ: {text}",
+  "university.deadlines.applicant_category.external_applicant": "Қазір Stanford-та оқымайтын үміткерлер"
 }

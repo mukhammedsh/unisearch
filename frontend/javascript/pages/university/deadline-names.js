@@ -1,6 +1,27 @@
 // Readable names of reviewed deadline entries whose records keep the research key of their source table, and the label of
 // a dated reference from an earlier cycle. The record keeps the key; only the page shows the localized name.
 import { t, tFormat } from "../../i18n.js";
+import { translateAdmissionSummary } from "../../university-translations.js";
+
+// Applicant categories that a reviewed fact keeps as a code. Stanford's "external_applicant" is a graduate applicant who
+// is not a current Stanford student: current students apply through coterm or by adding a graduate degree instead.
+const APPLICANT_CATEGORY_KEYS = { external_applicant: "external_applicant" };
+
+/**
+ * The applicant restriction of a calendar date in the reader's language; categories joined with "; " are read one by one.
+ * @param {string} label The event's `applicantCategoryLabel`.
+ * @param {{translateWording?: boolean}} [options] `translateWording: false` keeps published wording as given and only
+ *   replaces coded categories (the comparison PDF lists published wording untranslated).
+ * @returns {string}
+ */
+export function applicantCategoryText(label, { translateWording = true } = {}) {
+  const text = String(label || "");
+  const translate = value => (translateWording ? translateAdmissionSummary(value, { section: "applicant_scope" }) || translateAdmissionSummary(value) || value : value);
+  const parts = text.split("; ");
+  // Published wording keeps its whole-label translation; only a coded category is read part by part.
+  if (!parts.some(part => APPLICANT_CATEGORY_KEYS[part])) return text ? translate(text) : "";
+  return parts.map(part => APPLICANT_CATEGORY_KEYS[part] ? t(`university.deadlines.applicant_category.${APPLICANT_CATEGORY_KEYS[part]}`) : translate(part)).join("; ");
+}
 
 // Nazarbayev University's master's and MD dates by applicant category, as NU's central 2026-2027 announcements define them:
 // all grant types (international applicants and citizens of Kazakhstan), the second grant round for international applicants,
