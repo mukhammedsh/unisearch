@@ -27,6 +27,25 @@ MONTHS = [("january", "январ", "қаңтар"), ("february", "феврал"
           ("september", "сентябр", "қыркүйек"), ("october", "октябр", "қазан"), ("november", "ноябр", "қараша"),
           ("december", "декабр", "желтоқсан")]
 THOUSANDS = re.compile(r"(?<=\d)[,   ](?=\d{3}(?!\d))")
+PM_RANGE = re.compile(r"(?<!\d)(1[0-1]|[1-9])(?::([0-5]\d)(?::([0-5]\d))?)?\s*[-–]\s*(1[0-1]|[1-9])(?::([0-5]\d)(?::([0-5]\d))?)?\s*p\.?m\.?(?![a-z])", re.I)
+PM_TIME = re.compile(r"(?<!\d)(1[0-1]|[1-9])(?::([0-5]\d)(?::([0-5]\d))?)?\s*p\.?m\.?(?![a-z])", re.I)
+KZ_PM_TIME = re.compile(r"\b(?:кешкі|күндізгі|түстен\s+кейінгі)\s+(?:сағат\s+)?(1[0-1]|[1-9])(?::([0-5]\d)(?::([0-5]\d))?)?\b", re.I)
+RU_PM_TIME = re.compile(r"(?<!\d)(1[0-1]|[1-9])(?::([0-5]\d)(?::([0-5]\d))?)?\s+(?:час(?:а|ов)?\s+)?(?:дня|вечера)\b", re.I)
+
+
+def _to_24h(text):
+    def fmt(hour, minute, second):
+        parts = [str(int(hour) + 12)]
+        if minute:
+            parts.append(minute)
+        if second:
+            parts.append(second)
+        return ":".join(parts)
+
+    text = PM_RANGE.sub(lambda m: f"{fmt(m.group(1), m.group(2), m.group(3))}-{fmt(m.group(4), m.group(5), m.group(6))}", text)
+    text = PM_TIME.sub(lambda m: fmt(m.group(1), m.group(2), m.group(3)), text)
+    text = KZ_PM_TIME.sub(lambda m: fmt(m.group(1), m.group(2), m.group(3)), text)
+    return RU_PM_TIME.sub(lambda m: fmt(m.group(1), m.group(2), m.group(3)), text)
 
 
 def numbers(text):
@@ -34,8 +53,8 @@ def numbers(text):
 
 
 def source_numbers(text):
-    """Numbers of the English source; a month name beside a number counts as that month's number."""
-    counts = numbers(text)
+    """Numbers of the English source; month names beside a number and 12h p.m. times normalize for Russian/Kazakh 24h style."""
+    counts = numbers(_to_24h(text))
     for index, (name, _, _) in enumerate(MONTHS, 1):
         month = name.capitalize()  # case-sensitive so the verb "may" after a number is not read as May
         counts[str(index)] += len(re.findall(rf"\b{month}\b\s*\d|\d\s*\b{month}\b", text))
@@ -43,7 +62,7 @@ def source_numbers(text):
 
 
 def translated_numbers(text):
-    counts = numbers(text)
+    counts = numbers(_to_24h(text))
     for index, (_, russian, kazakh) in enumerate(MONTHS, 1):
         counts[str(index)] += len(re.findall(f"{russian}|{kazakh}", text.lower()))
     return counts

@@ -37,6 +37,7 @@ On phones, a bottom tab bar puts Universities, Saved, and Profile one tap away. 
 - Use each university's local time, including daylight saving, for calendar files. Label confirmed earlier-cycle dates and omit calendar downloads for them.
 - Keep tuition tied to the program, application route, and payment category it covers. Keep Nazarbayev University payment-category prices visible when Home or Overseas is selected.
 - Update outdated official admissions source links for Stanford MD, Stanford Law JD fee waivers, and Imperial English language requirements.
+- Polish Russian and Kazakh interface copy and reviewed admissions translations, fixing terminology, grammar, and mistranslated figures.
 
 ### Maintenance
 

@@ -325,7 +325,7 @@ test("annual total displays min-max range without profile and narrows when speci
   setLanguage("rus", { emit: false });
   const broadRu = renderUniversityCardCosts(broad, "annual_total");
   assert.match(broadRu, /Обучение плюс оценка проживания, до финпомощи/);
-  assert.match(broadRu, /Оценка проживания: 2026 год/);
+  assert.match(broadRu, /Оценка проживания на 2026 год/);
   assert.match(broadRu, /тариф Home \(местный\), тариф Overseas \(международный\)/);
 
   const exact = {

@@ -181,7 +181,7 @@ test("NU deadline event names read as applicant categories in every language, ne
   const expected = {
     eng: [/^Application deadline · Fee-paying, international applicants who need a visa before arrival$/, /Grants, all applicants/, /Test-result submission deadline · Fee-paying, all other applicants · MCAT/],
     rus: [/^Срок подачи заявления · Платное обучение, иностранцы, которым виза нужна до приезда$/, /Гранты, все кандидаты/, /Платное обучение, остальные кандидаты · MCAT/],
-    kaz: [/^Өтініш беру мерзімі · Ақылы оқу, келгенге дейін виза алуы керек шетелдіктер$/, /Гранттар, барлық үміткерлер/, /Ақылы оқу, қалған үміткерлер · MCAT/],
+    kaz: [/^Өтініш беру мерзімі · Ақылы оқу, келгенге дейін виза алуы керек шетелдік үміткерлер$/, /Гранттар, барлық үміткерлер/, /Ақылы оқу, қалған үміткерлер · MCAT/],
   };
   try {
     for (const [lang, [visa, grant, mcat]] of Object.entries(expected)) {
