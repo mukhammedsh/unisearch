@@ -511,9 +511,25 @@ def collect_current_sources() -> CurrentSources:
         return _collect_current_sources_cached(cache_key)
 
 
+def _allowed_translation_paths() -> dict[tuple[str, str], Path]:
+    base_dir = ADMISSIONS_TRANSLATIONS_DIR.resolve()
+    paths: dict[tuple[str, str], Path] = {}
+    for uid in admissions_catalog.institution_ids():
+        for code in TRANSLATION_LANGS:
+            candidate = (base_dir / uid / f"{code}.json").resolve()
+            if candidate.is_relative_to(base_dir):
+                paths[(uid, code)] = candidate
+    return paths
+
+
 def translation_file_path(institution_id: str, lang: str) -> Path:
     """Return the path to the admissions translation file for one reviewed university and language."""
-    return ADMISSIONS_TRANSLATIONS_DIR / institution_id / f"{lang}.json"
+    path = _allowed_translation_paths().get((institution_id, lang))
+    if path is None:
+        if institution_id not in admissions_catalog.institution_ids():
+            raise admissions_catalog.InstitutionNotFoundError(institution_id)
+        raise ValueError(f"Unsupported admissions translation language: {lang!r}")
+    return path
 
 
 def _read_json(path: Path) -> Any:

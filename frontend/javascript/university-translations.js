@@ -207,7 +207,7 @@ export async function loadAdmissionsTranslationsForUniversity(
       return data;
     })
     .catch((error) => {
-      console.warn(`Admissions translation data for ${id} (${lang}) is unavailable`, error);
+      console.warn("Admissions translation data is unavailable for %s (%s)", id, lang, error);
       return null;
     })
     .finally(() => {

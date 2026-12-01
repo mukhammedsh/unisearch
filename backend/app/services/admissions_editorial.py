@@ -19,6 +19,7 @@ import json
 import re
 import threading
 from pathlib import Path
+from typing import TypeAlias
 
 from app.core.paths import DATA_DIR
 from app.services.admissions_catalog import AdmissionsCatalogError
@@ -114,7 +115,8 @@ def _required_literal(pattern: str) -> str | None:
     return best if len(best) >= 4 else None
 
 
-type _TrieNode = dict[str, _TrieNode]
+# Keep TypeAlias syntax because ClusterFuzzLite compiles backend/app under Python 3.11.
+_TrieNode: TypeAlias = dict[str, "_TrieNode"]  # noqa: UP040
 _TRIE_END: _TrieNode = {}
 
 

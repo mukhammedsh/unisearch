@@ -58,7 +58,7 @@ function walkFiles(dir) {
       results.push(absPath);
     }
   }
-  return results.sort();
+  return results.sort((a, b) => a.localeCompare(b));
 }
 
 function measureFile(absPath) {
@@ -91,7 +91,7 @@ function collectStaticImportGraph(jsDir, entryFileName) {
       if (!visited.has(target)) stack.push(target);
     }
   }
-  return [...visited].sort();
+  return [...visited].sort((a, b) => a.localeCompare(b));
 }
 
 function summarizeFiles(files) {

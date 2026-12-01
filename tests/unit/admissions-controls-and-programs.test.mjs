@@ -289,7 +289,8 @@ test("renderAdmissionsControlsHtml renders shared routes with preparation entrie
     items: [],
   });
   assert.match(String(noRouteView.markup), /data-no-application-route/);
-  assert.match(String(noRouteView.markup), /https:\/\/example\.edu\/course/);
+  const noRouteHref = String(noRouteView.markup).match(/href="([^"]+)"/)?.[1];
+  assert.equal(noRouteHref, "https://example.edu/course");
 
   const errorView = renderAdmissionsControlsHtml({
     context: { study_option_id: "", application_route_id: "", study_level: "", intended_entry_cycle: "", fee_status_context: "unknown" },

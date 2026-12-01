@@ -106,7 +106,7 @@ export async function loadStaticSnapshotManifest() {
   if (!isStaticSnapshotEnabled()) return null;
   if (manifestState === "ready") return manifestData;
   if (manifestState === "absent") return null;
-  if (manifestPromise) return manifestPromise;
+  if (manifestPromise !== null) return manifestPromise;
 
   manifestState = "loading";
   manifestPromise = fetchSnapshotJson("manifest.json")

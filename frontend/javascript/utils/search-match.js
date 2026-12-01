@@ -73,6 +73,8 @@ export function buildSearchTokenSets(raw, options = {}) {
     .filter((tokens) => tokens.length > 0);
 }
 
+const DEFAULT_SEARCH_MATCH_OPTIONS = Object.freeze({ stripStopWords: false });
+
 /**
  * Check whether a searchable text haystack matches a user query, including ё/е folding and QWERTY/ЙЦУКЕН flips.
  * @param {unknown} haystack
@@ -80,7 +82,7 @@ export function buildSearchTokenSets(raw, options = {}) {
  * @param {{ stripStopWords?: boolean }} [options]
  * @returns {boolean}
  */
-export function matchesSearchQuery(haystack, rawQuery, options = { stripStopWords: false }) {
+export function matchesSearchQuery(haystack, rawQuery, options = DEFAULT_SEARCH_MATCH_OPTIONS) {
   const tokenSets = buildSearchTokenSets(rawQuery, options);
   if (!tokenSets.length) return true;
   const normalizedHaystack = normalizeSearchText(haystack);

@@ -14,7 +14,7 @@ const OPTIONAL_STATIC_DIRS = ["snapshot"];
 const STATIC_FILES = ["robots.txt", "sitemap.xml", ".htaccess"];
 
 const LINK_STYLESHEET_LINE_RE = /^([ \t]*)<link\b([^>]*?)\/?>[ \t]*$/gm;
-const INLINE_SCRIPT_RE = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
+const INLINE_SCRIPT_RE = /<script\b([^>]*)>([\s\S]*?)<\/script\b[^>]*>/gi;
 
 function toPosixPath(filePath) {
   return String(filePath || "").replaceAll("\\", "/");

@@ -157,7 +157,7 @@ test.describe("Settings Modal — Multi-Currency Controls", () => {
     const displayOptionsRu = await displaySelect.locator("option").all();
     const displayTextsRu = await Promise.all(displayOptionsRu.map((opt) => opt.textContent()));
     expect(displayTextsRu[0].trim()).toBe("В предпочитаемой валюте");
-    expect(displayTextsRu[1].trim()).toBe("Оба (предпочитаемая + оригинальная)");
+    expect(displayTextsRu[1].trim()).toBe("Обе валюты (выбранная и оригинальная)");
     expect(displayTextsRu[2].trim()).toBe("В оригинальной валюте");
 
     // Switch back to English

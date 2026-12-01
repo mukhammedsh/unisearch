@@ -1005,15 +1005,19 @@ export function getSelectedAdmissionChoice(universityId) {
  */
 export function saveSelectedAdmissionChoice(universityId, selection) {
   const universityKey = String(universityId || "").trim();
-  if (!universityKey) return false;
+  if (!universityKey || universityKey === "__proto__" || universityKey === "constructor" || universityKey === "prototype") {
+    return false;
+  }
   const profile = normalizeProfileData(loadProfile());
-  /** @type {Record<string, AdmissionChoiceSelection>} */
-  const selections = {
-    ...(profile.selectedAdmissionChoices && typeof profile.selectedAdmissionChoices === "object" ? profile.selectedAdmissionChoices : {}),
-  };
+  const existing = profile.selectedAdmissionChoices && typeof profile.selectedAdmissionChoices === "object"
+    ? profile.selectedAdmissionChoices
+    : {};
+  const entries = new Map(Object.entries(existing));
   const normalizedSelection = normalizeAdmissionChoiceSelection(selection);
-  if (normalizedSelection) selections[universityKey] = normalizedSelection;
-  else delete selections[universityKey];
+  if (normalizedSelection) entries.set(universityKey, normalizedSelection);
+  else entries.delete(universityKey);
+  /** @type {Record<string, AdmissionChoiceSelection>} */
+  const selections = Object.fromEntries(entries);
   profile.selectedAdmissionChoices = selections;
   return saveProfile(profile);
 }

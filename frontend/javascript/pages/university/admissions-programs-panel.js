@@ -42,7 +42,7 @@ function animateStudyHeight(body, optionId, openProgramIds, from, to, close = fa
     if (close) body.hidden = true;
     return;
   }
-  const duration = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--motion-medium")) || 240;
+  const duration = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--motion-medium")) || 240;
   const animation = body.animate(
     [{ height: `${from}px`, opacity: close ? 1 : 0 }, { height: `${to}px`, opacity: close ? 0 : 1 }],
     { duration, easing: "ease-in-out" },
@@ -398,7 +398,7 @@ export function mountAdmissionsProgramsPanel({
       next.disabled = state.page * PAGE_LIMIT >= state.total;
     } catch (error) {
       if (request.signal.aborted || request !== state.catalogAbort || !isCurrentPage()) return;
-      console.warn(`Failed to load study options for "${institutionId}":`, error);
+      console.warn("Failed to load study options for %s:", institutionId, error);
       setHtml(list, renderAdmissionsFailureHtml("programs"));
       list.querySelector("button").onclick = refreshPrograms;
       programs.querySelector("#admissionsProgramCount").textContent = "";

@@ -88,12 +88,14 @@ export function readSavedProgramFilters(institutionId, storage = safeLocalStorag
  */
 export function saveProgramFilters(institutionId, patch, storage = safeLocalStorage) {
   const id = String(institutionId || "").trim();
-  if (!id) return {};
+  if (!id || id === "__proto__" || id === "constructor" || id === "prototype") return {};
   const all = readAllSavedProgramFilters(storage);
   const next = sanitizeInstitutionRecord(all[id]);
   if (patch && Object.hasOwn(patch, "major")) next.major = normalizeProgramFilterMajor(patch.major);
   if (patch && Object.hasOwn(patch, "level")) next.level = normalizeProgramFilterLevel(patch.level);
-  const updated = { ...all, [id]: next };
+  const entries = new Map(Object.entries(all));
+  entries.set(id, next);
+  const updated = Object.fromEntries(entries);
   memoryStore = updated;
   try {
     if (typeof storage?.setJson === "function") {

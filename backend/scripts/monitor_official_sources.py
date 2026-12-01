@@ -207,6 +207,10 @@ def main() -> None:
     mode.add_argument("--update-baseline", action="store_true")
     parser.add_argument("--report-dir", type=Path, default=Path(".tmp_test/data-trust/monitor"))
     args = parser.parse_args()
+    base_dir = Path.cwd().resolve()
+    report_dir = (base_dir / args.report_dir).resolve()
+    if not report_dir.is_relative_to(base_dir):
+        parser.error("--report-dir must resolve inside the current working directory")
     sources = collect_sources(DATA_DIR)
     baseline_path = DATA_DIR / "source_monitor_baseline.json"
     baseline = read_json(baseline_path) if baseline_path.exists() else {}
@@ -217,8 +221,8 @@ def main() -> None:
         pending = baseline_path.with_suffix(".tmp")
         pending.write_text(json.dumps(snapshots, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
         pending.replace(baseline_path)
-    write_report(args.report_dir, results, sources, updated=updated)
-    print((args.report_dir / "report.md").as_posix())
+    write_report(report_dir, results, sources, updated=updated)
+    print((report_dir / "report.md").as_posix())
 
 
 if __name__ == "__main__":

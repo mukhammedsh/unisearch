@@ -67,7 +67,7 @@ for (const presentation of presentations) {
     await expect(dates).toContainText('2026');
     await expect(dates).toContainText('2027');
     await expect(dates).toContainText({ eng: 'Only US citizens', rus: 'Только граждане США', kaz: 'Тек АҚШ азаматтары' }[presentation.language]);
-    await expect(dates).toContainText({ eng: 'international transfer applicants', rus: 'иностранные абитуриенты', kaz: 'шетелдік transfer' }[presentation.language]);
+    await expect(dates).toContainText({ eng: 'international transfer applicants', rus: 'иностранные поступающие переводом', kaz: 'шетелдік ауысу арқылы түсетін талапкерлер' }[presentation.language]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(presentation.width);
   });
 

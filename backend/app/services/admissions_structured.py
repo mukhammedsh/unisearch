@@ -286,11 +286,16 @@ def _variant_key(record: PriceRecord, fact: Mapping[str, Any], options: Mapping[
     option_ids, levels = resolve_record_scope(record, fact, options)
     scope = fact.get("scope") or {}
     if record.basis == "living":
-        return ("living", record.currency, record.billing_period, record.period_label,
-                tuple(scope.get("levels") or []), tuple(scope.get("option_ids") or []))
-    return (record.basis, record.currency, record.billing_period, record.terms_per_year, record.period_label, record.source_year,
-            record.fee_category.label if record.fee_category else None, record.campus, tuple(record.study_modes),
-            tuple(record.study_years), record.reference_only, tuple(option_ids), tuple(levels), tuple(scope.get("route_ids") or []))
+        return (
+            "living", record.currency, record.billing_period, None, record.period_label, None,
+            None, None, (), (), False,
+            tuple(scope.get("option_ids") or []), tuple(scope.get("levels") or []), (),
+        )
+    return (
+        record.basis, record.currency, record.billing_period, record.terms_per_year, record.period_label, record.source_year,
+        record.fee_category.label if record.fee_category else None, record.campus, tuple(record.study_modes),
+        tuple(record.study_years), record.reference_only, tuple(option_ids), tuple(levels), tuple(scope.get("route_ids") or []),
+    )
 
 
 def _general_price_overlaps(records: list[PriceRecord], facts: Mapping[str, Mapping[str, Any]], options: Mapping[str, Mapping[str, Any]],

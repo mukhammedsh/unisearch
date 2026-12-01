@@ -144,7 +144,8 @@ describe("map-results-view pure logic and HTML rendering", () => {
     assert.ok(countCluster.includes("map-cluster-count") && countCluster.includes("7"));
 
     const attr = renderMapAttributionHtml().toString();
-    assert.ok(attr.includes('https://www.openstreetmap.org/copyright'));
+    const attrHref = attr.match(/href="([^"]+)"/)?.[1];
+    assert.equal(attrHref, "https://www.openstreetmap.org/copyright");
   });
 
   test("renderMapResultsPanelView, refreshMapResultsFooterView, updateMapResultsSelectionDom, and buildMapPopupOptions", () => {

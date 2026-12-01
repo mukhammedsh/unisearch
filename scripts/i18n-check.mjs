@@ -353,7 +353,7 @@ export function validateLocalizationNamespaces(localizationDir = LOCALIZATION_DI
       namespaceParityIssues.push(`${lang}: extra namespace ${ns}.json`);
     }
 
-    for (const ns of [...engNamespaces].sort()) {
+    for (const ns of [...engNamespaces].sort((a, b) => a.localeCompare(b))) {
       const engNs = langNamespaceParsed.eng.get(ns);
       const targetNs = langNamespaceParsed[lang].get(ns);
       if (!engNs || !targetNs) continue;
@@ -369,7 +369,7 @@ export function validateLocalizationNamespaces(localizationDir = LOCALIZATION_DI
   }
 
   return {
-    namespaces: [...engNamespaces].sort(),
+    namespaces: [...engNamespaces].sort((a, b) => a.localeCompare(b)),
     keysByLang: langCombinedKeys,
     jsonErrors,
     duplicates,

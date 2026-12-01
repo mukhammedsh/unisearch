@@ -490,7 +490,7 @@ class DateRecordTests(unittest.TestCase):
         policy = fact("policy", {"time": "23:59", "timezone": "America/Los_Angeles"})
         timed = self.record(date="2026-10-15", time="23:59", timezone="America/Los_Angeles", timezone_label="America/Los_Angeles",
                             time_source={"fact_id": "policy", "fact_sha256": structured.fact_content_sha256(policy)})
-        self.assertEqual([], structured.validate_records(synthetic(self.row, policy), [timed]) or [])
+        structured.validate_records(synthetic(self.row, policy), [timed])
         with self.assertRaisesRegex(structured.StructuredRecordsError, "time source changed"):
             structured.validate_records(synthetic(self.row, {**policy, "value": {"time": "23:59", "timezone": "America/Los_Angeles", "x": 1}}), [timed])
         with self.assertRaisesRegex(structured.StructuredRecordsError, "time 23:59 is not published"):
@@ -533,7 +533,7 @@ class DateRecordTests(unittest.TestCase):
                                               "fact_sha256": structured.fact_content_sha256(row), "event": "application", **fields})
         for passing in (record(month_day="12-15"), record(date="2027-06-01", time="14:00", timezone="Asia/Almaty", timezone_label="Asia/Almaty"),
                         record(date="2026-12-01", time="23:59", timezone="America/Los_Angeles", timezone_label="PST")):
-            self.assertEqual([], structured.validate_records(synthetic(row), [passing]) or [], passing)
+            structured.validate_records(synthetic(row), [passing])
         for failing in (record(month_day="12-02"), record(date="2027-06-01", time="02:00", timezone="Asia/Almaty", timezone_label="Asia/Almaty"),
                         record(date="2026-12-01", time="23:59", timezone="Etc/GMT+8", timezone_label="PST")):
             with self.assertRaises(structured.StructuredRecordsError, msg=failing):
@@ -545,7 +545,7 @@ class DateRecordTests(unittest.TestCase):
         row = fact("zones", {"due": "April 15, 2027 (5 p.m. EST)"}, scope={"option_ids": ["program"], "route_ids": [], "levels": ["masters"]})
         local = DateRecord.model_validate({"id": "zones--1", "kind": "date", "fact_id": "zones", "fact_sha256": structured.fact_content_sha256(row),
                                            "event": "reply", "date": "2027-04-15", "time": "17:00", "timezone": "America/New_York", "timezone_label": "EST"})
-        self.assertEqual([], structured.validate_records(synthetic(row), [local]) or [])
+        structured.validate_records(synthetic(row), [local])
         with self.assertRaisesRegex(structured.StructuredRecordsError, "does not match its label"):
             structured.validate_records(synthetic(row), [local.model_copy(update={"timezone": "Etc/GMT+5"})])
 

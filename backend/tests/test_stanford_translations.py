@@ -9,7 +9,6 @@ from app.services import (
     admissions_catalog,
     admissions_editorial,
     admissions_translations,
-    universities as university_service,
 )
 
 STANFORD = "stanford-university-usa-ca"

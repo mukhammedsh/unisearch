@@ -171,8 +171,10 @@ export function readAdmissionContext(url, profile, institutionId) {
 
 export function admissionsRequest(profile, context, institutionId) {
   // Empty manual fields must clear saved defaults, rather than being dropped by Pydantic.
-  const requestProfile = { ...profile, selectedAdmissionChoices: { ...profile?.selectedAdmissionChoices } };
-  delete requestProfile.selectedAdmissionChoices[institutionId];
+  const selectedChoices = Object.fromEntries(
+    Object.entries(profile?.selectedAdmissionChoices || {}).filter(([key]) => key !== institutionId),
+  );
+  const requestProfile = { ...profile, selectedAdmissionChoices: selectedChoices };
   for (const key of ["study_level", "applicant_route", "intended_entry_cycle", "fee_status_context"]) delete requestProfile[key];
   // The applicant category is implied by the selected route and derived by the server, so the page never sends one.
   return { profile: requestProfile, context: { ...context } };

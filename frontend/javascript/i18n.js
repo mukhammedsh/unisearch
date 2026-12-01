@@ -277,7 +277,7 @@ function getPluralRules(lang) {
 function selectPluralTemplate(entry, count, lang, fallback = "") {
   if (typeof entry === "string") return entry;
   if (!isPlainObject(entry)) return String(fallback || "");
-  let category = "other";
+  let category;
   try {
     category = getPluralRules(lang).select(count);
   } catch {

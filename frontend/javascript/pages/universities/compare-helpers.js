@@ -56,7 +56,7 @@ export async function loadCompareUniversities(ids, options = {}) {
       const detail = await fetchUniversityDetailCached(id);
       return detail || fallbackById.get(id);
     } catch (error) {
-      console.warn(`Failed to load university "${id}" for comparison, using fallback:`, error);
+      console.warn("Failed to load university %s for comparison, using fallback:", id, error);
       return fallbackById.get(id);
     }
   }));

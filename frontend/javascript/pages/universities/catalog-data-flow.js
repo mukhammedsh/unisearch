@@ -318,7 +318,7 @@ export function createCatalogDataFlow({
             saveFilters(state);
             // The level chip follows the study level saved in the profile.
             quickFilters.render();
-            fetchAndRender();
+            fetchAndRender().catch((err) => console.error(err));
         });
         bindWindowListener("languageChangeVisualPending", listView.showLanguageCardSkeletons);
         bindWindowListener("languageChangeFinished", listView.clearLanguageCardSkeletons);
@@ -342,7 +342,7 @@ export function createCatalogDataFlow({
         });
         bindWindowListener("settingsChanged", () => renderRecentlyViewedBar());
         bindWindowListener("app:online-reconnect", () => {
-            fetchAndRender();
+            fetchAndRender().catch((err) => console.error(err));
         });
         // Live rates that arrive after the first render redraw the cards and slider bounds; filters stay as they are.
         bindWindowListener("currencyRatesUpdated", () => {
@@ -350,7 +350,7 @@ export function createCatalogDataFlow({
         });
         bindWindowListener("currencyChanged", (event) => {
             filterControls.handleCurrencyChanged(event);
-            fetchAndRender();
+            fetchAndRender().catch((err) => console.error(err));
         });
     };
 
