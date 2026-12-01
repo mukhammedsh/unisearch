@@ -77,6 +77,18 @@ DOMAIN_TOKENS = {
 }
 
 
+# Years in a price period label; the rest of a dated label names a format, not an entry year.
+_PERIOD_YEARS = re.compile(r"20\d{2}(?:\s*[-/–]\s*(?:20)?\d{2})?")
+
+
+def _period_format(period):
+    """The format a dated period label names beside its year ("12-month format" in "12-month format, 2026-2027"), else ""."""
+    text = str(period or "")
+    if not _PERIOD_YEARS.search(text):
+        return ""
+    return _PERIOD_YEARS.sub("", text).strip(" ,;").removesuffix("entry").strip(" ,;")
+
+
 def _topic_domains(topic):
     if topic in DOMAINS:
         return DOMAINS[topic]
@@ -409,6 +421,12 @@ def matching_study_options(institution_id, major=None, study_level=None):
     return _filter_study_options(summary["study_options"], major=major, study_level=study_level)
 
 
+def _route_options(routes, route_ids):
+    """Options of the routes a route-scoped price names; such a price never reaches an option outside them."""
+    wanted = set(route_ids)
+    return {option_id for route in routes if route["id"] in wanted for option_id in route["option_ids"]}
+
+
 def catalog_costs(institution_id, study_level=None, study_mode="any", profile=None, *, major=None,
                   fee_status_context=None, intended_entry_cycle=None, study_option_id=None,
                   application_route_id=None):
@@ -463,7 +481,9 @@ def catalog_costs(institution_id, study_level=None, study_mode="any", profile=No
             continue
         if study_mode not in (None, "any", "online") and study_modes and study_mode not in study_modes:
             continue
-        scoped_options = set(raw_quote["option_ids"])
+        scoped_options = set(raw_quote["option_ids"]) or _route_options(inst_summary["routes"], raw_quote["route_ids"])
+        if raw_quote["route_ids"] and not scoped_options:
+            continue
         if not candidate_ids or (scoped_options and not candidate_ids.intersection(scoped_options)):
             continue
         if application_route_id and raw_quote["route_ids"] and application_route_id not in raw_quote["route_ids"]:
@@ -546,10 +566,11 @@ def catalog_costs(institution_id, study_level=None, study_mode="any", profile=No
             continue
         if not selected_option and any(quote["annual_comparable"] for quote in candidates):
             candidates = [quote for quote in candidates if quote["annual_comparable"]]
-        # Keep one published period per priced variant, so a variant is never counted for two entry years.
+        # Keep one published period per priced variant, so a variant is never counted for two entry years. A period
+        # label that also names a format ("12-month format, 2026-2027") is its own variant.
         variants = {}
         for quote in candidates:
-            key = (tuple(quote["option_ids"]), quote["fee_status"], quote["campus"])
+            key = (tuple(quote["option_ids"]), quote["fee_status"], quote["campus"], _period_format(quote["period"]))
             if key not in variants or period_rank(quote) > period_rank(variants[key]):
                 variants[key] = quote
         latest = max(variants.values(), key=period_rank)

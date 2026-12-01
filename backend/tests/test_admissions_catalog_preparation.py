@@ -197,7 +197,7 @@ class AdmissionsCatalogPreparationTests(unittest.TestCase):
 
     def test_mit_conditions_superseded_facts_and_periods_remain_distinct(self):
         mit = self.by_id["mit-usa-cambridge"]
-        self.assertEqual(sum(row["review_status"] == "superseded" for row in mit["facts"]), 93)
+        self.assertEqual(sum(row["review_status"] == "superseded" for row in mit["facts"]), 95)
         self.assertTrue(any(any("required_applicant_evidence" in condition for condition in row["conditions"])
                             for row in mit["facts"] if isinstance(row["conditions"], list)))
         fact = next(row for row in mit["facts"] if row["id"] == "mit-first-year-description")

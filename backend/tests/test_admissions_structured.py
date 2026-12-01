@@ -174,6 +174,20 @@ class RecordValidationTests(unittest.TestCase):
         other_level = fact("budget", evidence["value"], scope={"option_ids": [], "route_ids": [], "levels": ["doctoral"]})
         self.assert_rejected("does not cover levels", synthetic(term, other_level), [with_evidence(record, other_level)])
 
+    def test_a_program_with_its_own_tuition_never_receives_the_general_price(self):
+        general = fact("standard", {"amount": 60000, "total": 90000, "currency": "USD", "period": "per academic year"},
+                       scope={"option_ids": [], "route_ids": [], "levels": ["masters"]})
+        own = fact("own", {"amount": 91000, "currency": "USD", "period": "per academic year"})
+        data = synthetic(general, own)
+        data["study_options"].append({"id": "standard-program", "title": "Standard", "levels": ["masters"]})
+        self.assert_rejected(r"program: its own tuition \['own--91000'\] is shadowed by the general price \['standard--60000'\]",
+                             data, [price(general, 60000), price(own, 91000)])
+        budget = price(general, 90000, basis="annual_total").model_copy(update={"id": "budget"})
+        self.assert_rejected("shadowed by the general price", data, [price(general, 60000, option_ids=["standard-program"]), budget, price(own, 91000)])
+        # The general tuition and budget limited to programs on the standard rate leave the own price alone.
+        structured.validate_records(data, [price(general, 60000, option_ids=["standard-program"]),
+                                           budget.model_copy(update={"option_ids": ["standard-program"]}), price(own, 91000)])
+
     def test_monthly_living_estimate_stays_monthly_and_out_of_yearly_estimates(self):
         row = fact("living", {"amount": 400, "currency": "USD", "period": "month"})
         living = PriceRecord.model_validate({"id": "living", "kind": "price", "fact_id": "living",

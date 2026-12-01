@@ -1389,6 +1389,7 @@
           ],
           "reviewed_source_ids": [
             "source-0c9efbf810aaf372",
+            "source-1e88e13d10b02221",
             "source-21d6ba3b63479824",
             "source-248fdff32099c211",
             "source-42414f2ea6434866",
@@ -1410,8 +1411,7 @@
           "period": "2027 entry",
           "unresolved_fact_ids": [
             "future-entry-cost-publication-boundary",
-            "graduate-application-fee-conflict",
-            "mba-tuition-fee-conflict"
+            "graduate-application-fee-conflict"
           ],
           "origin": "Final editorial evidence index; referenced facts retain original content-review dates. This date does not re-verify their web content."
         },
@@ -1753,7 +1753,6 @@
         "costs": {
           "status": "reviewed_evidence",
           "route_fact_ids": [
-            "catalog-cost-mfin-12",
             "catalog-cost-mfin-18",
             "mfin-12-month-current-price-conflict",
             "mfin-funding-and-summer-adjustment",
@@ -1770,6 +1769,7 @@
           "reviewed_source_ids": [
             "source-0c9efbf810aaf372",
             "source-104b4d210ffdb298",
+            "source-1e88e13d10b02221",
             "source-21d6ba3b63479824",
             "source-248fdff32099c211",
             "source-42414f2ea6434866",
@@ -1789,8 +1789,7 @@
           "period": "Summer 2027 entry",
           "unresolved_fact_ids": [
             "future-entry-cost-publication-boundary",
-            "graduate-application-fee-conflict",
-            "mfin-12-month-current-price-conflict"
+            "graduate-application-fee-conflict"
           ],
           "origin": "Final editorial evidence index; referenced facts retain original content-review dates. This date does not re-verify their web content."
         },
@@ -3560,7 +3559,6 @@
           "status": "reviewed_evidence",
           "route_fact_ids": [
             "mit-sloan-msms-price-1",
-            "msms-current-fee-inclusion-conflict",
             "msms-fellowship-assistantship-and-sponsorship",
             "msms-lgo-cost"
           ],
@@ -3572,6 +3570,7 @@
             "future-entry-cost-publication-boundary"
           ],
           "reviewed_source_ids": [
+            "source-1e88e13d10b02221",
             "source-21d6ba3b63479824",
             "source-248fdff32099c211",
             "source-30d8f0f09a0db03b",
@@ -3593,8 +3592,7 @@
           "unresolved_fact_ids": [
             "future-entry-cost-publication-boundary",
             "graduate-application-fee-conflict",
-            "mit-sloan-msms-price-1",
-            "msms-current-fee-inclusion-conflict"
+            "mit-sloan-msms-price-1"
           ],
           "origin": "Final editorial evidence index; referenced facts retain original content-review dates. This date does not re-verify their web content."
         },
@@ -7597,6 +7595,7 @@
             "future-entry-cost-publication-boundary"
           ],
           "reviewed_source_ids": [
+            "source-1e88e13d10b02221",
             "source-21d6ba3b63479824",
             "source-248fdff32099c211",
             "source-42414f2ea6434866",

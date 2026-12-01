@@ -286,6 +286,34 @@ def _variant_key(record: PriceRecord, fact: Mapping[str, Any], options: Mapping[
             tuple(record.study_years), record.reference_only, tuple(option_ids), tuple(levels), tuple(scope.get("route_ids") or []))
 
 
+def _general_price_overlaps(records: list[PriceRecord], facts: Mapping[str, Mapping[str, Any]], options: Mapping[str, Mapping[str, Any]],
+                            routes: Mapping[str, Mapping[str, Any]]) -> list[str]:
+    """Options that have their own tuition record and still receive a general price.
+
+    A general price comes from a fact scoped only by institution, level or applicant category (no options, listed
+    options or routes); every other price is a program's own. A program with its own tuition takes neither the general
+    tuition nor the general budget, which would quote the standard rate in its place.
+    """
+    general: dict[str, set[str]] = defaultdict(set)
+    own: dict[str, set[str]] = defaultdict(set)
+    for record in records:
+        fact = facts.get(record.fact_id)
+        if fact is None or record.basis == "living" or record.reference_only:
+            continue
+        scope = fact.get("scope") or {}
+        attributes = fact.get("attributes") or {}
+        covered = set(record.option_ids) if record.option_ids is not None else scope_options(fact, options, routes)
+        is_general = not (scope.get("option_ids") or attributes.get("listed_option_ids") or scope.get("route_ids"))
+        if is_general:
+            for option_id in covered:
+                general[option_id].add(record.id)
+        elif record.basis == "tuition":
+            for option_id in covered:
+                own[option_id].add(record.id)
+    return [f"{option_id}: its own tuition {sorted(own[option_id])} is shadowed by the general price {sorted(general[option_id])}"
+            for option_id in sorted(set(general) & set(own))]
+
+
 def validate_records(institution: Mapping[str, Any], records: list[Record]) -> None:
     """Check every price and date record against its fact; raise one error listing every problem found."""
     from app.services.admissions_structured_dates import date_record_problems
@@ -315,5 +343,6 @@ def validate_records(institution: Mapping[str, Any], records: list[Record]) -> N
     for amounts in amounts_by_variant.values():
         if len(amounts) > 1:
             problems.append(f"contradicting prices for one variant: {sorted(ids for ids in amounts.values())}")
+    problems += _general_price_overlaps(price_records(records), facts, options, routes)
     if problems:
         raise StructuredRecordsError(institution_id, problems)

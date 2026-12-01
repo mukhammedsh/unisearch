@@ -338,3 +338,60 @@ class CatalogCostTests(unittest.TestCase):
         free = {"id": "free", "finance": {"currency": "USD", "total_cost_year_usd": 0, "costs_breakdown_year_usd": {"Tuition": 0}}}
         self.assertEqual(["free", "a", "b", "unknown"], [row["id"] for row in universities._apply_sort([unknown, total_first, free, tuition_first], "tuition_asc")])
         self.assertEqual(["free", "b", "a", "unknown"], [row["id"] for row in universities._apply_sort([unknown, total_first, free, tuition_first], "tuition_asc", cost_basis="tuition")])
+
+
+class ProgramPriceScopeTests(unittest.TestCase):
+    """A program with its own published tuition never shows the institution's general price."""
+
+    @staticmethod
+    def _institution(facts, routes):
+        options = [{"id": option_id, "title": option_id, "levels": ["masters"]} for option_id in ("finance", "analytics", "physics")]
+        return {"institution": {"id": "test-university", "official_name": "Test University"}, "study_options": options,
+                "application_routes": routes, "sources": [{"id": "official", "url": "https://example.edu/"}], "facts": facts}
+
+    @staticmethod
+    def _fact(fact_id, scope, value):
+        return {"id": fact_id, "publication_status": "published", "review_status": "verified",
+                "normalized_status": {"publication": "published", "review": "verified"}, "source_ids": ["official"],
+                "scope": {"option_ids": [], "route_ids": [], "levels": ["masters"], **scope}, "value": value, "attributes": {}}
+
+    def test_route_scoped_price_stays_on_its_route_and_formats_stay_separate(self):
+        finance = self._fact("finance-tuition", {"route_ids": ["finance-route"]},
+                             {"currency": "USD", "formats": "12-month format 2026-2027 total 96884; 18-month format 133007; whole program totals"})
+        records = [
+            _record(finance, "tuition", 96884, billing_period="whole_program", period_label="12-month format, 2026-2027"),
+            _record(finance, "tuition", 133007, billing_period="whole_program", period_label="18-month format, 2026-2027").model_copy(update={"id": "finance-18"}),
+        ]
+        routes = [{"id": "finance-route", "option_ids": ["finance"]}, {"id": "analytics-route", "option_ids": ["analytics"]}]
+        summary = admissions_index.build_institution_summary(self._institution([finance], routes), records, file_relpath="", file_sha256="")
+        routes_summary = [{**route, "title": route["id"]} for route in routes]
+        with patch.object(admissions_catalog, "get_institution_summary", return_value={**summary, "routes": routes_summary}):
+            own = admissions_catalog.catalog_costs("test-university", "masters", study_option_id="finance")
+            other = admissions_catalog.catalog_costs("test-university", "masters", study_option_id="analytics")
+        self.assertEqual([96884, 133007], own["tuition"]["amounts"])
+        self.assertEqual("whole_program", own["tuition"]["billing_period"])
+        self.assertIsNone(other["tuition"])
+
+    def test_mit_standard_graduate_price_skips_programs_with_their_own_tuition(self):
+        def tuition(option_id):
+            costs = admissions_catalog.selected_costs(MIT, {"study_option_id": option_id, "fee_status_context": "unknown", "intended_entry_cycle": "2027"})
+            quote = costs["tuition"]
+            return quote and (quote["amounts"], quote["billing_period"], quote["period"])
+
+        self.assertEqual(([66720], "academic_year", "2026-2027"), tuition("mit-aero-sm"))
+        self.assertEqual(([91892], "academic_year", "2026-2027"), tuition("mit-sloan-mba-full-time"))
+        self.assertEqual(([91892], "academic_year", "2026-2027"), tuition("mit-sloan-msms"))
+        self.assertEqual(([96884], "academic_year", "2026-2027"), tuition("mit-sloan-mban"))
+        self.assertEqual(([96884, 133007], "whole_program", "12-month format, 2026-2027"), tuition("mit-sloan-mfin"))
+        self.assertEqual(([161663], "academic_year", "2026-2027"), tuition("mit-mit-sloan-fellows-mba-program-mba-mit-grad-mit-sloan-fellows-mba-program"))
+        self.assertEqual(([91892], "academic_year", "2026-2027"), tuition("mit-leaders-for-global-operations-mba-sm-mit-grad-leaders-for-global-operations"))
+        self.assertEqual(([89692], "academic_year", "2026-2027"), tuition("mit-supply-chain-management-meng-mit-grad-supply-chain-management-residential"))
+        self.assertEqual(([98662], "academic_year", "2026-2027"), tuition("mit-real-estate-development-sm-mit-grad-center-for-real-estate"))
+        # Own tuition that is not confirmed for a new entry (or depends on load) shows no price instead of the general one.
+        for option_id in ("mit-mit-sloan-executive-mba-program-mba-mit-grad-mit-sloan-executive-mba-program",
+                          "mit-mit-sloan-evening-mba-program-mba-mit-grad-mit-sloan-evening-mba-program",
+                          "mit-engineering-and-management-sm-mit-grad-system-design-and-management", "mit-scm-blended-meng",
+                          "mit-data-economics-and-design-of-policy-masc-mit-grad-data-economics-and-design-of-policy", "mit-sloan-management-phd"):
+            with self.subTest(option_id=option_id):
+                self.assertIsNone(tuition(option_id))
+                self.assertIsNone(admissions_catalog.selected_costs(MIT, {"study_option_id": option_id})["annual_total"])
