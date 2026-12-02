@@ -1,5 +1,7 @@
 // @ts-check
-/* cover-video-pip.js - Draggable, corner-snapping, resizable floating PiP mini-player on scroll */
+/* cover-video-pip.js - Viewport-fixed, draggable, corner-snapping, resizable floating PiP mini-player on scroll */
+
+import { readPipPrefs, writePipPrefs } from "./cover-video-storage.js";
 
 /**
  * @typedef {"top-left" | "top-right" | "bottom-left" | "bottom-right"} PipCorner
@@ -8,6 +10,7 @@
  */
 
 const DRAG_THRESHOLD_PX = 4;
+const SNAP_SETTLE_MS = 190;
 
 /**
  * Clamps floating player coordinates so the mini-player stays completely inside viewport insets.
@@ -47,6 +50,24 @@ export function computeSnapCorner(rect, viewport, insets) {
 }
 
 /**
+ * Computes exact viewport coordinates `{ x, y }` for a snapped corner so drag release animates smoothly.
+ * @param {PipCorner} corner
+ * @param {{ width: number, height: number }} size
+ * @param {{ width: number, height: number }} viewport
+ * @param {ViewportInsets} insets
+ * @returns {{ x: number, y: number }}
+ */
+export function computeCornerCoords(corner, size, viewport, insets) {
+  const x = corner.endsWith("left")
+    ? insets.left
+    : Math.max(insets.left, viewport.width - size.width - insets.right);
+  const y = corner.startsWith("top")
+    ? insets.top
+    : Math.max(insets.top, viewport.height - size.height - insets.bottom);
+  return { x, y };
+}
+
+/**
  * Reads runtime safe viewport insets (navbar height + mobile bottom bar space + gutter).
  * @returns {ViewportInsets}
  */
@@ -64,8 +85,8 @@ function readViewportInsets() {
 }
 
 /**
- * Binds scroll-triggered floating PiP behavior, Pointer Events dragging, and size toggle
- * onto an existing video shell without reparenting the iframe in the DOM.
+ * Binds scroll-triggered floating PiP behavior, Pointer Events dragging with animated corner snapping,
+ * and size toggle onto an existing video shell without reparenting the iframe in the DOM.
  * @param {{
  *   slot: HTMLElement,
  *   shell: HTMLElement,
@@ -74,28 +95,49 @@ function readViewportInsets() {
  * }} options
  */
 export function bindFloatingVideoPlayer({ slot, shell, dragHandle, onFloatChange }) {
+  const savedPrefs = readPipPrefs();
   let armed = false;
+  let playing = false;
   let visible = false;
   let dismissed = false;
   let outOfView = false;
   let floating = false;
   /** @type {PipCorner} */
-  let corner = "bottom-right";
+  let corner = savedPrefs.corner;
   /** @type {PipSize} */
-  let size = "sm";
+  let size = savedPrefs.size;
+  /** @type {number | null} */
+  let snapTimer = null;
   /** @type {{ pointerId: number, startX: number, startY: number, offsetX: number, offsetY: number, width: number, height: number, dragging: boolean } | null} */
   let dragState = null;
 
   const listeners = new AbortController();
+  shell.dataset.pipCorner = corner;
+  shell.dataset.pipSize = size;
+
+  function clearSnapTimer() {
+    if (snapTimer !== null) {
+      window.clearTimeout(snapTimer);
+      snapTimer = null;
+    }
+  }
 
   function clearDragPosition() {
-    shell.classList.remove("is-dragging");
+    clearSnapTimer();
+    shell.classList.remove("is-dragging", "is-snapping");
     shell.style.removeProperty("--pip-x");
     shell.style.removeProperty("--pip-y");
   }
 
+  function isSlotScrolledAboveNavbar() {
+    const rect = slot.getBoundingClientRect();
+    if (rect.height <= 0) return false;
+    const navHeight = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--nav-height")) || 64;
+    return rect.bottom <= navHeight + 24;
+  }
+
   function syncFloatingState() {
-    const shouldFloat = armed && visible && !dismissed && outOfView;
+    const shouldFloat = armed && playing && visible && !dismissed && outOfView;
     if (shouldFloat === floating) return;
     floating = shouldFloat;
     if (floating) {
@@ -109,26 +151,35 @@ export function bindFloatingVideoPlayer({ slot, shell, dragHandle, onFloatChange
     onFloatChange?.(floating);
   }
 
+  function checkScrollVisibility() {
+    if (!visible || !armed) return;
+    const nextOut = isSlotScrolledAboveNavbar();
+    if (nextOut !== outOfView) {
+      outOfView = nextOut;
+      if (!outOfView) dismissed = false;
+      syncFloatingState();
+    }
+  }
+
   /** @type {IntersectionObserver | null} */
   let observer = null;
   if (typeof IntersectionObserver === "function") {
     observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (!entry) return;
-        outOfView = !entry.isIntersecting && entry.boundingClientRect.top < 0;
-        syncFloatingState();
-      },
-      { threshold: 0.15 },
+      () => checkScrollVisibility(),
+      { threshold: [0, 0.15, 0.5, 1] },
     );
     observer.observe(slot);
   }
+  window.addEventListener("scroll", checkScrollVisibility, { passive: true, signal: listeners.signal });
+  window.addEventListener("resize", checkScrollVisibility, { passive: true, signal: listeners.signal });
 
   dragHandle.addEventListener("pointerdown", (event) => {
     if (!floating) return;
     if (event.button !== 0 && event.pointerType === "mouse") return;
     const target = event.target;
     if (target instanceof Element && target.closest("button, a")) return;
+    clearSnapTimer();
+    shell.classList.remove("is-snapping");
     const rect = shell.getBoundingClientRect();
     dragState = {
       pointerId: event.pointerId,
@@ -170,6 +221,7 @@ export function bindFloatingVideoPlayer({ slot, shell, dragHandle, onFloatChange
   function finishDrag(event) {
     if (!dragState || event.pointerId !== dragState.pointerId) return;
     const wasDragging = dragState.dragging;
+    const boxSize = { width: dragState.width, height: dragState.height };
     dragState = null;
     try {
       if (dragHandle.hasPointerCapture?.(event.pointerId)) {
@@ -180,13 +232,29 @@ export function bindFloatingVideoPlayer({ slot, shell, dragHandle, onFloatChange
     }
     if (!wasDragging) return;
     const rect = shell.getBoundingClientRect();
+    const viewport = { width: window.innerWidth, height: window.innerHeight };
+    const insets = readViewportInsets();
     corner = computeSnapCorner(
       { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
-      { width: window.innerWidth, height: window.innerHeight },
-      readViewportInsets(),
+      viewport,
+      insets,
     );
     shell.dataset.pipCorner = corner;
-    clearDragPosition();
+    writePipPrefs({ corner });
+
+    const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    if (reducedMotion) {
+      clearDragPosition();
+      return;
+    }
+    const target = computeCornerCoords(corner, boxSize, viewport, insets);
+    shell.classList.add("is-snapping");
+    shell.style.setProperty("--pip-x", `${Math.round(target.x)}px`);
+    shell.style.setProperty("--pip-y", `${Math.round(target.y)}px`);
+    snapTimer = window.setTimeout(() => {
+      snapTimer = null;
+      clearDragPosition();
+    }, SNAP_SETTLE_MS);
   }
 
   dragHandle.addEventListener("pointerup", finishDrag, { signal: listeners.signal });
@@ -195,29 +263,39 @@ export function bindFloatingVideoPlayer({ slot, shell, dragHandle, onFloatChange
   return {
     arm() {
       armed = true;
+      playing = true;
       dismissed = false;
-      const rect = slot.getBoundingClientRect();
-      outOfView = rect.height > 0 && rect.bottom < 0;
+      outOfView = isSlotScrolledAboveNavbar();
       syncFloatingState();
     },
     disarm() {
       armed = false;
+      playing = false;
       dismissed = false;
+      syncFloatingState();
+    },
+    /** @param {boolean} isPlaying */
+    setPlaying(isPlaying) {
+      playing = Boolean(isPlaying);
+      if (playing) dismissed = false;
+      outOfView = isSlotScrolledAboveNavbar();
       syncFloatingState();
     },
     /** @param {boolean} nextVisible */
     setVisible(nextVisible) {
       visible = Boolean(nextVisible);
+      outOfView = visible ? isSlotScrolledAboveNavbar() : false;
       syncFloatingState();
     },
     dismiss() {
       dismissed = true;
-      armed = false;
+      playing = false;
       syncFloatingState();
     },
     toggleSize() {
       size = size === "sm" ? "md" : "sm";
       shell.dataset.pipSize = size;
+      writePipPrefs({ size });
       return size;
     },
     getSize() {

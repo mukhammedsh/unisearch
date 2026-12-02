@@ -20,8 +20,22 @@ const {
 
 const {
   clampFloatingPosition,
+  computeCornerCoords,
   computeSnapCorner,
 } = await import("../../frontend/javascript/pages/university/cover-video-pip.js");
+
+const {
+  clearVideoProgress,
+  formatTimecode,
+  readPipPrefs,
+  readUniversityCoverMode,
+  readUniversityVideoState,
+  readVideoProgress,
+  writePipPrefs,
+  writeUniversityCoverMode,
+  writeUniversityVideoState,
+  writeVideoProgress,
+} = await import("../../frontend/javascript/pages/university/cover-video-storage.js");
 
 test("extractYouTubeId validates raw IDs and extracts IDs from standard YouTube URLs", () => {
   assert.equal(extractYouTubeId("dQw4w9WgXcQ"), "dQw4w9WgXcQ");
@@ -129,4 +143,51 @@ test("PiP clampFloatingPosition and computeSnapCorner keep mini-player inside vi
   assert.equal(computeSnapCorner({ left: 820, top: 90, ...size }, viewport, insets), "top-right");
   assert.equal(computeSnapCorner({ left: 30, top: 550, ...size }, viewport, insets), "bottom-left");
   assert.equal(computeSnapCorner({ left: 820, top: 550, ...size }, viewport, insets), "bottom-right");
+
+  assert.deepEqual(computeCornerCoords("top-left", size, viewport, insets), { x: 20, y: 84 });
+  assert.deepEqual(computeCornerCoords("bottom-right", size, viewport, insets), { x: 860, y: 570 });
+});
+
+test("storage helpers persist per-university cover mode, video state, timecodes, and PiP preferences", () => {
+  const store = new Map();
+  const prevLocalStorage = global.localStorage;
+  global.localStorage = {
+    getItem: (key) => (store.has(key) ? store.get(key) : null),
+    setItem: (key, value) => store.set(key, String(value)),
+    removeItem: (key) => store.delete(key),
+  };
+  try {
+    assert.equal(readUniversityCoverMode("mit-usa-cambridge"), null);
+    writeUniversityCoverMode("mit-usa-cambridge", "video");
+    assert.equal(readUniversityCoverMode("mit-usa-cambridge"), "video");
+    assert.equal(readUniversityCoverMode("other-uni"), null);
+
+    writeUniversityVideoState("mit-usa-cambridge", {
+      language: "ru",
+      category: "campus",
+      videoId: "dQw4w9WgXcQ",
+    });
+    assert.deepEqual(readUniversityVideoState("mit-usa-cambridge"), {
+      language: "ru",
+      category: "campus",
+      videoId: "dQw4w9WgXcQ",
+    });
+
+    writeVideoProgress("dQw4w9WgXcQ", 2);
+    assert.equal(readVideoProgress("dQw4w9WgXcQ"), 0);
+    writeVideoProgress("dQw4w9WgXcQ", 95.8);
+    assert.equal(readVideoProgress("dQw4w9WgXcQ"), 95);
+    assert.match(buildYouTubeEmbedUrl("dQw4w9WgXcQ", { uiLang: "eng", start: 95 }), /start=95/);
+    clearVideoProgress("dQw4w9WgXcQ");
+    assert.equal(readVideoProgress("dQw4w9WgXcQ"), 0);
+
+    assert.deepEqual(readPipPrefs(), { corner: "bottom-right", size: "sm" });
+    writePipPrefs({ corner: "top-left", size: "md" });
+    assert.deepEqual(readPipPrefs(), { corner: "top-left", size: "md" });
+
+    assert.equal(formatTimecode(65), "1:05");
+    assert.equal(formatTimecode(3665), "1:01:05");
+  } finally {
+    global.localStorage = prevLocalStorage;
+  }
 });

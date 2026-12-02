@@ -2182,9 +2182,12 @@
   "university.video.next": "Следующее видео",
   "university.video.open_youtube": "Смотреть на YouTube",
   "university.video.pip_close": "Закрыть мини-плеер",
+  "university.video.pip_pause": "Поставить на паузу",
+  "university.video.pip_play": "Продолжить воспроизведение",
   "university.video.pip_resize": "Изменить размер мини-плеера",
   "university.video.pip_return": "Вернуться к видео",
   "university.video.play_aria": "Включить видео: {title}",
   "university.video.position": "Видео {current} из {total}",
-  "university.video.previous": "Предыдущее видео"
+  "university.video.previous": "Предыдущее видео",
+  "university.video.resume_at": "Продолжить с {time}"
 }

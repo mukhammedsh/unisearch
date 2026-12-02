@@ -2170,9 +2170,12 @@
   "university.video.next": "Келесі бейне",
   "university.video.open_youtube": "YouTube-та көру",
   "university.video.pip_close": "Шағын плеерді жабу",
+  "university.video.pip_pause": "Кідірту",
+  "university.video.pip_play": "Жалғастыру",
   "university.video.pip_resize": "Шағын плеер өлшемін өзгерту",
   "university.video.pip_return": "Бейнеге оралу",
   "university.video.play_aria": "Бейнені ойнату: {title}",
   "university.video.position": "{total} бейненің {current}-сі",
-  "university.video.previous": "Алдыңғы бейне"
+  "university.video.previous": "Алдыңғы бейне",
+  "university.video.resume_at": "{time}-тен жалғастыру"
 }

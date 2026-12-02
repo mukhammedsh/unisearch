@@ -1,10 +1,17 @@
-/* 07-cover-video.css - University cover video gallery, language switcher, category tabs, and floating PiP */
+/* 07-cover-video.css - University cover video gallery, header-style language selector, category tabs, and viewport-fixed PiP */
+
+/* Allow open language dropdown and Safari/WebKit fixed PiP to escape without clipping. */
+.d-cover.is-cover-video {
+  overflow: visible;
+  background-color: var(--media-viewer-bg);
+}
 
 .d-cover-video:not([hidden]) {
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
+  border-radius: inherit;
   color-scheme: dark;
   background-color: var(--media-viewer-bg);
   color: var(--text-inverse);
@@ -140,6 +147,12 @@
   line-height: var(--leading-tight);
 }
 
+.d-cover-video-meta-badge--resume {
+  background-color: var(--surface-solid);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
 .d-cover-video-title {
   display: -webkit-box;
   overflow: hidden;
@@ -185,7 +198,7 @@
   position: absolute;
   top: var(--space-3);
   right: var(--space-3);
-  z-index: 2;
+  z-index: var(--z-card-popover);
   color-scheme: light dark;
 }
 
@@ -193,11 +206,16 @@
   display: none;
 }
 
-.d-cover-video-lang .custom-select-trigger {
-  min-width: 120px;
+.d-cover-video-lang .custom-select-trigger--language {
   background-color: var(--surface-solid);
   color: var(--text);
   box-shadow: var(--shadow-xs);
+}
+
+.d-cover-video-lang .custom-options {
+  right: 0;
+  left: auto;
+  min-width: 168px;
 }
 
 .d-cover-video-lang-badge {
@@ -206,12 +224,12 @@
   gap: var(--space-1-5);
   min-height: var(--control-height-sm);
   padding: 0 var(--space-3);
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-base);
   background-color: var(--surface-solid);
   color: var(--text);
   box-shadow: var(--shadow-xs);
   font-size: var(--text-xs);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-semibold);
   line-height: var(--leading-tight);
 }
 
@@ -245,6 +263,17 @@
 }
 
 /* Floating PiP mini-player on scroll (keeps iframe in DOM so playback never reloads). */
+@keyframes d-cover-pip-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 .d-cover-video-pip-bar {
   display: none;
 }
@@ -252,7 +281,7 @@
 .d-cover-video-shell.is-floating {
   position: fixed;
   z-index: var(--z-tray);
-  width: 320px;
+  width: 336px;
   height: auto;
   overflow: hidden;
   border-radius: var(--radius-lg);
@@ -260,13 +289,11 @@
   background-color: var(--media-viewer-bg);
   color: var(--text-inverse);
   box-shadow: var(--shadow-md);
-  transition:
-    width var(--motion-fast) var(--motion-ease-standard),
-    opacity var(--motion-fast) var(--motion-ease-standard);
+  animation: d-cover-pip-enter var(--motion-fast) var(--motion-ease-enter) backwards;
 }
 
 .d-cover-video-shell.is-floating[data-pip-size="md"] {
-  width: 440px;
+  width: 460px;
 }
 
 .d-cover-video-shell.is-floating[data-pip-corner="bottom-right"] {
@@ -294,8 +321,19 @@
   right: auto;
   bottom: auto;
   left: var(--pip-x);
+  animation: none;
   transition: none;
   user-select: none;
+}
+
+.d-cover-video-shell.is-floating.is-snapping {
+  top: var(--pip-y);
+  right: auto;
+  bottom: auto;
+  left: var(--pip-x);
+  transition:
+    top var(--motion-fast) var(--motion-ease-standard),
+    left var(--motion-fast) var(--motion-ease-standard);
 }
 
 .d-cover-video-shell.is-floating.is-dragging .d-cover-video-iframe {
@@ -312,8 +350,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
-  padding: var(--space-1-5) var(--space-2) var(--space-1-5) var(--space-3);
+  gap: var(--space-1-5);
+  min-height: 36px;
+  padding: var(--space-1) var(--space-1-5) var(--space-1) var(--space-3);
   background-color: var(--media-viewer-bg);
   color: var(--text-inverse);
   cursor: grab;
@@ -322,6 +361,15 @@
 
 .d-cover-video-shell.is-floating.is-dragging .d-cover-video-pip-bar {
   cursor: grabbing;
+}
+
+.d-cover-video-pip-grip {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 4px;
+  border-radius: var(--radius-full);
+  background-color: var(--text-inverse);
+  opacity: 0.4;
 }
 
 .d-cover-video-pip-title {
@@ -339,7 +387,7 @@
   display: flex;
   flex: 0 0 auto;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-0-5);
 }
 
 .d-cover-video-pip-btn {
@@ -347,11 +395,13 @@
   place-items: center;
   width: 28px;
   height: 28px;
+  min-height: 0;
   padding: 0;
   border: none;
   border-radius: var(--radius-sm);
   background-color: transparent;
   color: var(--text-inverse);
+  box-shadow: none;
   cursor: pointer;
   touch-action: manipulation;
 }
@@ -433,11 +483,11 @@
 
 @media (max-width: 640px) {
   .d-cover-video-shell.is-floating {
-    width: 224px;
+    width: 236px;
   }
 
   .d-cover-video-shell.is-floating[data-pip-size="md"] {
-    width: min(304px, calc(100vw - 2 * var(--space-3)));
+    width: min(320px, calc(100vw - 2 * var(--space-3)));
   }
 
   .d-cover-video-shell.is-floating[data-pip-corner="bottom-right"] {
@@ -464,7 +514,9 @@
 @media (prefers-reduced-motion: reduce) {
   .d-cover-video-poster,
   .d-cover-video-play,
-  .d-cover-video-shell.is-floating {
+  .d-cover-video-shell.is-floating,
+  .d-cover-video-shell.is-floating.is-snapping {
+    animation: none;
     transition: none;
   }
 }

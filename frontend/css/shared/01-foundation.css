@@ -641,8 +641,9 @@ main {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* Use backwards-only fill so .d-card releases its transform after entering and never traps position: fixed descendants. */
   .d-card.is-mounted {
-    animation: detail-enter var(--motion-slow) var(--motion-ease-enter) both;
+    animation: detail-enter var(--motion-slow) var(--motion-ease-enter) backwards;
   }
 }
 

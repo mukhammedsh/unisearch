@@ -319,12 +319,12 @@ export function buildYouTubeWatchUrl(videoId) {
 }
 
 /**
- * Builds a privacy-enhanced `youtube-nocookie.com` embed URL configured for the user's locale.
+ * Builds a privacy-enhanced `youtube-nocookie.com` embed URL configured for the user's locale and optional resume timecode.
  * @param {string} videoId
- * @param {{ uiLang?: string, videoLanguages?: string[], origin?: string }} [options]
+ * @param {{ uiLang?: string, videoLanguages?: string[], origin?: string, start?: number }} [options]
  * @returns {string}
  */
-export function buildYouTubeEmbedUrl(videoId, { uiLang = "eng", videoLanguages = [], origin = "" } = {}) {
+export function buildYouTubeEmbedUrl(videoId, { uiLang = "eng", videoLanguages = [], origin = "", start = 0 } = {}) {
   const uiIso = uiLangToIso(uiLang);
   const params = new URLSearchParams({
     autoplay: "1",
@@ -339,6 +339,10 @@ export function buildYouTubeEmbedUrl(videoId, { uiLang = "eng", videoLanguages =
   if (Array.isArray(videoLanguages) && videoLanguages.length && !videoLanguages.includes(uiIso)) {
     params.set("cc_lang_pref", uiIso);
     params.set("cc_load_policy", "1");
+  }
+  const startSeconds = Math.floor(Number(start) || 0);
+  if (startSeconds > 0) {
+    params.set("start", String(startSeconds));
   }
   return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?${params.toString()}`;
 }
