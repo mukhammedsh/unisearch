@@ -15,6 +15,54 @@ test.describe("Settings Modal — Multi-Currency Controls", () => {
     await markTourAsSeen(page);
   });
 
+  for (const [layout, width, height] of [["phone", 390, 844], ["desktop", 1280, 900]]) {
+    for (const colorScheme of ["light", "dark"]) {
+      test(`Settings groups and clear-history action are easy to locate on ${layout} in ${colorScheme} theme`, async ({ page }) => {
+        await page.setViewportSize({ width, height });
+        await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+        await page.addInitScript(() => {
+          localStorage.setItem("unisearch_recent_university_ids_v1", JSON.stringify(["mit-usa-cambridge"]));
+        });
+        await page.goto("/index.html?lang=eng");
+        await expect(page.locator("#siteInitialLoader")).toBeHidden();
+        await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
+        await page.locator("#settingsBtn").click();
+
+        const modal = page.locator("#settingsModal");
+        const title = modal.getByRole("heading", { level: 2 });
+        const appearance = modal.getByRole("heading", { level: 3, name: "Appearance" });
+        const browsing = modal.getByRole("heading", { level: 3, name: "Browsing" });
+        await expect(title).toBeVisible();
+        await expect(modal).not.toHaveAttribute("data-scrolled", "");
+        await expect(appearance).toHaveCSS("font-weight", "600");
+        const titlePosition = await title.boundingBox();
+        const appearancePosition = await appearance.boundingBox();
+        const titleInset = await appearance.evaluate(node => parseFloat(getComputedStyle(node).paddingInlineStart));
+        expect(appearancePosition.x + titleInset).toBeCloseTo(titlePosition.x);
+        expect(appearancePosition.y - titlePosition.y - titlePosition.height)
+          .toBeLessThan(await browsing.evaluate(node => parseFloat(getComputedStyle(node).paddingBlockStart)));
+
+        const clear = modal.locator("#settingsClearRecentBtn");
+        await expect(clear).toHaveText("Clear history (1)");
+        await expect(clear).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+        const historyLabel = modal.locator(".settings-row--recent .settings-copy__title");
+        const clearPosition = await clear.boundingBox();
+        const labelPosition = await historyLabel.boundingBox();
+        expect(clearPosition.x).toBeCloseTo(labelPosition.x);
+        if (layout === "phone") expect(clearPosition.height).toBeGreaterThanOrEqual(44);
+        await clear.focus();
+        await clear.press("Enter");
+        await expect(clear).toBeDisabled();
+        const settingsList = modal.locator("#settingsList");
+        await settingsList.evaluate(node => { node.scrollTop = node.scrollHeight; });
+        await expect(modal).toHaveAttribute("data-scrolled", "");
+        await expect(title).toBeInViewport();
+        await settingsList.evaluate(node => { node.scrollTop = 0; });
+        await expect(modal).not.toHaveAttribute("data-scrolled", "");
+      });
+    }
+  }
+
   test("Pricing section renders with default options and handles light/dark themes and en/ru localization", async ({ page }) => {
     await page.goto("/index.html");
 
@@ -122,17 +170,17 @@ test.describe("Settings Modal — Multi-Currency Controls", () => {
     // Switch to Russian
     await switchLanguage(page, "rus");
 
-    const currencyTitleRu = modal.locator('[data-setting-key="preferred_currency"] .settings-copy h3');
+    const currencyTitleRu = modal.locator('[data-setting-key="preferred_currency"]').getByRole("heading", { level: 4 });
     await expect(currencyTitleRu).toHaveText("Предпочитаемая валюта");
 
-    const displayTitleRu = modal.locator('[data-setting-key="currency_display_mode"] .settings-copy h3');
+    const displayTitleRu = modal.locator('[data-setting-key="currency_display_mode"]').getByRole("heading", { level: 4 });
     await expect(displayTitleRu).toHaveText("Отображение цен");
 
     const appearanceSectionRu = modal.locator('[data-i18n="settings.section.appearance"]');
     await expect(appearanceSectionRu).toHaveText("Оформление");
     await expect(modal.locator('[data-i18n="settings.section.regional"]')).toHaveText("Язык и регион");
 
-    const themeTitleRu = modal.locator('[data-setting-key="theme_preference"] .settings-copy h3');
+    const themeTitleRu = modal.locator('[data-setting-key="theme_preference"]').getByRole("heading", { level: 4 });
     await expect(themeTitleRu).toHaveText("Тема");
     await expect(modal.locator("#currencyRatesStatus")).toHaveText(/^(Обновлено: |Офлайн-курсы · на ).+\d{4}/);
 

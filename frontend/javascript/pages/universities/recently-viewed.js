@@ -135,7 +135,7 @@ function buildRecentlyViewedMarkup({ rows, titleText, clearAllText, linkAttrs, w
         }).join("")}
       </div>
       <div class="u-recent__footer">
-        <button class="ui-btn ui-btn--sm ui-btn--ghost u-recent__clear" type="button" data-action="clear-recent">
+        <button class="ui-btn ui-btn--sm ui-btn--subtle" type="button" data-action="clear-recent">
           ${renderInlineIcon("x-mark", 14, "u-recent__clear-icon")}
           <span>${escapeHtml(clearAllText)}</span>
         </button>

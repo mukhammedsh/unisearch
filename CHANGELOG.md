@@ -14,6 +14,8 @@ All notable changes to UniSearch are documented here.
 
 ### Changed
 
+- Make settings and grouped menus easier to scan, clarify where mobile filters scroll, and give clear and reset actions visible buttons.
+
 - Add a little space between the profile categories on desktop so the list is easier to scan.
 - Clarify Russian and Kazakh labels for test date cutoffs and optional exam scores.
 - Refresh the UniSearch QR code with a larger mini-logo and the current teal brand color.
