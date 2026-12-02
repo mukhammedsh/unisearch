@@ -323,6 +323,67 @@
   display: none;
 }
 
+.uni-media-map {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.uni-media-map:has(.uni-media-map-tiles:empty) {
+  display: none;
+}
+
+.uni-media-map-tiles {
+  --card-map-x: -384px;
+  --card-map-y: -256px;
+
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  grid-template-columns: repeat(3, 256px);
+  grid-template-rows: repeat(2, 256px);
+  width: 768px;
+  height: 512px;
+  transform: translate(var(--card-map-x), var(--card-map-y));
+  filter: var(--cover-map-tile-filter);
+}
+
+.uni-media-map-tile {
+  display: block;
+  width: 256px;
+  height: 256px;
+}
+
+.uni-media-map-pin {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-circle);
+  background-color: var(--accent);
+  color: var(--text-inverse);
+  box-shadow: var(--shadow-md);
+  transform: translate(-50%, -50%);
+}
+
+.uni-media-map-credit {
+  position: absolute;
+  right: var(--space-2);
+  bottom: var(--space-1-5);
+  padding: var(--space-0-5) var(--space-1-5);
+  border-radius: var(--radius-xs);
+  background-color: var(--surface);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: var(--leading-tight);
+}
+
 .uni-price {
   position: static;
   top: auto;

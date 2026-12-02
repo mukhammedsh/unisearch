@@ -124,13 +124,12 @@ test("video mode supports flag language dropdown, fallback (kk -> ru), category 
   await expect(page.locator(".d-cover-video-queue-item")).toHaveCount(2);
   await expect(page.locator('.d-cover-video-queue-item[data-video-index="0"]')).toHaveAttribute("aria-current", "true");
   await expect(cover.locator(".d-cover-video-iframe")).toHaveCount(0);
-  await expect(cover.locator(".d-cover-video-top-controls .d-cover-video-external")).toHaveAttribute("href", /v=dQw4w9WgXcQ/);
+  await expect(cover.locator(".d-cover-video-external")).toHaveCount(0);
 
   // Clicking the second card in the preview queue selects that video and highlights it.
   await page.locator('.d-cover-video-queue-item[data-video-index="1"]').click();
   await expect(cover.locator(".d-cover-video-nav .d-gallery-count")).toHaveText("2 / 2");
   await expect(cover.locator(".d-cover-video-title")).toHaveText("Day in the Life at MIT");
-  await expect(cover.locator(".d-cover-video-top-controls .d-cover-video-external")).toHaveAttribute("href", /v=M7lc1UVf-VE/);
   await expect(page.locator('.d-cover-video-queue-item[data-video-index="1"]')).toHaveAttribute("aria-current", "true");
 
   // Filter by category tab -> updates aria-pressed in place without losing focus and filters to 1 video.
@@ -151,12 +150,11 @@ test("video mode supports flag language dropdown, fallback (kk -> ru), category 
   expect(Math.round(queueCard0.width)).toBe(216);
   expect(Math.round(queueCard1.width)).toBe(216);
 
-  // Clicking Play mounts the privacy-enhanced YouTube iframe with native playlist queue while keeping Watch on YouTube reachable.
+  // Clicking Play mounts the privacy-enhanced YouTube iframe with native playlist queue.
   await cover.locator(".d-cover-video-facade").click();
   const iframe = cover.locator(".d-cover-video-iframe");
   await expect(iframe).toHaveCount(1);
   await expect(iframe).toHaveAttribute("src", /^https:\/\/www\.youtube-nocookie\.com\/embed\/dQw4w9WgXcQ\?.*playlist=M7lc1UVf-VE/);
-  await expect(cover.locator(".d-cover-video-top-controls .d-cover-video-external")).toBeVisible();
 
   // Scroll down -> minimal scroll mini-player floats in bottom-right corner with square 28x28 buttons,
   // while category bar scrolls away cleanly so .d-tabs-nav sticks directly below the site header.
@@ -244,4 +242,18 @@ test("mobile video layout stacks controls outside the 16:9 frame without horizon
 
   const hasOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   expect(hasOverflow).toBe(false);
+});
+
+test("opens universities directly in Video mode when default university cover is set to video in Settings", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      "unisearch_settings_cache_v1",
+      JSON.stringify([{ key: "preferred_university_cover", type: "select", value: "video" }]),
+    );
+  });
+  await openUniversity(page, "mit-usa-cambridge", { lang: "eng", mockVideos: SAMPLE_VIDEOS_PAYLOAD });
+  const cover = page.locator("#detailCover");
+  await expect(cover).toHaveClass(/\bis-cover-video\b/);
+  await expect(cover.locator(".d-cover-video")).toBeVisible();
+  await expect(cover.locator(".d-cover-video-title")).toHaveText("MIT Campus Tour");
 });

@@ -172,7 +172,7 @@ describe("data-transfer.js", () => {
     assert.equal(getCurrencyDisplayModeSetting(), "both");
     assert.equal(shouldOpenUniversitiesInNewTab(), true);
     assert.equal(htmlAttrs["data-theme"], "dark");
-    assert.ok(JSON.parse(mockStorage[SETTINGS_CACHE_KEY]).length === 4);
+    assert.ok(JSON.parse(mockStorage[SETTINGS_CACHE_KEY]).length === 5);
     assert.ok(dispatchedEvents.some((e) => e.type === "unisearch:data-imported"));
     assert.ok(dispatchedEvents.some((e) => e.type === "currencyChanged"));
   });

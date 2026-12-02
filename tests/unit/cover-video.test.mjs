@@ -36,10 +36,23 @@ const {
   readUniversityCoverMode,
   readUniversityVideoState,
   readVideoProgress,
+  resolveInitialCoverMode,
   writeUniversityCoverMode,
   writeUniversityVideoState,
   writeVideoProgress,
 } = await import("../../frontend/javascript/pages/university/cover-video-storage.js");
+
+const {
+  buildCardMapPreviewData,
+  renderCardMapPreviewHtml,
+} = await import("../../frontend/javascript/pages/universities/card-map-preview.js");
+
+const {
+  SETTING_PREFERRED_COVER,
+  getPreferredCoverSetting,
+  setSettingValue,
+  resetSettingsToDefaults,
+} = await import("../../frontend/javascript/settings.js");
 
 test("extractYouTubeId validates raw IDs and extracts IDs from standard YouTube URLs", () => {
   assert.equal(extractYouTubeId("dQw4w9WgXcQ"), "dQw4w9WgXcQ");
@@ -399,4 +412,69 @@ test("storage helpers persist per-university cover mode, video state, and timeco
   } finally {
     global.localStorage = prevLocalStorage;
   }
+});
+
+test("resolveInitialCoverMode applies per-university override, Settings default, and availability fallbacks", () => {
+  assert.equal(
+    resolveInitialCoverMode({ savedMode: null, defaultMode: "video", coverAvailable: true, hasCoordinates: true, hasVideos: true }),
+    "video",
+  );
+  assert.equal(
+    resolveInitialCoverMode({ savedMode: null, defaultMode: "video", coverAvailable: true, hasCoordinates: true, hasVideos: false }),
+    "photo",
+  );
+  assert.equal(
+    resolveInitialCoverMode({ savedMode: null, defaultMode: "video", coverAvailable: false, hasCoordinates: true, hasVideos: false }),
+    "map",
+  );
+  assert.equal(
+    resolveInitialCoverMode({ savedMode: "photo", defaultMode: "video", coverAvailable: true, hasCoordinates: true, hasVideos: true }),
+    "photo",
+  );
+  assert.equal(
+    resolveInitialCoverMode({ savedMode: null, defaultMode: "map", coverAvailable: true, hasCoordinates: true, hasVideos: true }),
+    "map",
+  );
+  assert.equal(
+    resolveInitialCoverMode({ savedMode: null, defaultMode: "map", coverAvailable: false, hasCoordinates: false, hasVideos: false }),
+    "empty",
+  );
+
+  const store = new Map();
+  const prevLocalStorage = global.localStorage;
+  global.localStorage = {
+    getItem: (key) => (store.has(key) ? store.get(key) : null),
+    setItem: (key, value) => store.set(key, String(value)),
+    removeItem: (key) => store.delete(key),
+  };
+  try {
+    resetSettingsToDefaults();
+    assert.equal(getPreferredCoverSetting(), "photo");
+    setSettingValue(SETTING_PREFERRED_COVER, "video");
+    assert.equal(getPreferredCoverSetting(), "video");
+    setSettingValue(SETTING_PREFERRED_COVER, "invalid-mode");
+    assert.equal(getPreferredCoverSetting(), "photo");
+    resetSettingsToDefaults();
+  } finally {
+    global.localStorage = prevLocalStorage;
+  }
+});
+
+test("buildCardMapPreviewData builds a centered 3x2 OSM tile grid with valid bounds and safe fallbacks", () => {
+  const kimep = buildCardMapPreviewData({ lat: 43.242317, lon: 76.953853 });
+  assert.ok(kimep);
+  assert.equal(kimep.tiles.length, 6);
+  assert.ok(kimep.tiles.every((url) => /^https:\/\/tile\.openstreetmap\.org\/15\/\d+\/\d+\.png$/.test(url)));
+  assert.ok(kimep.offsetX <= -256 && kimep.offsetX >= -512);
+  assert.ok(kimep.offsetY <= -128 && kimep.offsetY >= -384);
+
+  const html = renderCardMapPreviewHtml({ lat: 51.181453, lon: 71.416157 });
+  assert.match(html, /class="uni-media-map"/);
+  assert.match(html, /data-map-offset-x="/);
+  assert.match(html, /uni-media-map-pin/);
+  assert.match(html, /OpenStreetMap/);
+
+  assert.equal(buildCardMapPreviewData(null), null);
+  assert.equal(buildCardMapPreviewData({ lat: 95, lon: 0 }), null);
+  assert.equal(renderCardMapPreviewHtml(undefined), "");
 });

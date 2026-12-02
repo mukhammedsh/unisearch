@@ -66,6 +66,39 @@ function updateUniversityCoverPrefs(universityId, patch) {
 }
 
 /**
+ * Resolves the university cover mode from per-university memory, the global Settings default,
+ * and which media sources exist for the university.
+ * @param {{
+ *   savedMode?: string | null,
+ *   defaultMode?: string | null,
+ *   coverAvailable?: boolean,
+ *   hasCoordinates?: boolean,
+ *   hasVideos?: boolean,
+ * }} [options]
+ * @returns {CoverMode | "empty"}
+ */
+export function resolveInitialCoverMode({
+  savedMode = null,
+  defaultMode = "photo",
+  coverAvailable = true,
+  hasCoordinates = false,
+  hasVideos = false,
+} = {}) {
+  /** @param {string} mode */
+  const canUse = (mode) => (
+    (mode === "photo" && coverAvailable)
+    || (mode === "map" && hasCoordinates)
+    || (mode === "video" && hasVideos)
+  );
+  if (savedMode && canUse(savedMode)) return /** @type {CoverMode} */ (savedMode);
+  if (defaultMode && canUse(defaultMode)) return /** @type {CoverMode} */ (defaultMode);
+  if (coverAvailable) return "photo";
+  if (hasCoordinates) return "map";
+  if (hasVideos) return "video";
+  return "empty";
+}
+
+/**
  * Reads the last cover mode (`"photo" | "map" | "video"`) saved for a university.
  * @param {string} universityId
  * @returns {CoverMode | null}

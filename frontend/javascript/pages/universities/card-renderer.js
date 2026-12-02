@@ -32,6 +32,7 @@ import {
   renderUniversityCardCosts,
   universityCardPriceInfo,
 } from "./card-tooltips.js";
+import { renderCardMapPreviewHtml } from "./card-map-preview.js";
 import {
   budgetTooltip,
   closePreferenceLabels,
@@ -155,6 +156,37 @@ export function reviewedCardIndicators(match, budget) {
     );
   }
   return indicators.sort((a, b) => a.priority - b.priority);
+}
+
+function renderCardMediaHtml({
+  hideMedia,
+  hasCover,
+  mapVariant,
+  costTooltipScope,
+  coordinates,
+  thumbSrc,
+  thumbSrcset,
+  thumbSrcFullFallback,
+  loadingAttr,
+  fetchPriorityAttr,
+}) {
+  if (hideMedia) {
+    const backdropHtml = mapVariant && hasCover
+      ? `<div class="uni-card-backdrop" aria-hidden="true"><img src="${thumbSrc}" srcset="${escapeHtmlAttr(thumbSrcset)}" sizes="(min-width: 1024px) 360px, 100vw" alt="" loading="${loadingAttr}" decoding="async" data-fallback-src="${escapeHtmlAttr(thumbSrcFullFallback)}" data-remove-on-error="1"></div>`
+      : "";
+    return { mediaHtml: "", backdropHtml };
+  }
+  const mapFallbackHtml = !hasCover && !mapVariant && costTooltipScope !== "map-popup"
+    ? renderCardMapPreviewHtml(coordinates)
+    : "";
+  const mediaHtml = `
+    <div class="uni-media">
+      ${hasCover ? `<img class="uni-media-img" src="${thumbSrc}" srcset="${escapeHtmlAttr(thumbSrcset)}" sizes="(min-width: 1024px) 320px, (min-width: 640px) 45vw, 100vw" alt="" loading="${loadingAttr}" fetchpriority="${fetchPriorityAttr}" decoding="async" data-fallback-src="${escapeHtmlAttr(thumbSrcFullFallback)}" data-remove-on-error="1">` : mapFallbackHtml}
+      <div class="uni-media-empty" aria-hidden="true">
+        ${renderInlineIcon("building-office-2", 24)}
+      </div>
+    </div>`;
+  return { mediaHtml, backdropHtml: "" };
 }
 
 export function renderUniversityCard(u, myBudget, idx = 99, options = {}, ctx = {}) {
@@ -366,19 +398,21 @@ ${rankInnerHtml}
     priceFilterActive,
     studyLevel,
   });
-  // The catalog API flags universities that have no campus photo; those cards show the placeholder
-  // without requesting an image that does not exist (older API responses omit the flag).
+  // The catalog API flags universities that have no campus photo; show a lightweight campus map preview
+  // when coordinates exist, falling back to the neutral building icon when offline or unlocated.
   const hasCover = u?.cover_available !== false;
-  const mediaHtml = hideMedia ? "" : `
-    <div class="uni-media">
-      ${hasCover ? `<img class="uni-media-img" src="${thumbSrc}" srcset="${escapeHtmlAttr(thumbSrcset)}" sizes="(min-width: 1024px) 320px, (min-width: 640px) 45vw, 100vw" alt="" loading="${loadingAttr}" fetchpriority="${fetchPriorityAttr}" decoding="async" data-fallback-src="${escapeHtmlAttr(thumbSrcFullFallback)}" data-remove-on-error="1">` : ""}
-      <div class="uni-media-empty" aria-hidden="true">
-        ${renderInlineIcon("building-office-2", 24)}
-      </div>
-    </div>`;
-  const backdropHtml = hideMedia && mapVariant && hasCover
-    ? `<div class="uni-card-backdrop" aria-hidden="true"><img src="${thumbSrc}" srcset="${escapeHtmlAttr(thumbSrcset)}" sizes="(min-width: 1024px) 360px, 100vw" alt="" loading="${loadingAttr}" decoding="async" data-fallback-src="${escapeHtmlAttr(thumbSrcFullFallback)}" data-remove-on-error="1"></div>`
-    : "";
+  const { mediaHtml, backdropHtml } = renderCardMediaHtml({
+    hideMedia,
+    hasCover,
+    mapVariant,
+    costTooltipScope: options.costTooltipScope,
+    coordinates: u?.coordinates,
+    thumbSrc,
+    thumbSrcset,
+    thumbSrcFullFallback,
+    loadingAttr,
+    fetchPriorityAttr,
+  });
   const headHtml = hideMedia
     ? `<div class="uni-head"><div class="uni-head-copy"><h3 class="uni-title" title="${safeName}">${safeName}</h3>${locHtml}</div></div>`
     : `<h3 class="uni-title" title="${safeName}">${safeName}</h3>${locHtml}`;

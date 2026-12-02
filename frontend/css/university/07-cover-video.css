@@ -208,35 +208,6 @@
   z-index: var(--z-dropdown);
 }
 
-.d-cover-video-external {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1-5);
-  min-height: var(--control-height-sm);
-  padding: 0 var(--space-3);
-  border: none;
-  border-radius: var(--radius-base);
-  background-color: var(--surface-solid);
-  color: var(--text);
-  box-shadow: var(--shadow-xs);
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-medium);
-  line-height: var(--leading-tight);
-  text-decoration: none;
-  transition:
-    background-color var(--motion-fast) var(--motion-ease-standard),
-    color var(--motion-fast) var(--motion-ease-standard);
-}
-
-.d-cover-video-external[hidden] {
-  display: none;
-}
-
-.d-cover-video-external:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-
 .d-cover-video-pip-trigger {
   border: none;
   border-radius: var(--radius-base);
@@ -740,7 +711,6 @@
     background-color: var(--accent);
   }
 
-  .d-cover-video-external:hover:not(:active),
   .d-cover-video-pip-trigger:not(.is-active):hover:not(:active),
   .d-cover-video-pip-dock-btn:hover:not(:active),
   .d-cover-video-queue-item:not(.is-active):hover:not(:active) {
@@ -750,18 +720,6 @@
 
   .d-cover-video-queue-scroll:not(:disabled):hover:not(:active) {
     color: var(--interaction-hover-text);
-  }
-}
-
-@media (max-width: 1024px) {
-  .d-cover-video-external-label {
-    display: none;
-  }
-
-  .d-cover-video-external {
-    width: var(--control-height-sm);
-    padding: 0;
-    justify-content: center;
   }
 }
 

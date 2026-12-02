@@ -86,7 +86,7 @@ describe('settings.js', () => {
       { key: 'unknown', value: true },
     ]);
 
-    assert.strictEqual(saved.length, 4);
+    assert.strictEqual(saved.length, 5);
     assert.strictEqual(saved.find((row) => row.key === SETTING_STORE_RECENT_UNIVERSITIES).value, false);
     assert.strictEqual(saved.find((row) => row.key === SETTING_OPEN_UNIVERSITIES_NEW_TAB).value, true);
     assert.strictEqual(saved.find((row) => row.key === SETTING_PREFERRED_CURRENCY).value, 'EUR');

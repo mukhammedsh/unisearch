@@ -7,7 +7,6 @@ import { escapeHtml, escapeHtmlAttr, getFlagImg } from "../../utils.js";
 import { initCustomSelect, setupSlidingIndicator } from "../../utils/selects.js";
 import {
   buildYouTubePosterUrl,
-  buildYouTubeWatchUrl,
   filterVideos,
   formatVideoLanguageLabel,
   resolveAvailableCategories,
@@ -127,7 +126,6 @@ export function createVideoStage(cover, { pipSupported = false } = {}) {
   stage.className = "d-cover-video";
   stage.hidden = true;
   const pipTriggerHidden = pipSupported ? "" : " hidden";
-  const openYouTubeLabel = t("university.video.open_youtube", "Watch on YouTube");
   stage.innerHTML = `
     <div class="d-cover-video-slot">
       <div class="d-cover-video-pip-placeholder" aria-hidden="true">
@@ -154,10 +152,6 @@ export function createVideoStage(cover, { pipSupported = false } = {}) {
       </div>
     </div>
     <div class="d-cover-video-top-controls">
-      <a class="ui-btn ui-btn--sm d-cover-video-external" href="#" target="_blank" rel="noopener noreferrer" hidden title="${escapeHtmlAttr(openYouTubeLabel)}" aria-label="${escapeHtmlAttr(openYouTubeLabel)}">
-        ${heroIcon("arrow-top-right-on-square", "ui-icon ui-icon--16")}
-        <span class="d-cover-video-external-label">${escapeHtml(openYouTubeLabel)}</span>
-      </a>
       <button type="button" class="ui-btn ui-btn--sm ui-btn--icon d-cover-video-pip-trigger" data-pip-action="toggle-pip"${pipTriggerHidden} aria-pressed="false" aria-label="${escapeHtmlAttr(t("university.video.pip_open", "Mini-player"))}" title="${escapeHtmlAttr(t("university.video.pip_open", "Mini-player"))}">
         ${heroIcon("window", "ui-icon ui-icon--16")}
       </button>
@@ -205,7 +199,6 @@ export function createVideoStage(cover, { pipSupported = false } = {}) {
     pipPlaceholderText: /** @type {HTMLElement} */ (stage.querySelector(".d-cover-video-pip-placeholder-text")),
     pipDockBtn: /** @type {HTMLButtonElement} */ (stage.querySelector('[data-pip-action="dock"]')),
     pipTriggerBtn: /** @type {HTMLButtonElement} */ (stage.querySelector('[data-pip-action="toggle-pip"]')),
-    externalLink: /** @type {HTMLAnchorElement} */ (stage.querySelector(".d-cover-video-external")),
     frame: /** @type {HTMLElement} */ (stage.querySelector(".d-cover-video-frame")),
     langHost: /** @type {HTMLElement} */ (stage.querySelector(".d-cover-video-lang")),
     nav,
@@ -214,26 +207,6 @@ export function createVideoStage(cover, { pipSupported = false } = {}) {
     countEl: /** @type {HTMLElement} */ (nav.querySelector(".d-gallery-count")),
     statusEl: /** @type {HTMLElement} */ (stage.querySelector(".d-cover-video-status")),
   };
-}
-
-/**
- * Updates the persistent "Watch on YouTube" top action link for the currently active video.
- * @param {HTMLAnchorElement} externalLink
- * @param {NormalizedUniversityVideo | null} video
- */
-export function syncExternalVideoLink(externalLink, video) {
-  if (!video) {
-    externalLink.hidden = true;
-    externalLink.removeAttribute("href");
-    return;
-  }
-  const openYouTubeLabel = t("university.video.open_youtube", "Watch on YouTube");
-  externalLink.href = buildYouTubeWatchUrl(video.id);
-  externalLink.title = openYouTubeLabel;
-  externalLink.setAttribute("aria-label", openYouTubeLabel);
-  const labelEl = externalLink.querySelector(".d-cover-video-external-label");
-  if (labelEl) labelEl.textContent = openYouTubeLabel;
-  externalLink.hidden = false;
 }
 
 /**

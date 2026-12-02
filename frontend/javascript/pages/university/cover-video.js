@@ -36,7 +36,6 @@ import {
   renderLanguageControl,
   renderVideoFacade,
   renderVideoQueue,
-  syncExternalVideoLink,
   syncPipTriggerState,
   updateVideoQueueActive,
 } from "./cover-video-view.js";
@@ -536,7 +535,6 @@ export function mountCoverVideo(cover, { universityId = "", videos, universityNa
     const video = list[currentIndex];
     ui.countEl.textContent = `${currentIndex + 1} / ${list.length}`;
     ui.miniTitle.textContent = displayVideoTitle(video, getCurrentLanguage(), selectedLanguage, universityName);
-    syncExternalVideoLink(ui.externalLink, video);
     updateVideoQueueActive(ui.queueBar, currentIndex);
     persistSelection();
   };
@@ -545,7 +543,6 @@ export function mountCoverVideo(cover, { universityId = "", videos, universityNa
     const video = currentVideo();
     if (!video || disposed) return;
     const payload = buildPayload(video);
-    syncExternalVideoLink(ui.externalLink, video);
     if (documentPip.isOpen()) {
       documentPip.update(payload);
       return;
@@ -558,7 +555,6 @@ export function mountCoverVideo(cover, { universityId = "", videos, universityNa
     const video = currentVideo();
     ui.nav.hidden = list.length <= 1;
     ui.countEl.textContent = list.length ? `${currentIndex + 1} / ${list.length}` : "";
-    syncExternalVideoLink(ui.externalLink, video);
     updateVideoQueueActive(ui.queueBar, currentIndex);
     if (documentPip.isOpen()) {
       if (video) documentPip.update(buildPayload(video));

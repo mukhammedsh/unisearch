@@ -22,6 +22,7 @@ import {
     fetchUniversitiesList,
 } from "./api-client.js";
 import { renderCatalogPagination } from "./card-renderer.js";
+import { hydrateCardMapPreviews } from "./card-map-preview.js";
 import { buildFallbackListParams } from "./query-state.js";
 import { applyProfileLevelDefault } from "./profile-filter-defaults.js";
 import { catalogStudyLevelFromProfile } from "./unifit-explanation.js";
@@ -111,7 +112,9 @@ export function createCatalogDataFlow({
             id: String(u?.id || "").trim(),
             markup: renderCard(u, userBudget, idx),
         }));
-        return reconcileCatalogCards(el.list, renderedCards);
+        const result = reconcileCatalogCards(el.list, renderedCards);
+        hydrateCardMapPreviews(el.list);
+        return result;
     };
 
     const renderFetchedData = (data, options = {}) => {

@@ -6,6 +6,7 @@ import { safeLocalStorage } from "./utils/safe-storage.js";
 export const SETTINGS_CACHE_KEY = "unisearch_settings_cache_v1";
 export const SETTING_STORE_RECENT_UNIVERSITIES = "disable_recent_universities";
 export const SETTING_OPEN_UNIVERSITIES_NEW_TAB = "open_universities_new_tab";
+export const SETTING_PREFERRED_COVER = "preferred_university_cover";
 export const SETTING_PREFERRED_CURRENCY = "preferred_currency";
 export const SETTING_CURRENCY_DISPLAY = "currency_display_mode";
 
@@ -23,6 +24,18 @@ export const SETTINGS_DEFINITIONS = [
     defaultValue: false,
     titleKey: "settings.option.open_universities_new_tab.title",
     descriptionKey: "settings.option.open_universities_new_tab.desc",
+  },
+  {
+    key: SETTING_PREFERRED_COVER,
+    type: "select",
+    defaultValue: "photo",
+    titleKey: "settings.option.preferred_cover.title",
+    descriptionKey: "settings.option.preferred_cover.desc",
+    options: [
+      { value: "photo", labelKey: "settings.option.preferred_cover.photo", label: "Photo" },
+      { value: "video", labelKey: "settings.option.preferred_cover.video", label: "Video (when available)" },
+      { value: "map", labelKey: "settings.option.preferred_cover.map", label: "Campus map" },
+    ],
   },
   {
     key: SETTING_PREFERRED_CURRENCY,
@@ -165,6 +178,10 @@ export function shouldStoreRecentUniversities() {
 
 export function shouldOpenUniversitiesInNewTab() {
   return getSettingValue(SETTING_OPEN_UNIVERSITIES_NEW_TAB) === true;
+}
+
+export function getPreferredCoverSetting() {
+  return getSettingValue(SETTING_PREFERRED_COVER) || "photo";
 }
 
 export function getPreferredCurrencySetting() {

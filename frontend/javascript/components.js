@@ -31,6 +31,7 @@ import { CURRENCY_GROUPS } from "./data/currency-options.js";
 import {
   SETTING_STORE_RECENT_UNIVERSITIES,
   SETTING_OPEN_UNIVERSITIES_NEW_TAB,
+  SETTING_PREFERRED_COVER,
   SETTING_PREFERRED_CURRENCY,
   SETTING_CURRENCY_DISPLAY,
 } from "./settings.js";
@@ -163,6 +164,17 @@ const LAYOUT_HTML = `
       </article>
 
       <h3 class="settings-section-title" data-i18n="settings.section.browsing">Browsing</h3>
+      <article class="settings-row" data-setting-key="${SETTING_PREFERRED_COVER}">
+        <div class="settings-copy">
+          <h3 data-i18n="settings.option.preferred_cover.title">Default university cover</h3>
+          <p data-i18n="settings.option.preferred_cover.desc">Opens first on university pages when available; falls back to photo or map otherwise.</p>
+        </div>
+        <select id="settingPreferredCover" class="ui-select ui-select--sm settings-select" data-setting-input="${SETTING_PREFERRED_COVER}" aria-label="Default university cover" data-i18n-aria-label="settings.option.preferred_cover.title">
+          <option value="photo" data-i18n="settings.option.preferred_cover.photo">Photo</option>
+          <option value="video" data-i18n="settings.option.preferred_cover.video">Video (when available)</option>
+          <option value="map" data-i18n="settings.option.preferred_cover.map">Campus map</option>
+        </select>
+      </article>
       <article class="settings-row settings-row--switch" data-setting-key="${SETTING_OPEN_UNIVERSITIES_NEW_TAB}">
         <label class="settings-switch">
           <span class="settings-copy">

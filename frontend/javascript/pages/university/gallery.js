@@ -7,9 +7,10 @@ import { staticSnapshotAssetUrl } from "../../utils/static-snapshot.js";
 import { coverCreditHtml, loadPhotoCredits } from "./cover-credit.js";
 import { mountCoverMap, parseCoverCoordinates } from "./cover-map.js";
 import { loadUniversityVideos } from "./cover-video-data.js";
-import { readUniversityCoverMode, writeUniversityCoverMode } from "./cover-video-storage.js";
+import { readUniversityCoverMode, resolveInitialCoverMode, writeUniversityCoverMode } from "./cover-video-storage.js";
 import { bindGalleryZoom, isPointInVisiblePhoto } from "./gallery-zoom.js";
 import { bindDialogDismiss, openDialog } from "../../components/dialog.js";
+import { SETTING_PREFERRED_COVER, getPreferredCoverSetting } from "../../settings.js";
 
 const VIEWER_DIALOG_ID = "university-photo-viewer";
 const NON_DISMISS_SELECTOR = [
@@ -206,10 +207,17 @@ export function mountUniversityGallery(
     const coverMapController = hasCoordinates ? mountCoverMap(cover, { coordinates, universityName, mapHref }) : null;
     const coverVideo = createLazyCoverVideo(cover, universityId, universityName, noCoverListeners.signal);
     const savedNoCoverMode = readUniversityCoverMode(universityId);
+    let userChangedNoCoverMode = false;
     let modeSwitch = null;
     let empty = null;
     let universityVideos = [];
-    let coverMode = hasCoordinates ? "map" : "empty";
+    let coverMode = resolveInitialCoverMode({
+      savedMode: savedNoCoverMode,
+      defaultMode: getPreferredCoverSetting(),
+      coverAvailable: false,
+      hasCoordinates,
+      hasVideos: false,
+    });
 
     if (!hasCoordinates) {
       cover.classList.add("is-photo-missing");
@@ -260,15 +268,39 @@ export function mountUniversityGallery(
         if (!button) return;
         const nextMode = button.dataset.coverMode === "video" ? "video" : "map";
         if (nextMode === coverMode) return;
+        userChangedNoCoverMode = true;
         coverMode = nextMode;
         writeUniversityCoverMode(universityId, nextMode);
         applyNoCoverMode();
       }, { signal: noCoverListeners.signal });
-      if (savedNoCoverMode === "video") {
+      const resolvedWithVideos = resolveInitialCoverMode({
+        savedMode: savedNoCoverMode,
+        defaultMode: getPreferredCoverSetting(),
+        coverAvailable: false,
+        hasCoordinates,
+        hasVideos: true,
+      });
+      if (!userChangedNoCoverMode && resolvedWithVideos === "video" && coverMode !== "video") {
         coverMode = "video";
         applyNoCoverMode();
       }
     }).catch((error) => console.warn("gallery_videos_render_failed", error));
+
+    window.addEventListener("settingsChanged", (event) => {
+      const changedKey = event?.detail?.key;
+      if (changedKey !== SETTING_PREFERRED_COVER && changedKey !== "reset") return;
+      const nextMode = resolveInitialCoverMode({
+        savedMode: null,
+        defaultMode: getPreferredCoverSetting(),
+        coverAvailable: false,
+        hasCoordinates,
+        hasVideos: universityVideos.length > 0,
+      });
+      if (nextMode !== coverMode) {
+        coverMode = nextMode;
+        applyNoCoverMode();
+      }
+    }, { signal: noCoverListeners.signal });
 
     return () => {
       noCoverListeners.abort();
@@ -288,7 +320,13 @@ export function mountUniversityGallery(
   }];
   let current = 0;
   const savedCoverMode = readUniversityCoverMode(universityId);
-  let coverMode = savedCoverMode === "map" && hasCoordinates ? "map" : "photo";
+  let coverMode = resolveInitialCoverMode({
+    savedMode: savedCoverMode,
+    defaultMode: getPreferredCoverSetting(),
+    coverAvailable: true,
+    hasCoordinates,
+    hasVideos: false,
+  });
   let userChangedMode = false;
   let coverMapController = null;
   let universityVideos = [];
@@ -542,12 +580,36 @@ export function mountUniversityGallery(
       modeSwitch = cover.querySelector(".d-cover-mode");
       bindModeSwitch(modeSwitch);
     }
-    if (!userChangedMode && savedCoverMode === "video") {
+    const resolvedWithVideos = resolveInitialCoverMode({
+      savedMode: savedCoverMode,
+      defaultMode: getPreferredCoverSetting(),
+      coverAvailable: true,
+      hasCoordinates,
+      hasVideos: true,
+    });
+    if (!userChangedMode && resolvedWithVideos === "video" && coverMode !== "video") {
       removeCoverHandoff(cover);
       coverMode = "video";
       applyCoverMode();
     }
   }).catch((error) => console.warn("gallery_videos_render_failed", error));
+
+  window.addEventListener("settingsChanged", (event) => {
+    const changedKey = event?.detail?.key;
+    if (changedKey !== SETTING_PREFERRED_COVER && changedKey !== "reset") return;
+    const nextMode = resolveInitialCoverMode({
+      savedMode: null,
+      defaultMode: getPreferredCoverSetting(),
+      coverAvailable: true,
+      hasCoordinates,
+      hasVideos: universityVideos.length > 0,
+    });
+    if (nextMode !== coverMode) {
+      removeCoverHandoff(cover);
+      coverMode = nextMode;
+      applyCoverMode();
+    }
+  }, { signal: listeners.signal });
 
   return () => {
     listeners.abort();
