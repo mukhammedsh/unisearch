@@ -7,6 +7,7 @@ import {
   buildYouTubePlaylistIds,
   filterVideos,
   pickDefaultVideoLanguage,
+  resolveAvailableCategories,
   resolveAvailableLanguages,
   uiLangToIso,
 } from "./cover-video-data.js";
@@ -459,6 +460,26 @@ function createDocumentPipBridge({
 }
 
 /**
+ * Resolves the category and video index after switching video languages, keeping the current category
+ * (and multi-audio video) whenever it exists in the target language.
+ * @param {NormalizedUniversityVideo[]} allVideos
+ * @param {string} nextLang
+ * @param {string} currentCategory
+ * @param {string} currentVideoId
+ * @returns {{ category: string, index: number }}
+ */
+function resolveLanguageSwitchState(allVideos, nextLang, currentCategory, currentVideoId) {
+  const nextLangVideos = filterVideos(allVideos, { language: nextLang });
+  const nextCategories = resolveAvailableCategories(nextLangVideos);
+  const category = currentCategory !== "all" && nextCategories.includes(currentCategory)
+    ? currentCategory
+    : "all";
+  const nextActive = filterVideos(nextLangVideos, { category });
+  const sameVideoIdx = currentVideoId ? nextActive.findIndex((item) => item.id === currentVideoId) : -1;
+  return { category, index: sameVideoIdx >= 0 ? sameVideoIdx : 0 };
+}
+
+/**
  * Mounts the university cover video gallery inside `.d-cover` (with category filters and preview queue in `.d-card`).
  * @param {HTMLElement} cover
  * @param {{
@@ -588,9 +609,10 @@ export function mountCoverVideo(cover, { universityId = "", videos, universityNa
   const switchLanguage = (/** @type {string} */ nextLang, /** @type {boolean} */ explicit) => {
     if (!nextLang || nextLang === selectedLanguage) return;
     if (explicit) userPickedLanguage = true;
+    const next = resolveLanguageSwitchState(allVideos, nextLang, selectedCategory, currentVideo()?.id || "");
     selectedLanguage = nextLang;
-    selectedCategory = "all";
-    currentIndex = 0;
+    selectedCategory = next.category;
+    currentIndex = next.index;
     documentPip.close({ resumeInline: false, silent: true });
     playback.stop();
   };

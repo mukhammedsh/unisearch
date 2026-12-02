@@ -257,3 +257,37 @@ test("opens universities directly in Video mode when default university cover is
   await expect(cover.locator(".d-cover-video")).toBeVisible();
   await expect(cover.locator(".d-cover-video-title")).toHaveText("MIT Campus Tour");
 });
+
+test("preserves selected video category across language switches when available in the target language", async ({ page }) => {
+  const multiLangPayload = {
+    schema_version: "university-videos-1.0",
+    videos: {
+      "mit-usa-cambridge": [
+        { id: "dQw4w9WgXcQ", title: "MIT Campus EN", languages: ["en"], category: "campus", channel: "MIT" },
+        { id: "M7lc1UVf-VE", title: "MIT Lecture EN", languages: ["en"], category: "lectures", channel: "MIT" },
+        { id: "aqz-KE-bpKQ", title: "MIT Campus RU", languages: ["ru"], category: "campus", channel: "MIT RU" },
+        { id: "r7R8ewU1Wqc", title: "MIT Overview RU", languages: ["ru"], category: "overview", channel: "MIT RU" },
+      ],
+    },
+  };
+  await openUniversity(page, "mit-usa-cambridge", { lang: "eng", mockVideos: multiLangPayload });
+  const cover = page.locator("#detailCover");
+  await cover.locator('.d-cover-mode [data-cover-mode="video"]').click();
+  await expect(page.locator(".d-cover-video-categories")).toBeVisible();
+
+  // Pick "campus" in EN, then switch to RU (which also has "campus") -> category stays "campus".
+  await page.locator('.d-cover-video-categories [data-video-category="campus"]').click();
+  await expect(cover.locator(".d-cover-video-title")).toHaveText("MIT Campus EN");
+  const langTrigger = cover.locator(".d-cover-video-lang .custom-select-trigger--language");
+  await langTrigger.click();
+  await cover.locator('.d-cover-video-lang .custom-option[data-value="ru"]').click();
+  await expect(page.locator('.d-cover-video-categories [data-video-category="campus"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(cover.locator(".d-cover-video-title")).toHaveText("MIT Campus RU");
+
+  // Pick "overview" in RU, then switch to EN (no "overview") -> falls back cleanly to "all".
+  await page.locator('.d-cover-video-categories [data-video-category="overview"]').click();
+  await expect(cover.locator(".d-cover-video-title")).toHaveText("MIT Overview RU");
+  await langTrigger.click();
+  await cover.locator('.d-cover-video-lang .custom-option[data-value="en"]').click();
+  await expect(page.locator('.d-cover-video-categories [data-video-category="all"]')).toHaveAttribute("aria-pressed", "true");
+});
