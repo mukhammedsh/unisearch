@@ -33,6 +33,12 @@ import {
 } from "../../university-translations.js";
 import { checklistItems, costCard, deadlineCard, firstYearSharedRoute, peopleItems } from "../university/overview-summary.js";
 import { comparisonPdfButton, pdfDeadlineItems, printComparisonPdf } from "./compare-pdf.js";
+import {
+  compareShareButtonHtml,
+  handleCompareShareClick,
+  readReviewedCompareSlotParams,
+  syncReviewedCompareUrl,
+} from "./compare-share.js";
 
 const label = (key) => t(`universities.compare.reviewed.${key}`);
 const catalogLabel = (key) => t(`university.admissions.catalog.${key}`);
@@ -455,6 +461,7 @@ export function renderReviewedComparisonPage(columns, { budgetUsd, profileExamId
       </div>
       <div class="compare-reviewed__actions">
         <button class="ui-btn ui-btn--sm ui-btn--ghost compare-reviewed__button compare-reviewed__button--quiet" type="button" data-action="back-to-catalog">${heroIcon("arrow-left", "ui-icon ui-icon--16")}<span>${escapeHtml(t("universities.compare.back_to_catalog"))}</span></button>
+        ${compareShareButtonHtml()}
         ${comparisonPdfButton(!readable || columns.some((column) => column.status === "loading"))}
       </div>
     </header>
@@ -877,16 +884,23 @@ export function mountReviewedComparison(container, universities, photos) {
   let saving = false;
   let observer = null;
   let picker = null;
-  const columns = universities.map((university) => ({
-    university,
-    id: String(university.id),
-    context: readAdmissionContext(new URL(window.location.pathname, window.location.origin), loadProfileForApi(), String(university.id)),
-    sharedRoute: null,
-    routesLoaded: false,
-    resolved: null,
-    status: "loading",
-    request: null,
-  }));
+  const pageUrl = new URL(window.location.href);
+  const columns = universities.map((university, index) => {
+    const id = String(university.id);
+    const sharedContext = readReviewedCompareSlotParams(pageUrl, index);
+    return {
+      university,
+      id,
+      context: sharedContext || readAdmissionContext(new URL(window.location.pathname, window.location.origin), loadProfileForApi(), id),
+      fromSharedUrl: Boolean(sharedContext),
+      sharedRoute: null,
+      routesLoaded: false,
+      resolved: null,
+      status: "loading",
+      request: null,
+    };
+  });
+  syncReviewedCompareUrl(columns);
 
   async function loadColumn(column) {
     column.request?.abort();
@@ -964,20 +978,29 @@ export function mountReviewedComparison(container, universities, photos) {
   }
 
   function applyChoice(column, context, resolved) {
+    column.fromSharedUrl = false;
     persistChoice(column, context, resolved);
     column.request?.abort();
     if (context) {
       column.context = context;
       column.resolved = resolved;
       column.status = "ready";
+      syncReviewedCompareUrl(columns);
       render();
       return;
     }
     column.context = { ...column.context, study_option_id: "", application_route_id: "", study_level: "" };
+    syncReviewedCompareUrl(columns);
     void reloadColumn(column);
   }
 
   const onClick = (event) => {
+    const shareBtn = event.target.closest("[data-compare-share]");
+    if (shareBtn) {
+      syncReviewedCompareUrl(columns);
+      void handleCompareShareClick(shareBtn, window.location.href);
+      return;
+    }
     if (event.target.closest("[data-compare-pdf-export]")) {
       printReviewedComparison(container, columns);
       return;
@@ -1000,15 +1023,14 @@ export function mountReviewedComparison(container, universities, photos) {
             column.request?.abort();
             column.university = detail;
             column.id = String(detail.id);
+            column.fromSharedUrl = false;
             column.context = readAdmissionContext(new URL(window.location.pathname, window.location.origin), loadProfileForApi(), column.id);
             column.sharedRoute = null;
             column.routesLoaded = false;
             column.resolved = null;
             const nextIds = columns.map((c) => c.id);
             writeIdListStorage(COMPARE_UNIVERSITIES_KEY, nextIds);
-            const nextUrl = new URL(window.location.href);
-            nextUrl.searchParams.set("ids", nextIds.join(","));
-            window.history.replaceState(null, "", nextUrl.toString());
+            syncReviewedCompareUrl(columns);
             void reloadColumn(column);
           } catch (error) {
             console.error("Failed to swap reviewed comparison university:", error);
@@ -1032,6 +1054,7 @@ export function mountReviewedComparison(container, universities, photos) {
       const { uniId, compareFee } = fee.dataset;
       const hadFocus = document.activeElement === fee;
       column.context = { ...column.context, fee_status_context: compareFee };
+      syncReviewedCompareUrl(columns);
       void reloadColumn(column).then(() => {
         // Loading removes the pressed button; return focus to it unless the reader has moved on.
         if (hadFocus && document.activeElement === document.body) {
@@ -1072,8 +1095,11 @@ export function mountReviewedComparison(container, universities, photos) {
       if (saving || disposed) return;
       const profile = loadProfileForApi();
       columns.forEach((column) => {
-        column.context = readAdmissionContext(new URL(window.location.pathname, window.location.origin), profile, column.id);
+        if (!column.fromSharedUrl) {
+          column.context = readAdmissionContext(new URL(window.location.pathname, window.location.origin), profile, column.id);
+        }
       });
+      syncReviewedCompareUrl(columns);
       void Promise.all(columns.map(loadColumn)).then(render);
     },
     dispose() {

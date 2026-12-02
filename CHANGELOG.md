@@ -4,10 +4,18 @@ All notable changes to UniSearch are documented here.
 
 ## 10.11.4 (2026-12-02) - Lightweight semantic search with Gemini Embeddings
 
+### Added
+
+- Add a Copy link button to university comparison pages and sync selected programs, application routes, study levels, and fee statuses into the comparison URL so recipients open the same side-by-side comparison without sharing applicant profile data.
+
 ### Changed
 
 - Replace the in-process PyTorch and `multilingual-e5-base` semantic ranking model with precomputed university vectors and Google Gemini Embeddings (`gemini-embedding-001`) for interest queries, removing heavy ML weights from the backend container to speed up cold starts and reduce memory usage.
 - Add an in-memory query embedding cache, query length truncation, per-IP cache-miss rate limiting, 429 backoff, and explicit `unavailable` reporting when the Gemini API key, precomputed vectors, or upstream embedding request is unavailable.
+
+### Fixed
+
+- Open shared filtered catalog URLs cleanly without mixing in the recipient's saved local filters or profile study level, and fall back from `uni_ai` sorting to neutral sorting when the recipient has no profile.
 
 ## 10.11.3 (2026-12-02) - Campus map controls
 

@@ -115,6 +115,30 @@
   cursor: default;
 }
 
+.compare-share {
+  display: inline-flex;
+  align-items: center;
+}
+
+.compare-share__icon {
+  display: inline-flex;
+  align-items: center;
+}
+
+.compare-share__icon[hidden] {
+  display: none;
+}
+
+[data-compare-share][data-copied] {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+[data-compare-share][data-failed] {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
 /* University cards, values, and pinned names share two columns. */
 
 .compare-reviewed__heads,
