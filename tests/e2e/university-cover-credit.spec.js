@@ -117,9 +117,9 @@ test("clicking the campus marker on the cover map centers and zooms back to the 
     });
   }
 
-  async function pinDistanceFromCenter(coverBox) {
-    const pinBox = await pin.boundingBox();
-    if (!pinBox) return Infinity;
+  async function pinDistanceFromCenter() {
+    const [coverBox, pinBox] = await Promise.all([cover.boundingBox(), pin.boundingBox()]);
+    if (!coverBox || !pinBox) return Infinity;
     const coverCenterX = coverBox.x + coverBox.width / 2;
     const coverCenterY = coverBox.y + coverBox.height / 2;
     return Math.hypot(
@@ -129,12 +129,14 @@ test("clicking the campus marker on the cover map centers and zooms back to the 
   }
 
   const coverBox = await cover.boundingBox();
+  const mapPane = mapStage.locator(".leaflet-map-pane");
   const zoomOut = cover.locator(".leaflet-control-zoom-out");
   await expect.poll(currentMapZoom).toBe(15);
 
   // Zoom out and drag slightly so the campus pin stays visible but off-center and zoomed out.
   await zoomOut.click({ modifiers: ["Shift"] });
   await expect.poll(currentMapZoom).toBe(12);
+  await expect(mapPane).not.toHaveClass(/\bleaflet-zoom-anim\b/);
 
   const dragStartX = coverBox.x + coverBox.width * 0.72;
   const dragStartY = coverBox.y + coverBox.height * 0.65;
@@ -144,27 +146,30 @@ test("clicking the campus marker on the cover map centers and zooms back to the 
   await page.mouse.up();
 
   await expect(cover.locator(".d-cover-map-recenter")).toBeHidden();
-  await expect.poll(() => pinDistanceFromCenter(coverBox)).toBeGreaterThan(40);
+  await expect.poll(pinDistanceFromCenter).toBeGreaterThan(40);
+  await expect(mapPane).not.toHaveClass(/\bleaflet-pan-anim\b/);
 
   await pin.click();
 
-  await expect.poll(() => pinDistanceFromCenter(coverBox)).toBeLessThan(8);
+  await expect.poll(pinDistanceFromCenter).toBeLessThan(8);
   await expect.poll(currentMapZoom).toBe(15);
 
   // Also verify keyboard activation (Space) recenters and zooms after zooming out and dragging.
   await zoomOut.click({ modifiers: ["Shift"] });
   await expect.poll(currentMapZoom).toBe(12);
+  await expect(mapPane).not.toHaveClass(/\bleaflet-zoom-anim\b/);
 
   await page.mouse.move(dragStartX, dragStartY);
   await page.mouse.down();
   await page.mouse.move(dragStartX - 110, dragStartY - 40, { steps: 6 });
   await page.mouse.up();
-  await expect.poll(() => pinDistanceFromCenter(coverBox)).toBeGreaterThan(40);
+  await expect.poll(pinDistanceFromCenter).toBeGreaterThan(40);
+  await expect(mapPane).not.toHaveClass(/\bleaflet-pan-anim\b/);
 
   await pin.focus();
   await page.keyboard.press("Space");
 
-  await expect.poll(() => pinDistanceFromCenter(coverBox)).toBeLessThan(8);
+  await expect.poll(pinDistanceFromCenter).toBeLessThan(8);
   await expect.poll(currentMapZoom).toBe(15);
 });
 

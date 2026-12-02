@@ -252,11 +252,9 @@ export function mountCoverMap(cover, { coordinates, universityName = "", mapHref
       pinButton.title = pinLabel;
       pinButton.setAttribute("aria-label", pinLabel);
       pinButton.innerHTML = heroIcon("academic-cap", "ui-icon ui-icon--16");
-      pinButton.addEventListener("click", (event) => {
-        if (event.detail !== 0 && mapInstance?.dragging?.moved?.()) return;
-        event.stopPropagation();
-        recenterOnCampus();
-      });
+      L.DomEvent.disableClickPropagation(pinButton);
+      pinButton.addEventListener("pointerdown", () => mapInstance?.stop());
+      pinButton.addEventListener("click", recenterOnCampus);
       const pinIcon = L.divIcon({
         className: "d-cover-map-pin-icon",
         html: pinButton,
