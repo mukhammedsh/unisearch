@@ -403,6 +403,13 @@
 }
 
 /* Treat Leaflet's shell and pointer as one visual university card. */
+.leaflet-container .leaflet-popup.cover-transition-popup-snapshot {
+  bottom: auto;
+  right: auto;
+  margin: 0;
+  transform: none;
+}
+
 .custom-map-popup .leaflet-popup-content-wrapper,
 .custom-map-popup .leaflet-popup-tip {
   background: var(--surface-solid);

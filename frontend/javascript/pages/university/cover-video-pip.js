@@ -91,7 +91,7 @@ export function requestYouTubeListening(iframe, widgetId) {
  */
 function parseYouTubeMessage(event, iframe) {
   if (!iframe || event.source !== iframe.contentWindow) return null;
-  if (event.origin && !YOUTUBE_MESSAGE_ORIGINS.has(event.origin)) return null;
+  if (!YOUTUBE_MESSAGE_ORIGINS.has(event.origin)) return null;
   if (typeof event.data !== "string") return null;
   /** @type {Record<string, unknown> | null} */
   let payload = null;
@@ -418,8 +418,8 @@ export function createDocumentPipController({ onOpenChange, onClose, onTimeUpdat
   /** @param {MessageEvent} event */
   function handlePipMessage(event) {
     if (!pipIframe || event.source !== pipIframe.contentWindow) return;
-    const expectedOrigin = typeof window !== "undefined" ? window.location.origin : "";
-    if (expectedOrigin && event.origin && event.origin !== expectedOrigin) return;
+    const expectedOrigin = typeof window !== "undefined" ? String(window.location?.origin || "") : "";
+    if (!expectedOrigin || event.origin !== expectedOrigin) return;
     const data = /** @type {Record<string, unknown> | null} */ (event.data && typeof event.data === "object" ? event.data : null);
     if (!data || data.type !== "unisearch-pip-yt") return;
     wrapperReady = true;

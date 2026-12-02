@@ -89,7 +89,7 @@ if (YOUTUBE_ID_RE.test(videoId)) {
 
   window.addEventListener("message", (event) => {
     // Handle seamless video-switch commands from the same-origin Document PiP host window.
-    if (event.source === window.parent && (!event.origin || event.origin === window.location.origin)) {
+    if (event.source === window.parent && event.origin === window.location.origin) {
       const cmd = /** @type {Record<string, unknown> | null} */ (
         event.data && typeof event.data === "object" ? event.data : null
       );
@@ -117,7 +117,7 @@ if (YOUTUBE_ID_RE.test(videoId)) {
     }
 
     if (event.source !== iframe.contentWindow) return;
-    if (event.origin && !YOUTUBE_ORIGINS.has(event.origin)) return;
+    if (!YOUTUBE_ORIGINS.has(event.origin)) return;
     if (typeof event.data !== "string") return;
     /** @type {Record<string, unknown> | null} */
     let payload = null;

@@ -21,6 +21,7 @@ const {
 
 const {
   buildDocumentPipUrl,
+  bindYouTubeMessageBridge,
   createDocumentPipController,
   createScrollMiniPlayer,
   isDocumentPipSupported,
@@ -43,6 +44,39 @@ const {
   writeUniversityVideoState,
   writeVideoProgress,
 } = await import("../../frontend/javascript/pages/university/cover-video-storage.js");
+
+test("YouTube message bridge rejects empty and untrusted origins", () => {
+  const previousAddEventListener = global.window.addEventListener;
+  let onMessage = null;
+  global.window.addEventListener = (type, handler) => {
+    if (type === "message") onMessage = handler;
+  };
+  const iframeWindow = {};
+  const ready = [];
+  const times = [];
+  const controller = new AbortController();
+  try {
+    bindYouTubeMessageBridge({
+      getIframe: () => ({ contentWindow: iframeWindow }),
+      onReady: () => ready.push(true),
+      onTimeUpdate: (seconds) => times.push(seconds),
+      onStateChange: () => {},
+      signal: controller.signal,
+    });
+    const data = JSON.stringify({ event: "infoDelivery", info: { currentTime: 12 } });
+    onMessage({ source: iframeWindow, origin: "", data });
+    onMessage({ source: iframeWindow, origin: "https://attacker.example", data });
+    assert.deepEqual(ready, []);
+    assert.deepEqual(times, []);
+
+    onMessage({ source: iframeWindow, origin: "https://www.youtube-nocookie.com", data });
+    assert.deepEqual(ready, [true]);
+    assert.deepEqual(times, [12]);
+  } finally {
+    controller.abort();
+    global.window.addEventListener = previousAddEventListener;
+  }
+});
 
 const {
   buildCardMapPreviewData,
@@ -168,6 +202,7 @@ test("formatVideoLanguageLabel and YouTube URL builders match locale and privacy
 
 test("Document PiP controller uses same-origin wrapper URL, tracks timecode, and closes cleanly", async () => {
   const prevPip = global.window.documentPictureInPicture;
+  const prevLocation = global.window.location;
   delete global.window.documentPictureInPicture;
   assert.equal(isDocumentPipSupported(), false);
 
@@ -229,6 +264,7 @@ test("Document PiP controller uses same-origin wrapper URL, tracks timecode, and
   };
 
   try {
+    global.window.location = { ...prevLocation, origin: "http://localhost" };
     assert.equal(isDocumentPipSupported(), true);
     const states = [];
     const times = [];
@@ -255,7 +291,7 @@ test("Document PiP controller uses same-origin wrapper URL, tracks timecode, and
     for (const fn of handlers.message || []) {
       fn({
         source: fakeIframeWindow,
-        origin: "",
+        origin: "http://localhost",
         data: { type: "unisearch-pip-yt", ready: true, currentTime: 42.5, playerState: 1 },
       });
     }
@@ -304,6 +340,7 @@ test("Document PiP controller uses same-origin wrapper URL, tracks timecode, and
   } finally {
     if (prevPip === undefined) delete global.window.documentPictureInPicture;
     else global.window.documentPictureInPicture = prevPip;
+    global.window.location = prevLocation;
   }
 });
 

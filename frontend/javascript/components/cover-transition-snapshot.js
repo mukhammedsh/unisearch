@@ -182,6 +182,7 @@ function captureOpenMapPopupSnapshot(universityId) {
   }
 
   const popupNode = /** @type {HTMLElement} */ (popupEl.cloneNode(true));
+  popupNode.classList.add("cover-transition-popup-snapshot");
   const stripSelector = `.${COVER_NAME_CLASS}, .${COVER_HIDDEN_CLASS}, .${COVER_MORPH_TARGET_CLASS}, .motion-list-item-enter`;
   popupNode.classList.remove(COVER_NAME_CLASS, COVER_HIDDEN_CLASS, COVER_MORPH_TARGET_CLASS, "motion-list-item-enter");
   popupNode.querySelectorAll(stripSelector).forEach((node) => {
@@ -189,10 +190,6 @@ function captureOpenMapPopupSnapshot(universityId) {
   });
   popupNode.style.left = `${popupRect.left - mapRect.left}px`;
   popupNode.style.top = `${popupRect.top - mapRect.top}px`;
-  popupNode.style.bottom = "auto";
-  popupNode.style.right = "auto";
-  popupNode.style.margin = "0";
-  popupNode.style.transform = "none";
   popupNode.style.opacity = "1";
   popupNode.style.width = `${popupRect.width}px`;
 

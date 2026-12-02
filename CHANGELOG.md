@@ -42,6 +42,10 @@ All notable changes to UniSearch are documented here.
 - Keep long admissions actions inside the page on phones, preserve visible keyboard focus on program cards, and make compact buttons easier to tap.
 - Refine catalog prices, map card corners, comparison controls, and university gallery navigation, and use consistent arrow icons on university cards.
 
+### Security
+
+- Accept YouTube player messages only from the approved YouTube and UniSearch origins.
+
 ### Maintenance
 
 - Reduce false positives from intentionally joined controls, the fixed mobile navigation, and multi-line links in the layout audit.
