@@ -358,9 +358,11 @@ test("createScrollMiniPlayer uses IntersectionObserver and suppresses auto-float
   const prevIO = global.IntersectionObserver;
   /** @type {((entries: Array<{ boundingClientRect: { top: number, height: number }, rootBounds: { top: number } }>) => void) | null} */
   let ioCallback = null;
+  let ioOptions = null;
   global.IntersectionObserver = class FakeIO {
-    constructor(cb) {
+    constructor(cb, options) {
       ioCallback = cb;
+      ioOptions = options;
     }
     observe() {}
     disconnect() {}
@@ -384,6 +386,8 @@ test("createScrollMiniPlayer uses IntersectionObserver and suppresses auto-float
       shell: /** @type {any} */ (shell),
       onFloatChange: (floating) => floatEvents.push(floating),
     });
+    assert.equal(ioOptions?.rootMargin, "-64px 0px 0px 0px");
+    assert.equal(ioOptions?.threshold?.length, 6);
     mini.setVisible(true);
     mini.arm();
 

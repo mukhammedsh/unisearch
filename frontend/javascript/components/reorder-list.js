@@ -102,7 +102,7 @@ function updateDropMarker(list, items, draggedItem, referenceNode) {
     return;
   }
   const listRect = list.getBoundingClientRect();
-  let markerY = listRect.top;
+  let markerY;
   if (referenceNode) {
     const nextRect = referenceNode.getBoundingClientRect();
     const prev = referenceNode.previousElementSibling;
