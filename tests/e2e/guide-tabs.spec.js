@@ -1,4 +1,5 @@
 const { test, expect } = require("./helpers/coverage-test.cjs");
+const { openProfileTab } = require("./helpers/selectors");
 
 test.describe("guide navigation", () => {
   test.beforeEach(async ({ page }) => {
@@ -129,7 +130,7 @@ test.describe("guide navigation", () => {
   test("Back returns to the catalog after opening the Guide from the app", async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem("unisearch_universities_tour_seen_v1", "1"));
     await page.goto("/index.html");
-    await page.waitForSelector(".uni-card");
+    await expect(page.locator("#universitiesList .uni-card:not(.is-skeleton)").first()).toBeVisible();
     await page.locator(".footer-product-links a[data-route='guide']").click();
     await expect(page.locator("#guidePage")).toBeVisible();
     await page.locator(".guide-back").click();
@@ -241,15 +242,37 @@ test.describe("Guide subsections and link previews", () => {
     await page.keyboard.press("Escape");
     await expect(preview).toBeHidden();
   });
-
-  test("links from the profile open the matching Guide article", async ({ page }) => {
-    await page.goto("/profile.html");
-    const link = page.locator('.profile-guide-link[href*="#guide-unifit-budget"]');
-    await expect(link).toHaveCount(1);
-    const href = await link.getAttribute("href");
-    await page.goto(href);
-    await page.waitForSelector("#guidePage");
-    await expect(page.locator("#guide-unifit.is-active")).toBeVisible();
-    await expect(page.locator("#guide-unifit-budget")).toBeInViewport();
-  });
 });
+
+for (const layout of [
+  { name: "desktop", viewport: { width: 1440, height: 900 }, hasTouch: false },
+  { name: "phone", viewport: { width: 320, height: 640 }, hasTouch: true },
+]) {
+  test.describe(`profile guide links on ${layout.name}`, () => {
+    test.use({ viewport: layout.viewport, hasTouch: layout.hasTouch });
+
+    for (const [tab, article, label] of [
+      ["preferences", "guide-unifit-budget", "How UniFit uses your budget"],
+      ["scores", "guide-academic-exams", "Which grades and exams are supported"],
+      ["languages", "guide-language-exams", "Which language exams are supported"],
+    ]) {
+      test(`opens ${article} from its section heading`, async ({ page }) => {
+        await page.goto("/profile.html?lang=eng");
+        await openProfileTab(page, tab);
+        const header = page.locator(`[data-profile-section="${tab}"] > header`);
+        const link = header.getByRole("link", { name: label });
+        await expect(link).toBeInViewport();
+        if (layout.hasTouch) {
+          await link.tap();
+        } else {
+          await expect(header.getByRole("heading")).toBeFocused();
+          await page.keyboard.press("Tab");
+          await expect(link).toBeFocused();
+          await page.keyboard.press("Enter");
+        }
+        await expect(page).toHaveURL(new RegExp(`#${article}$`));
+        await expect(page.locator(`#${article}`)).toBeInViewport();
+      });
+    }
+  });
+}

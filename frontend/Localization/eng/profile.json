@@ -227,7 +227,7 @@
   "profile.ux2.gpa.auto_switched": "Set to out of 5.0: a grade above 4 only exists on a five-point scale. Check the choice above.",
   "profile.ux2.gpa.over_scale": "{value} is above 4.0. Check the scale above: school grades in Kazakhstan and the CIS are out of 5.0.",
   "profile.ux2.hint.exams_language": "Language tests such as IELTS and TOEFL go in the Languages section.",
-  "profile.ux2.intro": "UniFit uses these details to sort universities in the catalog. All fields are optional.",
+  "profile.ux2.intro": "UniFit uses these details to sort universities in the catalog.",
   "profile.ux2.nav.filled": "has answers",
   "profile.ux2.section.budget.title": "Budget",
   "profile.ux2.section.languages.title": "Languages",

@@ -12,7 +12,7 @@ import { aiName, registerRuntimeTranslator } from "./utils/runtime.js";
 // Fingerprint of all JSON localization namespaces (first 8 hex chars of their SHA-256 with LF line endings).
 // It names the tab's cached namespace packs, so a changed file is fetched again even when the app version is unchanged.
 // tests/unit/i18n-pack-revision.test.mjs fails with the expected value whenever a localization file changes.
-const I18N_PACK_REVISION = "cabe792e";
+const I18N_PACK_REVISION = "b71e7d68";
 
 const LANG_ENG = "eng";
 const LANG_RUS = "rus";

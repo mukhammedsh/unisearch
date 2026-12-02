@@ -185,6 +185,13 @@ body[data-page="profile"] {
   gap: var(--space-1);
 }
 
+.profile-section-head--with-guide {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
 .profile-section-title {
   margin: 0;
   color: var(--text);
@@ -221,14 +228,6 @@ body[data-page="profile"] {
   margin: 0;
   max-width: 64ch;
   font-size: var(--text-sm);
-}
-
-.profile-guide-link {
-  display: inline-block;
-  padding-block: var(--space-0-5);
-  color: var(--accent-text);
-  text-decoration: underline;
-  text-underline-offset: var(--space-0-5);
 }
 
 .profile-hint.is-warning {
