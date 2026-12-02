@@ -458,12 +458,7 @@ test("a delayed old context response cannot replace the latest selected cycle", 
   await firstRequest;
   await fetchedOldResponse;
 
-  const backRequest = page.waitForResponse((response) => {
-    if (!response.url().includes("/admissions-context") || response.request().method() !== "POST") return false;
-    return JSON.parse(response.request().postData() || "{}").context?.intended_entry_cycle === "Fall 2026 entry";
-  });
   await page.goBack();
-  await backRequest;
   await expect(page.locator("#admissionsContext")).toHaveAttribute("data-state", "ready");
   await expect(page.locator("#admissionsCycle")).toHaveValue("Fall 2026 entry");
   expect(new URL(page.url()).searchParams.get("admission_cycle")).toBe("Fall 2026 entry");

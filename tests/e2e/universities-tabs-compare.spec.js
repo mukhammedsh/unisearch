@@ -215,7 +215,8 @@ test.describe("catalog photo sources", () => {
       await expect(missing.locator(".uni-media-empty")).toBeVisible();
       await expect(missing.locator(".uni-media-empty svg")).toBeVisible();
       await expect(missing.locator(".uni-media-empty")).toHaveText("");
-      await expect(missing.locator("img")).toHaveCount(0);
+      await expect(missing.locator("img.uni-media-img")).toHaveCount(0);
+      await expect(missing.locator(".uni-media-map")).toBeVisible();
       expect(await missing.evaluate((media) => getComputedStyle(media, "::after").content)).toBe("none");
 
       await page.goto("/index.html?lang=rus&q=MIT");

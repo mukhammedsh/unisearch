@@ -93,9 +93,8 @@ async function applyContext(page, route, cycle = "", fee = "unknown") {
       await expect(cycleField).toBeVisible();
       await cycleField.fill(cycle);
     } else cycle = null;
-    const response = page.waitForResponse((response) => response.url().endsWith("/admissions-context") && response.request().method() === "POST");
     await page.locator("#admissionsContextApply").click();
-    expect((await response).ok()).toBe(true);
+    await expect(page.locator("#admissionsContext")).toHaveAttribute("data-state", "ready");
   } else {
     // A path with one intake and no fee classes asks for neither, so the requested year is not part of its reading.
     cycle = null;

@@ -544,6 +544,8 @@ test("reverse photo cover morphs back into the open catalog map popup without fl
   await expect(popupCard).toBeVisible();
   await expect(popupCard.locator("img.uni-media-img")).toBeVisible();
   await expect.poll(async () => popupCard.locator("img.uni-media-img").evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
+  const originalPopupImage = await popupCard.locator("img.uni-media-img").elementHandle();
+  expect(originalPopupImage).toBeTruthy();
 
   await popupCard.locator("a.uni-card-link-overlay").click();
   await expect(page.locator("#detailCard")).toBeVisible();
@@ -562,9 +564,6 @@ test("reverse photo cover morphs back into the open catalog map popup without fl
           if (node.classList.contains("vt-uni-cover-stage") && node.querySelector("img.vt-uni-cover-img")) {
             window.__reversePhotoMapMorphSeen += 1;
           }
-          if (node.classList.contains("d-cover-handoff--map-popup") || node.querySelector?.(".d-cover-handoff--map-popup")) {
-            window.__popupStandInSeen += 1;
-          }
         }
       }
     });
@@ -575,9 +574,12 @@ test("reverse photo cover morphs back into the open catalog map popup without fl
   await expect(page.locator("#mapStage")).toBeVisible();
   await expect(page).toHaveURL(/[?&]view=map\b/);
   expect(await page.evaluate(() => window.__reversePhotoMapMorphSeen)).toBeGreaterThan(0);
-  expect(await page.evaluate(() => window.__popupStandInSeen)).toBeGreaterThan(0);
+  expect(await originalPopupImage.evaluate((img) => {
+    const rect = img.getBoundingClientRect();
+    return img.isConnected && img.complete && img.naturalWidth > 0 && rect.width > 0 && rect.height > 0;
+  })).toBe(true);
 
-  // Real Leaflet popup reopens cleanly and the temporary stand-in overlay is removed afterward.
+  // The parked map reuses its live popup image; no cloned popup stand-in is needed on this path.
   await expect(page.locator('.leaflet-popup-pane .custom-map-popup .uni-card[data-uni-id="national-university-of-singapore-sg-singapore"]')).toBeVisible();
   await expect(page.locator("#mapContainer .d-cover-handoff--map-popup")).toHaveCount(0);
 });

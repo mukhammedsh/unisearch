@@ -480,6 +480,7 @@
 
 :root:has(.d-photo-viewer[open]) {
   overflow: hidden;
+  scrollbar-gutter: auto;
 }
 
 .d-photo-viewer {
