@@ -270,10 +270,6 @@ export function initSettingsUI() {
   if (!modal || !openBtn || (!settingInputs.length && !orderLists.length && !themeInputs.length)) return;
 
   const findInModal = (id) => modal.querySelector?.(`#${id}`) || document.getElementById(id);
-  const settingsList = findInModal("settingsList");
-  settingsList?.addEventListener("scroll", () => {
-    modal.toggleAttribute("data-scrolled", settingsList.scrollTop > 0);
-  }, { passive: true });
 
   const orderControllers = orderLists.map((listEl) => {
     const key = String(listEl.getAttribute("data-setting-order") || "").trim();

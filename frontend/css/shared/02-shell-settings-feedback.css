@@ -658,11 +658,7 @@ p.ui-dialog__body {
 
 #settingsModal > .ui-dialog__header {
   padding-block-end: var(--space-2);
-}
-
-#settingsModal[data-scrolled] > .ui-dialog__header {
-  box-shadow: 0 1px var(--line-faint);
-  z-index: 1;
+  border-block-end: 1px solid var(--line-faint);
 }
 
 .settings-row {

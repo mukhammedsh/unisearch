@@ -29,12 +29,16 @@ test.describe("Settings Modal — Multi-Currency Controls", () => {
         await page.locator("#settingsBtn").click();
 
         const modal = page.locator("#settingsModal");
+        const header = modal.locator(".ui-dialog__header");
+        const settingsList = modal.locator("#settingsList");
         const title = modal.getByRole("heading", { level: 2 });
         const appearance = modal.getByRole("heading", { level: 3, name: "Appearance" });
         const data = modal.getByRole("heading", { level: 3, name: "Data on this device" });
         const backup = modal.getByRole("heading", { level: 4, name: "Backup and transfer" });
         await expect(title).toBeVisible();
-        await expect(modal).not.toHaveAttribute("data-scrolled", "");
+        expect(await settingsList.evaluate(node => node.scrollTop)).toBe(0);
+        await expect(header).toHaveCSS("border-block-end-width", "1px");
+        await expect(header).toHaveCSS("border-block-end-style", "solid");
         await expect(appearance).toHaveCSS("font-weight", "600");
         await expect(appearance).toHaveCSS("border-block-start-width", "0px");
         await expect(data).toHaveCSS("border-block-start-width", "1px");
@@ -62,12 +66,10 @@ test.describe("Settings Modal — Multi-Currency Controls", () => {
         await clear.focus();
         await clear.press("Enter");
         await expect(clear).toBeDisabled();
-        const settingsList = modal.locator("#settingsList");
         await settingsList.evaluate(node => { node.scrollTop = node.scrollHeight; });
-        await expect(modal).toHaveAttribute("data-scrolled", "");
+        expect(await settingsList.evaluate(node => node.scrollTop)).toBeGreaterThan(0);
         await expect(title).toBeInViewport();
-        await settingsList.evaluate(node => { node.scrollTop = 0; });
-        await expect(modal).not.toHaveAttribute("data-scrolled", "");
+        await expect(header).toHaveCSS("border-block-end-width", "1px");
       });
     }
   }
