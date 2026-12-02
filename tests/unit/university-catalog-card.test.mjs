@@ -56,7 +56,7 @@ test("card keeps an unavailable budget separate from a published tuition range",
   const html = renderUniversityCardCosts(university);
   assert.match(html, /data-cost-basis="tuition"/);
   assert.match(html, /class="uni-cost-meta__label">Tuition<\/span>/);
-  assert.match(html, /class="uni-price-val">[^<]+ – [^<]+<\/span>/);
+  assert.match(html, /class="uni-price-val">≈ \$13,000 <span class="uni-price-range-end">– \$63,000<\/span><\/span>/);
   assert.match(html, /No comparable full budget/);
   assert.doesNotMatch(html, /data-cost-basis="annual_total"/);
   const price = universityCardPriceInfo(university, "tuition");

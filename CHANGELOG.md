@@ -2,7 +2,7 @@
 
 All notable changes to UniSearch are documented here.
 
-## 10.11.4 (2026-12-02) - Lightweight semantic search with Gemini Embeddings
+## 10.11.4 (2026-12-02) - University discovery, video galleries, and interface improvements
 
 ### Added
 
