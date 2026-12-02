@@ -529,6 +529,7 @@ export function buildUniversityMarker(L, item, index, deps) {
     uniId,
     mapLabel,
     mapRank: index,
+    coverAvailable: item?.cover_available !== false,
   });
   marker.bindTooltip(escapeHtml(fullName), {
     direction: "top",

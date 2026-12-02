@@ -26,6 +26,7 @@ const {
   consumePendingCatalogMapState,
   consumePendingCatalogScrollY,
   setPendingCatalogRestore,
+  takeReverseCoverHandoff,
 } = await import("../../frontend/javascript/components/cover-transition.js");
 const {
   computeMapMorphGridSize,
@@ -34,6 +35,9 @@ const {
   resolveExpectedDetailCoverMode,
   shouldMorphForwardCover,
 } = await import("../../frontend/javascript/components/cover-transition-map.js");
+const {
+  queueReverseMapTransitionRestore,
+} = await import("../../frontend/javascript/components/cover-transition-snapshot.js");
 const { buildCardMapPreviewData, buildMapTileGrid } = await import("../../frontend/javascript/pages/universities/card-map-preview.js");
 
 test("computeCoveredImageBox preserves natural aspect ratio and vertical focal offset across card and cover", () => {
@@ -227,4 +231,54 @@ test("pending catalog restore state is one-shot and clears cleanly on fresh forw
   clearPendingCatalogRestore();
   assert.equal(consumePendingCatalogScrollY(), null);
   assert.equal(consumePendingCatalogMapState(), null);
+});
+
+test("queueReverseMapTransitionRestore preserves saved map camera alongside the zoom-15 morph frame", () => {
+  queueReverseMapTransitionRestore({
+    snap: {
+      scrollY: 120,
+      mapState: { center: [48.85, 2.35], zoom: 6, activeUniId: "mit", popupOpen: true, railScrollTop: 240 },
+    },
+    mapCoords: { lat: 42.36, lon: -71.09 },
+    universityId: "mit",
+  });
+  assert.equal(consumePendingCatalogScrollY(), 120);
+  assert.deepEqual(consumePendingCatalogMapState(), {
+    center: [48.85, 2.35],
+    zoom: 6,
+    morphCenter: [42.36, -71.09],
+    morphZoom: 15,
+    activeUniId: "mit",
+    popupOpen: true,
+    railScrollTop: 240,
+  });
+
+  // Direct "Show on map" without snapshot starts at campus zoom 15 without opening a duplicate popup.
+  queueReverseMapTransitionRestore({
+    snap: null,
+    mapCoords: { lat: 42.36, lon: -71.09 },
+    universityId: "mit",
+  });
+  assert.equal(consumePendingCatalogScrollY(), 0);
+  assert.deepEqual(consumePendingCatalogMapState(), {
+    center: [42.36, -71.09],
+    zoom: 15,
+    activeUniId: "mit",
+    popupOpen: false,
+    railScrollTop: 0,
+  });
+});
+
+test("takeReverseCoverHandoff ignores non-university forward navigations without consuming pending catalog state", () => {
+  const prevBody = globalThis.document.body;
+  globalThis.document.body = { dataset: { page: "universities" } };
+  try {
+    const result = takeReverseCoverHandoff(
+      new URL("http://127.0.0.1/index.html?page=2&view=list"),
+      new URL("http://127.0.0.1/university.html?id=mit"),
+    );
+    assert.equal(result, null);
+  } finally {
+    globalThis.document.body = prevBody;
+  }
 });

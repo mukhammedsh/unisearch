@@ -1,6 +1,7 @@
 /* frontend/javascript/pages/universities/catalog-view-state.js */
 
 import { loadProfile, motionPress } from "../../utils.js";
+import { updateInPageHistoryState } from "../../utils/runtime.js";
 import { hideGlobalSearchSuggestions } from "../../components/navbar-search.js";
 import { rememberCoverSource } from "../../components/cover-transition.js";
 import { t } from "../../i18n.js";
@@ -210,7 +211,7 @@ export function createCatalogViewState({
         if (!isCurrentCatalog()) return;
         const url = new URL(window.location.href);
         url.search = sectionUrlParams().toString();
-        window.history[replace ? "replaceState" : "pushState"]({}, "", url.toString());
+        updateInPageHistoryState(url, { replace });
     };
 
     const syncSectionVisibility = async ({
@@ -422,6 +423,7 @@ export function createCatalogViewState({
         hideSearchSuggestions,
         buildParams,
         sectionUrlParams,
+        setSectionUrl,
         buildAiSortPayload,
         syncSectionVisibility,
         restoreInitialScrollOnce,

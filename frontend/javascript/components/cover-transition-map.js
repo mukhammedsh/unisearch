@@ -28,6 +28,8 @@ const DEFAULT_PRIORITY = Object.freeze(["photo", "map", "video"]);
  *   activeUniId: string,
  *   popupOpen: boolean,
  *   railScrollTop: number,
+ *   morphCenter?: [number, number] | null,
+ *   morphZoom?: number | null,
  * }} CatalogMapViewState
  */
 
@@ -222,6 +224,35 @@ export function readCoverMotionTiming() {
   }
   const easing = rootStyle.getPropertyValue("--motion-ease-standard").trim() || DEFAULT_COVER_EASING;
   return { duration, easing };
+}
+
+const MIN_VISIBLE_PX = 24;
+
+/**
+ * Returns the viewport dimensions, or null when collapsed.
+ * @returns {{ cw: number, ch: number } | null}
+ */
+export function readViewportSize() {
+  const cw = document.documentElement.clientWidth || window.innerWidth || 0;
+  const ch = document.documentElement.clientHeight || window.innerHeight || 0;
+  return cw > 0 && ch > 0 ? { cw, ch } : null;
+}
+
+/**
+ * Returns true when `element` overlaps the visible viewport by at least 24px on both axes.
+ * @param {Element | null} element
+ * @returns {boolean}
+ */
+export function isVisibleInViewport(element) {
+  if (!(element instanceof Element) || !element.isConnected) return false;
+  const rect = element.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return false;
+  const vw = window.innerWidth || document.documentElement.clientWidth || 0;
+  const vh = window.innerHeight || document.documentElement.clientHeight || 0;
+  if (vw <= 0 || vh <= 0) return false;
+  const visibleWidth = Math.min(rect.right, vw) - Math.max(rect.left, 0);
+  const visibleHeight = Math.min(rect.bottom, vh) - Math.max(rect.top, 0);
+  return visibleWidth >= MIN_VISIBLE_PX && visibleHeight >= MIN_VISIBLE_PX;
 }
 
 /**
@@ -533,6 +564,8 @@ export function mountPhotoCoverMorph({
  *   toRadius: string,
  *   coordinates: { lat: number, lon: number },
  *   direction: "forward" | "reverse",
+ *   fromPinScale?: number,
+ *   toPinScale?: number,
  *   cw: number,
  *   ch: number,
  *   duration: number,

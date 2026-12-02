@@ -5,6 +5,7 @@ import {
   motionPress,
   replayMotion,
 } from "../../utils.js";
+import { updateInPageHistoryState } from "../../utils/runtime.js";
 import { renderErrorScreen } from "../../components.js";
 import { classifyError } from "../../components/network-status.js";
 import { formatPrice } from "../../currency.js";
@@ -400,7 +401,7 @@ async function renderLegacyUniversityPage({ id, university, universityId, cardEl
     const nextUrl = new URL(window.location.href);
     if (nextUrl.hash !== `#${tabId}`) {
       nextUrl.hash = `#${tabId}`;
-      window.history[replace ? "replaceState" : "pushState"]({}, "", nextUrl);
+      updateInPageHistoryState(nextUrl, { replace });
     }
     document.querySelector(`[data-tab="${tabId}"]`)?.click();
     document.getElementById("detailRequirements")?.scrollIntoView({ block: "start" });

@@ -1,4 +1,5 @@
 import { API_BASE, loadProfileForApi } from "../../utils.js";
+import { updateInPageHistoryState } from "../../utils/runtime.js";
 import { programProfileSuggestions } from "./program-filters.js";
 import {
   admissionContextFields,
@@ -216,7 +217,7 @@ export function mountAdmissionsCatalog(institutionId) {
   const selectionSummary = document.getElementById("admissionsReferenceSummary");
   const state = createInitialState(institutionId);
   const currentPage = () => !state.disposed && hosts.root.isConnected && document.body.dataset.page === "university";
-  const pushContextUrl = () => window.history.pushState({}, "", admissionContextUrl(window.location.href, state.context));
+  const pushContextUrl = () => updateInPageHistoryState(admissionContextUrl(window.location.href, state.context));
   let programsPanel = null;
 
   const commitContextChange = ({ revealSelection = false } = {}) => {

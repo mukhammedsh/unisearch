@@ -22,6 +22,7 @@ All notable changes to UniSearch are documented here.
 - Reset conflicting saved location, search, or availability filters when jumping directly from a university page to the catalog map so a previously selected country chip no longer hides or conflicts with the target university.
 - Keep catalog cards, map markers, and open university pages steady when background responses, late exchange rates, or reconnect events arrive without changing what is already shown, patching only updated cards in place without replaying entrance animations.
 - Apply the dark-theme tile filter and surface background to the interactive catalog map, and tune the dark tile filter so parks, water, and roads stay legible instead of crushing toward black.
+- Keep catalog view mode (list or map), pagination page, active filters, map camera position, map results rail scroll, and cover morph return animations intact when navigating back from a university page without refreshing, support map cover morphs on direct "Show on map" jumps, and stop non-UniFit map popups from displaying UniFit grant or budget status badges.
 
 ## 10.11.3 (2026-12-02) - Campus map controls
 

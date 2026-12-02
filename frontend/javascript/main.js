@@ -59,7 +59,17 @@ const routeModulePromises = new Map();
 const historyEntryViewStates = new Map();
 let lastLoadedAppRouteUrl = "";
 let activeAppRouteHistoryIndex = 0;
+let catalogBackHistoryIndex = null;
 let appRouteNavigationSequence = 0;
+let coverVideosWarmed = false;
+
+function warmUniversityCoverVideos() {
+  if (coverVideosWarmed) return;
+  coverVideosWarmed = true;
+  import("./pages/university/cover-video-data.js")
+    .then((mod) => mod.loadUniversityVideos())
+    .catch(() => { coverVideosWarmed = false; });
+}
 
 function captureCurrentHistoryViewState() {
   const scrollY = Math.max(0, Math.round(window.scrollY || window.pageYOffset || 0));
@@ -593,6 +603,7 @@ export function prefetchRoute(href) {
   if (typeof window === "undefined") return;
   const url = safeParseUrl(href, window.location.href);
   if (!url || !isAppRouteUrl(url)) return;
+  if (isUniversityDetailPath(url.pathname)) warmUniversityCoverVideos();
   if (getCachedRouteHtml(url.href)) return;
   fetchRouteHtml(url.href).catch(() => {});
 }
@@ -709,7 +720,11 @@ async function loadAppRoute(rawHref, options = {}) {
     return false;
   }
 
-  const currentUrl = new URL(lastLoadedAppRouteUrl || window.location.href);
+  const currentUrl = new URL(
+    options.history === false
+      ? (lastLoadedAppRouteUrl || window.location.href)
+      : window.location.href
+  );
   const leavingUniversitiesPage = currentRouteContext(currentUrl.pathname).isUniversitiesPage
     && !isUniversitiesListPath(url.pathname);
   if (isProfilePath(url.pathname) && !isProfilePath(currentUrl.pathname)) {
@@ -787,13 +802,24 @@ async function loadAppRoute(rawHref, options = {}) {
         const nextHistoryIndex = options.replace ? activeAppRouteHistoryIndex : activeAppRouteHistoryIndex + 1;
         const state = window.history.state && typeof window.history.state === "object" ? window.history.state : {};
         window.history[method](
-          { ...state, appRoute: true, appRouteHistoryIndex: nextHistoryIndex, appRouteScrollY: 0, appRouteMapState: null },
+          {
+            ...state,
+            appRoute: true,
+            appRouteHistoryIndex: nextHistoryIndex,
+            appRouteSubDepth: 0,
+            appRouteScrollY: 0,
+            appRouteMapState: null,
+          },
           "",
           url.href
         );
         activeAppRouteHistoryIndex = nextHistoryIndex;
+        catalogBackHistoryIndex = (!options.replace && leavingUniversitiesPage && isUniversityDetailPath(url.pathname))
+          ? nextHistoryIndex
+          : null;
       } else if (Number.isInteger(options.targetAppRouteHistoryIndex)) {
         activeAppRouteHistoryIndex = options.targetAppRouteHistoryIndex;
+        if (!isUniversityDetailPath(url.pathname)) catalogBackHistoryIndex = null;
       }
       lastLoadedAppRouteUrl = url.href;
 
@@ -809,11 +835,11 @@ async function loadAppRoute(rawHref, options = {}) {
     const supportsViewTransition = animate && typeof document.startViewTransition === "function";
     // Always consumed so a remembered card photo never leaks into a later navigation.
     const forwardHandoff = takeCoverHandoff(url);
-    const reverseHandoff = !forwardHandoff
+    const reverseHandoff = !forwardHandoff && !leavingUniversitiesPage && isUniversitiesListPath(url.pathname)
       ? takeReverseCoverHandoff(currentUrl, url)
       : null;
     const activeReverseHandoff = supportsViewTransition ? reverseHandoff : null;
-    if (!supportsViewTransition) clearCatalogReturnSnapshot();
+    if (!supportsViewTransition && !leavingUniversitiesPage) clearCatalogReturnSnapshot();
     const coverHandoff = forwardHandoff || activeReverseHandoff;
     const canRenderUniversityInTransition = Boolean(
       forwardHandoff
@@ -829,24 +855,38 @@ async function loadAppRoute(rawHref, options = {}) {
         controller.signal.throwIfAborted();
       }
       coverHandoff?.markSource();
-      const transition = document.startViewTransition(async () => {
-        updateDomAndState({ preserveScroll: Boolean(activeReverseHandoff?.preserveScroll) });
-        if (forwardHandoff) {
-          forwardHandoff.inject({ useLoadingCover: !canRenderUniversityInTransition });
-        } else if (coverHandoff) {
-          await coverHandoff.inject();
-        }
-        if (canRenderUniversityInTransition) {
-          await initializeCurrentRoute({ skipLoadingSkeleton: true });
-          routeInitialized = true;
-          forwardHandoff.ensureMountedTarget();
-        }
-      });
+      let resolveCoverTransition = () => {};
+      if (coverHandoff) {
+        registerActiveCoverTransition(new Promise((resolve) => {
+          resolveCoverTransition = resolve;
+        }));
+      }
+      let transition;
+      try {
+        transition = document.startViewTransition(async () => {
+          updateDomAndState({ preserveScroll: Boolean(activeReverseHandoff?.preserveScroll) });
+          if (forwardHandoff) {
+            forwardHandoff.inject({ useLoadingCover: !canRenderUniversityInTransition });
+          } else if (coverHandoff) {
+            await coverHandoff.inject();
+          }
+          if (canRenderUniversityInTransition) {
+            await initializeCurrentRoute({ skipLoadingSkeleton: true });
+            routeInitialized = true;
+            forwardHandoff.ensureMountedTarget();
+          }
+        });
+      } catch (transitionError) {
+        resolveCoverTransition();
+        throw transitionError;
+      }
       if (coverHandoff) {
         coverHandoff.startOnReady?.(transition.ready);
-        registerActiveCoverTransition(transition.finished);
       }
-      const settleCover = () => coverHandoff?.settle();
+      const settleCover = () => {
+        resolveCoverTransition();
+        coverHandoff?.settle();
+      };
       void transition.finished.then(settleCover, settleCover);
       // Initialize the new route while its snapshot is fading in.
       await transition.updateCallbackDone;
@@ -906,7 +946,11 @@ function installClientRouter() {
   const initialState = window.history.state && typeof window.history.state === "object" ? window.history.state : {};
   if (!Number.isInteger(initialState.appRouteHistoryIndex)) {
     activeAppRouteHistoryIndex = 0;
-    window.history.replaceState({ ...initialState, appRoute: true, appRouteHistoryIndex: activeAppRouteHistoryIndex }, "", window.location.href);
+    window.history.replaceState(
+      { ...initialState, appRoute: true, appRouteHistoryIndex: activeAppRouteHistoryIndex, appRouteSubDepth: 0 },
+      "",
+      window.location.href
+    );
   } else {
     activeAppRouteHistoryIndex = initialState.appRouteHistoryIndex;
   }
@@ -927,6 +971,20 @@ function installClientRouter() {
     event.preventDefault();
     if (link.id === "detailBackBtn") {
       const returnHref = getCatalogReturnHref(window.location.href);
+      const histState = window.history.state && typeof window.history.state === "object" ? window.history.state : null;
+      const canHistoryGoBack = Boolean(
+        returnHref
+        && catalogBackHistoryIndex !== null
+        && catalogBackHistoryIndex === activeAppRouteHistoryIndex
+        && histState?.appRouteHistoryIndex === activeAppRouteHistoryIndex
+        && Number.isInteger(histState?.appRouteSubDepth)
+        && histState.appRouteSubDepth >= 0
+        && window.history.length > 1
+      );
+      if (canHistoryGoBack) {
+        window.history.go(-(histState.appRouteSubDepth + 1));
+        return;
+      }
       const destHref = returnHref || link.href;
       loadAppRoute(destHref, returnHref ? { preserveCatalogScroll: true } : undefined).catch((error) => {
         console.warn("Client-side navigation failed:", error);
@@ -953,7 +1011,19 @@ function installClientRouter() {
 
   window.addEventListener("popstate", (event) => {
     const targetHistoryIndex = Number.isInteger(event.state?.appRouteHistoryIndex) ? event.state.appRouteHistoryIndex : null;
-    if (targetHistoryIndex === activeAppRouteHistoryIndex && window.location.href === lastLoadedAppRouteUrl) return;
+    if (targetHistoryIndex === activeAppRouteHistoryIndex) {
+      if (window.location.href === lastLoadedAppRouteUrl) return;
+      const prevUrl = safeParseUrl(lastLoadedAppRouteUrl);
+      if (
+        prevUrl
+        && isUniversityDetailPath(window.location.pathname)
+        && isUniversityDetailPath(prevUrl.pathname)
+        && extractUniversityIdFromLocation(window.location) === extractUniversityIdFromLocation(prevUrl)
+      ) {
+        lastLoadedAppRouteUrl = window.location.href;
+        return;
+      }
+    }
     loadAppRoute(window.location.href, {
       history: false,
       force: true,

@@ -158,6 +158,17 @@ function syncModeSwitchState(modeSwitch, coverMode) {
   }
 }
 
+function bindPreferredCoverSettingChange({ coverAvailable, hasCoordinates, getHasVideos, getMode, setMode, signal }) {
+  window.addEventListener("settingsChanged", (event) => {
+    const key = event?.detail?.key;
+    if (key !== SETTING_PREFERRED_COVER && key !== "reset") return;
+    const nextMode = resolveInitialCoverMode({
+      savedMode: null, priority: getPreferredCoverPriority(), coverAvailable, hasCoordinates, hasVideos: getHasVideos(),
+    });
+    if (nextMode !== getMode()) setMode(nextMode);
+  }, { signal });
+}
+
 function createLazyCoverVideo(cover, universityId, universityName, signal) {
   let controller = null;
   let promise = null;
@@ -293,21 +304,10 @@ export function mountUniversityGallery(
       }
     }).catch((error) => console.warn("gallery_videos_render_failed", error));
 
-    window.addEventListener("settingsChanged", (event) => {
-      const changedKey = event?.detail?.key;
-      if (changedKey !== SETTING_PREFERRED_COVER && changedKey !== "reset") return;
-      const nextMode = resolveInitialCoverMode({
-        savedMode: null,
-        priority: getPreferredCoverPriority(),
-        coverAvailable: false,
-        hasCoordinates,
-        hasVideos: universityVideos.length > 0,
-      });
-      if (nextMode !== coverMode) {
-        coverMode = nextMode;
-        applyNoCoverMode();
-      }
-    }, { signal: noCoverListeners.signal });
+    bindPreferredCoverSettingChange({
+      coverAvailable: false, hasCoordinates, getHasVideos: () => universityVideos.length > 0, getMode: () => coverMode,
+      setMode: (nextMode) => { coverMode = nextMode; applyNoCoverMode(); }, signal: noCoverListeners.signal,
+    });
 
     return () => {
       noCoverListeners.abort();
@@ -407,7 +407,12 @@ export function mountUniversityGallery(
       coverNavigation.hidden = true;
       cover.classList.remove("is-photo-missing");
       if (!coverMapController) {
-        coverMapController = mountCoverMap(cover, { coordinates, universityName, mapHref });
+        coverMapController = mountCoverMap(cover, {
+          coordinates,
+          universityName,
+          mapHref,
+          onReady: () => removeCoverHandoff(cover),
+        });
       } else {
         coverMapController.show();
       }
@@ -442,9 +447,11 @@ export function mountUniversityGallery(
     }
     displayPhoto(previewMedia, photos[current], "", {
       // The card photo carried in by the route transition stays underneath until the cover photo is ready.
-      onLoad: () => removeCoverHandoff(cover),
+      onLoad: () => {
+        if (coverMode === "photo") removeCoverHandoff(cover);
+      },
       onUnavailable: () => {
-        removeCoverHandoff(cover);
+        if (coverMode === "photo") removeCoverHandoff(cover);
         photoUnavailable = true;
         photoPreviewHidden = photos.length === 1 && !photos[0].credit;
         if (coverMode === "photo") {
@@ -546,7 +553,7 @@ export function mountUniversityGallery(
 
   renderPreview();
   if (coverMode === "map") {
-    removeCoverHandoff(cover);
+    if (!cover.querySelector(".d-cover-handoff--map")) removeCoverHandoff(cover);
     applyCoverMode();
   }
   loadPhotoCredits().then((credits) => {
@@ -601,22 +608,10 @@ export function mountUniversityGallery(
     }
   }).catch((error) => console.warn("gallery_videos_render_failed", error));
 
-  window.addEventListener("settingsChanged", (event) => {
-    const changedKey = event?.detail?.key;
-    if (changedKey !== SETTING_PREFERRED_COVER && changedKey !== "reset") return;
-    const nextMode = resolveInitialCoverMode({
-      savedMode: null,
-      priority: getPreferredCoverPriority(),
-      coverAvailable: true,
-      hasCoordinates,
-      hasVideos: universityVideos.length > 0,
-    });
-    if (nextMode !== coverMode) {
-      removeCoverHandoff(cover);
-      coverMode = nextMode;
-      applyCoverMode();
-    }
-  }, { signal: listeners.signal });
+  bindPreferredCoverSettingChange({
+    coverAvailable: true, hasCoordinates, getHasVideos: () => universityVideos.length > 0, getMode: () => coverMode,
+    setMode: (nextMode) => { removeCoverHandoff(cover); coverMode = nextMode; applyCoverMode(); }, signal: listeners.signal,
+  });
 
   return () => {
     listeners.abort();

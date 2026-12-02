@@ -264,6 +264,7 @@ export function initUniversitiesPage() {
         setLastRenderedItems: (items) => dataFlow.setLastRenderedItems(items),
         setViewModesReady: (ready) => viewState.setViewModesReady(ready),
         syncViewModeControls: viewState.syncViewModeControls,
+        syncSectionUrl: () => viewState.setSectionUrl(true),
         scheduleSyncWorkspaceDepth: layoutSync.scheduleSyncWorkspaceDepth,
         updateUnifitWarningBanner: unifitBanner.update,
         renderCompareTray: compareController.renderCompareTray,

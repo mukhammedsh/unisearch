@@ -39,6 +39,7 @@ import {
 import {
   buildMapPointsParams,
   buildProfiledMapPointsPayload,
+  createMapResultsLoader,
 } from "../../frontend/javascript/pages/universities/map-data-loader.js";
 import { createUniversitiesMapController } from "../../frontend/javascript/pages/universities/map-controller.js";
 
@@ -571,5 +572,43 @@ describe("map-data-loader pure params & map-controller disposal", () => {
     } finally {
       global.Element = origElement;
     }
+  });
+
+  test("createMapResultsLoader invokes onPanelRendered after rendering loaded map rail items", async () => {
+    let renderedCallbacks = 0;
+    const mapResultsEl = {
+      dataset: {},
+      innerHTML: "",
+      querySelector: () => null,
+      querySelectorAll: () => [],
+    };
+    const loader = createMapResultsLoader({
+      el: { mapResults: mapResultsEl, total: { textContent: "" } },
+      state: { viewMode: "map", sort: "rank_asc", only_saved: false, only_reviewed: false, saved_view: false },
+      savedUniversityIds: new Set(),
+      getActiveMapUniId: () => "",
+      setActiveMapUniId: () => {},
+      getFocusUniId: () => "",
+      setLastRenderedItems: () => {},
+      getLastRenderedItems: () => [],
+      updateUnifitWarningBanner: () => {},
+      renderCompareTray: () => {},
+      syncCardActionState: () => {},
+      renderRecentlyViewedBar: () => {},
+      updateMobileFilterUi: () => {},
+      scheduleSyncWorkspaceDepth: () => {},
+      renderCard: (u) => `<article class="uni-card" data-uni-id="${u.id}"></article>`,
+      buildParams: () => new URLSearchParams("lang=eng&sort=rank_asc"),
+      buildAiSortPayload: () => ({}),
+      fetchUniversities: async () => ({ items: [{ id: "mit" }], total: 1 }),
+      fetchUniversitiesAiSort: async () => ({ items: [], total: 0 }),
+      onOrderChanged: () => {},
+      onInitialFrameReady: () => {},
+      onPanelRendered: () => { renderedCallbacks += 1; },
+      isDisposed: () => false,
+    });
+    await loader.loadNext({ reset: true, animateResults: false });
+    assert.equal(renderedCallbacks, 1);
+    loader.dispose();
   });
 });

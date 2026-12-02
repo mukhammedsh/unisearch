@@ -73,7 +73,7 @@ export function createMapResultsLoader(deps) {
     renderRecentlyViewedBar, updateMobileFilterUi, scheduleSyncWorkspaceDepth,
     renderCard, buildParams, buildAiSortPayload,
     fetchUniversities, fetchUniversitiesAiSort,
-    onOrderChanged, onInitialFrameReady, isDisposed,
+    onOrderChanged, onInitialFrameReady, onPanelRendered, isDisposed,
   } = deps;
 
   let items = [];
@@ -176,6 +176,7 @@ export function createMapResultsLoader(deps) {
     if (reset) onInitialFrameReady(items.length ? items : getLastRenderedItems());
 
     const panelResult = renderPanel(uniqueItems, { append: !reset });
+    onPanelRendered?.();
     if (animateResults && panelResult?.changed !== false && uniqueItems.length) {
       const cards = Array.from(el.mapResults?.querySelectorAll(".u-map-results-list .uni-card") || []).slice(-uniqueItems.length);
       cards.forEach((card, index) => markMotionEnter(card, null, { limit: 1, staggerMs: Math.min(index * 12, 120) }));
@@ -191,7 +192,8 @@ export function createMapResultsLoader(deps) {
     if (isDisposed() || loadingMore || (!reset && !hasMore)) return;
     const currentSeq = reset ? ++runSeq : runSeq;
     const nextPage = reset ? 1 : page + 1;
-    const keepVisibleDuringFetch = reset && preserveVisibleResults && items.length > 0;
+    const hasRenderedCards = items.length > 0 || Boolean(el.mapResults?.querySelector?.(".u-map-results-list .uni-card:not(.is-skeleton)"));
+    const keepVisibleDuringFetch = reset && preserveVisibleResults && hasRenderedCards;
     if (reset && !keepVisibleDuringFetch) {
       items = [];
       page = 0;

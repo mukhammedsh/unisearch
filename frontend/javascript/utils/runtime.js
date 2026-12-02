@@ -175,12 +175,34 @@ export function debounce(fn, ms = 250) {
 }
 
 /**
+ * Update the current page's query/hash in browser history while preserving the SPA router's
+ * history state (`appRouteHistoryIndex`, etc.) and tracking in-page push depth.
+ * @param {string | URL} nextUrl
+ * @param {{ replace?: boolean }} [options]
+ * @returns {Record<string, unknown> | null}
+ */
+export function updateInPageHistoryState(nextUrl, { replace = false } = {}) {
+  if (typeof window === "undefined" || !window.history) return null;
+  const method = replace ? "replaceState" : "pushState";
+  if (typeof window.history[method] !== "function") return null;
+  const prevState = window.history.state && typeof window.history.state === "object" ? window.history.state : {};
+  const nextState = replace
+    ? prevState
+    : {
+      ...prevState,
+      appRouteSubDepth: Number.isInteger(prevState.appRouteSubDepth) ? prevState.appRouteSubDepth + 1 : 1,
+    };
+  window.history[method](nextState, "", typeof nextUrl === "string" ? nextUrl : nextUrl.toString());
+  return nextState;
+}
+
+/**
  * @param {URLSearchParams} params
  */
 export function setUrlParams(params) {
   const url = new URL(window.location.href);
   url.search = params.toString();
-  window.history.replaceState({}, "", url.toString());
+  updateInPageHistoryState(url, { replace: true });
 }
 
 /**

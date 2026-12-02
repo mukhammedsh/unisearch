@@ -13,6 +13,7 @@ import {
   isRecognizedAdmissionCycle,
   normalizeAdmissionCycle,
 } from "./admissions-context.js";
+import { updateInPageHistoryState } from "../../utils/runtime.js";
 import {
   admissionsLabel,
   renderAdmissionsControlsHtml,
@@ -32,7 +33,7 @@ export function openUniversityTab(id, { replace = false } = {}) {
   const nextUrl = new URL(window.location.href);
   if (nextUrl.hash !== `#${id}`) {
     nextUrl.hash = `#${id}`;
-    window.history[replace ? "replaceState" : "pushState"]({}, "", nextUrl);
+    updateInPageHistoryState(nextUrl, { replace });
   }
   document.querySelector(`[data-tab="${id}"]`)?.click();
 }

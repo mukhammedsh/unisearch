@@ -24,6 +24,7 @@ let pendingCatalogRestore = { scrollY: null, mapState: null };
  *   onlySaved: boolean,
  *   listChildren: Element[],
  *   mapResultsChildren: Element[],
+ *   mapResultsSig: string,
  *   mapState: import("./cover-transition-map.js").CatalogMapViewState | null,
  *   totalText: string,
  *   paginationHtml: string,
@@ -164,6 +165,7 @@ export function captureCatalogReturnSnapshot(currentUrl, targetUrl) {
       mode: "map",
       listChildren: [],
       mapResultsChildren: cloneStrippedChildren(mapResults),
+      mapResultsSig: mapResults?.dataset?.mapResultsSig || "",
       mapState,
     };
     return;
@@ -178,6 +180,7 @@ export function captureCatalogReturnSnapshot(currentUrl, targetUrl) {
     mode: "list",
     listChildren: cloneStrippedChildren(listEl, true),
     mapResultsChildren: [],
+    mapResultsSig: "",
     mapState: null,
   };
 }
@@ -282,22 +285,21 @@ export function hydrateCatalogFromSnapshot(snap) {
 }
 
 /**
- * Hydrates the catalog map stage and right-hand results rail from a captured map return snapshot.
- * @param {CatalogReturnSnapshot} snap
+ * Reveals the catalog map stage shell before a map-to-map View Transition snapshot is captured.
+ * @param {{ markHydrated?: boolean }} [options]
  * @returns {HTMLElement | null}
  */
-export function hydrateCatalogMapFromSnapshot(snap) {
+export function prepareCatalogMapStageForTransition({ markHydrated = false } = {}) {
   const listEl = document.getElementById("universitiesList");
   const skeletonEl = document.getElementById("universitiesSkeleton");
   const paginationEl = document.getElementById("pagination");
   const mapStage = document.getElementById("mapStage");
-  const mapResults = document.getElementById("mapResultsPanel");
   const mapContainer = document.getElementById("mapContainer");
   if (!mapStage || !mapContainer) return null;
 
   if (listEl) {
     listEl.style.display = "none";
-    listEl.dataset.hydratedFromSnapshot = "1";
+    if (markHydrated) listEl.dataset.hydratedFromSnapshot = "1";
   }
   if (skeletonEl) {
     skeletonEl.style.display = "none";
@@ -312,9 +314,56 @@ export function hydrateCatalogMapFromSnapshot(snap) {
   listBtn?.setAttribute("aria-pressed", "false");
   mapBtn?.classList.add("active");
   mapBtn?.setAttribute("aria-pressed", "true");
+  return mapContainer;
+}
 
+/**
+ * Queues the pending catalog map restore state for a reverse map-to-map transition, preserving
+ * the visitor's prior camera (`center`/`zoom`) while starting Leaflet at the zoom-15 morph frame.
+ * @param {{ snap: CatalogReturnSnapshot | null, mapCoords: { lat: number, lon: number }, universityId: string }} params
+ */
+export function queueReverseMapTransitionRestore({ snap, mapCoords, universityId }) {
+  if (snap) {
+    setPendingCatalogRestore({
+      scrollY: snap.scrollY,
+      mapState: {
+        center: snap.mapState?.center || [mapCoords.lat, mapCoords.lon],
+        zoom: snap.mapState?.zoom ?? 15,
+        morphCenter: [mapCoords.lat, mapCoords.lon],
+        morphZoom: 15,
+        activeUniId: snap.mapState?.activeUniId || universityId,
+        popupOpen: Boolean(snap.mapState?.popupOpen),
+        railScrollTop: snap.mapState?.railScrollTop || 0,
+      },
+    });
+    return;
+  }
+  setPendingCatalogRestore({
+    scrollY: 0,
+    mapState: {
+      center: [mapCoords.lat, mapCoords.lon],
+      zoom: 15,
+      activeUniId: universityId,
+      popupOpen: false,
+      railScrollTop: 0,
+    },
+  });
+}
+
+/**
+ * Hydrates the catalog map stage and right-hand results rail from a captured map return snapshot.
+ * @param {CatalogReturnSnapshot} snap
+ * @returns {HTMLElement | null}
+ */
+export function hydrateCatalogMapFromSnapshot(snap) {
+  const mapContainer = prepareCatalogMapStageForTransition({ markHydrated: true });
+  if (!mapContainer) return null;
+  const mapResults = document.getElementById("mapResultsPanel");
   if (mapResults && snap.mapResultsChildren.length > 0) {
     mapResults.replaceChildren(...snap.mapResultsChildren);
+    if (snap.mapResultsSig && mapResults.dataset) {
+      mapResults.dataset.mapResultsSig = snap.mapResultsSig;
+    }
     const railList = mapResults.querySelector(".u-map-results-list");
     if (railList instanceof HTMLElement && snap.mapState?.railScrollTop) {
       railList.scrollTop = snap.mapState.railScrollTop;

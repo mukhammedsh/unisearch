@@ -408,3 +408,104 @@ test("skips mismatched cover morph and animates map-to-map transitions with rece
   await expect(page.locator(".vt-uni-cover-stage")).toHaveCount(0);
   await expect(page.locator(".vt-uni-cover-hidden")).toHaveCount(0);
 });
+
+test("preserves live view mode, pagination, map rail scroll, map-to-map reverse morph, and clean non-UniFit popups on Back without reloading", async ({ page }) => {
+  const transparentPng = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+    "base64",
+  );
+  await page.route("https://tile.openstreetmap.org/**", (route) => route.fulfill({
+    status: 200,
+    contentType: "image/png",
+    body: transparentPng,
+  }));
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.addInitScript(() => {
+    localStorage.setItem("unisearch_ui_language_v1", "eng");
+    localStorage.setItem("unisearch_universities_tour_seen_v1", "1");
+    localStorage.setItem("unisearch_settings_cache_v1", JSON.stringify([
+      { key: "preferred_university_cover", type: "order", value: ["map", "photo", "video"] },
+    ]));
+    localStorage.removeItem("unisearch_filters");
+  });
+
+  // 1) Start in List mode sorted by Global Rank, go to Page 2, open a university, and press Back -> must return to Page 2 in List mode.
+  await page.goto("/index.html?sort=rank_asc&view=list");
+  await expect(page.locator("#siteInitialLoader")).toBeHidden();
+  await expect(page.locator("#universitiesList .uni-card:not(.is-skeleton)").first()).toBeVisible();
+  await page.locator('#pagination button.page-btn--num[data-page="2"]').click();
+  await expect(page.locator('#pagination button.page-btn--num[data-page="2"]')).toHaveAttribute("aria-current", "page");
+  await expect(page).toHaveURL(/[?&]page=2\b/);
+
+  const page2FirstCard = page.locator("#universitiesList .uni-card:not(.is-skeleton)").first();
+  const page2FirstId = await page2FirstCard.getAttribute("data-uni-id");
+  await page2FirstCard.locator("a.uni-card-link-overlay").click();
+  await expect(page.locator("#detailCard")).toBeVisible();
+  await page.locator("#detailBackBtn").click();
+  await expect(page.locator("#universitiesList")).toBeVisible();
+  await expect(page).toHaveURL(/[?&]page=2\b/);
+  await expect(page.locator('#pagination button.page-btn--num[data-page="2"]')).toHaveAttribute("aria-current", "page");
+  await expect(page.locator(`#universitiesList .uni-card[data-uni-id="${page2FirstId}"]`)).toBeVisible();
+
+  // 2) Switch List -> Map WITHOUT refreshing, scroll map rail, open NUS (map cover), press Back -> returns to Map with reverse map morph & restored rail scroll.
+  await page.locator("#viewMapBtn").click();
+  await expect(page.locator("#mapStage")).toBeVisible();
+  await expect(page).toHaveURL(/[?&]view=map\b/);
+  await expect(page.locator("#mapResultsPanel .u-map-results-list .uni-card").first()).toBeVisible();
+
+  // Scroll map results rail down and verify NUS card in rail/popup has no UniFit status badge under rank_asc.
+  await page.evaluate(() => {
+    const rail = document.querySelector("#mapResultsPanel .u-map-results-list");
+    if (rail) rail.scrollTop = 260;
+  });
+  const nusRailCard = page.locator('#mapResultsPanel .uni-card[data-uni-id="national-university-of-singapore-sg-singapore"]');
+  await expect(nusRailCard).toBeVisible();
+  await expect(nusRailCard.locator(".uni-card-statuses")).toHaveCount(0);
+
+  await page.evaluate(() => {
+    window.__reverseMapMorphSeen = 0;
+    const obs = new MutationObserver((records) => {
+      for (const r of records) {
+        for (const node of r.addedNodes) {
+          if (node instanceof HTMLElement && node.classList.contains("vt-uni-cover-stage") && node.querySelector(".vt-uni-cover-map-tiles")) {
+            window.__reverseMapMorphSeen += 1;
+          }
+        }
+      }
+    });
+    obs.observe(document.body, { childList: true });
+  });
+
+  // First click selects NUS & opens its popup; check popup has zero UniFit badges; second click opens detail page.
+  await nusRailCard.click();
+  const popupCard = page.locator('.custom-map-popup .uni-card[data-uni-id="national-university-of-singapore-sg-singapore"]');
+  await expect(popupCard).toBeVisible();
+  await expect(popupCard.locator(".uni-card-statuses")).toHaveCount(0);
+
+  await nusRailCard.locator("a.uni-details").click();
+  await expect(page.locator("#detailCard")).toBeVisible();
+  await expect(page.locator("#detailCover")).toHaveClass(/\bis-cover-map\b/);
+  await expect(page.locator("#detailCover .d-cover-map.is-mounted")).toBeVisible();
+
+  const morphsBeforeBack = await page.evaluate(() => window.__reverseMapMorphSeen);
+  await page.locator("#detailBackBtn").click();
+  await expect(page.locator("#mapStage")).toBeVisible();
+  await expect(page).toHaveURL(/[?&]view=map\b/);
+  expect(await page.evaluate(() => window.__reverseMapMorphSeen)).toBeGreaterThan(morphsBeforeBack);
+  await expect.poll(async () => page.evaluate(() => {
+    const rail = document.querySelector("#mapResultsPanel .u-map-results-list");
+    return rail ? Math.round(rail.scrollTop) : 0;
+  })).toBeGreaterThanOrEqual(200);
+
+  // 3) Switch Map -> List WITHOUT refreshing, open a university, press Back -> must stay in List mode (not jump back to Map).
+  await page.locator("#viewListBtn").click();
+  await expect(page.locator("#universitiesList")).toBeVisible();
+  await expect(page).toHaveURL(/[?&]view=list\b/);
+  await page.locator("#universitiesList .uni-card:not(.is-skeleton) a.uni-card-link-overlay").first().click();
+  await expect(page.locator("#detailCard")).toBeVisible();
+  await page.locator("#detailBackBtn").click();
+  await expect(page.locator("#universitiesList")).toBeVisible();
+  await expect(page.locator("#mapStage")).toBeHidden();
+  await expect(page).toHaveURL(/[?&]view=list\b/);
+});

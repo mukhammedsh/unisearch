@@ -1,4 +1,5 @@
 import { escapeHtml, escapeHtmlAttr, loadProfileForApi } from "../../utils.js";
+import { updateInPageHistoryState } from "../../utils/runtime.js";
 import { getCurrentLanguage, t } from "../../i18n.js";
 import { isPlainObject } from "../../university-detail-helpers.js";
 import { translateAdmissionText } from "../../university-translations.js";
@@ -181,7 +182,7 @@ export function selectAdmissionProgram(university, program) {
   params.set("admission_level", levelKey);
   params.delete("admission_route");
   params.delete("admission_cycle");
-  window.history?.pushState?.({}, "", `${window.location.pathname}?${params}${window.location.hash || ""}`);
+  updateInPageHistoryState(`${window.location.pathname}?${params}${window.location.hash || ""}`);
 }
 
 export function updateAdmissionUrl(values) {
@@ -191,7 +192,7 @@ export function updateAdmissionUrl(values) {
     if (value) params.set(param, value);
     else params.delete(param);
   });
-  window.history?.pushState?.({}, "", `${window.location.pathname}?${params}${window.location.hash || ""}`);
+  updateInPageHistoryState(`${window.location.pathname}?${params}${window.location.hash || ""}`);
 }
 
 export function getAdmissionContextProfile(university, baseProfile = loadProfileForApi()) {

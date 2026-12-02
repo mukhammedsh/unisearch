@@ -438,3 +438,26 @@ test("a card tooltip marks tuition multiplied from a per-term price as a calcula
     levels: ["masters"], term_calculations: [{ tuition: 69717, per_term: 23239, terms: 3, currency: "USD" }] } } };
   assert.match(renderUniversityCardCosts(university, "annual_total"), /Tuition \$69,717 = \$23,239 × 3 terms, our calculation/);
 });
+
+test("legacy detail payloads with admission_categories do not show UniFit status badges outside UniFit sort", () => {
+  setLanguage("eng", { emit: false });
+  const legacyDetail = {
+    id: "national-university-of-singapore-sg-singapore",
+    name: "National University of Singapore",
+    location: { city: "Singapore", country: "Singapore" },
+    rank: 8,
+    admissions_catalog: { availability: "legacy_unreviewed" },
+    finance: { total_cost_year_usd: 20000, currency: "SGD" },
+    admission_categories: [
+      { id: "grant", is_grant: true, type: "grant", name: "ASEAN Undergraduate Scholarship" },
+    ],
+  };
+  const nonUnifitHtml = renderUniversityCard(legacyDetail, 10000);
+  assert.doesNotMatch(nonUnifitHtml, /uni-card-statuses|data-legend="aid"|data-legend="over_budget/);
+
+  const unifitHtml = renderUniversityCard({
+    ...legacyDetail,
+    matchData: { aidAny: true, uiBadgeHints: { budgetAid: "aid_available" } },
+  }, 50000);
+  assert.match(unifitHtml, /data-legend="aid"/);
+});
