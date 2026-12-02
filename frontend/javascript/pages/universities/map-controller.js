@@ -18,6 +18,8 @@ import {
   MAP_OVERVIEW_CENTER,
   createMapCameraController,
   createMapStandInController,
+  hasDistinctSavedCamera,
+  scheduleSavedCameraRestore,
 } from "./map-camera.js";
 import {
   bindMapPopupSeedClicks,
@@ -84,45 +86,6 @@ function mountLeafletMap(L, hooks) {
   }
   mapInstance.addLayer(markersLayer);
   return { mapInstance, markersLayer };
-}
-
-function hasDistinctSavedCamera(restore) {
-  if (!restore || !Array.isArray(restore.morphCenter) || !Array.isArray(restore.center)) return false;
-  const zoomDiff = Math.abs((restore.zoom ?? MAP_MIN_ZOOM) - (restore.morphZoom ?? 15));
-  const latDiff = Math.abs(restore.center[0] - restore.morphCenter[0]);
-  const lonDiff = Math.abs(restore.center[1] - restore.morphCenter[1]);
-  return zoomDiff >= 0.05 || latDiff >= 0.001 || lonDiff >= 0.001;
-}
-
-function scheduleSavedCameraRestore({
-  getMapInstance,
-  isReady,
-  consumeSavedCamera,
-  onDone,
-  setTimer,
-  clearTimer,
-}) {
-  void waitForCoverTransition().then(() => {
-    const mapInstance = getMapInstance();
-    if (!isReady() || !mapInstance) return;
-    const savedCamera = consumeSavedCamera();
-    if (!savedCamera) return;
-    const finishRestore = () => {
-      clearTimer();
-      onDone();
-    };
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
-      mapInstance.setView(savedCamera.center, savedCamera.zoom, { animate: false });
-      finishRestore();
-      return;
-    }
-    mapInstance.once("moveend", finishRestore);
-    setTimer(window.setTimeout(finishRestore, Math.round(MAP_FLY_DURATION_S * 1000) + 250));
-    mapInstance.flyTo(savedCamera.center, savedCamera.zoom, {
-      animate: true,
-      duration: MAP_FLY_DURATION_S,
-    });
-  });
 }
 
 function buildCatalogMapTransitionBridge({
@@ -481,6 +444,7 @@ export function createUniversitiesMapController(ctx) {
             pendingSavedCameraRestore = null;
             return saved;
           },
+          waitForCoverTransition,
           onDone: openPendingRestoredPopup,
           setTimer: (id) => { cameraRestoreTimer = id; },
           clearTimer: () => {
@@ -550,12 +514,12 @@ export function createUniversitiesMapController(ctx) {
       if (disposed || state.viewMode !== "map" || !mapInstance) return;
       mapInstance.invalidateSize({ pan: false, animate: false });
       const latestItems = getLastRenderedItems();
-      if (latestItems.length > 0) updateMapMarkers(latestItems, { renderResults: false });
+      if (latestItems.length > 0 && !initialMapRestore) updateMapMarkers(latestItems, { renderResults: false });
       if (needsInitialMapFrame && !getFocusUniId()) {
         camera.frameToVisibleResults(resultsLoader.getCount() ? resultsLoader.getItems() : latestItems);
         needsInitialMapFrame = false;
       }
-      pointsLoader.refresh({ force: true }).catch((error) => console.warn("Map points refresh failed", error));
+      pointsLoader.refresh({ force: !initialMapRestore || shouldFetch }).catch((error) => console.warn("Map points refresh failed", error));
       if (postSwitchInvalidateTimer) window.clearTimeout(postSwitchInvalidateTimer);
       postSwitchInvalidateTimer = window.setTimeout(() => {
         postSwitchInvalidateTimer = 0;

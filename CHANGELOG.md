@@ -23,7 +23,8 @@ All notable changes to UniSearch are documented here.
 - Reset conflicting saved location, search, or availability filters when jumping directly from a university page to the catalog map so a previously selected country chip no longer hides or conflicts with the target university.
 - Keep catalog cards, map markers, and open university pages steady when background responses, late exchange rates, or reconnect events arrive without changing what is already shown, patching only updated cards in place without replaying entrance animations.
 - Apply the dark-theme tile filter and surface background to the interactive catalog map, and tune the dark tile filter so parks, water, and roads stay legible instead of crushing toward black.
-- Keep catalog view mode (list or map), pagination page, active filters, map camera position, map results rail scroll, and cover morph return animations intact when navigating back from a university page without refreshing, support map cover morphs on direct "Show on map" jumps, and stop non-UniFit map popups from displaying UniFit grant or budget status badges.
+- Keep catalog view mode, pagination, map rail scroll, map camera position, and cover morph return animations intact when returning from a university page, support map cover morphs on direct "Show on map" jumps, and stop non-UniFit map popups from displaying UniFit grant or budget status badges.
+- Remove the grey cover placeholder, shimmer, and spinner shown during and right after catalog-to-university cover morphs, preload static university assets and route modules on link intent without extra API traffic, mount university headers immediately from catalog card data during transitions, and cache session catalog, map-point, and admissions-context payloads to eliminate post-morph reloads and flicker on forward and back navigation.
 
 ### Maintenance
 

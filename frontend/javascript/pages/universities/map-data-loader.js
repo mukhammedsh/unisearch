@@ -6,7 +6,8 @@ import {
 } from "../../utils.js";
 import { setHtml } from "../../utils/html.js";
 import { getCurrentLanguage } from "../../i18n.js";
-import { convert } from "../../currency.js";
+import { convert, getPreferredCurrency } from "../../currency.js";
+import { SESSION_MAP_POINTS_CACHE_MAX } from "./api-client.js";
 import { loadStaticCatalog } from "../../utils/static-snapshot.js";
 import { profileRequiresServerCatalogCosts, queryStaticMapPoints } from "./snapshot-filter.js";
 import { setTextWithFade } from "../../utils/motion-reveal.js";
@@ -300,14 +301,53 @@ export function createMapPointsLoader(deps) {
 
     const requestBounds = visibleBounds.pad(0.35);
     const { params, rect } = buildMapPointsParams(buildParams(true), requestBounds, { sort: state.sort });
+    const paramsObj = Object.fromEntries(params);
+    const profile = loadProfileForApi();
+    const pointsCache = apiState?.mapPointsCache instanceof Map ? apiState.mapPointsCache : null;
+    const cacheKeyObj = { ...paramsObj };
+    delete cacheKeyObj.west;
+    delete cacheKeyObj.south;
+    delete cacheKeyObj.east;
+    delete cacheKeyObj.north;
+    const pointsCacheKey = pointsCache
+      ? JSON.stringify({
+        params: cacheKeyObj,
+        lang: getCurrentLanguage() || "eng",
+        currency: getPreferredCurrency() || "USD",
+        onlySaved: Boolean(state.only_saved),
+        onlyReviewed: Boolean(state.only_reviewed),
+        profile,
+      })
+      : "";
+    const ttlMs = Number(apiState?.cacheTtlMs) || 30000;
+    const cachedPoints = pointsCache && pointsCacheKey ? pointsCache.get(pointsCacheKey) : null;
+    if (
+      cachedPoints
+      && (Date.now() - Number(cachedPoints.timestamp || 0)) < ttlMs
+      && cachedPoints.bounds?.contains?.(visibleBounds)
+    ) {
+      lastBounds = cachedPoints.bounds;
+      onPointsLoaded(cachedPoints.points);
+      return;
+    }
+
     const requestSeq = ++runSeq;
     fetchController?.abort();
     const controller = new AbortController();
     fetchController = controller;
 
+    const savePointsCache = (points) => {
+      if (!pointsCache || !pointsCacheKey) return;
+      if (pointsCache.has(pointsCacheKey)) pointsCache.delete(pointsCacheKey);
+      pointsCache.set(pointsCacheKey, { points, bounds: requestBounds, timestamp: Date.now() });
+      while (pointsCache.size > SESSION_MAP_POINTS_CACHE_MAX) {
+        const oldestKey = pointsCache.keys().next().value;
+        if (oldestKey === undefined) break;
+        pointsCache.delete(oldestKey);
+      }
+    };
+
     try {
-      const paramsObj = Object.fromEntries(params);
-      const profile = loadProfileForApi();
       if (!profileRequiresServerCatalogCosts(profile, paramsObj)) {
         const staticCatalog = await loadStaticCatalog(paramsObj.lang || getCurrentLanguage() || "eng", { signal: controller.signal });
         if (staticCatalog) {
@@ -321,6 +361,7 @@ export function createMapPointsLoader(deps) {
             savedUniversityIds,
           });
           lastBounds = requestBounds;
+          savePointsCache(points);
           onPointsLoaded(points);
           return;
         }
@@ -329,6 +370,7 @@ export function createMapPointsLoader(deps) {
       const points = await fetchFromApi(params, paramsObj, profile, rect, controller.signal);
       if (isDisposed() || requestSeq !== runSeq || state.viewMode !== "map") return;
       lastBounds = requestBounds;
+      savePointsCache(points);
       onPointsLoaded(points);
     } catch (error) {
       if (error?.name !== "AbortError") throw error;

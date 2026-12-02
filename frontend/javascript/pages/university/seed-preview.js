@@ -91,6 +91,27 @@ export function clearUniversitySeed() {
 }
 
 /**
+ * Updates the detail page's official website link button from a raw URL string.
+ * @param {string | null | undefined} rawWebsite
+ * @param {(raw: string | null | undefined) => string} [urlSanitizer]
+ */
+export function syncDetailWebsiteLink(rawWebsite, urlSanitizer = safeHttpUrl) {
+  const websiteBtn = document.getElementById("detailWebsite");
+  if (!websiteBtn) return;
+  if (typeof HTMLAnchorElement !== "undefined" && !(websiteBtn instanceof HTMLAnchorElement)) return;
+  const anchor = /** @type {HTMLAnchorElement} */ (websiteBtn);
+  const website = urlSanitizer(rawWebsite);
+  if (website) {
+    anchor.href = website;
+    anchor.style.display = "inline-flex";
+    anchor.title = t("university.visit_website", "Visit Official Website");
+  } else {
+    anchor.removeAttribute("href");
+    anchor.style.display = "none";
+  }
+}
+
+/**
  * Populates the university detail header and shell from a catalog card or cached summary so
  * the route transition lands directly on `#detailCard` without flashing `#detailLoading`.
  * @param {Record<string, any> | null | undefined} university
@@ -135,18 +156,7 @@ export function mountUniversitySeedShell(university) {
     }
   }
 
-  const websiteBtn = document.getElementById("detailWebsite");
-  if (websiteBtn instanceof HTMLAnchorElement) {
-    const website = safeHttpUrl(university.website);
-    if (website) {
-      websiteBtn.href = website;
-      websiteBtn.style.display = "inline-flex";
-      websiteBtn.title = t("university.visit_website", "Visit Official Website");
-    } else {
-      websiteBtn.removeAttribute("href");
-      websiteBtn.style.display = "none";
-    }
-  }
+  syncDetailWebsiteLink(university.website);
 
   const mapBtn = document.getElementById("detailMapLink");
   if (mapBtn instanceof HTMLAnchorElement) {

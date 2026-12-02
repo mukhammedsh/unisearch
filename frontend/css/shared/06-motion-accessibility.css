@@ -264,11 +264,11 @@
 }
 
 .d-cover.has-cover-morph,
-.d-cover:where(:has(> .d-cover-handoff)) {
+.d-cover:has(> .d-cover-handoff) {
   background-color: transparent;
 }
 
-.d-cover:where(:has(> .d-cover-handoff)) :where(.d-gallery-preview-media > .ui-spinner, .d-cover-map-fallback) {
+.d-cover:has(> .d-cover-handoff) :where(.d-gallery-preview-media > .ui-spinner, .d-cover-map-fallback) {
   display: none;
 }
 

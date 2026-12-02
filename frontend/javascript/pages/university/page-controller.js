@@ -20,6 +20,7 @@ import { mountTabsNavigation, setupUniversityTabs } from "./tabs-navigation.js";
 import { mountOverviewSummary } from "./overview-summary.js";
 import { mountUniversityGallery } from "./gallery.js";
 import { isCoverTransitionActive } from "../../components/cover-transition.js";
+import { syncDetailWebsiteLink } from "./seed-preview.js";
 import { heroIcon } from "../../icons.js";
 import {
   fetchUniversityDetailCached,
@@ -193,18 +194,7 @@ function bindDetailActions({ id, minPrice, university, universityId }) {
     mapHref,
   });
 
-  const websiteBtn = document.getElementById("detailWebsite");
-  if (websiteBtn) {
-    const website = safeUrl(university.website);
-    if (website) {
-      websiteBtn.href = website;
-      websiteBtn.style.display = "inline-flex";
-      websiteBtn.title = t("university.visit_website", "Visit Official Website");
-    } else {
-      websiteBtn.removeAttribute("href");
-      websiteBtn.style.display = "none";
-    }
-  }
+  syncDetailWebsiteLink(university.website, safeUrl);
 
   const mapBtn = document.getElementById("detailMapLink");
   if (mapBtn) {

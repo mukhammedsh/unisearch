@@ -6,6 +6,7 @@ import { routeUniversityDetail } from "../../routes.js";
 import { shouldConsumeCardTooltipClick } from "../../tooltip.js";
 import { rememberUniversitySeed } from "../university/seed-preview.js";
 import { hashCardMarkup } from "./catalog-list-view.js";
+import { getCachedUniversityDetailSync } from "../shared/cache.js";
 import {
   fetchUniversityDetailCached,
   rememberRecentUniversity,
@@ -480,9 +481,12 @@ export async function hydrateMapMarkerPopup(marker, point, deps) {
     linkAttrs: deps.universityLinkAttrs(),
   }).toString();
 
-  const loadedCard = deps.findLoadedCard(uniId);
+  const loadedCard = deps.findLoadedCard(uniId) || getCachedUniversityDetailSync(uniId);
   if (loadedCard) {
-    marker.setPopupContent(renderFull(loadedCard));
+    const mergedCard = point?.catalog_costs && !loadedCard.catalog_costs
+      ? { ...loadedCard, catalog_costs: point.catalog_costs }
+      : loadedCard;
+    marker.setPopupContent(renderFull(mergedCard));
     marker.getPopup()?.update();
     deps.ensurePopupFitsInMap(marker);
     deps.syncCardActionState();
@@ -505,8 +509,11 @@ export async function hydrateMapMarkerPopup(marker, point, deps) {
     const detail = await deps.popupLoads.get(cacheKey);
     if (deps.isDisposed() || !deps.isCurrentMarker(uniId, marker)) return;
     marker.setPopupContent(renderFull({ ...detail, catalog_costs: point.catalog_costs || detail.catalog_costs }));
-    marker.getPopup()?.update();
-    deps.ensurePopupFitsInMap(marker);
+    const popup = marker.getPopup?.();
+    popup?.update?.();
+    if (!popup || typeof popup.isOpen !== "function" || popup.isOpen()) {
+      deps.ensurePopupFitsInMap(marker);
+    }
     deps.syncCardActionState();
   } catch (error) {
     if (deps.isDisposed() || !deps.isCurrentMarker(uniId, marker)) return;
@@ -572,12 +579,17 @@ export function buildUniversityMarker(L, item, index, deps) {
       }
     });
   });
-  const loadedCard = deps.findLoadedCard(uniId);
+  const loadedCard = deps.findLoadedCard(uniId) || getCachedUniversityDetailSync(uniId);
   const initialPopup = loadedCard
-    ? renderFullMapPopupHtml(loadedCard, {
-      userBudget: Number.parseFloat(loadProfileForApi().budget),
-      renderCard: deps.renderCard,
-    }).toString()
+    ? renderFullMapPopupHtml(
+      item?.catalog_costs && !loadedCard.catalog_costs
+        ? { ...loadedCard, catalog_costs: item.catalog_costs }
+        : loadedCard,
+      {
+        userBudget: Number.parseFloat(loadProfileForApi().budget),
+        renderCard: deps.renderCard,
+      },
+    ).toString()
     : renderMapPointPopupHtml(item, { stateName: "loading", linkAttrs: deps.universityLinkAttrs() }).toString();
   marker.bindPopup(initialPopup, deps.popupOptions);
   marker.on("popupopen", () => deps.onPopupOpen(marker, item));

@@ -114,7 +114,7 @@ export function initUniversitiesPage() {
         focusUniId = "";
         focusUniDone = false;
     };
-    const apiState = createUniversitiesApiState({ cacheTtlMs: CACHE_TTL_MS });
+    const apiState = createUniversitiesApiState({ cacheTtlMs: CACHE_TTL_MS, useSessionCache: true });
     __universitiesApiState = apiState;
 
     const listView = createCatalogListView({

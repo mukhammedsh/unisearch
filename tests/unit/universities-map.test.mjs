@@ -8,6 +8,7 @@ import {
   buildUniversityMarker,
   enhanceMapPopupCloseButton,
   filterUniqueMapItems,
+  hydrateMapMarkerPopup,
   refreshMapResultsFooterView,
   renderFullMapPopupHtml,
   renderMapAttributionHtml,
@@ -610,5 +611,39 @@ describe("map-data-loader pure params & map-controller disposal", () => {
     await loader.loadNext({ reset: true, animateResults: false });
     assert.equal(renderedCallbacks, 1);
     loader.dispose();
+  });
+
+  test("hydrateMapMarkerPopup updates content without panning when the popup closed during fetch", async () => {
+    const contents = [];
+    let ensureFitsCalls = 0;
+    let syncActionCalls = 0;
+    let hydratedId = "";
+    const marker = {
+      setPopupContent: (markup) => contents.push(markup),
+      getPopup: () => ({ isOpen: () => false, update: () => {} }),
+    };
+    const popupLoads = new Map([
+      ["eng:mit-usa-cambridge", Promise.resolve({ id: "mit-usa-cambridge", name: "MIT", location: { city: "Cambridge", country: "USA" } })],
+    ]);
+    await hydrateMapMarkerPopup(
+      marker,
+      { id: "mit-usa-cambridge", name: "MIT" },
+      {
+        isDisposed: () => false,
+        isCurrentMarker: (id, target) => id === "mit-usa-cambridge" && target === marker,
+        findLoadedCard: () => null,
+        popupLoads,
+        renderCard: (item) => `<article class="uni-card" data-uni-id="${item.id}">${item.name}</article>`,
+        universityLinkAttrs: () => "",
+        ensurePopupFitsInMap: () => { ensureFitsCalls += 1; },
+        syncCardActionState: () => { syncActionCalls += 1; },
+        onHydrated: (id) => { hydratedId = id; },
+      },
+    );
+    assert.equal(contents.length, 2);
+    assert.ok(contents[1].includes("MIT"));
+    assert.equal(ensureFitsCalls, 0);
+    assert.equal(syncActionCalls, 1);
+    assert.equal(hydratedId, "mit-usa-cambridge");
   });
 });

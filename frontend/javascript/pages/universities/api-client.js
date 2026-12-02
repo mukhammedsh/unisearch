@@ -6,8 +6,41 @@ import { profileRequiresServerCatalogCosts, queryStaticCatalog } from "./snapsho
 import { readStaleCatalogList, saveStaleCatalogList } from "./stale-list-cache.js";
 
 const DEFAULT_CACHE_TTL_MS = 30000;
+const SESSION_LIST_CACHE_MAX = 24;
+const SESSION_MAP_POINTS_CACHE_MAX = 16;
 // A catalog request slower than this is a sleeping backend, not a normal round trip.
 export const STALE_LIST_AFTER_MS = 1500;
+
+const sessionUniversitiesFetchCache = new Map();
+const sessionMapPointsCache = new Map();
+const sessionAiCache = { key: "", payload: null, timestamp: 0 };
+let sessionCacheInvalidationBound = false;
+
+/** Clears the shared session catalog, AI-sort, and map-points caches. */
+export function clearUniversitiesSessionCache() {
+  sessionUniversitiesFetchCache.clear();
+  sessionMapPointsCache.clear();
+  sessionAiCache.key = "";
+  sessionAiCache.payload = null;
+  sessionAiCache.timestamp = 0;
+}
+
+function bindSessionCacheInvalidation() {
+  if (sessionCacheInvalidationBound || typeof window === "undefined" || typeof window.addEventListener !== "function") {
+    return;
+  }
+  sessionCacheInvalidationBound = true;
+  for (const eventName of [
+    "profileUpdated",
+    "languageChanged",
+    "currencyChanged",
+    "unisearch:data-imported",
+    "unisearch:data-cleared",
+  ]) {
+    window.addEventListener(eventName, clearUniversitiesSessionCache);
+  }
+}
+bindSessionCacheInvalidation();
 
 /**
  * Hands the last saved result for this request to `onStale` when the request is still pending after
@@ -56,11 +89,13 @@ export function initTranslationDebugLogger() {
  * @typedef {{
  *   cacheTtlMs: number,
  *   universitiesFetchCache: Map<string, { payload: { items: Array<Record<string, any>>, total: number }, timestamp: number }>,
+ *   mapPointsCache?: Map<string, { points: Array<Record<string, any>>, bounds: any, timestamp: number }>,
  *   profiledEndpointUnavailableUntil: number,
  *   legacyPricesWarningShown: boolean,
  *   lastAiFetchKey: string,
  *   lastAiFetchPayload: { items: Array<Record<string, any>>, total: number, warnings: string[] } | null,
  *   lastAiFetchAt: number,
+ *   aiCache?: { key: string, payload: { items: Array<Record<string, any>>, total: number, warnings: string[] } | null, timestamp: number } | null,
  *   listFetchController: AbortController | null,
  *   aiFetchController: AbortController | null,
  * }} UniversitiesApiState
@@ -68,22 +103,26 @@ export function initTranslationDebugLogger() {
 
 /**
  * Create a fresh catalog API state container with in-memory TTL caching.
- * @param {{ cacheTtlMs?: number }} [options]
+ * @param {{ cacheTtlMs?: number, useSessionCache?: boolean }} [options]
  * @returns {UniversitiesApiState}
  */
-export function createUniversitiesApiState({ cacheTtlMs = DEFAULT_CACHE_TTL_MS } = {}) {
+export function createUniversitiesApiState({ cacheTtlMs = DEFAULT_CACHE_TTL_MS, useSessionCache = false } = {}) {
   return {
     cacheTtlMs,
-    universitiesFetchCache: new Map(),
+    universitiesFetchCache: useSessionCache ? sessionUniversitiesFetchCache : new Map(),
+    mapPointsCache: useSessionCache ? sessionMapPointsCache : new Map(),
     profiledEndpointUnavailableUntil: 0,
     legacyPricesWarningShown: false,
     lastAiFetchKey: "",
     lastAiFetchPayload: null,
     lastAiFetchAt: 0,
+    aiCache: useSessionCache ? sessionAiCache : null,
     listFetchController: null,
     aiFetchController: null,
   };
 }
+
+export { SESSION_MAP_POINTS_CACHE_MAX };
 
 /**
  * Abort any in-flight catalog list or AI-sort network requests.
@@ -145,7 +184,7 @@ export async function fetchUniversitiesList(apiParams, { apiState, logTranslatio
         if (!needsServerCosts) {
           clearTimeout(staleTimer);
           if (state.listFetchController === controller) state.listFetchController = null;
-          if (state.universitiesFetchCache.size >= 50) {
+          if (state.universitiesFetchCache.size >= SESSION_LIST_CACHE_MAX) {
             const oldestKey = state.universitiesFetchCache.keys().next().value;
             if (oldestKey !== undefined) state.universitiesFetchCache.delete(oldestKey);
           }
@@ -213,7 +252,7 @@ export async function fetchUniversitiesList(apiParams, { apiState, logTranslatio
     apiItems: payload.items.length,
     total: payload.total,
   });
-  if (state.universitiesFetchCache.size >= 50) {
+  if (state.universitiesFetchCache.size >= SESSION_LIST_CACHE_MAX) {
     const oldestKey = state.universitiesFetchCache.keys().next().value;
     if (oldestKey !== undefined) state.universitiesFetchCache.delete(oldestKey);
   }
@@ -237,11 +276,14 @@ export async function fetchUniversitiesAiSort(payload, { apiState, logTranslatio
     cacheCandidateKeyLength: key.length,
     interestsRawLength: payloadInterests.length,
   });
-  if (state.lastAiFetchKey === key && state.lastAiFetchPayload && (now - state.lastAiFetchAt) < state.cacheTtlMs) {
+  const aiKey = state.aiCache ? state.aiCache.key : state.lastAiFetchKey;
+  const aiPayload = state.aiCache ? state.aiCache.payload : state.lastAiFetchPayload;
+  const aiAt = state.aiCache ? state.aiCache.timestamp : state.lastAiFetchAt;
+  if (aiKey === key && aiPayload && (now - aiAt) < state.cacheTtlMs) {
     logTranslationDebug("request cache hit (frontend memory)", {
-      ageMs: now - state.lastAiFetchAt,
+      ageMs: now - aiAt,
     });
-    return state.lastAiFetchPayload;
+    return aiPayload;
   }
 
   if (state.aiFetchController) {
@@ -291,8 +333,14 @@ export async function fetchUniversitiesAiSort(payload, { apiState, logTranslatio
     mlUnavailable: Boolean(match.mlUnavailable),
     mlWarning: String(match.mlWarning || ""),
   });
-  state.lastAiFetchKey = key;
-  state.lastAiFetchPayload = parsed;
-  state.lastAiFetchAt = now;
+  if (state.aiCache) {
+    state.aiCache.key = key;
+    state.aiCache.payload = parsed;
+    state.aiCache.timestamp = now;
+  } else {
+    state.lastAiFetchKey = key;
+    state.lastAiFetchPayload = parsed;
+    state.lastAiFetchAt = now;
+  }
   return parsed;
 }

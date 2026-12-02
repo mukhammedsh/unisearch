@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import {
   abortUniversitiesApiRequests,
+  clearUniversitiesSessionCache,
   createUniversitiesApiState,
   fetchUniversitiesAiSort,
   fetchUniversitiesList,
@@ -115,4 +116,30 @@ test("fetchUniversitiesAiSort caches responses, handles AbortError, and rejects 
     () => fetchUniversitiesAiSort({ lang: "eng", page: 3 }, { apiState }),
     /AI sort API Error/,
   );
+});
+
+test("useSessionCache shares catalog responses across apiState instances and clears cleanly", async () => {
+  clearUniversitiesSessionCache();
+  let fetchCount = 0;
+  global.fetch = async () => {
+    fetchCount += 1;
+    return {
+      ok: true,
+      status: 200,
+      async json() {
+        return { items: [{ id: "mit-usa-cambridge" }], total: 1 };
+      },
+    };
+  };
+
+  const stateA = createUniversitiesApiState({ cacheTtlMs: 30000, useSessionCache: true });
+  const stateB = createUniversitiesApiState({ cacheTtlMs: 30000, useSessionCache: true });
+  await fetchUniversitiesList(new URLSearchParams("lang=eng&page=1"), { apiState: stateA });
+  await fetchUniversitiesList(new URLSearchParams("lang=eng&page=1"), { apiState: stateB });
+  assert.equal(fetchCount, 1);
+
+  clearUniversitiesSessionCache();
+  await fetchUniversitiesList(new URLSearchParams("lang=eng&page=1"), { apiState: stateB });
+  assert.equal(fetchCount, 2);
+  clearUniversitiesSessionCache();
 });
