@@ -2,8 +2,13 @@ import { isReviewedAdmissionsId, rememberAdmissionsMembership } from "../../util
 import { API_BASE, createSafeStorage } from "../../utils.js";
 import { getCurrentLanguage } from "../../i18n.js";
 import { shouldOpenUniversitiesInNewTab, shouldStoreRecentUniversities } from "../../settings.js";
-import { hasLoadedUniversityTranslations } from "../../university-translations.js";
-import { getCachedStaticUniversityDetail, hasCachedStaticUniversityDetail, loadStaticUniversityDetail } from "../../utils/static-snapshot.js";
+import { hasLoadedAdmissionsTranslations, hasLoadedUniversityTranslations } from "../../university-translations.js";
+import {
+  getCachedStaticUniversityDetail,
+  hasCachedStaticAdmissionsTranslations,
+  hasCachedStaticUniversityDetail,
+  loadStaticUniversityDetail,
+} from "../../utils/static-snapshot.js";
 
 const safeLocalStorage = createSafeStorage("local");
 const safeSessionStorage = createSafeStorage("session");
@@ -367,7 +372,11 @@ export function hasInstantUniversityDetail(universityId, lang = getCurrentLangua
   const key = String(universityId || "").trim();
   const normalizedLang = String(lang || "eng").trim().toLowerCase() || "eng";
   if (!key || !hasLoadedUniversityTranslations(normalizedLang)) return false;
-  if (hasCachedStaticUniversityDetail(key, normalizedLang)) return true;
+  if (hasCachedStaticUniversityDetail(key, normalizedLang)) {
+    if (!isReviewedAdmissionsId(key)) return true;
+    return hasLoadedAdmissionsTranslations(key, normalizedLang)
+      || hasCachedStaticAdmissionsTranslations(key, normalizedLang);
+  }
 
   const cached = getDetailCacheEntry(key, normalizedLang);
   if (!cached) return false;

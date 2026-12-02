@@ -111,10 +111,10 @@ test("opening a university from its card carries the photo into the cover", asyn
   expect(errors.filter((text) => /view.?transition/i.test(text))).toEqual([]);
 });
 
-test("a card without a photo opens with the plain page fade", async ({ page }) => {
+test("a card without a photo or map preview opens with the plain page fade", async ({ page }) => {
   await openCatalogForCards(page, "no-preference");
-  const card = page.locator(".uni-card:not(.is-skeleton)").filter({ hasNot: page.locator(".uni-media-img") }).first();
-  test.skip(await card.count() === 0, "every catalog card on the first page has a photo");
+  const card = page.locator(".uni-card:not(.is-skeleton)").filter({ hasNot: page.locator(".uni-media-img, .uni-media-map") }).first();
+  test.skip(await card.count() === 0, "every catalog card on the first page has a photo or map preview");
   await recordViewTransitions(page);
   await card.locator(".uni-card-link-overlay").click();
   await expect(page.locator("body")).toHaveAttribute("data-page", "university");

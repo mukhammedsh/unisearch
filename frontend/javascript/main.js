@@ -3,13 +3,21 @@ import { wakeBackend } from "./components/backend-wake.js";
 import { syncBottomNav } from "./components/bottom-nav.js";
 import { classifyError, initNetworkStatusMonitor } from "./components/network-status.js";
 import { API_BASE, aiName, bindImageFallbacks, initTheme, ensureExamConfig, ensureLanguageConfig, ensureCityDatabase, initGlobalApiLoadingIndicator, frontendStaticAsset, prefersReducedMotion } from "./utils.js";
-import { applyTranslations, ensureNamespaces, initI18n, namespacesForPage } from "./i18n.js";
+import { applyTranslations, ensureNamespaces, getCurrentLanguage, initI18n, namespacesForPage } from "./i18n.js";
 import { hydrateHeroIcons } from "./icons.js";
 import { initUniversityTranslations } from "./university-translations.js";
 import { applyRouteLinks, extractUniversityIdFromLocation, isAboutPath, isComparePath, isGuidePath, isPrivacyPath, isProfilePath, isTermsPath, isUniversitiesListPath, isUniversityDetailPath, resolveAppBasePath, resolveAppBaseUrl, routeGuide } from "./routes.js";
 import { safeParseUrl } from "./utils/runtime.js";
 import { safeSessionStorage } from "./utils/safe-storage.js";
-import { isStaticSnapshotReady, loadStaticSnapshotManifest } from "./utils/static-snapshot.js";
+import {
+  hasStaticReviewedAdmissions,
+  hasStaticSnapshotAssets,
+  isStaticSnapshotReady,
+  loadStaticAdmissionsTranslations,
+  loadStaticSnapshotManifest,
+  loadStaticStudyOptions,
+  loadStaticUniversityDetail,
+} from "./utils/static-snapshot.js";
 import { ensureAdmissionsMembership } from "./utils/admissions-membership.js";
 import { startRatesLoading } from "./currency.js";
 import { initGlobalNavbarSearch, hideGlobalSearchSuggestions, syncMobileSearchOverlay } from "./components/navbar-search.js";
@@ -603,7 +611,24 @@ export function prefetchRoute(href) {
   if (typeof window === "undefined") return;
   const url = safeParseUrl(href, window.location.href);
   if (!url || !isAppRouteUrl(url)) return;
-  if (isUniversityDetailPath(url.pathname)) warmUniversityCoverVideos();
+  if (isUniversityDetailPath(url.pathname)) {
+    loadRouteModule("university").catch(() => {});
+    warmUniversityCoverVideos();
+    if (hasStaticSnapshotAssets()) {
+      import("./pages/university/cover-credit.js").then((mod) => mod.loadPhotoCredits()).catch(() => {});
+    }
+    if (isStaticSnapshotReady()) {
+      const uniId = extractUniversityIdFromLocation(url);
+      if (uniId) {
+        const lang = getCurrentLanguage();
+        void loadStaticUniversityDetail(uniId, lang).catch(() => {});
+        if (hasStaticReviewedAdmissions(uniId)) {
+          void loadStaticAdmissionsTranslations(uniId, lang).catch(() => {});
+          void loadStaticStudyOptions(uniId).catch(() => {});
+        }
+      }
+    }
+  }
   if (getCachedRouteHtml(url.href)) return;
   fetchRouteHtml(url.href).catch(() => {});
 }
@@ -956,13 +981,15 @@ function installClientRouter() {
   }
   lastLoadedAppRouteUrl = window.location.href;
 
-  document.addEventListener("pointerover", (event) => {
+  const handlePrefetchPointer = (event) => {
     const target = event.target instanceof Element ? event.target : null;
     const link = target?.closest("a[href]");
     if (shouldPrefetchLink(link)) {
       prefetchRoute(link.href);
     }
-  }, { passive: true });
+  };
+  document.addEventListener("pointerover", handlePrefetchPointer, { passive: true });
+  document.addEventListener("pointerdown", handlePrefetchPointer, { passive: true });
 
   document.addEventListener("click", (event) => {
     const target = event.target instanceof Element ? event.target : null;

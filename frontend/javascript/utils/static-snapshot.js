@@ -198,7 +198,21 @@ export function hasCachedStaticUniversityDetail(universityId, language = "eng") 
   if (!id || id.includes("/") || id.includes("\\") || id.includes("..")) return false;
   const lang = normalizeSnapshotLang(language);
   const entry = detailByKey.get(`${lang}:${id}`);
-  return Boolean(entry && typeof entry === "object" && !("then" in entry && typeof entry.then === "function"));
+  return isResolvedSnapshotPayload(entry);
+}
+
+/**
+ * Synchronous check: true when a reviewed admissions translation pack has already resolved in the snapshot cache.
+ * @param {string} universityId
+ * @param {string} [language="eng"]
+ * @returns {boolean}
+ */
+export function hasCachedStaticAdmissionsTranslations(universityId, language = "eng") {
+  if (!isStaticSnapshotReady()) return false;
+  const id = String(universityId || "").trim();
+  if (!id || id.includes("/") || id.includes("\\") || id.includes("..")) return false;
+  const lang = normalizeSnapshotLang(language);
+  return isResolvedSnapshotPayload(admissionsTranslationsByKey.get(`${lang}:${id}`));
 }
 
 /**

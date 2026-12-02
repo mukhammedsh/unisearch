@@ -170,10 +170,12 @@ function clearAllCoverTransitionNames() {
   });
 }
 
-function clearLoadingHandoffState() {
+function clearLoadingHandoffState({ force = false } = {}) {
   const loading = document.getElementById("detailLoading");
-  loading?.classList.remove("has-cover-handoff");
-  loading?.querySelector(".d-loading-cover")?.classList.remove("has-cover-handoff");
+  if (!loading) return;
+  if (!force && loading.classList.contains("is-visible")) return;
+  loading.classList.remove("has-cover-handoff");
+  loading.querySelector(".d-loading-cover")?.classList.remove("has-cover-handoff");
 }
 
 /**
@@ -451,7 +453,9 @@ export function takeCoverHandoff(url) {
     settle() {
       clearAllCoverTransitionNames();
       clearLoadingHandoffState();
-      document.getElementById("detailCard")?.classList.remove("has-cover-handoff");
+      if (!document.getElementById("detailCover")?.querySelector(`.${HANDOFF_CLASS}`)) {
+        document.getElementById("detailCard")?.classList.remove("has-cover-handoff");
+      }
     },
   };
 }
@@ -487,7 +491,9 @@ export function adoptCoverHandoff(cover) {
     previousHost.classList.remove(MORPH_TARGET_CLASS);
     cover.classList.add(MORPH_TARGET_CLASS);
   }
+  const loadingHost = standIn.closest("#detailLoading");
   standIn.closest(".has-cover-handoff")?.classList.remove("has-cover-handoff");
+  loadingHost?.classList.remove("has-cover-handoff");
   cover.prepend(standIn);
 }
 
@@ -501,7 +507,17 @@ export function removeCoverHandoff(cover) {
     void waitForCoverTransition().then(() => removeCoverHandoff(cover));
     return;
   }
-  cover.querySelectorAll(`.${HANDOFF_CLASS}`).forEach((node) => {
-    node.remove();
-  });
+  const finalizeRemoval = () => {
+    cover.querySelectorAll(`.${HANDOFF_CLASS}`).forEach((node) => {
+      node.remove();
+    });
+    if (!cover.querySelector(`.${HANDOFF_CLASS}`)) {
+      cover.closest("#detailCard")?.classList.remove("has-cover-handoff");
+    }
+  };
+  if (typeof window !== "undefined" && typeof window.requestAnimationFrame === "function") {
+    window.requestAnimationFrame(finalizeRemoval);
+  } else {
+    finalizeRemoval();
+  }
 }

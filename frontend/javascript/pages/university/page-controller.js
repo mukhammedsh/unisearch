@@ -522,6 +522,10 @@ export async function initUniversityPage(options = {}) {
     const showFullSkeleton = !!isLoading && !preserveVisibleContent && !skipLoadingSkeleton;
     loadingEl.classList.toggle("is-visible", showFullSkeleton);
     loadingEl.setAttribute("aria-hidden", showFullSkeleton ? "false" : "true");
+    if (!showFullSkeleton) {
+      loadingEl.classList.remove("has-cover-handoff");
+      loadingEl.querySelector(".d-loading-cover")?.classList.remove("has-cover-handoff");
+    }
   };
 
   if (!id) {

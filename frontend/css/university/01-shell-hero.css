@@ -66,6 +66,10 @@
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
 }
 
+.d-loading-cover.has-cover-handoff {
+  background-color: transparent;
+}
+
 .d-loading-cover.has-cover-handoff::after {
   display: none;
 }

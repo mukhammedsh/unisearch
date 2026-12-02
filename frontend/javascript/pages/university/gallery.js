@@ -61,9 +61,17 @@ function displayPhoto(host, photo, alt, { onLoad, onUnavailable, retry } = {}) {
   const [spinner, error] = host.children;
   image.addEventListener("load", () => {
     if (!host.contains(image)) return;
-    image.hidden = false;
-    spinner.hidden = true;
-    onLoad?.(image);
+    const reveal = () => {
+      if (!host.contains(image)) return;
+      image.hidden = false;
+      spinner.hidden = true;
+      onLoad?.(image);
+    };
+    if (typeof image.decode === "function") {
+      void image.decode().then(reveal, reveal);
+    } else {
+      reveal();
+    }
   });
   image.addEventListener("error", () => {
     if (!host.contains(image)) return;

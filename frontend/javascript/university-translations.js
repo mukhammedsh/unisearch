@@ -161,6 +161,18 @@ export function hasLoadedUniversityTranslations(language = getCurrentLanguage())
 }
 
 /**
+ * Synchronous check: true when the admissions translation pack for `universityId` and `language` is cached in memory.
+ * @param {string} universityId
+ * @param {string} [language]
+ * @returns {boolean}
+ */
+export function hasLoadedAdmissionsTranslations(universityId, language = getCurrentLanguage()) {
+  const id = String(universityId || "").trim();
+  if (!id) return false;
+  return CACHE.admissionsByKey.has(`${normalizeLang(language)}:${id}`);
+}
+
+/**
  * Lazily load verified ID-indexed admissions translations for one reviewed university and language.
  * Caches by (institution_id, lang) and degrades safely to null on network or server errors.
  * @param {string} universityId
