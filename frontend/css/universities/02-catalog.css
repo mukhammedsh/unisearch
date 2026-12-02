@@ -737,6 +737,14 @@
   max-height: min(340px, 55dvh);
   overflow-y: auto;
   overscroll-behavior-y: contain;
+  scroll-padding-block: var(--space-1);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .u-recent__items {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  }
 }
 
 .u-recent__chip {
@@ -762,12 +770,25 @@
   min-width: 0;
   color: var(--text);
   text-decoration: none;
-  display: block;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
   white-space: normal;
   font-size: var(--text-sm);
   line-height: var(--leading-tight);
   font-weight: var(--font-weight-regular);
   transition: color var(--motion-fast) var(--motion-ease-standard);
+}
+
+.u-recent__name {
+  min-width: 0;
+}
+
+.u-recent__date {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: var(--leading-tight);
+  font-variant-numeric: tabular-nums;
 }
 
 .u-recent__remove {

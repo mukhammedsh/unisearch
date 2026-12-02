@@ -16,8 +16,8 @@ import {
   selectedFilterOptionLabel,
 } from "../../frontend/javascript/pages/universities/catalog-list-view.js";
 import { createCatalogDataFlow } from "../../frontend/javascript/pages/universities/catalog-data-flow.js";
-import { createRecentlyViewedController } from "../../frontend/javascript/pages/universities/recently-viewed.js";
-import { RECENT_UNIVERSITIES_KEY, writeIdListStorage } from "../../frontend/javascript/pages/shared/cache.js";
+import { createRecentlyViewedController, formatRecentVisitDate } from "../../frontend/javascript/pages/universities/recently-viewed.js";
+import { RECENT_UNIVERSITIES_KEY, rememberRecentUniversity, writeIdListStorage } from "../../frontend/javascript/pages/shared/cache.js";
 import { resetStaticSnapshotCache } from "../../frontend/javascript/utils/static-snapshot.js";
 import {
   createCatalogViewState,
@@ -987,5 +987,76 @@ describe("reconcileCatalogCards and quiet background catalog refreshes", () => {
       controller.dispose();
       global.localStorage = originalLocalStorage;
     }
+  });
+
+  test("createRecentlyViewedController renders all stored universities beyond 6 with visit timestamps", () => {
+    const originalLocalStorage = global.localStorage;
+    const storageMap = new Map();
+    global.localStorage = {
+      getItem: (k) => (storageMap.has(k) ? storageMap.get(k) : null),
+      setItem: (k, v) => { storageMap.set(k, String(v)); },
+      removeItem: (k) => { storageMap.delete(k); },
+    };
+
+    const now = Date.now();
+    for (let i = 0; i < 10; i += 1) {
+      rememberRecentUniversity(`u-${i}`, now - (9 - i) * 60_000);
+    }
+
+    const container = {
+      hidden: true,
+      _html: "",
+      get innerHTML() { return this._html; },
+      set innerHTML(val) { this._html = String(val || ""); },
+      replaceChildren() { this._html = ""; },
+      querySelector(sel) {
+        if (sel === "#recentlyViewedBtn" && this._html.includes("recentlyViewedBtn")) {
+          return { setAttribute() {}, classList: { toggle() {}, remove() {} }, addEventListener() {} };
+        }
+        if (sel === "#recentlyViewedPopover" && this._html.includes("recentlyViewedPopover")) {
+          return { matches: () => false, classList: { contains: () => false, remove() {}, add() {}, toggle() {} }, addEventListener() {} };
+        }
+        return null;
+      },
+      querySelectorAll: () => [],
+    };
+
+    const controller = createRecentlyViewedController({
+      container,
+      getUniversityDisplayNameById: (id) => `University ${id}`,
+      universityLinkAttrs: () => "",
+      scheduleSyncWorkspaceDepth: () => {},
+    });
+
+    try {
+      controller.render();
+      assert.equal(container.hidden, false);
+      const chipMatches = container.innerHTML.match(/class="u-recent__chip"/g) || [];
+      assert.equal(chipMatches.length, 10);
+      assert.match(container.innerHTML, /<time class="u-recent__date"/);
+      assert.ok(container.innerHTML.indexOf("University u-9") < container.innerHTML.indexOf("University u-0"));
+
+      writeIdListStorage(RECENT_UNIVERSITIES_KEY, ["legacy-only"]);
+      controller.render();
+      assert.doesNotMatch(container.innerHTML, /<time class="u-recent__date"/);
+    } finally {
+      controller.dispose();
+      global.localStorage = originalLocalStorage;
+    }
+  });
+
+  test("formatRecentVisitDate formats today, yesterday, same-year, and prior-year visits", () => {
+    const now = new Date(2026, 11, 2, 16, 0, 0);
+    const todayTs = new Date(2026, 11, 2, 14, 20, 0).getTime();
+    const yesterdayTs = new Date(2026, 11, 1, 9, 15, 0).getTime();
+    const sameYearTs = new Date(2026, 10, 28, 12, 0, 0).getTime();
+    const prevYearTs = new Date(2025, 4, 10, 12, 0, 0).getTime();
+
+    assert.deepEqual(formatRecentVisitDate(null, { lang: "eng", now }), { label: "", title: "", iso: "" });
+    assert.match(formatRecentVisitDate(todayTs, { lang: "eng", now }).label, /^Today, /);
+    assert.match(formatRecentVisitDate(yesterdayTs, { lang: "eng", now }).label, /^Yesterday, /);
+    assert.equal(formatRecentVisitDate(sameYearTs, { lang: "eng", now }).label.includes("2026"), false);
+    assert.equal(formatRecentVisitDate(prevYearTs, { lang: "eng", now }).label.includes("2025"), true);
+    assert.ok(formatRecentVisitDate(todayTs, { lang: "rus", now }).iso.endsWith("Z"));
   });
 });

@@ -472,6 +472,11 @@ export function createCatalogDataFlow({
                 renderRecentlyViewedBar();
             }
         });
+        bindWindowListener("storage", (event) => {
+            if (!event?.key || event.key === RECENT_UNIVERSITIES_KEY) {
+                renderRecentlyViewedBar();
+            }
+        });
         const refreshAfterBulkDataChange = () => {
             renderRecentlyViewedBar();
             compareController.renderCompareTray();

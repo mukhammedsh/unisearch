@@ -173,6 +173,8 @@
   "universities.recent.clear_all": "Барлығын тазалау",
   "universities.recent.remove": "{university} университетін жақында қаралғандар тізімінен алып тастау",
   "universities.recent.title": "Жақында қаралған",
+  "universities.recent.visited_today": "Бүгін, {time}",
+  "universities.recent.visited_yesterday": "Кеше, {time}",
   "universities.reset": "Тазарту",
   "universities.saved_view.browse": "Университеттерді қарау",
   "universities.saved_view.empty_title": "Әзірге ештеңе сақталмаған",

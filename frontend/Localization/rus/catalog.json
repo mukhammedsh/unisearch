@@ -179,6 +179,8 @@
   "universities.recent.clear_all": "Очистить все",
   "universities.recent.remove": "Убрать {university} из недавно открытых",
   "universities.recent.title": "Недавно открытые",
+  "universities.recent.visited_today": "Сегодня, {time}",
+  "universities.recent.visited_yesterday": "Вчера, {time}",
   "universities.reset": "Сброс",
   "universities.saved_view.browse": "Перейти к университетам",
   "universities.saved_view.empty_title": "Пока ничего не сохранено",

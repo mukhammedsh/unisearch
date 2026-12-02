@@ -16,6 +16,8 @@ import {
   RECENT_UNIVERSITIES_KEY,
   SAVED_UNIVERSITIES_KEY,
   readIdListStorage,
+  readRecentUniversities,
+  rememberRecentUniversity,
   writeIdListStorage,
 } from "../../frontend/javascript/pages/shared/cache.js";
 import {
@@ -145,7 +147,8 @@ describe("data-transfer.js", () => {
     saveProfile({ major: "Mathematics", budget: 18000, budgetCurrency: "EUR" });
     writeIdListStorage(SAVED_UNIVERSITIES_KEY, ["stanford"]);
     writeIdListStorage(COMPARE_UNIVERSITIES_KEY, ["stanford", "mit"]);
-    writeIdListStorage(RECENT_UNIVERSITIES_KEY, ["stanford"]);
+    rememberRecentUniversity("mit", 1_700_000_001_000);
+    rememberRecentUniversity("stanford", 1_700_000_005_000);
     mockStorage[COMPARE_ADMISSION_CHOICES_KEY] = JSON.stringify({ mit: { choiceKey: "ug" } });
     setSettingValue(SETTING_PREFERRED_CURRENCY, "EUR");
     setSettingValue(SETTING_CURRENCY_DISPLAY, "both");
@@ -167,7 +170,10 @@ describe("data-transfer.js", () => {
     assert.equal(loadProfile().major, "Mathematics");
     assert.deepEqual(readIdListStorage(SAVED_UNIVERSITIES_KEY), ["stanford"]);
     assert.deepEqual(readIdListStorage(COMPARE_UNIVERSITIES_KEY), ["stanford", "mit"]);
-    assert.deepEqual(readIdListStorage(RECENT_UNIVERSITIES_KEY), ["stanford"]);
+    assert.deepEqual(readRecentUniversities(), [
+      { id: "stanford", visitedAt: 1_700_000_005_000 },
+      { id: "mit", visitedAt: 1_700_000_001_000 },
+    ]);
     assert.equal(getPreferredCurrencySetting(), "EUR");
     assert.equal(getCurrencyDisplayModeSetting(), "both");
     assert.equal(shouldOpenUniversitiesInNewTab(), true);

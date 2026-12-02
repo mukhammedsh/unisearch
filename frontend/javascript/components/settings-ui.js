@@ -7,11 +7,11 @@ import { formatPrice, formatRatesTimestamp, getPreferredCurrency, getRatesMetada
 import { getCurrentLanguage, t, tFormat } from "../i18n.js";
 import { navigateToAppRoute, routeUniversities } from "../routes.js";
 import {
+  clearRecentUniversities,
   ID_LIST_CHANGE_EVENT,
+  readRecentUniversities,
   RECENT_UNIVERSITIES_KEY,
-  readIdListStorage,
   requestUniversitiesTourOpen,
-  writeIdListStorage,
 } from "../pages/shared/cache.js";
 import {
   SETTING_STORE_RECENT_UNIVERSITIES,
@@ -199,9 +199,9 @@ function createImportController({ findInModal, onApplied }) {
  */
 function bindSettingsActionButtons({ modal, findInModal, syncAll, syncClearRecentBtn }) {
   findInModal("settingsClearRecentBtn")?.addEventListener("click", () => {
-    const count = readIdListStorage(RECENT_UNIVERSITIES_KEY).length;
+    const count = readRecentUniversities().length;
     if (!count) return;
-    writeIdListStorage(RECENT_UNIVERSITIES_KEY, []);
+    clearRecentUniversities();
     syncClearRecentBtn();
     showToast(t("settings.option.store_recent.cleared", "Recently viewed history cleared."), "success");
   });
@@ -348,7 +348,7 @@ export function initSettingsUI() {
   const syncClearRecentBtn = () => {
     const btn = findInModal("settingsClearRecentBtn");
     if (!btn) return;
-    const count = readIdListStorage(RECENT_UNIVERSITIES_KEY).length;
+    const count = readRecentUniversities().length;
     btn.disabled = count === 0;
     btn.textContent = count > 0
       ? tFormat("settings.option.store_recent.clear_count", { count }, "Clear history ({count})")

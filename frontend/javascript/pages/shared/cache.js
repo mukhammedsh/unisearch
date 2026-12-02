@@ -21,7 +21,7 @@ export const COMPARE_UNIVERSITIES_KEY = "unisearch_compare_university_ids_v1";
 export const COMPARE_ADMISSION_CHOICES_KEY = "unisearch_compare_admission_choices_v1";
 export const RECENT_UNIVERSITIES_KEY = "unisearch_recent_university_ids_v1";
 export const MAX_COMPARE_UNIVERSITIES = 2;
-export const MAX_RECENT_UNIVERSITIES = 12;
+export const MAX_RECENT_UNIVERSITIES = 300;
 /** Fired on `window` after `writeIdListStorage`; `event.detail.key` names the changed list. */
 export const ID_LIST_CHANGE_EVENT = "unisearch:id-list-change";
 
@@ -86,14 +86,28 @@ export function consumeUniversitiesTourOpenRequest() {
 
 /**
  * Read a deduplicated string ID list from local storage.
+ * Accepts both plain ID strings and `{ id }` history entries.
  * @param {string} key
  * @returns {string[]}
  */
 export function readIdListStorage(key) {
+  if (key === RECENT_UNIVERSITIES_KEY) {
+    return readRecentUniversities().map((entry) => entry.id);
+  }
   const parsed = safeLocalStorage.getJson(key, []);
-  return Array.isArray(parsed)
-    ? parsed.map((id) => String(id || "").trim()).filter(Boolean)
-    : [];
+  if (!Array.isArray(parsed)) return [];
+  const seen = new Set();
+  /** @type {string[]} */
+  const out = [];
+  for (const item of parsed) {
+    const id = typeof item === "string"
+      ? item.trim()
+      : (item && typeof item === "object" && typeof item.id === "string" ? item.id.trim() : "");
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    out.push(id);
+  }
+  return out;
 }
 
 /**
@@ -113,13 +127,137 @@ export function writeIdListStorage(key, ids) {
   }
 }
 
-export function rememberRecentUniversity(id) {
+/**
+ * @param {unknown} raw
+ * @returns {number | null}
+ */
+function normalizeRecentTimestamp(raw) {
+  if (typeof raw === "number") {
+    return Number.isFinite(raw) && raw > 0 ? Math.trunc(raw) : null;
+  }
+  if (typeof raw === "string" && raw.trim()) {
+    const asNumber = Number(raw);
+    if (Number.isFinite(asNumber) && asNumber > 0) return Math.trunc(asNumber);
+    const parsed = Date.parse(raw);
+    return Number.isFinite(parsed) && parsed > 0 ? Math.trunc(parsed) : null;
+  }
+  return null;
+}
+
+/**
+ * Normalize, deduplicate, and sort recent university entries newest-first.
+ * Accepts legacy ID strings and `{ id, visitedAt }` objects.
+ * @param {unknown} rawList
+ * @param {number} [limit]
+ * @returns {Array<{ id: string, visitedAt: number | null }>}
+ */
+export function normalizeRecentUniversityEntries(rawList, limit = MAX_RECENT_UNIVERSITIES) {
+  if (!Array.isArray(rawList)) return [];
+  /** @type {Map<string, { id: string, visitedAt: number | null, order: number }>} */
+  const byId = new Map();
+  let order = 0;
+
+  for (const item of rawList) {
+    let id = "";
+    /** @type {number | null} */
+    let visitedAt = null;
+    if (typeof item === "string") {
+      id = item.trim();
+    } else if (item && typeof item === "object" && !Array.isArray(item) && typeof item.id === "string") {
+      id = item.id.trim();
+      visitedAt = normalizeRecentTimestamp(item.visitedAt);
+    }
+    if (!id) continue;
+
+    const existing = byId.get(id);
+    if (!existing) {
+      byId.set(id, { id, visitedAt, order: order++ });
+      continue;
+    }
+    if (visitedAt !== null && (existing.visitedAt === null || visitedAt > existing.visitedAt)) {
+      existing.visitedAt = visitedAt;
+      existing.order = order++;
+    }
+  }
+
+  return Array.from(byId.values())
+    .sort((a, b) => {
+      if (a.visitedAt !== null && b.visitedAt !== null) {
+        return b.visitedAt - a.visitedAt || a.order - b.order;
+      }
+      if (a.visitedAt !== null) return -1;
+      if (b.visitedAt !== null) return 1;
+      return a.order - b.order;
+    })
+    .slice(0, Math.max(0, limit))
+    .map(({ id, visitedAt }) => ({ id, visitedAt }));
+}
+
+/**
+ * Serialize recent entries for storage or backup while preserving legacy string items without timestamps.
+ * @param {Array<{ id: string, visitedAt: number | null }>} entries
+ * @returns {Array<string | { id: string, visitedAt: number }>}
+ */
+export function serializeRecentUniversityEntries(entries) {
+  return (Array.isArray(entries) ? entries : []).map((entry) => (
+    entry.visitedAt !== null ? { id: entry.id, visitedAt: entry.visitedAt } : entry.id
+  ));
+}
+
+/**
+ * Read normalized, newest-first recently viewed university entries from local storage.
+ * @returns {Array<{ id: string, visitedAt: number | null }>}
+ */
+export function readRecentUniversities() {
+  const parsed = safeLocalStorage.getJson(RECENT_UNIVERSITIES_KEY, []);
+  return normalizeRecentUniversityEntries(parsed, MAX_RECENT_UNIVERSITIES);
+}
+
+/**
+ * Persist normalized recently viewed university entries and notify listeners.
+ * @param {unknown} entries
+ */
+export function writeRecentUniversities(entries) {
+  const normalized = normalizeRecentUniversityEntries(entries, MAX_RECENT_UNIVERSITIES);
+  safeLocalStorage.setJson(RECENT_UNIVERSITIES_KEY, serializeRecentUniversityEntries(normalized));
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent(ID_LIST_CHANGE_EVENT, { detail: { key: RECENT_UNIVERSITIES_KEY } }));
+  }
+}
+
+/**
+ * Record a visit to a university page at `visitedAt` (defaults to now), keeping newest-first order.
+ * @param {string} id
+ * @param {number} [visitedAt]
+ */
+export function rememberRecentUniversity(id, visitedAt = Date.now()) {
   if (!shouldStoreRecentUniversities()) return;
   const cleanId = String(id || "").trim();
   if (!cleanId) return;
-  const next = [cleanId, ...readIdListStorage(RECENT_UNIVERSITIES_KEY).filter((value) => value !== cleanId)]
-    .slice(0, MAX_RECENT_UNIVERSITIES);
-  writeIdListStorage(RECENT_UNIVERSITIES_KEY, next);
+  const ts = normalizeRecentTimestamp(visitedAt) ?? Date.now();
+  const existing = readRecentUniversities().filter((entry) => entry.id !== cleanId);
+  writeRecentUniversities([{ id: cleanId, visitedAt: ts }, ...existing]);
+}
+
+/**
+ * Remove one university from recently viewed history and return the remaining entries.
+ * @param {string} id
+ * @returns {Array<{ id: string, visitedAt: number | null }>}
+ */
+export function removeRecentUniversity(id) {
+  const cleanId = String(id || "").trim();
+  const next = cleanId
+    ? readRecentUniversities().filter((entry) => entry.id !== cleanId)
+    : readRecentUniversities();
+  writeRecentUniversities(next);
+  return next;
+}
+
+/**
+ * Clear all recently viewed university history.
+ */
+export function clearRecentUniversities() {
+  writeRecentUniversities([]);
 }
 
 export function readDetailCache() {

@@ -968,4 +968,59 @@ test("catalog toolbar keeps uniform control geometry, symmetric spacing, and gri
   await expect(mapBtn).not.toHaveClass(/active/);
 });
 
+test("recently viewed dropdown scrolls past 6 items and shows localized visit dates newest-first", async ({ page }) => {
+  await markTourAsSeen(page);
+  await clearCompareState(page, "rus");
+  await page.goto("/index.html?lang=rus");
+  await waitForUniversitiesReady(page);
+
+  const ids = await page.locator("#universitiesList .uni-card[data-uni-id]").evaluateAll((cards) => (
+    cards.slice(0, 12).map((card) => card.getAttribute("data-uni-id")).filter(Boolean)
+  ));
+  expect(ids.length).toBeGreaterThanOrEqual(10);
+
+  await page.evaluate((list) => {
+    const now = Date.now();
+    const entries = list.map((id, index) => ({
+      id,
+      visitedAt: now - index * 86_400_000,
+    }));
+    localStorage.setItem("unisearch_recent_university_ids_v1", JSON.stringify(entries));
+  }, ids);
+
+  await page.reload();
+  await waitForUniversitiesReady(page);
+
+  const recentBtn = page.locator("#recentlyViewedBtn");
+  await expect(recentBtn).toBeVisible();
+  await expect(recentBtn.locator(".u-recent-trigger__count")).toHaveText(String(ids.length));
+  await recentBtn.click();
+
+  const popover = page.locator("#recentlyViewedPopover");
+  await expect(popover).toBeVisible();
+  await expect(popover.locator(".u-recent__chip")).toHaveCount(ids.length);
+  await expect(popover.locator(".u-recent__date")).toHaveCount(ids.length);
+
+  const firstItemId = await popover.locator('[data-action="remove-recent"]').first().getAttribute("data-uni-id");
+  const lastItemId = await popover.locator('[data-action="remove-recent"]').last().getAttribute("data-uni-id");
+  expect(firstItemId).toBe(ids[0]);
+  expect(lastItemId).toBe(ids[ids.length - 1]);
+
+  const firstDateText = (await popover.locator(".u-recent__date").first().innerText()).trim();
+  const secondDateText = (await popover.locator(".u-recent__date").nth(1).innerText()).trim();
+  expect(firstDateText).toMatch(/^Сегодня,/);
+  expect(secondDateText).toMatch(/^Вчера,/);
+
+  const scrollMetrics = await popover.locator(".u-recent__items").evaluate((scroller) => {
+    scroller.scrollTop = 180;
+    return {
+      clientHeight: scroller.clientHeight,
+      scrollHeight: scroller.scrollHeight,
+      scrollTop: scroller.scrollTop,
+    };
+  });
+  expect(scrollMetrics.scrollHeight).toBeGreaterThan(scrollMetrics.clientHeight);
+  expect(scrollMetrics.scrollTop).toBeGreaterThan(0);
+});
+
 
