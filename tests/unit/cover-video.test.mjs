@@ -22,8 +22,13 @@ const {
 const {
   buildDocumentPipUrl,
   createDocumentPipController,
+  createScrollMiniPlayer,
   isDocumentPipSupported,
 } = await import("../../frontend/javascript/pages/university/cover-video-pip.js");
+
+const {
+  categoryIconName,
+} = await import("../../frontend/javascript/pages/university/cover-video-view.js");
 
 const {
   clearVideoProgress,
@@ -168,7 +173,10 @@ test("Document PiP controller uses same-origin wrapper URL, tracks timecode, and
 
   /** @type {Record<string, Function[]>} */
   const handlers = {};
-  const fakeIframeWindow = {};
+  const postedToWrapper = [];
+  const fakeIframeWindow = {
+    postMessage: (msg, origin) => postedToWrapper.push({ msg, origin }),
+  };
   const appendedBody = [];
   const fakePipWindow = {
     closed: false,
@@ -220,6 +228,8 @@ test("Document PiP controller uses same-origin wrapper URL, tracks timecode, and
     const opened = await pip.open({
       wrapperSrc: wrapperUrl,
       title: "MIT Campus Tour",
+      videoId: "dQw4w9WgXcQ",
+      langKey: "ru|cc",
     });
     assert.equal(opened, true);
     assert.equal(pip.isOpen(), true);
@@ -230,21 +240,46 @@ test("Document PiP controller uses same-origin wrapper URL, tracks timecode, and
       fn({
         source: fakeIframeWindow,
         origin: "",
-        data: { type: "unisearch-pip-yt", currentTime: 42.5, playerState: 1 },
+        data: { type: "unisearch-pip-yt", ready: true, currentTime: 42.5, playerState: 1 },
       });
     }
     assert.deepEqual(times, [42.5]);
 
-    const nextWrapper = buildDocumentPipUrl({
+    // Same langKey after wrapper ready -> seamless postMessage switch without replacing iframe.
+    const sameLangNext = buildDocumentPipUrl({
+      videoId: "M7lc1UVf-VE",
+      uiLang: "rus",
+      videoLanguages: ["en"],
+      baseHref: "https://unisearch.web.app/university.html",
+    });
+    pip.update({
+      wrapperSrc: sameLangNext,
+      title: "Day in the Life",
+      videoId: "M7lc1UVf-VE",
+      start: 12,
+      playlistIds: ["dQw4w9WgXcQ"],
+      langKey: "ru|cc",
+    });
+    assert.equal(appendedBody.length, 1);
+    assert.equal(postedToWrapper.length, 1);
+    assert.equal(postedToWrapper[0].msg.type, "unisearch-pip-load");
+    assert.equal(postedToWrapper[0].msg.videoId, "M7lc1UVf-VE");
+    assert.equal(postedToWrapper[0].msg.start, 12);
+
+    // Different langKey -> rebuilds wrapper iframe cleanly.
+    const diffLangNext = buildDocumentPipUrl({
       videoId: "M7lc1UVf-VE",
       uiLang: "eng",
       baseHref: "https://unisearch.web.app/university.html",
     });
     pip.update({
-      wrapperSrc: nextWrapper,
+      wrapperSrc: diffLangNext,
       title: "Day in the Life",
+      videoId: "M7lc1UVf-VE",
+      langKey: "en|nocc",
     });
-    assert.equal(appendedBody.at(-1).src, nextWrapper);
+    assert.equal(appendedBody.length, 2);
+    assert.equal(appendedBody.at(-1).src, diffLangNext);
 
     pip.close({ resumeInline: true });
     assert.equal(pip.isOpen(), false);
@@ -253,6 +288,76 @@ test("Document PiP controller uses same-origin wrapper URL, tracks timecode, and
   } finally {
     if (prevPip === undefined) delete global.window.documentPictureInPicture;
     else global.window.documentPictureInPicture = prevPip;
+  }
+});
+
+test("categoryIconName maps canonical video categories to semantic Heroicons with fallback", () => {
+  assert.equal(categoryIconName("all"), "squares-2x2");
+  assert.equal(categoryIconName("overview"), "building-library");
+  assert.equal(categoryIconName("campus"), "building-office-2");
+  assert.equal(categoryIconName("student_life"), "users");
+  assert.equal(categoryIconName("lectures"), "academic-cap");
+  assert.equal(categoryIconName("admissions"), "clipboard-document-list");
+  assert.equal(categoryIconName("unknown_slug"), "video-camera");
+});
+
+test("createScrollMiniPlayer uses IntersectionObserver and suppresses auto-float when paused", () => {
+  const prevIO = global.IntersectionObserver;
+  /** @type {((entries: Array<{ boundingClientRect: { top: number, height: number }, rootBounds: { top: number } }>) => void) | null} */
+  let ioCallback = null;
+  global.IntersectionObserver = class FakeIO {
+    constructor(cb) {
+      ioCallback = cb;
+    }
+    observe() {}
+    disconnect() {}
+  };
+
+  const classes = new Set();
+  const shell = {
+    classList: {
+      toggle: (name, force) => (force ? classes.add(name) : classes.delete(name)),
+      remove: (name) => classes.delete(name),
+    },
+  };
+  const slot = {
+    getBoundingClientRect: () => ({ top: 100, height: 360 }),
+  };
+
+  try {
+    const floatEvents = [];
+    const mini = createScrollMiniPlayer({
+      slot: /** @type {any} */ (slot),
+      shell: /** @type {any} */ (shell),
+      onFloatChange: (floating) => floatEvents.push(floating),
+    });
+    mini.setVisible(true);
+    mini.arm();
+
+    // Paused while still in view -> scrolling past header should NOT pop up the mini-player.
+    mini.setPaused(true);
+    ioCallback?.([{ boundingClientRect: { top: -240, height: 360 }, rootBounds: { top: 64 } }]);
+    assert.equal(mini.isFloating(), false);
+
+    // Resuming playback while out of view -> floats immediately.
+    mini.setPaused(false);
+    assert.equal(mini.isFloating(), true);
+    assert.equal(classes.has("is-floating"), true);
+
+    // Pausing while already floating -> stays open until user scrolls back up or dismisses.
+    mini.setPaused(true);
+    assert.equal(mini.isFloating(), true);
+
+    // Scrolling back into view docks it; scrolling away again while still paused keeps it docked.
+    ioCallback?.([{ boundingClientRect: { top: 120, height: 360 }, rootBounds: { top: 64 } }]);
+    assert.equal(mini.isFloating(), false);
+    ioCallback?.([{ boundingClientRect: { top: -240, height: 360 }, rootBounds: { top: 64 } }]);
+    assert.equal(mini.isFloating(), false);
+
+    assert.deepEqual(floatEvents, [true, false]);
+    mini.dispose();
+  } finally {
+    global.IntersectionObserver = prevIO;
   }
 });
 

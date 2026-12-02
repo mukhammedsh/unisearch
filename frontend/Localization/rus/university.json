@@ -2190,5 +2190,7 @@
   "university.video.position": "Видео {current} из {total}",
   "university.video.previous": "Предыдущее видео",
   "university.video.queue_aria": "Видео в этой категории",
+  "university.video.queue_next": "Следующие видео в ленте",
+  "university.video.queue_previous": "Предыдущие видео в ленте",
   "university.video.resume_at": "Продолжить с {time}"
 }

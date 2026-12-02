@@ -20,17 +20,23 @@ const SOURCE_ICON_PATTERNS = [
 
 // Icons passed dynamically through objects, ternaries, or helper wrappers that SOURCE_ICON_PATTERNS cannot see.
 const MANUAL_ICON_NAMES = [
-  "book-open",          // compare-specs.js (theme.icon)
-  "chart-bar",          // compare-specs.js (theme.icon), render-content.js (fact.icon)
-  "exclamation-circle", // components.js (error state), admissions-key-facts.js (MARK_ICONS.partial)
-  "heart",              // card-renderer.js (addStatusIndicator)
-  "minus",              // gallery.js (galleryButton zoom-out)
-  "pencil-square",      // compare-reviewed.js (ternary heroIcon)
-  "plus",               // gallery.js (galleryButton zoom-in)
-  "server-stack",       // components.js (error state)
-  "signal-slash",       // network-status.js (offline banner), components.js (error state)
-  "trophy",             // render-content.js (fact.icon)
-  "users",              // overview-summary.js (people card), render-content.js (fact.icon)
+  "academic-cap",            // cover-video-view.js (CATEGORY_ICON_MAP.lectures)
+  "book-open",               // compare-specs.js (theme.icon)
+  "building-library",        // cover-video-view.js (CATEGORY_ICON_MAP.overview)
+  "building-office-2",       // cover-video-view.js (CATEGORY_ICON_MAP.campus)
+  "chart-bar",               // compare-specs.js (theme.icon), render-content.js (fact.icon)
+  "clipboard-document-list", // cover-video-view.js (CATEGORY_ICON_MAP.admissions)
+  "exclamation-circle",      // components.js (error state), admissions-key-facts.js (MARK_ICONS.partial)
+  "heart",                   // card-renderer.js (addStatusIndicator)
+  "minus",                   // gallery.js (galleryButton zoom-out)
+  "pencil-square",           // compare-reviewed.js (ternary heroIcon)
+  "plus",                    // gallery.js (galleryButton zoom-in)
+  "server-stack",            // components.js (error state)
+  "signal-slash",            // network-status.js (offline banner), components.js (error state)
+  "squares-2x2",             // cover-video-view.js (CATEGORY_ICON_MAP.all)
+  "trophy",                  // render-content.js (fact.icon)
+  "users",                   // overview-summary.js (people card), render-content.js (fact.icon), cover-video-view.js (student_life)
+  "video-camera",            // cover-video-view.js (CATEGORY_ICON_MAP fallback)
 ];
 const ICON_NAME_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 

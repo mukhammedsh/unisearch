@@ -20,6 +20,73 @@ import { formatTimecode, readVideoProgress } from "./cover-video-storage.js";
 /** @type {Record<string, string>} */
 const SHORT_LANG_LABELS = { en: "EN", ru: "RU", kk: "KZ" };
 
+/** @type {Record<string, string>} */
+const CATEGORY_ICON_MAP = {
+  all: "squares-2x2",
+  overview: "building-library",
+  campus: "building-office-2",
+  student_life: "users",
+  lectures: "academic-cap",
+  admissions: "clipboard-document-list",
+};
+
+const QUEUE_SCROLL_EDGE_TOLERANCE = 2;
+const YOUTUBE_PRECONNECT_ORIGINS = [
+  "https://www.youtube-nocookie.com",
+  "https://i.ytimg.com",
+];
+
+let preconnectInjected = false;
+
+/**
+ * Returns the Heroicon name representing a video category slug.
+ * @param {string} category
+ * @returns {string}
+ */
+export function categoryIconName(category) {
+  const key = String(category || "").trim().toLowerCase();
+  return CATEGORY_ICON_MAP[key] || "video-camera";
+}
+
+/**
+ * Injects native `<link rel="preconnect">` hints for YouTube embeds/posters once per document
+ * to shave TLS handshake latency on Play without loading external scripts upfront.
+ */
+export function ensureYouTubePreconnect() {
+  if (preconnectInjected || typeof document === "undefined" || !document.head) return;
+  preconnectInjected = true;
+  for (const origin of YOUTUBE_PRECONNECT_ORIGINS) {
+    if (document.head.querySelector(`link[rel="preconnect"][href="${origin}"]`)) continue;
+    const link = document.createElement("link");
+    link.rel = "preconnect";
+    link.href = origin;
+    link.crossOrigin = "anonymous";
+    document.head.append(link);
+  }
+}
+
+/**
+ * Resolves smooth vs instant scrolling respecting `prefers-reduced-motion`.
+ * @returns {ScrollBehavior}
+ */
+function preferredScrollBehavior() {
+  return typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches
+    ? "auto"
+    : "smooth";
+}
+
+/**
+ * Scrolls an item horizontally into view inside its scroll container without scrolling the page.
+ * @param {HTMLElement | null} scroller
+ * @param {HTMLElement | null} item
+ */
+function scrollChildHorizontallyIntoView(scroller, item) {
+  if (!scroller || !item || typeof scroller.scrollTo !== "function") return;
+  if (scroller.scrollWidth <= scroller.clientWidth + QUEUE_SCROLL_EDGE_TOLERANCE) return;
+  const targetLeft = Math.max(0, item.offsetLeft - (scroller.clientWidth - item.offsetWidth) / 2);
+  scroller.scrollTo({ left: targetLeft, behavior: preferredScrollBehavior() });
+}
+
 /**
  * Formats a video category slug using i18n keys when present, falling back to a readable title.
  * @param {string} category
@@ -51,7 +118,7 @@ export function displayVideoTitle(video, uiLang, selectedLanguage, universityNam
 }
 
 /**
- * Builds the `.d-cover-video` stage DOM inside the university cover and the sticky category bar in `.d-card`.
+ * Builds the `.d-cover-video` stage DOM inside the university cover and the category/queue strips in `.d-card`.
  * @param {HTMLElement} cover
  * @param {{ pipSupported?: boolean }} [options]
  */
@@ -60,6 +127,7 @@ export function createVideoStage(cover, { pipSupported = false } = {}) {
   stage.className = "d-cover-video";
   stage.hidden = true;
   const pipTriggerHidden = pipSupported ? "" : " hidden";
+  const openYouTubeLabel = t("university.video.open_youtube", "Watch on YouTube");
   stage.innerHTML = `
     <div class="d-cover-video-slot">
       <div class="d-cover-video-pip-placeholder" aria-hidden="true">
@@ -86,6 +154,10 @@ export function createVideoStage(cover, { pipSupported = false } = {}) {
       </div>
     </div>
     <div class="d-cover-video-top-controls">
+      <a class="ui-btn ui-btn--sm d-cover-video-external" href="#" target="_blank" rel="noopener noreferrer" hidden title="${escapeHtmlAttr(openYouTubeLabel)}" aria-label="${escapeHtmlAttr(openYouTubeLabel)}">
+        ${heroIcon("arrow-top-right-on-square", "ui-icon ui-icon--16")}
+        <span class="d-cover-video-external-label">${escapeHtml(openYouTubeLabel)}</span>
+      </a>
       <button type="button" class="ui-btn ui-btn--sm ui-btn--icon d-cover-video-pip-trigger" data-pip-action="toggle-pip"${pipTriggerHidden} aria-pressed="false" aria-label="${escapeHtmlAttr(t("university.video.pip_open", "Mini-player"))}" title="${escapeHtmlAttr(t("university.video.pip_open", "Mini-player"))}">
         ${heroIcon("window", "ui-icon ui-icon--16")}
       </button>
@@ -104,7 +176,7 @@ export function createVideoStage(cover, { pipSupported = false } = {}) {
   `;
   cover.append(stage);
 
-  // Mount directly inside `.d-card` after `.d-gallery` so `position: sticky` stays pinned across the entire card.
+  // Mount directly inside `.d-card` after `.d-gallery` so categories and queue stay paired with the video stage.
   const categoryBar = document.createElement("div");
   categoryBar.className = "d-cover-video-categories";
   categoryBar.hidden = true;
@@ -133,6 +205,7 @@ export function createVideoStage(cover, { pipSupported = false } = {}) {
     pipPlaceholderText: /** @type {HTMLElement} */ (stage.querySelector(".d-cover-video-pip-placeholder-text")),
     pipDockBtn: /** @type {HTMLButtonElement} */ (stage.querySelector('[data-pip-action="dock"]')),
     pipTriggerBtn: /** @type {HTMLButtonElement} */ (stage.querySelector('[data-pip-action="toggle-pip"]')),
+    externalLink: /** @type {HTMLAnchorElement} */ (stage.querySelector(".d-cover-video-external")),
     frame: /** @type {HTMLElement} */ (stage.querySelector(".d-cover-video-frame")),
     langHost: /** @type {HTMLElement} */ (stage.querySelector(".d-cover-video-lang")),
     nav,
@@ -144,22 +217,23 @@ export function createVideoStage(cover, { pipSupported = false } = {}) {
 }
 
 /**
- * Syncs `--cover-video-sticky-offset` on `.d-card` so `.d-tabs-nav` sticks cleanly below the category strip.
- * @param {HTMLElement | null} card
- * @param {HTMLElement} categoryBar
+ * Updates the persistent "Watch on YouTube" top action link for the currently active video.
+ * @param {HTMLAnchorElement} externalLink
+ * @param {NormalizedUniversityVideo | null} video
  */
-export function syncStickyCategoryOffset(card, categoryBar) {
-  if (!card) return;
-  if (categoryBar.hidden) {
-    card.style.removeProperty("--cover-video-sticky-offset");
+export function syncExternalVideoLink(externalLink, video) {
+  if (!video) {
+    externalLink.hidden = true;
+    externalLink.removeAttribute("href");
     return;
   }
-  const height = Math.round(categoryBar.getBoundingClientRect().height || categoryBar.offsetHeight || 0);
-  if (height > 0) {
-    card.style.setProperty("--cover-video-sticky-offset", `${height}px`);
-  } else {
-    card.style.removeProperty("--cover-video-sticky-offset");
-  }
+  const openYouTubeLabel = t("university.video.open_youtube", "Watch on YouTube");
+  externalLink.href = buildYouTubeWatchUrl(video.id);
+  externalLink.title = openYouTubeLabel;
+  externalLink.setAttribute("aria-label", openYouTubeLabel);
+  const labelEl = externalLink.querySelector(".d-cover-video-external-label");
+  if (labelEl) labelEl.textContent = openYouTubeLabel;
+  externalLink.hidden = false;
 }
 
 /**
@@ -239,7 +313,28 @@ export function renderLanguageControl({ langHost, selectId, availableLanguages, 
 }
 
 /**
- * Renders the optional category tabs bar directly below the cover when >= 2 categories exist.
+ * Updates the active category button state in place so focus stays put and `setupSlidingIndicator` animates smoothly.
+ * @param {HTMLElement} categoryBar
+ * @param {string} activeCategory
+ */
+function updateCategoryBarActive(categoryBar, activeCategory) {
+  const tabsEl = /** @type {HTMLElement | null} */ (categoryBar.querySelector(".d-cover-video-tabs"));
+  if (!tabsEl) return;
+  /** @type {HTMLElement | null} */
+  let activeBtn = null;
+  for (const btn of tabsEl.querySelectorAll("[data-video-category]")) {
+    if (!(btn instanceof HTMLElement)) continue;
+    const isActive = btn.dataset.videoCategory === activeCategory;
+    btn.classList.toggle("active", isActive);
+    btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+    if (isActive) activeBtn = btn;
+  }
+  if (activeBtn) scrollChildHorizontallyIntoView(tabsEl, activeBtn);
+}
+
+/**
+ * Renders the optional category filter bar directly below the cover when >= 2 categories exist.
+ * Updates active state in place when the category list and UI language are unchanged.
  * @param {{
  *   categoryBar: HTMLElement,
  *   visible: boolean,
@@ -255,6 +350,7 @@ export function renderCategoryBar({ categoryBar, visible, langVideos, selectedCa
     : "all";
   if (!visible || !categories.length) {
     categoryBar.hidden = true;
+    categoryBar.dataset.categoriesKey = "";
     categoryBar.innerHTML = "";
     return activeCategory;
   }
@@ -266,22 +362,90 @@ export function renderCategoryBar({ categoryBar, visible, langVideos, selectedCa
     })),
   ];
 
+  const signature = `${getCurrentLanguage()}|${tabs.map((tab) => `${tab.slug}:${tab.count}`).join(",")}`;
+  if (!categoryBar.hidden && categoryBar.dataset.categoriesKey === signature && categoryBar.querySelector(".d-cover-video-tabs")) {
+    updateCategoryBarActive(categoryBar, activeCategory);
+    return activeCategory;
+  }
+
   const tabsAria = t("university.video.categories_aria", "Video categories");
-  categoryBar.innerHTML = `<div class="ui-tabs ui-tabs--sm d-cover-video-tabs" role="tablist" aria-label="${escapeHtmlAttr(tabsAria)}">
+  categoryBar.innerHTML = `<div class="ui-tabs ui-tabs--sm d-cover-video-tabs" role="group" aria-label="${escapeHtmlAttr(tabsAria)}">
     ${tabs
       .map((tab) => {
         const active = tab.slug === activeCategory;
-        return `<button type="button" class="ui-tabs__tab${active ? " active" : ""}" role="tab" aria-selected="${active ? "true" : "false"}" data-video-category="${escapeHtmlAttr(tab.slug)}">
-          <span>${escapeHtml(formatCategoryLabel(tab.slug))}</span>
-          <span class="d-cover-video-tab-count">${tab.count}</span>
+        const label = formatCategoryLabel(tab.slug);
+        return `<button type="button" class="ui-tabs__tab${active ? " active" : ""}" aria-pressed="${active ? "true" : "false"}" aria-label="${escapeHtmlAttr(`${label} (${tab.count})`)}" data-video-category="${escapeHtmlAttr(tab.slug)}">
+          ${heroIcon(categoryIconName(tab.slug), "ui-icon ui-icon--16")}
+          <span>${escapeHtml(label)}</span>
+          <span class="d-cover-video-tab-count" aria-hidden="true">${tab.count}</span>
         </button>`;
       })
       .join("")}
   </div>`;
+  categoryBar.dataset.categoriesKey = signature;
   categoryBar.hidden = false;
   const tabsEl = /** @type {HTMLElement | null} */ (categoryBar.querySelector(".d-cover-video-tabs"));
   if (tabsEl) setupSlidingIndicator(tabsEl, ".ui-tabs__tab", "active");
   return activeCategory;
+}
+
+/** @type {WeakMap<HTMLElement, () => void>} */
+const queueScrollCleanups = new WeakMap();
+
+/**
+ * Wires desktop horizontal scroll buttons for `.d-cover-video-queue-viewport` without scroll-hijacking.
+ * @param {HTMLElement} queueBar
+ */
+function bindQueueScrollControls(queueBar) {
+  queueScrollCleanups.get(queueBar)?.();
+  queueScrollCleanups.delete(queueBar);
+
+  const viewport = /** @type {HTMLElement | null} */ (queueBar.querySelector(".d-cover-video-queue-viewport"));
+  const list = /** @type {HTMLElement | null} */ (queueBar.querySelector(".d-cover-video-queue-list"));
+  const prevBtn = /** @type {HTMLButtonElement | null} */ (queueBar.querySelector("[data-queue-prev]"));
+  const nextBtn = /** @type {HTMLButtonElement | null} */ (queueBar.querySelector("[data-queue-next]"));
+  if (!viewport || !list || !prevBtn || !nextBtn) return;
+
+  const update = () => {
+    const maxScroll = list.scrollWidth - list.clientWidth;
+    viewport.toggleAttribute("data-scrollable", maxScroll > QUEUE_SCROLL_EDGE_TOLERANCE);
+    prevBtn.disabled = list.scrollLeft <= QUEUE_SCROLL_EDGE_TOLERANCE;
+    nextBtn.disabled = list.scrollLeft >= maxScroll - QUEUE_SCROLL_EDGE_TOLERANCE;
+  };
+
+  /** @param {number} direction */
+  const stepScroll = (direction) => {
+    const distance = Math.max(220, Math.round(list.clientWidth * 0.72));
+    list.scrollBy({ left: direction * distance, behavior: preferredScrollBehavior() });
+  };
+
+  const controller = new AbortController();
+  prevBtn.addEventListener("click", () => stepScroll(-1), { signal: controller.signal });
+  nextBtn.addEventListener("click", () => stepScroll(1), { signal: controller.signal });
+  list.addEventListener("scroll", update, { passive: true, signal: controller.signal });
+
+  /** @type {ResizeObserver | null} */
+  let resizeObserver = null;
+  if (typeof ResizeObserver === "function") {
+    resizeObserver = new ResizeObserver(update);
+    resizeObserver.observe(list);
+  }
+  update();
+
+  queueScrollCleanups.set(queueBar, () => {
+    controller.abort();
+    resizeObserver?.disconnect();
+    resizeObserver = null;
+  });
+}
+
+/**
+ * Cleans up any active observers attached to the horizontal video queue strip.
+ * @param {HTMLElement} queueBar
+ */
+export function disposeQueueControls(queueBar) {
+  queueScrollCleanups.get(queueBar)?.();
+  queueScrollCleanups.delete(queueBar);
 }
 
 /**
@@ -293,59 +457,93 @@ export function renderCategoryBar({ categoryBar, visible, langVideos, selectedCa
  *   videos: NormalizedUniversityVideo[],
  *   currentIndex: number,
  *   selectedLanguage: string,
+ *   selectedCategory?: string,
  *   universityName: string,
  * }} options
  */
-export function renderVideoQueue({ queueBar, visible, videos, currentIndex, selectedLanguage, universityName }) {
+export function renderVideoQueue({
+  queueBar,
+  visible,
+  videos,
+  currentIndex,
+  selectedLanguage,
+  selectedCategory = "all",
+  universityName,
+}) {
   if (!visible || !Array.isArray(videos) || videos.length <= 1) {
+    disposeQueueControls(queueBar);
     queueBar.hidden = true;
     queueBar.innerHTML = "";
     return;
   }
   const uiLang = getCurrentLanguage();
   const queueAria = t("university.video.queue_aria", "Videos in this category");
+  const prevQueueLabel = t("university.video.queue_previous", "Previous videos in queue");
+  const nextQueueLabel = t("university.video.queue_next", "Next videos in queue");
+  const showCategoryChip = selectedCategory === "all";
   const itemsHtml = videos
     .map((video, index) => {
       const title = displayVideoTitle(video, uiLang, selectedLanguage, universityName);
       const isActive = index === currentIndex;
       const savedSec = readVideoProgress(video.id);
-      const badgeText = savedSec > 0 ? formatTimecode(savedSec) : String(index + 1);
       const thumbUrl = buildYouTubePosterUrl(video.id, { size: "mq" });
+      const resumeHtml = savedSec > 0
+        ? `<span class="d-cover-video-queue-resume" aria-hidden="true">${heroIcon("clock", "ui-icon ui-icon--12")}<span>${escapeHtml(formatTimecode(savedSec))}</span></span>`
+        : "";
+      const categoryHtml = showCategoryChip && video.category
+        ? `<span class="d-cover-video-queue-category">${heroIcon(categoryIconName(video.category), "ui-icon ui-icon--12")}<span>${escapeHtml(formatCategoryLabel(video.category))}</span></span>`
+        : "";
       const channelHtml = video.channel
         ? `<span class="d-cover-video-queue-channel">${escapeHtml(video.channel)}</span>`
+        : "";
+      const metaHtml = channelHtml || categoryHtml
+        ? `<span class="d-cover-video-queue-meta">${channelHtml}${categoryHtml}</span>`
         : "";
       return `<button type="button" class="ui-btn d-cover-video-queue-item${isActive ? " is-active" : ""}" data-video-index="${index}" aria-current="${isActive ? "true" : "false"}">
         <span class="d-cover-video-queue-thumb">
           <img src="${escapeHtmlAttr(thumbUrl)}" alt="" loading="lazy" decoding="async" />
-          <span class="d-cover-video-queue-badge">${escapeHtml(badgeText)}</span>
+          <span class="d-cover-video-queue-playing" aria-hidden="true">${heroIcon("play", "ui-icon ui-icon--14")}</span>
+          ${resumeHtml}
         </span>
         <span class="d-cover-video-queue-info">
           <span class="d-cover-video-queue-title">${escapeHtml(title)}</span>
-          ${channelHtml}
+          ${metaHtml}
         </span>
       </button>`;
     })
     .join("");
-  queueBar.innerHTML = `<div class="d-cover-video-queue-list" role="region" aria-label="${escapeHtmlAttr(queueAria)}">${itemsHtml}</div>`;
+  queueBar.innerHTML = `<div class="d-cover-video-queue-viewport">
+    <button type="button" class="ui-btn d-cover-video-queue-scroll d-cover-video-queue-scroll--prev" data-queue-prev aria-label="${escapeHtmlAttr(prevQueueLabel)}">
+      ${heroIcon("chevron-left", "ui-icon ui-icon--16")}
+    </button>
+    <div class="d-cover-video-queue-list" role="region" aria-label="${escapeHtmlAttr(queueAria)}">${itemsHtml}</div>
+    <button type="button" class="ui-btn d-cover-video-queue-scroll d-cover-video-queue-scroll--next" data-queue-next aria-label="${escapeHtmlAttr(nextQueueLabel)}">
+      ${heroIcon("chevron-right", "ui-icon ui-icon--16")}
+    </button>
+  </div>`;
   queueBar.hidden = false;
+  bindQueueScrollControls(queueBar);
 }
 
 /**
- * Updates the active card highlight inside `.d-cover-video-queue` without reloading thumbnails.
+ * Updates the active card highlight inside `.d-cover-video-queue` without reloading thumbnails
+ * or scrolling the page vertically.
  * @param {HTMLElement} queueBar
  * @param {number} currentIndex
  */
 export function updateVideoQueueActive(queueBar, currentIndex) {
   if (queueBar.hidden) return;
+  const list = /** @type {HTMLElement | null} */ (queueBar.querySelector(".d-cover-video-queue-list"));
+  /** @type {HTMLElement | null} */
+  let activeItem = null;
   for (const item of queueBar.querySelectorAll("[data-video-index]")) {
     if (!(item instanceof HTMLElement)) continue;
     const active = Number(item.dataset.videoIndex) === currentIndex;
     item.classList.toggle("is-active", active);
     item.setAttribute("aria-current", active ? "true" : "false");
-    if (active && typeof item.scrollIntoView === "function") {
-      item.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
-    }
+    if (active) activeItem = item;
   }
+  if (activeItem) scrollChildHorizontallyIntoView(list, activeItem);
 }
 
 /**
@@ -366,17 +564,15 @@ export function renderVideoFacade({ frame, video, selectedLanguage, universityNa
   const uiLang = getCurrentLanguage();
   const title = displayVideoTitle(video, uiLang, selectedLanguage, universityName);
   const playLabel = tFormat("university.video.play_aria", { title }, `Play video: ${title}`);
-  const watchUrl = buildYouTubeWatchUrl(video.id);
-  const openYouTubeLabel = t("university.video.open_youtube", "Watch on YouTube");
   const resumeSeconds = readVideoProgress(video.id);
   const resumeBadge = resumeSeconds > 0
-    ? `<span class="d-cover-video-meta-badge d-cover-video-meta-badge--resume">${escapeHtml(tFormat("university.video.resume_at", { time: formatTimecode(resumeSeconds) }, `Continue from ${formatTimecode(resumeSeconds)}`))}</span>`
+    ? `<span class="d-cover-video-meta-badge d-cover-video-meta-badge--resume">${heroIcon("clock", "ui-icon ui-icon--14")}<span>${escapeHtml(tFormat("university.video.resume_at", { time: formatTimecode(resumeSeconds) }, `Continue from ${formatTimecode(resumeSeconds)}`))}</span></span>`
     : "";
   const multiAudioBadge = video.languages.length > 1
-    ? `<span class="d-cover-video-meta-badge">${escapeHtml(t("university.video.multi_audio", "Multi-language audio"))}</span>`
+    ? `<span class="d-cover-video-meta-badge">${heroIcon("globe-alt", "ui-icon ui-icon--14")}<span>${escapeHtml(t("university.video.multi_audio", "Multi-language audio"))}</span></span>`
     : "";
   const categoryBadge = video.category
-    ? `<span class="d-cover-video-meta-badge">${escapeHtml(formatCategoryLabel(video.category))}</span>`
+    ? `<span class="d-cover-video-meta-badge">${heroIcon(categoryIconName(video.category), "ui-icon ui-icon--14")}<span>${escapeHtml(formatCategoryLabel(video.category))}</span></span>`
     : "";
   const channelHtml = video.channel
     ? `<span class="d-cover-video-channel">${escapeHtml(video.channel)}</span>`
@@ -392,10 +588,6 @@ export function renderVideoFacade({ frame, video, selectedLanguage, universityNa
         ${channelHtml}
       </span>
     </button>
-    <a class="d-cover-video-external" href="${escapeHtmlAttr(watchUrl)}" target="_blank" rel="noopener noreferrer" title="${escapeHtmlAttr(openYouTubeLabel)}" aria-label="${escapeHtmlAttr(openYouTubeLabel)}">
-      ${heroIcon("arrow-top-right-on-square", "ui-icon ui-icon--16")}
-      <span class="d-cover-video-external-label">${escapeHtml(openYouTubeLabel)}</span>
-    </a>
   `;
 
   const poster = /** @type {HTMLImageElement | null} */ (frame.querySelector(".d-cover-video-poster"));

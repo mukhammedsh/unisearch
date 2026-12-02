@@ -2178,5 +2178,7 @@
   "university.video.position": "{total} бейненің {current}-сі",
   "university.video.previous": "Алдыңғы бейне",
   "university.video.queue_aria": "Осы санаттағы бейнелер",
+  "university.video.queue_next": "Тізімдегі келесі бейнелер",
+  "university.video.queue_previous": "Тізімдегі алдыңғы бейнелер",
   "university.video.resume_at": "{time}-тен жалғастыру"
 }

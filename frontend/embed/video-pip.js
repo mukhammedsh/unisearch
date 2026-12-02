@@ -53,6 +53,22 @@ if (YOUTUBE_ID_RE.test(videoId)) {
   iframe.referrerPolicy = "strict-origin-when-cross-origin";
   iframe.allowFullscreen = true;
 
+  /**
+   * Sends a YouTube IFrame API command to the nested embed iframe.
+   * @param {string} func
+   * @param {unknown} [args]
+   */
+  const sendCommand = (func, args = "") => {
+    try {
+      iframe.contentWindow?.postMessage(
+        JSON.stringify({ event: "command", func, args }),
+        YOUTUBE_EMBED_ORIGIN,
+      );
+    } catch {
+      // Cross-origin frame may still be loading.
+    }
+  };
+
   const sendListening = () => {
     try {
       iframe.contentWindow?.postMessage(
@@ -72,6 +88,34 @@ if (YOUTUBE_ID_RE.test(videoId)) {
   });
 
   window.addEventListener("message", (event) => {
+    // Handle seamless video-switch commands from the same-origin Document PiP host window.
+    if (event.source === window.parent && (!event.origin || event.origin === window.location.origin)) {
+      const cmd = /** @type {Record<string, unknown> | null} */ (
+        event.data && typeof event.data === "object" ? event.data : null
+      );
+      if (cmd && cmd.type === "unisearch-pip-load" && typeof cmd.videoId === "string" && YOUTUBE_ID_RE.test(cmd.videoId)) {
+        const nextId = cmd.videoId;
+        const nextStart = Math.max(0, Math.floor(Number(cmd.start) || 0));
+        const nextQueue = Array.isArray(cmd.playlistIds)
+          ? cmd.playlistIds
+            .map((id) => String(id || "").trim())
+            .filter((id) => YOUTUBE_ID_RE.test(id) && id !== nextId)
+            .slice(0, 25)
+          : [];
+        if (typeof cmd.title === "string" && cmd.title.trim()) {
+          const nextTitle = cmd.title.trim().slice(0, 200);
+          document.title = nextTitle;
+          iframe.title = nextTitle;
+        }
+        if (nextQueue.length) {
+          sendCommand("loadPlaylist", [[nextId, ...nextQueue], 0, nextStart]);
+        } else {
+          sendCommand("loadVideoById", [{ videoId: nextId, startSeconds: nextStart }]);
+        }
+      }
+      return;
+    }
+
     if (event.source !== iframe.contentWindow) return;
     if (event.origin && !YOUTUBE_ORIGINS.has(event.origin)) return;
     if (typeof event.data !== "string") return;
@@ -82,7 +126,18 @@ if (YOUTUBE_ID_RE.test(videoId)) {
     } catch {
       return;
     }
-    if (!payload || payload.event !== "infoDelivery" || !payload.info || typeof payload.info !== "object") return;
+    if (!payload || typeof payload.event !== "string") return;
+    if (payload.event === "onReady") {
+      if (retryTimer !== null) {
+        window.clearTimeout(retryTimer);
+        retryTimer = null;
+      }
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: "unisearch-pip-yt", ready: true }, window.location.origin);
+      }
+      return;
+    }
+    if (payload.event !== "infoDelivery" || !payload.info || typeof payload.info !== "object") return;
     if (retryTimer !== null) {
       window.clearTimeout(retryTimer);
       retryTimer = null;
@@ -98,6 +153,7 @@ if (YOUTUBE_ID_RE.test(videoId)) {
       window.parent.postMessage(
         {
           type: "unisearch-pip-yt",
+          ready: true,
           videoId: activeVideoId,
           currentTime: typeof info.currentTime === "number" && Number.isFinite(info.currentTime) ? info.currentTime : null,
           playerState: typeof info.playerState === "number" ? info.playerState : null,

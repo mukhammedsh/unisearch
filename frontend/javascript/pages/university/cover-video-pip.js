@@ -16,6 +16,14 @@ const PIP_WINDOW_STYLES = [
  * @typedef {{
  *   requestWindow: (options?: { width?: number, height?: number, disallowReturnToOpener?: boolean }) => Promise<Window>,
  * }} DocumentPictureInPictureApi
+ * @typedef {{
+ *   wrapperSrc: string,
+ *   title: string,
+ *   videoId?: string,
+ *   start?: number,
+ *   playlistIds?: string[],
+ *   langKey?: string,
+ * }} DocumentPipPayload
  */
 
 /**
@@ -39,6 +47,27 @@ export function isDocumentPipSupported() {
 }
 
 /**
+ * Sends a YouTube IFrame API command over `postMessage` without loading external scripts.
+ * @param {HTMLIFrameElement | null} iframe
+ * @param {string} func
+ * @param {unknown} [args]
+ * @returns {boolean}
+ */
+export function sendYouTubeCommand(iframe, func, args = "") {
+  try {
+    if (!iframe?.contentWindow) return false;
+    iframe.contentWindow.postMessage(
+      JSON.stringify({ event: "command", func, args }),
+      YOUTUBE_EMBED_ORIGIN,
+    );
+    return true;
+  } catch {
+    // Cross-origin frame may not be ready yet; ignore safely.
+    return false;
+  }
+}
+
+/**
  * Subscribes a YouTube embed iframe to `infoDelivery` messages (`currentTime` + `playerState`).
  * @param {HTMLIFrameElement | null} iframe
  * @param {number} widgetId
@@ -55,12 +84,12 @@ export function requestYouTubeListening(iframe, widgetId) {
 }
 
 /**
- * Parses a YouTube `infoDelivery` postMessage payload from the matching embed iframe.
+ * Parses a YouTube `postMessage` payload (`onReady` or `infoDelivery`) from the matching embed iframe.
  * @param {MessageEvent} event
  * @param {HTMLIFrameElement | null} iframe
- * @returns {Record<string, unknown> | null}
+ * @returns {{ event: string, info: Record<string, unknown> | null } | null}
  */
-function parseYouTubeInfoDelivery(event, iframe) {
+function parseYouTubeMessage(event, iframe) {
   if (!iframe || event.source !== iframe.contentWindow) return null;
   if (event.origin && !YOUTUBE_MESSAGE_ORIGINS.has(event.origin)) return null;
   if (typeof event.data !== "string") return null;
@@ -71,25 +100,33 @@ function parseYouTubeInfoDelivery(event, iframe) {
   } catch {
     return null;
   }
-  if (!payload || payload.event !== "infoDelivery" || !payload.info || typeof payload.info !== "object") {
-    return null;
+  if (!payload || typeof payload.event !== "string") return null;
+  if (payload.event === "onReady") {
+    return { event: "onReady", info: null };
   }
-  return /** @type {Record<string, unknown>} */ (payload.info);
+  if (payload.event === "infoDelivery" && payload.info && typeof payload.info === "object") {
+    return { event: "infoDelivery", info: /** @type {Record<string, unknown>} */ (payload.info) };
+  }
+  return null;
 }
 
 /**
- * Subscribes a parent window to YouTube `infoDelivery` messages from the matching inline embed iframe.
+ * Subscribes a parent window to YouTube `onReady` and `infoDelivery` messages from the matching inline embed iframe.
  * @param {{
  *   getIframe: () => HTMLIFrameElement | null,
+ *   onReady?: () => void,
  *   onTimeUpdate: (seconds: number) => void,
  *   onStateChange: (playerState: number) => void,
  *   onVideoChange?: (videoId: string) => void,
  *   signal: AbortSignal,
  * }} options
  */
-export function bindYouTubeMessageBridge({ getIframe, onTimeUpdate, onStateChange, onVideoChange, signal }) {
+export function bindYouTubeMessageBridge({ getIframe, onReady, onTimeUpdate, onStateChange, onVideoChange, signal }) {
   window.addEventListener("message", (event) => {
-    const info = parseYouTubeInfoDelivery(event, getIframe());
+    const parsed = parseYouTubeMessage(event, getIframe());
+    if (!parsed) return;
+    onReady?.();
+    const info = parsed.info;
     if (!info) return;
     const videoData = info.videoData && typeof info.videoData === "object"
       ? /** @type {Record<string, unknown>} */ (info.videoData)
@@ -163,7 +200,8 @@ export function buildDocumentPipUrl({
 
 /**
  * Binds a minimal scroll-triggered mini-player in the bottom-right corner of the viewport
- * without reparenting the active iframe in the DOM.
+ * using native `IntersectionObserver` (without `scroll` listeners or iframe reparenting).
+ * Suppresses auto-floating when playback is paused while docked in view.
  * @param {{
  *   slot: HTMLElement,
  *   shell: HTMLElement,
@@ -175,74 +213,117 @@ export function createScrollMiniPlayer({ slot, shell, onFloatChange }) {
   let visible = false;
   let dismissed = false;
   let suspended = false;
+  let paused = false;
   let outOfView = false;
   let floating = false;
+  let hasObserved = false;
+  let navHeight = 64;
   const listeners = new AbortController();
 
-  function readStickyTop() {
-    const navHeight = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--nav-height")) || 64;
-    const card = slot.closest(".d-card");
-    const catOffset = card instanceof HTMLElement
-      ? (Number.parseFloat(getComputedStyle(card).getPropertyValue("--cover-video-sticky-offset")) || 0)
-      : 0;
-    return navHeight + catOffset;
+  function readNavHeight() {
+    if (typeof getComputedStyle !== "function" || typeof document === "undefined") return 64;
+    const parsed = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--nav-height"));
+    return Number.isFinite(parsed) && parsed >= 0 ? Math.round(parsed) : 64;
   }
 
-  function isSlotScrolledPastTop() {
-    const rect = slot.getBoundingClientRect();
+  /**
+   * Evaluates whether the video slot has scrolled past the sticky site header with hysteresis.
+   * @param {{ top: number, height: number }} rect
+   * @param {number} topEdge
+   */
+  function isPastTopEdge(rect, topEdge) {
     if (rect.height <= 0) return false;
     const ratio = outOfView ? 0.62 : 0.5;
-    return rect.top + rect.height * ratio <= readStickyTop();
+    return rect.top + rect.height * ratio <= topEdge;
   }
 
   function sync() {
-    const shouldFloat = armed && visible && !dismissed && !suspended && outOfView;
+    // Keep an already-floating mini-player open when the user pauses inside it,
+    // but do not pop up a new mini-player when scrolling away from a paused video.
+    const shouldFloat = armed && visible && !dismissed && !suspended && outOfView && (!paused || floating);
     if (shouldFloat === floating) return;
     floating = shouldFloat;
     shell.classList.toggle("is-floating", floating);
     onFloatChange?.(floating);
   }
 
-  function checkScroll() {
-    if (!visible || !armed) return;
-    const nextOut = isSlotScrolledPastTop();
-    if (nextOut !== outOfView) {
-      outOfView = nextOut;
-      if (!outOfView) dismissed = false;
-      sync();
-    }
+  /** @param {boolean} nextOut */
+  function applyOutOfView(nextOut) {
+    if (nextOut === outOfView) return;
+    outOfView = nextOut;
+    if (!outOfView) dismissed = false;
+    sync();
   }
 
   /** @type {IntersectionObserver | null} */
   let observer = null;
-  if (typeof IntersectionObserver === "function") {
-    observer = new IntersectionObserver(() => checkScroll(), { threshold: [0, 0.25, 0.5, 1] });
+
+  function connectObserver() {
+    observer?.disconnect();
+    observer = null;
+    if (typeof IntersectionObserver !== "function") return;
+    navHeight = readNavHeight();
+    observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[entries.length - 1];
+        if (!entry) return;
+        hasObserved = true;
+        if (!visible) return;
+        const topEdge = entry.rootBounds ? entry.rootBounds.top : navHeight;
+        applyOutOfView(isPastTopEdge(entry.boundingClientRect, topEdge));
+      },
+      {
+        rootMargin: `-${navHeight}px 0px 0px 0px`,
+        threshold: [0, 0.25, 0.38, 0.5, 0.62, 1],
+      },
+    );
     observer.observe(slot);
   }
-  window.addEventListener("scroll", checkScroll, { passive: true, signal: listeners.signal });
-  window.addEventListener("resize", checkScroll, { passive: true, signal: listeners.signal });
+
+  function measureOnceIfNeeded() {
+    if (hasObserved || typeof slot.getBoundingClientRect !== "function") return;
+    navHeight = readNavHeight();
+    outOfView = isPastTopEdge(slot.getBoundingClientRect(), navHeight);
+  }
+
+  connectObserver();
+  window.addEventListener("resize", () => {
+    const nextNav = readNavHeight();
+    if (nextNav !== navHeight) connectObserver();
+  }, { passive: true, signal: listeners.signal });
 
   return {
     arm() {
       armed = true;
       dismissed = false;
-      outOfView = isSlotScrolledPastTop();
+      paused = false;
+      measureOnceIfNeeded();
       sync();
     },
     disarm() {
       armed = false;
       dismissed = false;
+      paused = false;
       sync();
     },
     /** @param {boolean} nextVisible */
     setVisible(nextVisible) {
       visible = Boolean(nextVisible);
-      outOfView = visible ? isSlotScrolledPastTop() : false;
+      if (visible) {
+        measureOnceIfNeeded();
+      } else {
+        outOfView = false;
+      }
       sync();
     },
     /** @param {boolean} nextSuspended */
     setSuspended(nextSuspended) {
       suspended = Boolean(nextSuspended);
+      sync();
+    },
+    /** @param {boolean} nextPaused */
+    setPaused(nextPaused) {
+      paused = Boolean(nextPaused);
       sync();
     },
     dismiss() {
@@ -275,14 +356,16 @@ export function createDocumentPipController({ onOpenChange, onClose, onTimeUpdat
   let pipWindow = null;
   /** @type {HTMLIFrameElement | null} */
   let pipIframe = null;
+  let wrapperReady = false;
+  let activeLangKey = "";
   let resumeOnClose = false;
   let suppressCloseCallback = false;
 
   /**
-   * Mounts or updates the same-origin wrapper iframe inside the open Document PiP window.
-   * @param {{ wrapperSrc: string, title: string }} payload
+   * Mounts or replaces the same-origin wrapper iframe inside the open Document PiP window.
+   * @param {DocumentPipPayload} payload
    */
-  function mountWrapperInPip({ wrapperSrc, title }) {
+  function mountWrapperInPip({ wrapperSrc, title, langKey = "" }) {
     if (!pipWindow || pipWindow.closed) return;
     const doc = pipWindow.document;
     doc.title = title;
@@ -296,6 +379,40 @@ export function createDocumentPipController({ onOpenChange, onClose, onTimeUpdat
     doc.body.innerHTML = "";
     doc.body.append(iframe);
     pipIframe = iframe;
+    wrapperReady = false;
+    activeLangKey = langKey;
+  }
+
+  /**
+   * Attempts an instant in-place video switch inside the open Document PiP wrapper via `postMessage`.
+   * @param {DocumentPipPayload} payload
+   * @returns {boolean}
+   */
+  function trySeamlessPipSwitch(payload) {
+    if (!pipWindow || pipWindow.closed || !pipIframe?.contentWindow) return false;
+    if (!wrapperReady || !payload.videoId || !payload.langKey || payload.langKey !== activeLangKey) {
+      return false;
+    }
+    const targetOrigin = typeof window !== "undefined" && /^https?:\/\//i.test(window.location.origin)
+      ? window.location.origin
+      : "*";
+    try {
+      pipWindow.document.title = payload.title;
+      pipIframe.title = payload.title;
+      pipIframe.contentWindow.postMessage(
+        {
+          type: "unisearch-pip-load",
+          videoId: payload.videoId,
+          start: Math.max(0, Math.floor(Number(payload.start) || 0)),
+          playlistIds: Array.isArray(payload.playlistIds) ? payload.playlistIds : [],
+          title: payload.title,
+        },
+        targetOrigin,
+      );
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   /** @param {MessageEvent} event */
@@ -305,6 +422,7 @@ export function createDocumentPipController({ onOpenChange, onClose, onTimeUpdat
     if (expectedOrigin && event.origin && event.origin !== expectedOrigin) return;
     const data = /** @type {Record<string, unknown> | null} */ (event.data && typeof event.data === "object" ? event.data : null);
     if (!data || data.type !== "unisearch-pip-yt") return;
+    wrapperReady = true;
     if (typeof data.videoId === "string" && data.videoId) {
       onVideoChange?.(data.videoId);
     }
@@ -321,6 +439,8 @@ export function createDocumentPipController({ onOpenChange, onClose, onTimeUpdat
     const silent = suppressCloseCallback;
     pipWindow = null;
     pipIframe = null;
+    wrapperReady = false;
+    activeLangKey = "";
     resumeOnClose = false;
     suppressCloseCallback = false;
     onOpenChange?.(false);
@@ -332,14 +452,14 @@ export function createDocumentPipController({ onOpenChange, onClose, onTimeUpdat
     isOpen: () => Boolean(pipWindow && !pipWindow.closed),
     /**
      * Opens the native browser PiP window (must be called directly from a user click gesture).
-     * @param {{ wrapperSrc: string, title: string }} payload
+     * @param {DocumentPipPayload} payload
      * @returns {Promise<boolean>}
      */
     async open(payload) {
       const api = getDocumentPipApi();
       if (!api) return false;
       if (pipWindow && !pipWindow.closed) {
-        mountWrapperInPip(payload);
+        if (!trySeamlessPipSwitch(payload)) mountWrapperInPip(payload);
         return true;
       }
       try {
@@ -366,9 +486,10 @@ export function createDocumentPipController({ onOpenChange, onClose, onTimeUpdat
         return false;
       }
     },
-    /** @param {{ wrapperSrc: string, title: string }} payload */
+    /** @param {DocumentPipPayload} payload */
     update(payload) {
-      if (pipWindow && !pipWindow.closed) {
+      if (!pipWindow || pipWindow.closed) return;
+      if (!trySeamlessPipSwitch(payload)) {
         mountWrapperInPip(payload);
       }
     },
