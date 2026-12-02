@@ -12,6 +12,31 @@ import { catalogStudyLevelFromProfile } from "./unifit-explanation.js";
 
 export { hasProfileForRanking };
 
+const CATALOG_URL_FILTER_KEYS = [
+    "country",
+    "region",
+    "city",
+    "study_level",
+    "funding_type",
+    "cost_basis",
+    "min_tuition",
+    "max_tuition",
+    "only_reviewed",
+];
+
+/**
+ * Determine whether URL search params explicitly define a shared/bookmarked catalog filter view.
+ * @param {URLSearchParams | null | undefined} params
+ * @returns {boolean}
+ */
+export function hasUrlCatalogFilters(params) {
+    if (!(params instanceof URLSearchParams)) return false;
+    return CATALOG_URL_FILTER_KEYS.some((key) => {
+        if (!params.has(key)) return false;
+        return String(params.get(key) || "").trim() !== "";
+    });
+}
+
 /**
  * Normalize a catalog funding filter value.
  * @param {unknown} value
@@ -164,11 +189,13 @@ export function createInitialCatalogState({ pageParams, savedState: storedState,
     const tabFromSaved = storedState.activeTab || null;
     const initialTab = normalizeUniversitiesTab(tabFromUrl || tabFromSaved || "catalog");
 
-    // The saved view lists every saved university: the catalog's stored filters do not apply
-    // there, and its own filter changes are not stored. Sort, view mode, and UniFit
-    // preferences are the user's choices for any list, so they carry over.
+    // The saved view lists every saved university, and a URL carrying explicit catalog filters
+    // opens that shared filter selection without mixing in the recipient's stored filters or profile level.
+    // Sort, view mode, and UniFit preferences carry over when not overridden by the URL.
     const savedView = isSavedViewParams(pageParams);
-    const savedState = savedView
+    const hasSharedUrlFilters = !savedView && hasUrlCatalogFilters(pageParams);
+    const ignoreStoredCatalogFilters = savedView || hasSharedUrlFilters;
+    const savedState = ignoreStoredCatalogFilters
         ? {
             sort: storedState.sort,
             viewMode: storedState.viewMode,
@@ -184,7 +211,8 @@ export function createInitialCatalogState({ pageParams, savedState: storedState,
     const pageParamsSort = pageParams.get("sort");
     const pageParamsQ = pageParams.get("q");
     const initialQ = String(pageParamsQ !== null ? pageParamsQ : (savedState.q || "")).trim();
-    const defaultSortMode = initialQ ? "relevance" : (hasProfileForRanking(loadProfile()) ? "uni_ai" : "name_asc");
+    const hasProfile = hasProfileForRanking(loadProfile());
+    const defaultSortMode = initialQ ? "relevance" : (hasProfile ? "uni_ai" : "name_asc");
 
     let initialMin = convertSavedTuitionBound(savedState.min_tuition, {
         savedCurrency: savedState.currency,
@@ -211,8 +239,8 @@ export function createInitialCatalogState({ pageParams, savedState: storedState,
         resolvedSort = "relevance";
     }
 
-    // The profile suggests the level filter; the saved view lists every saved university.
-    const levelFilter = savedView
+    // The profile suggests the level filter; saved views and shared filter URLs do not inject it.
+    const levelFilter = ignoreStoredCatalogFilters
         ? { study_level: "", profile_level_seed: storedState.profile_level_seed }
         : applyProfileLevelDefault(savedState.study_level, savedState.profile_level_seed, catalogStudyLevelFromProfile(loadProfile()));
 
@@ -222,7 +250,7 @@ export function createInitialCatalogState({ pageParams, savedState: storedState,
         region: savedState.region || "",
         city: savedState.city || "",
         study_level: levelFilter.study_level,
-        funding_type: savedView ? "" : normalizeFundingFilter(savedState.funding_type),
+        funding_type: ignoreStoredCatalogFilters ? "" : normalizeFundingFilter(savedState.funding_type),
         profile_level_seed: levelFilter.profile_level_seed,
         currency: currentCurrency,
         min_tuition: initialMin,

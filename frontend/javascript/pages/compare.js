@@ -56,6 +56,7 @@ import {
 import { getFinanceForChoice, renderAdmissionSection } from "./university/render-sections.js";
 import { loadPhotoCredits } from "./university/cover-credit.js";
 import { mountReviewedComparison, openUniversitySwapDialog } from "./universities/compare-reviewed.js";
+import { compareShareButtonHtml, handleCompareShareClick } from "./universities/compare-share.js";
 import { initUniversityTranslations } from "../university-translations.js";
 
 const COMPARE_PAIR_SIZE = 2;
@@ -322,6 +323,7 @@ async function renderCompareResults(container, { pushState = false } = {}) {
         <h2>${escapeHtml(t("universities.compare.results.title", "University comparison"))}</h2>
       </div>
       <div class="compare-results-actions">
+        ${compareShareButtonHtml({ extraClass: "ui-btn--ghost compare-results-action compare-results-action--ghost" })}
         <button class="ui-btn ui-btn--ghost compare-results-action compare-results-action--ghost" type="button" data-action="back-to-tracks" title="${escapeHtmlAttr(t("universities.compare.back_to_tracks"))}">
           ${heroIcon("arrow-left", "ui-icon ui-icon--16")}
           <span>${escapeHtml(t("universities.compare.back_to_tracks"))}</span>
@@ -378,6 +380,14 @@ function bindCompareEvents(container) {
   container.dataset.boundEvents = "1";
 
   container.addEventListener("click", async (event) => {
+    const shareBtn = event.target.closest("[data-compare-share]");
+    if (shareBtn && !reviewedView) {
+      event.preventDefault();
+      syncUrlWithState(currentStage);
+      await handleCompareShareClick(shareBtn, window.location.href);
+      return;
+    }
+
     const actionBtn = event.target.closest("[data-action]");
     if (!actionBtn) return;
     const action = actionBtn.getAttribute("data-action");
@@ -594,9 +604,8 @@ export async function initComparePage() {
     ignoreProfileUpdates = false;
     const reviewedCount = universities.filter(hasReviewedAdmissions).length;
     if (reviewedCount === COMPARE_PAIR_SIZE) {
-      // The reviewed comparison has one stage; an older configure link opens the results.
+      // The reviewed comparison has one stage and owns its URL parameters (ids + per-slot program/route/fee).
       currentStage = "results";
-      syncUrlWithState("results");
       reviewedView = mountReviewedComparison(container, universities, comparePhotos);
       await reviewedView.ready;
       return;

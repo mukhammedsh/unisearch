@@ -20,6 +20,7 @@ import {
   createInitialCatalogState,
   hasProfileEvidence,
   hasProfileForRanking,
+  hasUrlCatalogFilters,
   normalizeCompareIdList,
   parseCompareIds,
   readPageParams,
@@ -323,4 +324,57 @@ test("price fields show grouped digits and read them back as whole amounts", () 
   assert.ok(Number.isNaN(parseTuitionInput("")));
   assert.ok(Number.isNaN(parseTuitionInput("12abc")));
   assert.equal(formatTuitionInput("not a number"), "");
+});
+
+test("shared catalog filter URLs ignore stored local filters and skip profile level seeding", () => {
+  const usdLimits = getFilterLimits("USD");
+  saveProfile({ studyLevel: "Master", exams: [], languages: [] });
+
+  assert.equal(hasUrlCatalogFilters(new URLSearchParams("")), false);
+  assert.equal(hasUrlCatalogFilters(new URLSearchParams("?sort=rank_asc&view=list")), false);
+  assert.equal(hasUrlCatalogFilters(new URLSearchParams("?country=United+States")), true);
+  assert.equal(hasUrlCatalogFilters(new URLSearchParams("?funding_type=grant")), true);
+
+  const storedState = {
+    q: "NU",
+    country: "Kazakhstan",
+    region: "Almaty",
+    city: "Almaty",
+    study_level: "bachelor",
+    funding_type: "grant",
+    min_tuition: 5000,
+    max_tuition: 15000,
+    cost_basis: "tuition",
+    only_reviewed: true,
+    sort: "uni_ai",
+    viewMode: "list",
+  };
+  const sharedSearch = "?country=United+States&sort=rank_asc";
+  global.window.location = {
+    protocol: "http:",
+    hostname: "localhost",
+    pathname: "/",
+    search: sharedSearch,
+    href: `http://localhost/${sharedSearch}`,
+  };
+
+  const { state } = createInitialCatalogState({
+    pageParams: new URLSearchParams(sharedSearch),
+    savedState: storedState,
+    currentCurrency: "USD",
+    currentLimits: usdLimits,
+  });
+  applyUrlParamsToState(state, { currentCurrency: "USD", currentLimits: usdLimits });
+
+  assert.equal(state.country, "United States");
+  assert.equal(state.region, "");
+  assert.equal(state.city, "");
+  assert.equal(state.q, "");
+  assert.equal(state.study_level, "");
+  assert.equal(state.funding_type, "");
+  assert.equal(state.cost_basis, "annual_total");
+  assert.equal(state.only_reviewed, false);
+  assert.equal(state.min_tuition, usdLimits.min);
+  assert.equal(state.max_tuition, usdLimits.max);
+  assert.equal(state.sort, "rank_asc");
 });
