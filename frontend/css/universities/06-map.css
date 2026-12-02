@@ -34,6 +34,14 @@
   box-shadow: none;
 }
 
+.u-map-container.leaflet-container {
+  background: var(--surface-solid);
+}
+
+.u-map-container .leaflet-tile-pane {
+  filter: var(--cover-map-tile-filter);
+}
+
 .u-map-container .leaflet-control-zoom {
   overflow: hidden;
   border: none;
