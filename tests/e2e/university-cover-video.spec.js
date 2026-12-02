@@ -132,12 +132,35 @@ test("video mode supports header-style flag language dropdown, fallback (kk -> r
   await expect(iframe).toHaveCount(1);
   await expect(iframe).toHaveAttribute("src", /^https:\/\/www\.youtube-nocookie\.com\/embed\/dQw4w9WgXcQ\?/);
 
-  // Scroll down past the cover -> shell becomes a true viewport-fixed PiP mini-player.
+  // Clicking the manual Mini-player button opens floating PiP even at the top of the page and shows a dock placeholder.
   const shell = cover.locator(".d-cover-video-shell");
+  await cover.locator('[data-pip-action="toggle-float"]').click();
+  await expect(shell).toHaveClass(/\bis-floating\b/);
+  await expect(cover.locator(".d-cover-video-pip-placeholder")).toBeVisible();
+  await cover.locator('[data-pip-action="dock"]').click();
+  await expect(shell).not.toHaveClass(/\bis-floating\b/);
+
+  // Scroll down past half the cover -> shell becomes a true viewport-fixed PiP mini-player and category bar sticks above section tabs.
   await page.evaluate(() => window.scrollTo(0, 650));
   await expect(shell).toHaveClass(/\bis-floating\b/);
   await expect(shell).toHaveAttribute("data-pip-corner", "bottom-right");
   await expect(shell).toHaveAttribute("data-pip-size", "sm");
+
+  // Verify sticky category bar and section tabs stack cleanly under the header without overlapping.
+  const catBox = await page.locator(".d-cover-video-categories").boundingBox();
+  const tabsNavBox = await page.locator(".d-tabs-nav").boundingBox();
+  expect(catBox.y).toBeGreaterThanOrEqual(50);
+  expect(tabsNavBox.y).toBeGreaterThanOrEqual(catBox.y + catBox.height - 1);
+
+  // Clicking Pause inside PiP keeps PiP open so the user can resume anytime.
+  await shell.locator('[data-pip-action="toggle-play"]').click();
+  await expect(shell).toHaveClass(/\bis-floating\b/);
+
+  // Switching category from the sticky bar while floating keeps PiP open and loads the new category's video.
+  await page.locator('.d-cover-video-categories [data-video-category="student_life"]').click();
+  await expect(shell).toHaveClass(/\bis-floating\b/);
+  await expect(cover.locator(".d-cover-video-iframe")).toHaveAttribute("src", /^https:\/\/www\.youtube-nocookie\.com\/embed\/M7lc1UVf-VE\?/);
+  await page.locator('.d-cover-video-categories [data-video-category="all"]').click();
 
   // Verify the floating PiP sits inside the actual viewport (not trapped inside .d-card).
   const viewport = page.viewportSize();
@@ -155,7 +178,7 @@ test("video mode supports header-style flag language dropdown, fallback (kk -> r
   const barBox = await shell.locator(".d-cover-video-pip-bar").boundingBox();
   await page.mouse.move(barBox.x + 28, barBox.y + barBox.height / 2);
   await page.mouse.down();
-  await page.mouse.move(140, 140, { steps: 6 });
+  await page.mouse.move(140, 180, { steps: 6 });
   await page.mouse.up();
   await expect(shell).toHaveAttribute("data-pip-corner", "top-left");
 

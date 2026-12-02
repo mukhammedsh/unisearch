@@ -60,6 +60,11 @@ export function createVideoStage(cover) {
   stage.hidden = true;
   stage.innerHTML = `
     <div class="d-cover-video-slot">
+      <div class="d-cover-video-pip-placeholder" aria-hidden="true">
+        ${heroIcon("window", "ui-icon ui-icon--24")}
+        <span class="d-cover-video-pip-placeholder-text">${escapeHtml(t("university.video.pip_active_notice", "Playing in mini-player"))}</span>
+        <button type="button" class="ui-btn ui-btn--sm d-cover-video-pip-dock-btn" data-pip-action="dock">${escapeHtml(t("university.video.pip_dock", "Return here"))}</button>
+      </div>
       <div class="d-cover-video-shell" data-pip-corner="bottom-right" data-pip-size="sm">
         <div class="d-cover-video-pip-bar">
           <span class="d-cover-video-pip-grip" aria-hidden="true"></span>
@@ -88,7 +93,12 @@ export function createVideoStage(cover) {
         <div class="d-cover-video-frame"></div>
       </div>
     </div>
-    <div class="d-cover-video-lang"></div>
+    <div class="d-cover-video-top-controls">
+      <button type="button" class="ui-btn ui-btn--icon d-cover-video-pip-trigger" data-pip-action="toggle-float" aria-pressed="false" aria-label="${escapeHtmlAttr(t("university.video.pip_open", "Mini-player"))}" title="${escapeHtmlAttr(t("university.video.pip_open", "Mini-player"))}">
+        ${heroIcon("window", "ui-icon ui-icon--16")}
+      </button>
+      <div class="d-cover-video-lang"></div>
+    </div>
     <div class="d-gallery-navigation d-cover-video-nav" hidden>
       <button type="button" class="d-gallery-button d-gallery-button--previous" aria-label="${escapeHtmlAttr(t("university.video.previous", "Previous video"))}">
         ${heroIcon("chevron-left", "ui-icon ui-icon--20")}
@@ -102,19 +112,26 @@ export function createVideoStage(cover) {
   `;
   cover.append(stage);
 
+  // Mount directly inside `.d-card` after `.d-gallery` so `position: sticky` stays pinned across the entire card.
   const categoryBar = document.createElement("div");
   categoryBar.className = "d-cover-video-categories";
   categoryBar.hidden = true;
-  if (cover.parentElement) {
-    cover.insertAdjacentElement("afterend", categoryBar);
+  const stickyAnchor = cover.closest(".d-gallery") || cover;
+  if (stickyAnchor.parentElement) {
+    stickyAnchor.insertAdjacentElement("afterend", categoryBar);
   }
 
   const nav = /** @type {HTMLElement} */ (stage.querySelector(".d-cover-video-nav"));
   return {
     stage,
     categoryBar,
+    card: /** @type {HTMLElement | null} */ (cover.closest(".d-card")),
     slot: /** @type {HTMLElement} */ (stage.querySelector(".d-cover-video-slot")),
     shell: /** @type {HTMLElement} */ (stage.querySelector(".d-cover-video-shell")),
+    pipPlaceholder: /** @type {HTMLElement} */ (stage.querySelector(".d-cover-video-pip-placeholder")),
+    pipPlaceholderText: /** @type {HTMLElement} */ (stage.querySelector(".d-cover-video-pip-placeholder-text")),
+    pipDockBtn: /** @type {HTMLButtonElement} */ (stage.querySelector('[data-pip-action="dock"]')),
+    pipTriggerBtn: /** @type {HTMLButtonElement} */ (stage.querySelector('[data-pip-action="toggle-float"]')),
     pipBar: /** @type {HTMLElement} */ (stage.querySelector(".d-cover-video-pip-bar")),
     pipTitle: /** @type {HTMLElement} */ (stage.querySelector(".d-cover-video-pip-title")),
     pipTogglePlayBtn: /** @type {HTMLButtonElement} */ (stage.querySelector('[data-pip-action="toggle-play"]')),
@@ -134,15 +151,49 @@ export function createVideoStage(cover) {
 }
 
 /**
- * Updates the PiP resize and Play/Pause icon buttons to reflect current state.
+ * Syncs `--cover-video-sticky-offset` on `.d-card` so `.d-tabs-nav` sticks cleanly below the category strip.
+ * @param {HTMLElement | null} card
+ * @param {HTMLElement} categoryBar
+ */
+export function syncStickyCategoryOffset(card, categoryBar) {
+  if (!card) return;
+  if (categoryBar.hidden) {
+    card.style.removeProperty("--cover-video-sticky-offset");
+    return;
+  }
+  const height = Math.round(categoryBar.getBoundingClientRect().height || categoryBar.offsetHeight || 0);
+  if (height > 0) {
+    card.style.setProperty("--cover-video-sticky-offset", `${height}px`);
+  } else {
+    card.style.removeProperty("--cover-video-sticky-offset");
+  }
+}
+
+/**
+ * Updates the PiP resize, Play/Pause, trigger, and placeholder copy to reflect current state and language.
  * @param {{
  *   pipResizeBtn: HTMLButtonElement,
  *   pipTogglePlayBtn: HTMLButtonElement,
+ *   pipTriggerBtn: HTMLButtonElement,
+ *   pipPlaceholder: HTMLElement,
+ *   pipPlaceholderText: HTMLElement,
+ *   pipDockBtn: HTMLButtonElement,
  *   isLarge: boolean,
  *   isPlaying: boolean,
+ *   isFloating: boolean,
  * }} options
  */
-export function updatePipControlIcons({ pipResizeBtn, pipTogglePlayBtn, isLarge, isPlaying }) {
+export function updatePipControlIcons({
+  pipResizeBtn,
+  pipTogglePlayBtn,
+  pipTriggerBtn,
+  pipPlaceholder,
+  pipPlaceholderText,
+  pipDockBtn,
+  isLarge,
+  isPlaying,
+  isFloating,
+}) {
   pipResizeBtn.innerHTML = isLarge
     ? heroIcon("arrows-pointing-in", "ui-icon ui-icon--16")
     : heroIcon("arrows-pointing-out", "ui-icon ui-icon--16");
@@ -154,6 +205,16 @@ export function updatePipControlIcons({ pipResizeBtn, pipTogglePlayBtn, isLarge,
   pipTogglePlayBtn.innerHTML = isPlaying
     ? heroIcon("pause", "ui-icon ui-icon--16")
     : heroIcon("play", "ui-icon ui-icon--16");
+  const pipLabel = isFloating
+    ? t("university.video.pip_dock", "Return here")
+    : t("university.video.pip_open", "Mini-player");
+  pipTriggerBtn.setAttribute("aria-label", pipLabel);
+  pipTriggerBtn.setAttribute("title", pipLabel);
+  pipTriggerBtn.setAttribute("aria-pressed", isFloating ? "true" : "false");
+  pipTriggerBtn.classList.toggle("is-active", isFloating);
+  pipPlaceholder.setAttribute("aria-hidden", isFloating ? "false" : "true");
+  pipPlaceholderText.textContent = t("university.video.pip_active_notice", "Playing in mini-player");
+  pipDockBtn.textContent = t("university.video.pip_dock", "Return here");
 }
 
 /**

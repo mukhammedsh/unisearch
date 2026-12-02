@@ -23,6 +23,7 @@ import {
   renderCategoryBar,
   renderLanguageControl,
   renderVideoFacade,
+  syncStickyCategoryOffset,
   updatePipControlIcons,
 } from "./cover-video-view.js";
 
@@ -107,20 +108,25 @@ function bindYouTubeMessageBridge({ getIframe, onTimeUpdate, onStateChange, sign
  *   signal: AbortSignal,
  *   onStep: (direction: number) => boolean,
  *   onTogglePlay: () => void,
+ *   onToggleFloat: () => void,
+ *   onDockPip: () => void,
  *   onResize: () => void,
  *   onClosePip: () => void,
  *   onSelectCategory: (category: string) => void,
  * }} options
  */
-function bindVideoControls({ cover, ui, signal, onStep, onTogglePlay, onResize, onClosePip, onSelectCategory }) {
+function bindVideoControls({ cover, ui, signal, onStep, onTogglePlay, onToggleFloat, onDockPip, onResize, onClosePip, onSelectCategory }) {
   ui.prevBtn.addEventListener("click", () => onStep(-1), { signal });
   ui.nextBtn.addEventListener("click", () => onStep(1), { signal });
   ui.pipPrevBtn.addEventListener("click", () => onStep(-1), { signal });
   ui.pipNextBtn.addEventListener("click", () => onStep(1), { signal });
   ui.pipTogglePlayBtn.addEventListener("click", onTogglePlay, { signal });
+  ui.pipTriggerBtn.addEventListener("click", onToggleFloat, { signal });
+  ui.pipDockBtn.addEventListener("click", onDockPip, { signal });
   ui.pipResizeBtn.addEventListener("click", onResize, { signal });
   ui.pipReturnBtn.addEventListener("click", () => {
     const behavior = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ? "auto" : "smooth";
+    onDockPip();
     cover.scrollIntoView({ behavior, block: "start" });
   }, { signal });
   ui.pipCloseBtn.addEventListener("click", onClosePip, { signal });
@@ -182,14 +188,12 @@ function createPlaybackSession({ frame, pipTitle, widgetId, pip, onPlaybackState
         if (activeVideoId) clearVideoProgress(activeVideoId);
         lastKnownTime = 0;
         playing = false;
-        pip.setPlaying(false);
+        pip.disarm();
       } else if (playerState === 1 || playerState === 3) {
         playing = true;
-        pip.setPlaying(true);
       } else if (playerState === 2) {
         flushTimecode();
         playing = false;
-        pip.setPlaying(false);
       }
       onPlaybackStateChange();
     },
@@ -217,7 +221,7 @@ function createPlaybackSession({ frame, pipTitle, widgetId, pip, onPlaybackState
         start: savedStart,
       });
       iframe.title = title;
-      iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+      iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen";
       iframe.referrerPolicy = "strict-origin-when-cross-origin";
       iframe.allowFullscreen = true;
       iframe.addEventListener("load", () => {
@@ -243,7 +247,6 @@ function createPlaybackSession({ frame, pipTitle, widgetId, pip, onPlaybackState
       playing = !playing;
       sendYouTubeCommand(activeIframe, playing ? "playVideo" : "pauseVideo");
       if (!playing) flushTimecode();
-      pip.setPlaying(playing);
       onPlaybackStateChange();
     },
     pauseAndDismissPip() {
@@ -269,7 +272,29 @@ function createPlaybackSession({ frame, pipTitle, widgetId, pip, onPlaybackState
 }
 
 /**
- * Mounts the university cover video gallery inside `.d-cover` (and optional category tabs in `.d-gallery`).
+ * Resolves initial language, category, and video index from persisted per-university preferences.
+ * @param {string} universityId
+ * @param {NormalizedUniversityVideo[]} allVideos
+ * @param {string[]} availableLanguages
+ */
+function resolveInitialGalleryState(universityId, allVideos, availableLanguages) {
+  const saved = readUniversityVideoState(universityId);
+  const userPickedLanguage = Boolean(saved.language && availableLanguages.includes(saved.language));
+  const selectedLanguage = userPickedLanguage
+    ? saved.language
+    : (pickDefaultVideoLanguage(availableLanguages, getCurrentLanguage()) || "");
+  const selectedCategory = saved.category || "all";
+  let currentIndex = 0;
+  if (saved.videoId) {
+    const matchIdx = filterVideos(allVideos, { language: selectedLanguage, category: selectedCategory })
+      .findIndex((item) => item.id === saved.videoId);
+    if (matchIdx >= 0) currentIndex = matchIdx;
+  }
+  return { userPickedLanguage, selectedLanguage, selectedCategory, currentIndex };
+}
+
+/**
+ * Mounts the university cover video gallery inside `.d-cover` (and optional sticky category tabs in `.d-card`).
  * @param {HTMLElement} cover
  * @param {{
  *   universityId?: string,
@@ -284,29 +309,23 @@ export function mountCoverVideo(cover, { universityId = "", videos, universityNa
   const widgetId = ++videoSelectCounter;
   const selectId = `${VIDEO_LANG_SELECT_PREFIX}-${widgetId}`;
   const ui = createVideoStage(cover);
+  let syncIcons = () => {};
   const pip = bindFloatingVideoPlayer({
     slot: ui.slot,
     shell: ui.shell,
     dragHandle: ui.pipBar,
-    onFloatChange: (isFloating) => ui.stage.classList.toggle("has-floating-video", isFloating),
+    onFloatChange: (isFloating) => {
+      ui.stage.classList.toggle("has-floating-video", isFloating);
+      syncIcons();
+    },
   });
 
-  const savedState = readUniversityVideoState(universityId);
+  const initial = resolveInitialGalleryState(universityId, allVideos, availableLanguages);
   let visible = false;
   let disposed = false;
-  let userPickedLanguage = Boolean(savedState.language && availableLanguages.includes(savedState.language));
-  let selectedLanguage = userPickedLanguage
-    ? savedState.language
-    : (pickDefaultVideoLanguage(availableLanguages, getCurrentLanguage()) || "");
-  let selectedCategory = savedState.category || "all";
-  let currentIndex = 0;
+  let { userPickedLanguage, selectedLanguage, selectedCategory, currentIndex } = initial;
 
   const activeVideos = () => filterVideos(allVideos, { language: selectedLanguage, category: selectedCategory });
-  if (savedState.videoId) {
-    const matchIdx = activeVideos().findIndex((item) => item.id === savedState.videoId);
-    if (matchIdx >= 0) currentIndex = matchIdx;
-  }
-
   const currentVideo = () => {
     const list = activeVideos();
     if (!list.length) return null;
@@ -314,7 +333,6 @@ export function mountCoverVideo(cover, { universityId = "", videos, universityNa
     return list[currentIndex];
   };
 
-  let syncIcons = () => {};
   const playback = createPlaybackSession({
     frame: ui.frame,
     pipTitle: ui.pipTitle,
@@ -326,8 +344,13 @@ export function mountCoverVideo(cover, { universityId = "", videos, universityNa
   syncIcons = () => updatePipControlIcons({
     pipResizeBtn: ui.pipResizeBtn,
     pipTogglePlayBtn: ui.pipTogglePlayBtn,
+    pipTriggerBtn: ui.pipTriggerBtn,
+    pipPlaceholder: ui.pipPlaceholder,
+    pipPlaceholderText: ui.pipPlaceholderText,
+    pipDockBtn: ui.pipDockBtn,
     isLarge: pip.getSize() === "md",
     isPlaying: playback.isPlaying(),
+    isFloating: pip.isFloating(),
   });
 
   const persistSelection = () => writeUniversityVideoState(universityId, {
@@ -365,6 +388,7 @@ export function mountCoverVideo(cover, { universityId = "", videos, universityNa
       langVideos: filterVideos(allVideos, { language: selectedLanguage }),
       selectedCategory,
     });
+    syncStickyCategoryOffset(ui.card, ui.categoryBar);
   };
 
   function renderAll() {
@@ -387,6 +411,7 @@ export function mountCoverVideo(cover, { universityId = "", videos, universityNa
     });
     renderCategories();
     renderStageMedia();
+    syncIcons();
   }
 
   /** @param {number} direction */
@@ -410,6 +435,15 @@ export function mountCoverVideo(cover, { universityId = "", videos, universityNa
     signal: listeners.signal,
     onStep: step,
     onTogglePlay: playback.togglePlay,
+    onToggleFloat: () => {
+      if (pip.isFloating()) {
+        pip.unpin();
+        return;
+      }
+      if (!playback.isMounted()) startPlayback();
+      pip.pin();
+    },
+    onDockPip: () => pip.unpin(),
     onResize: () => {
       pip.toggleSize();
       syncIcons();
@@ -419,7 +453,6 @@ export function mountCoverVideo(cover, { universityId = "", videos, universityNa
       if (nextCategory === selectedCategory) return;
       selectedCategory = nextCategory;
       currentIndex = 0;
-      playback.stop();
       renderCategories();
       renderStageMedia();
       persistSelection();
@@ -427,6 +460,7 @@ export function mountCoverVideo(cover, { universityId = "", videos, universityNa
   });
 
   bindFacadeSwipe(ui.frame, playback.isMounted, step, listeners.signal);
+  window.addEventListener("resize", () => syncStickyCategoryOffset(ui.card, ui.categoryBar), { passive: true, signal: listeners.signal });
   window.addEventListener("languageChanged", () => {
     if (disposed) return;
     if (!userPickedLanguage) {
@@ -442,7 +476,6 @@ export function mountCoverVideo(cover, { universityId = "", videos, universityNa
   }, { signal: listeners.signal });
 
   renderAll();
-  syncIcons();
 
   return {
     show() {
@@ -460,6 +493,7 @@ export function mountCoverVideo(cover, { universityId = "", videos, universityNa
       pip.setVisible(false);
       ui.stage.hidden = true;
       ui.categoryBar.hidden = true;
+      syncStickyCategoryOffset(ui.card, ui.categoryBar);
       cover.classList.remove("is-cover-video");
     },
     step,
@@ -472,6 +506,7 @@ export function mountCoverVideo(cover, { universityId = "", videos, universityNa
       cover.classList.remove("is-cover-video");
       ui.stage.remove();
       ui.categoryBar.remove();
+      ui.card?.style.removeProperty("--cover-video-sticky-offset");
     },
   };
 }
