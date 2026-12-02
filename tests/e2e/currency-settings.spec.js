@@ -31,16 +31,25 @@ test.describe("Settings Modal — Multi-Currency Controls", () => {
         const modal = page.locator("#settingsModal");
         const title = modal.getByRole("heading", { level: 2 });
         const appearance = modal.getByRole("heading", { level: 3, name: "Appearance" });
-        const browsing = modal.getByRole("heading", { level: 3, name: "Browsing" });
+        const data = modal.getByRole("heading", { level: 3, name: "Data on this device" });
+        const backup = modal.getByRole("heading", { level: 4, name: "Backup and transfer" });
         await expect(title).toBeVisible();
         await expect(modal).not.toHaveAttribute("data-scrolled", "");
         await expect(appearance).toHaveCSS("font-weight", "600");
+        await expect(appearance).toHaveCSS("border-block-start-width", "0px");
+        await expect(data).toHaveCSS("border-block-start-width", "1px");
+        const fontSize = heading => heading.evaluate(node => parseFloat(getComputedStyle(node).fontSize));
+        expect(await fontSize(data)).toBeGreaterThan(await fontSize(backup));
+        expect(await fontSize(title)).toBeGreaterThan(await fontSize(data));
         const titlePosition = await title.boundingBox();
         const appearancePosition = await appearance.boundingBox();
         const titleInset = await appearance.evaluate(node => parseFloat(getComputedStyle(node).paddingInlineStart));
         expect(appearancePosition.x + titleInset).toBeCloseTo(titlePosition.x);
-        expect(appearancePosition.y - titlePosition.y - titlePosition.height)
-          .toBeLessThan(await browsing.evaluate(node => parseFloat(getComputedStyle(node).paddingBlockStart)));
+        const groupSpacing = await data.evaluate(node => {
+          const style = getComputedStyle(node);
+          return parseFloat(style.marginBlockStart) + parseFloat(style.paddingBlockStart);
+        });
+        expect(appearancePosition.y - titlePosition.y - titlePosition.height).toBeLessThan(groupSpacing);
 
         const clear = modal.locator("#settingsClearRecentBtn");
         await expect(clear).toHaveText("Clear history (1)");

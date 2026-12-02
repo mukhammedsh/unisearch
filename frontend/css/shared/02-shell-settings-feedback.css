@@ -988,11 +988,17 @@ html.is-reordering-drag :where(button, [data-drag-handle]) {
 
 .settings-section-title {
   margin: 0;
-  padding: var(--space-5) var(--space-3) var(--space-1);
+  padding-block: var(--space-3) var(--space-1);
+  padding-inline: var(--space-3);
   color: var(--text);
-  font-size: var(--text-base);
+  font-size: var(--text-md);
   font-weight: var(--font-weight-semibold);
   line-height: var(--leading-tight);
+}
+
+.settings-section-title:not(:first-child) {
+  margin-block-start: var(--space-3);
+  border-block-start: 1px solid var(--line-faint);
 }
 
 .settings-section-title:first-child {
