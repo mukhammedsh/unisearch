@@ -14,6 +14,7 @@ All notable changes to UniSearch are documented here.
 
 ### Changed
 
+- Add a little space between the profile categories on desktop so the list is easier to scan.
 - Clarify Russian and Kazakh labels for test date cutoffs and optional exam scores.
 - Refresh the UniSearch QR code with a larger mini-logo and the current teal brand color.
 - Expand the recently viewed universities list from 6 visible / 12 stored entries up to 300 entries in a scrollable dropdown ordered by most recent visit, and record and display the localized visit date for each university while keeping older entries without timestamps compatible.
