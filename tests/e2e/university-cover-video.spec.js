@@ -72,7 +72,9 @@ async function openUniversity(page, id, { lang = "eng", mockVideos = null } = {}
 }
 
 test("hides the Video mode button when a university has no curated videos", async ({ page }) => {
-  await openUniversity(page, "mit-usa-cambridge");
+  await openUniversity(page, "mit-usa-cambridge", {
+    mockVideos: { schema_version: "university-videos-1.0", videos: {} },
+  });
   const modeSwitch = page.locator("#detailCover .d-cover-mode");
   await expect(modeSwitch).toBeVisible();
   await expect(modeSwitch.locator('[data-cover-mode="video"]')).toHaveCount(0);
