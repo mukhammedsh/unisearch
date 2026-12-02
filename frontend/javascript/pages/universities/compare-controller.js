@@ -269,6 +269,18 @@ export function createCompareController({
         });
     };
 
+    const syncSavedFromStorage = () => {
+        const nextIds = readIdListStorage(SAVED_UNIVERSITIES_KEY);
+        const changed = nextIds.length !== savedUniversityIds.size
+            || nextIds.some((id) => !savedUniversityIds.has(id));
+        if (changed) {
+            savedUniversityIds.clear();
+            nextIds.forEach((id) => savedUniversityIds.add(id));
+        }
+        syncCardActionState();
+        return changed;
+    };
+
     const persistSavedAndCompare = () => {
         setComparePairIds(comparePairIds());
         writeIdListStorage(SAVED_UNIVERSITIES_KEY, Array.from(savedUniversityIds));
@@ -392,6 +404,7 @@ export function createCompareController({
 
     const bindEvents = () => {
         mapCardActionHandler = (e) => {
+            if (el.list?.closest?.(".spa-view-parked")) return;
             const target = e.target instanceof Element ? e.target : null;
             const actionBtn = target?.closest(".map-card-wrapper [data-card-action]");
             if (actionBtn) {
@@ -464,6 +477,7 @@ export function createCompareController({
         syncCompareModeControls,
         renderCompareTray,
         syncCardActionState,
+        syncSavedFromStorage,
         toggleCompareUniversity,
         handleCardAction,
         setCompareSelectionMode,

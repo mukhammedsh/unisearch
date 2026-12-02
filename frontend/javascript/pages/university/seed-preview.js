@@ -202,6 +202,6 @@ export function mountUniversitySeedShell(university) {
 
   document.body.classList.toggle("university--reviewed", university?.admissions_catalog?.availability === "reviewed");
   cardEl.style.display = "block";
-  cardEl.classList.add("is-mounted", "has-cover-handoff");
+  cardEl.classList.add("is-mounted", "has-cover-handoff", "is-cover-entered");
   return true;
 }

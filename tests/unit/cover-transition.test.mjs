@@ -58,6 +58,18 @@ const {
   loadAdmissionsTranslationsForUniversity,
   resetAdmissionsTranslationsCache,
 } = await import("../../frontend/javascript/university-translations.js");
+const {
+  PARKED_VIEW_CLASS,
+  evictParkedCatalog,
+  getParkedCatalogRecord,
+  getParkedCatalogReturnHref,
+  hasMatchingParkedCatalog,
+  isNodeInParkedCatalog,
+  parkCurrentCatalog,
+  registerCatalogLifecycle,
+  resumeParkedCatalog,
+  unregisterCatalogLifecycle,
+} = await import("../../frontend/javascript/components/catalog-keep-alive.js");
 const { clearAdmissionsContextCache } = await import("../../frontend/javascript/pages/university/admissions-controller.js");
 
 test("computeCoveredImageBox preserves natural aspect ratio and vertical focal offset across card and cover", () => {
@@ -449,5 +461,237 @@ test("hasInstantUniversityDetail returns true for preloaded static-snapshot revi
     resetAdmissionsTranslationsCache();
     globalThis.fetch = prevFetch;
     globalThis.window.APP_STATIC_SNAPSHOT = prevSnapshotFlag;
+  }
+});
+
+test("catalog-keep-alive parks, matches, resumes exact DOM node, and enforces LRU(1) eviction", () => {
+  const prevDocument = globalThis.document;
+  const prevHTMLElement = globalThis.HTMLElement;
+  const prevTitle = prevDocument.title;
+
+  class FakeClassList {
+    constructor() {
+      this._set = new Set();
+    }
+    add(...names) {
+      names.forEach((n) => this._set.add(n));
+    }
+    remove(...names) {
+      names.forEach((n) => this._set.delete(n));
+    }
+    contains(name) {
+      return this._set.has(name);
+    }
+  }
+
+  class FakeHTMLElement {
+    constructor(tagName, id = "") {
+      this.tagName = String(tagName).toUpperCase();
+      this.id = id;
+      this.classList = new FakeClassList();
+      this.attrs = new Map();
+      this.children = [];
+      this.parentNode = null;
+      this.inert = false;
+      this.dataset = {};
+    }
+    get isConnected() {
+      let cur = this;
+      while (cur) {
+        if (cur === fakeBody) return true;
+        cur = cur.parentNode;
+      }
+      return false;
+    }
+    setAttribute(name, value) {
+      this.attrs.set(name, String(value));
+    }
+    getAttribute(name) {
+      return this.attrs.has(name) ? this.attrs.get(name) : null;
+    }
+    removeAttribute(name) {
+      if (name === "id") this.id = "";
+      this.attrs.delete(name);
+    }
+    append(...nodes) {
+      for (const node of nodes) {
+        if (node.parentNode) node.remove();
+        node.parentNode = this;
+        this.children.push(node);
+      }
+    }
+    prepend(...nodes) {
+      for (const node of [...nodes].reverse()) {
+        if (node.parentNode) node.remove();
+        node.parentNode = this;
+        this.children.unshift(node);
+      }
+    }
+    remove() {
+      if (!this.parentNode) return;
+      this.parentNode.children = this.parentNode.children.filter((c) => c !== this);
+      this.parentNode = null;
+    }
+    replaceWith(nextNode) {
+      if (!this.parentNode) return;
+      if (nextNode.parentNode && nextNode !== this) nextNode.remove();
+      const idx = this.parentNode.children.indexOf(this);
+      if (idx >= 0) {
+        nextNode.parentNode = this.parentNode;
+        this.parentNode.children.splice(idx, 1, nextNode);
+        this.parentNode = null;
+      }
+    }
+    contains(target) {
+      if (!target) return false;
+      if (target === this) return true;
+      return this.children.some((child) => child.contains(target));
+    }
+    querySelector(selector) {
+      const listMatch = selector === "#universitiesList";
+      const stack = [...this.children];
+      while (stack.length) {
+        const node = stack.shift();
+        if (listMatch && node.id === "universitiesList") return node;
+        stack.push(...node.children);
+      }
+      return null;
+    }
+  }
+
+  const fakeBody = new FakeHTMLElement("body");
+  const buildCatalogTree = () => {
+    const main = new FakeHTMLElement("main", "mainContent");
+    const list = new FakeHTMLElement("div", "universitiesList");
+    const cardChild = new FakeHTMLElement("a");
+    list.append(cardChild);
+    main.append(list);
+    const footer = new FakeHTMLElement("footer");
+    footer.classList.add("site-footer");
+    return { main, list, cardChild, footer };
+  };
+
+  globalThis.HTMLElement = FakeHTMLElement;
+  globalThis.document = {
+    title: "Catalog — UniSearch",
+    body: fakeBody,
+    querySelector(selector) {
+      if (selector === `main:not(.${PARKED_VIEW_CLASS})`) {
+        return fakeBody.children.find((n) => n.tagName === "MAIN" && !n.classList.contains(PARKED_VIEW_CLASS)) || null;
+      }
+      if (selector === "footer.site-footer") {
+        return fakeBody.children.find((n) => n.tagName === "FOOTER" && n.classList.contains("site-footer")) || null;
+      }
+      return null;
+    },
+  };
+
+  try {
+    evictParkedCatalog();
+    unregisterCatalogLifecycle(null);
+
+    const first = buildCatalogTree();
+    fakeBody.append(first.main, first.footer);
+
+    let pauseCalls = 0;
+    let resumePayloads = [];
+    let disposeCalls = 0;
+    const hooks1 = {
+      pause: () => { pauseCalls += 1; },
+      resume: (payload) => { resumePayloads.push(payload); },
+      dispose: () => { disposeCalls += 1; },
+    };
+    registerCatalogLifecycle(hooks1);
+
+    const catalogUrl = new URL("http://127.0.0.1/index.html?q=mit");
+    const detailUrl = new URL("http://127.0.0.1/universities/mit-usa-cambridge");
+    const parked = parkCurrentCatalog({
+      currentUrl: catalogUrl,
+      targetUrl: detailUrl,
+      scrollY: 420,
+      mode: "map",
+      onlySaved: true,
+      mapState: { center: [42.36, -71.09], zoom: 13 },
+    });
+
+    assert.equal(parked, true);
+    assert.equal(pauseCalls, 1);
+    assert.equal(first.main.classList.contains(PARKED_VIEW_CLASS), true);
+    assert.equal(first.main.getAttribute("aria-hidden"), "true");
+    assert.equal(first.main.inert, true);
+    assert.equal(first.main.id, "");
+    assert.equal(first.footer.isConnected, false);
+    assert.equal(isNodeInParkedCatalog(first.cardChild), true);
+    assert.equal(hasMatchingParkedCatalog(catalogUrl), true);
+    assert.equal(hasMatchingParkedCatalog(new URL("http://127.0.0.1/index.html?q=other")), false);
+    assert.equal(getParkedCatalogReturnHref(detailUrl.href), catalogUrl.href);
+    assert.equal(getParkedCatalogReturnHref("http://127.0.0.1/universities/stanford-usa-stanford"), null);
+
+    const record = getParkedCatalogRecord();
+    assert.equal(record?.mainEl, first.main);
+    assert.equal(record?.scrollY, 420);
+    assert.equal(record?.mode, "map");
+
+    // Mount active university <main> alongside parked catalog, then resume exact DOM node.
+    const uniMain = new FakeHTMLElement("main", "mainContent");
+    const uniFooter = new FakeHTMLElement("footer");
+    uniFooter.classList.add("site-footer");
+    fakeBody.prepend(uniMain);
+    fakeBody.append(uniFooter);
+    globalThis.document.title = "MIT — UniSearch";
+    globalThis.document.body.dataset.page = "university";
+
+    const resumed = resumeParkedCatalog({
+      restoreScroll: true,
+      targetUniversityId: "mit-usa-cambridge",
+      snapToCoords: { lat: 42.36, lon: -71.09 },
+    });
+
+    assert.deepEqual(resumed, {
+      scrollY: 420,
+      mode: "map",
+      mapState: { center: [42.36, -71.09], zoom: 13 },
+    });
+    assert.equal(globalThis.document.querySelector(`main:not(.${PARKED_VIEW_CLASS})`), first.main);
+    assert.equal(first.main.id, "mainContent");
+    assert.equal(first.main.classList.contains(PARKED_VIEW_CLASS), false);
+    assert.equal(first.main.getAttribute("aria-hidden"), null);
+    assert.equal(first.main.inert, false);
+    assert.equal(first.footer.isConnected, true);
+    assert.equal(uniMain.isConnected, false);
+    assert.equal(globalThis.document.title, "Catalog — UniSearch");
+    assert.equal(globalThis.document.body.dataset.page, "universities");
+    assert.equal(resumePayloads.length, 1);
+    assert.equal(resumePayloads[0].scrollY, 420);
+
+    // Re-parking a second catalog must evict the first parked instance (LRU cap = 1).
+    assert.equal(parkCurrentCatalog({ currentUrl: catalogUrl, targetUrl: detailUrl, scrollY: 100 }), true);
+    const second = buildCatalogTree();
+    let secondDisposed = 0;
+    const hooks2 = { pause() {}, resume() {}, dispose: () => { secondDisposed += 1; } };
+    registerCatalogLifecycle(hooks2);
+    fakeBody.prepend(second.main);
+    assert.equal(
+      parkCurrentCatalog({
+        currentUrl: new URL("http://127.0.0.1/index.html?q=stanford"),
+        targetUrl: new URL("http://127.0.0.1/universities/stanford-usa-stanford"),
+        scrollY: 55,
+      }),
+      true,
+    );
+    assert.equal(disposeCalls, 1);
+    assert.equal(first.main.isConnected, false);
+    assert.equal(getParkedCatalogRecord()?.mainEl, second.main);
+
+    evictParkedCatalog();
+    assert.equal(secondDisposed, 1);
+    assert.equal(second.main.isConnected, false);
+    assert.equal(getParkedCatalogRecord(), null);
+  } finally {
+    evictParkedCatalog();
+    unregisterCatalogLifecycle(null);
+    globalThis.document = prevDocument;
+    if (prevDocument) prevDocument.title = prevTitle;
+    globalThis.HTMLElement = prevHTMLElement;
   }
 });

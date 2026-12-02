@@ -444,3 +444,183 @@ test("forward and reverse cover morphs from catalog map mode clean up without co
   await expect(page.locator(".vt-uni-cover-hidden")).toHaveCount(0);
   await expect(page.locator(".has-cover-morph")).toHaveCount(0);
 });
+
+test("cover-morphed university entry never replays detail-enter or motion-backdrop-in after handoff settles", async ({ page }) => {
+  await openCatalogForCards(page, "no-preference");
+  const card = page.locator(".uni-card:not(.is-skeleton)").filter({ has: page.locator(".uni-media-img") }).first();
+  await expect.poll(() => card.locator(".uni-media-img").evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
+  await recordViewTransitions(page);
+
+  await page.evaluate(() => {
+    window.__coverAnimStarts = [];
+    document.addEventListener("animationstart", (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      window.__coverAnimStarts.push({
+        name: event.animationName,
+        id: target?.id || "",
+        isPrimaryCover: Boolean(target?.classList?.contains("d-cover-primary")),
+      });
+    }, true);
+  });
+
+  await card.locator(".uni-card-link-overlay").click();
+  await expect(page.locator("body")).toHaveAttribute("data-page", "university");
+  await expect(page.locator("#detailCard")).toHaveClass(/is-mounted/);
+  await expect(page.locator("#detailCard")).toHaveClass(/is-cover-entered/);
+  await expect.poll(() => page.evaluate(() => window.__vtNames || [])).toContain("::view-transition-group(uni-cover)");
+  await expect(page.locator("#detailCover .d-cover-handoff")).toHaveCount(0);
+  await expect(page.locator(".has-cover-morph")).toHaveCount(0);
+  await expect(page.locator("#detailCover .d-gallery-preview img")).toBeVisible();
+
+  await page.waitForTimeout(80);
+  const animState = await page.evaluate(() => {
+    const detailCard = document.getElementById("detailCard");
+    const primaryImg = document.querySelector("#detailCover .d-gallery-preview img");
+    const runningNames = [detailCard, primaryImg]
+      .filter(Boolean)
+      .flatMap((el) => el.getAnimations().map((anim) => anim.animationName).filter(Boolean));
+    return {
+      cardClasses: detailCard ? Array.from(detailCard.classList) : [],
+      starts: window.__coverAnimStarts || [],
+      runningNames,
+    };
+  });
+
+  expect(animState.cardClasses).toContain("is-cover-entered");
+  expect(
+    animState.starts.filter((entry) => entry.name === "detail-enter" || entry.name === "motion-backdrop-in"),
+  ).toEqual([]);
+  expect(
+    animState.runningNames.filter((name) => name === "detail-enter" || name === "motion-backdrop-in"),
+  ).toEqual([]);
+});
+
+test("reverse cover morph hides cover placeholder background and overlay controls before snapshot", async ({ page }) => {
+  await openCatalogForCards(page, "no-preference");
+  const card = page.locator(".uni-card:not(.is-skeleton)").filter({ has: page.locator(".uni-media-img") }).first();
+  await expect.poll(() => card.locator(".uni-media-img").evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
+
+  await card.locator(".uni-card-link-overlay").click();
+  await expect(page.locator("body")).toHaveAttribute("data-page", "university");
+  await expect(page.locator("#detailCard")).toHaveClass(/is-mounted/);
+  await expect(page.locator("#detailCover .d-cover-handoff")).toHaveCount(0);
+  await expect(page.locator("#detailCover .d-gallery-preview img")).toBeVisible();
+
+  await page.evaluate(() => {
+    window.__reverseSnapshotProbe = null;
+    window.__reverseVtNames = [];
+    const original = document.startViewTransition.bind(document);
+    document.startViewTransition = (callback) => {
+      const cover = document.getElementById("detailCover");
+      const backBtn = document.getElementById("detailBackBtn");
+      window.__reverseSnapshotProbe = {
+        hasCoverMorph: Boolean(cover?.classList.contains("has-cover-morph")),
+        coverBgColor: cover ? getComputedStyle(cover).backgroundColor : "",
+        backBtnOpacity: backBtn ? getComputedStyle(backBtn).opacity : "",
+      };
+      const transition = original(callback);
+      transition.ready.then(() => {
+        window.__reverseVtNames.push(...document.getAnimations().map((a) => a.effect?.pseudoElement).filter(Boolean));
+      }).catch(() => {});
+      return transition;
+    };
+  });
+
+  await page.locator("#detailBackBtn").click();
+  await expect(page.locator("body")).toHaveAttribute("data-page", "universities");
+  await expect.poll(() => page.evaluate(() => window.__reverseVtNames || [])).toContain("::view-transition-group(uni-cover)");
+  await expect(page.locator(".has-cover-morph")).toHaveCount(0);
+  await expect(page.locator(".vt-uni-cover-hidden")).toHaveCount(0);
+
+  const probe = await page.evaluate(() => window.__reverseSnapshotProbe);
+  expect(probe?.hasCoverMorph).toBe(true);
+  expect(probe?.coverBgColor).toBe("rgba(0, 0, 0, 0)");
+  expect(probe?.backBtnOpacity).toBe("0");
+});
+
+test("Keep-Alive preserves live list and map DOM nodes across back navigation, syncs Save toggle, and evicts on unrelated routes", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.removeItem("unisearch_saved_university_ids_v1");
+  });
+  await openCatalogForCards(page, "no-preference");
+  const firstCard = page.locator(".uni-card:not(.is-skeleton)").filter({ has: page.locator(".uni-media-img") }).first();
+  const uniId = await firstCard.getAttribute("data-uni-id");
+  expect(uniId).toBeTruthy();
+
+  await page.evaluate(() => {
+    window.__catalogListNode = document.getElementById("universitiesList");
+  });
+
+  await firstCard.locator(".uni-card-link-overlay").click();
+  await expect(page.locator("body")).toHaveAttribute("data-page", "university");
+  await expect(page.locator("#detailCard")).toHaveClass(/is-mounted/);
+  await expect(page.locator("main.spa-view-parked")).toHaveCount(1);
+
+  await expect(page.locator("#detailSaveBtn")).toHaveAttribute("aria-pressed", "false");
+  await page.locator("#detailSaveBtn").click();
+  await expect(page.locator("#detailSaveBtn")).toHaveAttribute("aria-pressed", "true");
+
+  await page.locator("#detailBackBtn").click();
+  await expect(page.locator("body")).toHaveAttribute("data-page", "universities");
+  await expect(page.locator("main.spa-view-parked")).toHaveCount(0);
+
+  const sameListNode = await page.evaluate(() => document.getElementById("universitiesList") === window.__catalogListNode);
+  expect(sameListNode).toBe(true);
+
+  await page.locator('button[data-saved-filter="favorites"]').click();
+  await expect(page.locator(`#universitiesList .uni-card[data-uni-id="${uniId}"]`)).toBeVisible();
+  await page.locator('button[data-saved-filter="all"]').click();
+  await expect(page.locator(`#universitiesList .uni-card[data-uni-id="${uniId}"]`)).toBeVisible();
+
+  // Return to a university (parks catalog), then leave to an unrelated route (evicts Keep-Alive cache).
+  await page.locator(`.uni-card[data-uni-id="${uniId}"] .uni-card-link-overlay`).click();
+  await expect(page.locator("body")).toHaveAttribute("data-page", "university");
+  await expect(page.locator("main.spa-view-parked")).toHaveCount(1);
+  await page.locator('.nav-links a[data-route="guide"], a[data-route="guide"]').first().click();
+  await expect(page.locator("body")).toHaveAttribute("data-page", "guide");
+  await expect(page.locator("main.spa-view-parked")).toHaveCount(0);
+
+  // Map mode Keep-Alive preserves live Leaflet #mapContainer across back navigation.
+  const transparentPng = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+    "base64",
+  );
+  await page.route("https://tile.openstreetmap.org/**", (route) => route.fulfill({
+    status: 200,
+    contentType: "image/png",
+    body: transparentPng,
+  }));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/index.html?view=map&sort=rank_asc");
+  await expect(page.locator("#mapStage")).toBeVisible();
+  const railCard = page.locator("#mapResultsPanel .u-map-results-list .uni-card:not(.is-skeleton)").first();
+  await expect(railCard).toBeVisible();
+  const mapUniId = await railCard.getAttribute("data-uni-id");
+  await page.evaluate(() => {
+    window.__catalogMapNode = document.getElementById("mapContainer");
+  });
+
+  await railCard.click();
+  const popup = page.locator(`.leaflet-popup .uni-card[data-uni-id="${mapUniId}"]`);
+  await expect(popup).toBeVisible();
+  await popup.locator("a.uni-card-link-overlay").click();
+  await expect(page.locator("body")).toHaveAttribute("data-page", "university");
+  await expect(page.locator("main.spa-view-parked")).toHaveCount(1);
+
+  await page.goBack();
+  await expect(page.locator("body")).toHaveAttribute("data-page", "universities");
+  await expect(page.locator("#mapStage")).toBeVisible();
+  await expect(page.locator("main.spa-view-parked")).toHaveCount(0);
+  const mapCheck = await page.evaluate(() => {
+    const mapNode = document.getElementById("mapContainer");
+    const rect = mapNode ? mapNode.getBoundingClientRect() : null;
+    return {
+      sameNode: mapNode === window.__catalogMapNode,
+      width: rect ? Math.round(rect.width) : 0,
+      height: rect ? Math.round(rect.height) : 0,
+    };
+  });
+  expect(mapCheck.sameNode).toBe(true);
+  expect(mapCheck.width).toBeGreaterThan(100);
+  expect(mapCheck.height).toBeGreaterThan(100);
+});

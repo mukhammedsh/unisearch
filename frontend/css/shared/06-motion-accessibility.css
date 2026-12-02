@@ -256,6 +256,22 @@
   will-change: auto;
 }
 
+/* Keep-Alive parked view container (components/catalog-keep-alive.js): retains cached layout & map state offscreen. */
+.spa-view-parked {
+  content-visibility: hidden;
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  visibility: hidden;
+  z-index: -1;
+}
+
+@supports not (content-visibility: hidden) {
+  .spa-view-parked {
+    display: none;
+  }
+}
+
 .vt-uni-cover-hidden,
 .has-cover-morph > .d-cover-handoff,
 .has-cover-morph .d-cover-map,
@@ -266,6 +282,28 @@
 .d-cover.has-cover-morph,
 .d-cover:has(> .d-cover-handoff) {
   background-color: transparent;
+}
+
+.d-card:has(.d-cover.has-cover-morph) {
+  background-color: transparent;
+  box-shadow: none;
+}
+
+.d-card:has(.d-cover.has-cover-morph) .d-data-report {
+  background: var(--card);
+  border-radius: 0 0 var(--radius-xl) var(--radius-xl);
+}
+
+.d-cover.has-cover-morph > :not(.d-gallery-preview, .d-cover-handoff, .d-cover-map) {
+  opacity: 0;
+}
+
+.uni-media:has(> .vt-uni-cover-hidden) {
+  background-color: transparent;
+}
+
+.uni-media:has(> .vt-uni-cover-hidden)::after {
+  opacity: 0;
 }
 
 .d-cover:has(> .d-cover-handoff) :where(.d-gallery-preview-media > .ui-spinner, .d-cover-map-fallback) {
@@ -523,7 +561,8 @@
     animation: motion-backdrop-in var(--motion-fast) var(--motion-ease-enter) backwards;
   }
 
-  .d-card.has-cover-handoff .d-gallery-preview-media > img {
+  .d-card.has-cover-handoff .d-gallery-preview-media > img,
+  .d-card.is-cover-entered .d-gallery-preview-media > img.d-cover-primary {
     animation: none;
   }
 }

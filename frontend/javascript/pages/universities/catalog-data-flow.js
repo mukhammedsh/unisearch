@@ -441,6 +441,7 @@ export function createCatalogDataFlow({
 
     const bindWindowEvents = (bindWindowListener) => {
         bindWindowListener("profileUpdated", () => {
+            if (!isCurrentCatalog()) return;
             // A changed profile level refills the catalog's level filter.
             if (!state.saved_view) {
                 Object.assign(state, applyProfileLevelDefault(state.study_level, state.profile_level_seed, catalogStudyLevelFromProfile(loadProfile())));
@@ -452,9 +453,14 @@ export function createCatalogDataFlow({
             quickFilters.render();
             fetchAndRender().catch((err) => console.error(err));
         });
-        bindWindowListener("languageChangeVisualPending", listView.showLanguageCardSkeletons);
-        bindWindowListener("languageChangeFinished", listView.clearLanguageCardSkeletons);
+        bindWindowListener("languageChangeVisualPending", () => {
+            if (isCurrentCatalog()) listView.showLanguageCardSkeletons();
+        });
+        bindWindowListener("languageChangeFinished", () => {
+            if (isCurrentCatalog()) listView.clearLanguageCardSkeletons();
+        });
         bindWindowListener("languageChanged", (event) => {
+            if (!isCurrentCatalog()) return;
             const refreshPromise = (async () => {
                 updateCatalogCountLabels(state.lastCatalogTotal || 0, { savedView: Boolean(state.saved_view) });
                 unifitBanner.applyAISortOptionLabel();
@@ -472,18 +478,23 @@ export function createCatalogDataFlow({
             event?.detail?.waitUntil?.(refreshPromise);
             refreshPromise.catch((err) => console.error(err));
         });
-        bindWindowListener("settingsChanged", () => renderRecentlyViewedBar());
+        bindWindowListener("settingsChanged", () => {
+            if (isCurrentCatalog()) renderRecentlyViewedBar();
+        });
         bindWindowListener(ID_LIST_CHANGE_EVENT, (event) => {
+            if (!isCurrentCatalog()) return;
             if (!event?.detail?.key || event.detail.key === RECENT_UNIVERSITIES_KEY) {
                 renderRecentlyViewedBar();
             }
         });
         bindWindowListener("storage", (event) => {
+            if (!isCurrentCatalog()) return;
             if (!event?.key || event.key === RECENT_UNIVERSITIES_KEY) {
                 renderRecentlyViewedBar();
             }
         });
         const refreshAfterBulkDataChange = () => {
+            if (!isCurrentCatalog()) return;
             renderRecentlyViewedBar();
             compareController.renderCompareTray();
             fetchAndRender().catch((err) => console.error(err));
@@ -491,14 +502,16 @@ export function createCatalogDataFlow({
         bindWindowListener("unisearch:data-imported", refreshAfterBulkDataChange);
         bindWindowListener("unisearch:data-cleared", refreshAfterBulkDataChange);
         bindWindowListener("app:online-reconnect", () => {
-            if (!lastFetchFailed && !showingStaleData) return;
+            if (!isCurrentCatalog() || (!lastFetchFailed && !showingStaleData)) return;
             fetchAndRender({ preserveVisibleResults: !lastFetchFailed, animateResults: false }).catch((err) => console.error(err));
         });
         // Live rates that arrive after the first render patch only changed cards quietly in place; filters stay as they are.
         bindWindowListener("currencyRatesUpdated", () => {
+            if (!isCurrentCatalog()) return;
             fetchAndRender({ preserveVisibleResults: true, animateResults: false }).catch((err) => console.error(err));
         });
         bindWindowListener("currencyChanged", (event) => {
+            if (!isCurrentCatalog()) return;
             filterControls.handleCurrencyChanged(event);
             fetchAndRender({ preserveVisibleResults: true, animateResults: false }).catch((err) => console.error(err));
         });

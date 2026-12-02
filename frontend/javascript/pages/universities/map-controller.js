@@ -7,7 +7,10 @@ import {
   waitForCoverTransition,
 } from "../../components/cover-transition.js";
 import { rememberUniversitySeed } from "../university/seed-preview.js";
-import { registerCatalogMapTransitionBridge } from "../../components/cover-transition-map.js";
+import {
+  buildCatalogMapTransitionBridge,
+  restoreParkedMapState,
+} from "./map-lifecycle.js";
 import { ensureMapLibraries } from "./map-assets.js";
 import { fadeIn } from "../../utils/motion-reveal.js";
 import {
@@ -21,6 +24,7 @@ import {
   hasDistinctSavedCamera,
   scheduleSavedCameraRestore,
 } from "./map-camera.js";
+import { registerCatalogMapTransitionBridge } from "../../components/cover-transition-map.js";
 import {
   bindMapPopupSeedClicks,
   bindMapResultsPanelClicks,
@@ -88,83 +92,6 @@ function mountLeafletMap(L, hooks) {
   return { mapInstance, markersLayer };
 }
 
-function buildCatalogMapTransitionBridge({
-  el,
-  state,
-  isDisposed,
-  getMapInstance,
-  getMarkersByUniId,
-  getActiveMapUniId,
-  findLoadedCard,
-  camera,
-  setSuppressPointsRefresh,
-}) {
-  const getOpenPopupCard = (uniId) => {
-    const cleanId = String(uniId || "").trim();
-    if (!cleanId) return null;
-    const popup = getMarkersByUniId().get(cleanId)?.getPopup?.();
-    if (!popup?.isOpen?.()) return null;
-    const card = popup.getElement?.()?.querySelector?.(".map-card-wrapper .uni-card");
-    return card instanceof HTMLElement ? card : null;
-  };
-  const getUniversityCoordinates = (uniId) => {
-    const cleanId = String(uniId || "").trim();
-    if (!cleanId) return null;
-    const marker = getMarkersByUniId().get(cleanId);
-    const latLng = marker?.getLatLng?.();
-    if (Number.isFinite(latLng?.lat) && Number.isFinite(latLng?.lng)) return { lat: latLng.lat, lon: latLng.lng };
-    const item = findLoadedCard(cleanId);
-    const lat = Number(item?.coordinates?.lat);
-    const lon = Number(item?.coordinates?.lon);
-    return Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null;
-  };
-  const getUniversityHasPhoto = (uniId) => {
-    const cleanId = String(uniId || "").trim();
-    if (!cleanId) return false;
-    const popupCard = getOpenPopupCard(cleanId);
-    if (popupCard) {
-      if (popupCard.querySelector("img.uni-media-img")) return true;
-      if (popupCard.classList.contains("uni-card--no-media")) return false;
-    }
-    const item = findLoadedCard(cleanId);
-    if (item && typeof item === "object") return item.cover_available !== false;
-    const marker = getMarkersByUniId().get(cleanId);
-    return typeof marker?.options?.coverAvailable === "boolean" ? marker.options.coverAvailable : true;
-  };
-  const captureViewState = () => {
-    const mapInstance = getMapInstance();
-    if (isDisposed() || state.viewMode !== "map" || !mapInstance) return null;
-    const center = mapInstance.getCenter?.();
-    const zoom = mapInstance.getZoom?.();
-    if (!center || !Number.isFinite(center.lat) || !Number.isFinite(center.lng) || !Number.isFinite(zoom)) return null;
-    const activeUniId = getActiveMapUniId();
-    const activeMarker = activeUniId ? getMarkersByUniId().get(activeUniId) : null;
-    let popupOpen = false;
-    try { popupOpen = Boolean(activeMarker?.getPopup?.()?.isOpen?.()); } catch { popupOpen = false; }
-    const railList = el.mapResults?.querySelector?.(".u-map-results-list");
-    const railScrollTop = railList instanceof HTMLElement ? Math.max(0, Math.round(railList.scrollTop || 0)) : 0;
-    return { center: [center.lat, center.lng], zoom, activeUniId, popupOpen, railScrollTop };
-  };
-  return {
-    getMapContainer: () => (state.viewMode === "map" && el.mapContainer instanceof HTMLElement ? el.mapContainer : null),
-    getUniversityCoordinates,
-    getUniversityHasPhoto,
-    getOpenPopupCard,
-    captureViewState,
-    async prepareForCoverTransition(coordinates, options) {
-      setSuppressPointsRefresh(true);
-      try {
-        const ready = await camera.prepareForCoverTransition(coordinates, options);
-        if (!ready) setSuppressPointsRefresh(false);
-        return ready;
-      } catch {
-        setSuppressPointsRefresh(false);
-        return false;
-      }
-    },
-  };
-}
-
 /**
  * Coordinates the Leaflet catalog map, marker clusters, popups, and lifecycle cleanup.
  * @param {Record<string, any>} ctx
@@ -189,6 +116,7 @@ export function createUniversitiesMapController(ctx) {
     ? { center: initialMapRestore.center, zoom: initialMapRestore.zoom }
     : null;
   let disposed = false;
+  let paused = false;
   let mapInstance = null;
   let markersLayer = null;
   let markersByUniId = new Map();
@@ -310,17 +238,18 @@ export function createUniversitiesMapController(ctx) {
     focusUniversity: (uniId) => camera.focusUniversity(uniId, { openPopup: true, fly: true, zoom: 14 }),
   });
 
-  registerCatalogMapTransitionBridge(buildCatalogMapTransitionBridge({
+  const mapTransitionBridge = buildCatalogMapTransitionBridge({
     el,
     state,
-    isDisposed: () => disposed,
+    isDisposed: () => disposed || paused,
     getMapInstance: () => mapInstance,
     getMarkersByUniId: () => markersByUniId,
     getActiveMapUniId: () => activeMapUniId,
     findLoadedCard: resultsLoader.findLoadedCard,
     camera,
     setSuppressPointsRefresh: (val) => { suppressPointsRefresh = val; },
-  }));
+  });
+  registerCatalogMapTransitionBridge(mapTransitionBridge);
 
   function updateMapMarkers(items, options = {}) {
     if (disposed || !mapInstance || !markersLayer || !window.L) return;
@@ -396,7 +325,7 @@ export function createUniversitiesMapController(ctx) {
     enhanceMapPopupCloseButton(e?.popup);
   };
   const onMapMoveEnd = () => {
-    if (suppressPointsRefresh) return;
+    if (paused || suppressPointsRefresh) return;
     pointsLoader.scheduleRefresh();
   };
   const onMapPopupClose = (e) => {
@@ -543,6 +472,56 @@ export function createUniversitiesMapController(ctx) {
     }, delayMs);
   }
 
+  function pause() {
+    if (disposed || paused) return;
+    paused = true;
+    suppressPointsRefresh = true;
+    registerCatalogMapTransitionBridge(null);
+    if (mapResizeTimer) { window.clearTimeout(mapResizeTimer); mapResizeTimer = 0; }
+    if (postSwitchInvalidateTimer) { window.clearTimeout(postSwitchInvalidateTimer); postSwitchInvalidateTimer = 0; }
+    if (cameraRestoreTimer) { window.clearTimeout(cameraRestoreTimer); cameraRestoreTimer = 0; }
+    for (const timerId of popupCloseTimers) window.clearTimeout(timerId);
+    popupCloseTimers.clear();
+  }
+
+  function resume({ railScrollTop = null, restoreCamera = null, snapToCoords = null } = {}) {
+    if (disposed) return;
+    paused = false;
+    registerCatalogMapTransitionBridge(mapTransitionBridge);
+    suppressPointsRefresh = false;
+
+    if (state.viewMode !== "map" || !mapInstance) return;
+
+    restoreParkedMapState({
+      el,
+      mapInstance,
+      markersByUniId,
+      camera,
+      railScrollTop,
+      restoreCamera,
+      snapToCoords,
+      isReady: () => !disposed && !paused && state.viewMode === "map",
+      setPendingSavedCamera: (next) => { pendingSavedCameraRestore = next; },
+      consumeSavedCamera: () => {
+        const saved = pendingSavedCameraRestore;
+        pendingSavedCameraRestore = null;
+        return saved;
+      },
+      setActiveMapUniId: (id) => { activeMapUniId = id; },
+      setPendingRestoredPopupId: (id) => { pendingRestoredPopupId = id; },
+      updateMapResultsSelection,
+      openPendingRestoredPopup,
+      waitForCoverTransition,
+      setCameraRestoreTimer: (id) => { cameraRestoreTimer = id; },
+      clearCameraRestoreTimer: () => {
+        if (cameraRestoreTimer) {
+          window.clearTimeout(cameraRestoreTimer);
+          cameraRestoreTimer = 0;
+        }
+      },
+    });
+  }
+
   function dispose() {
     disposed = true;
     registerCatalogMapTransitionBridge(null);
@@ -605,6 +584,8 @@ export function createUniversitiesMapController(ctx) {
     frameFallbackResults,
     invalidateSize: (options) => { mapInstance?.invalidateSize(options); },
     getMapResultsCount: resultsLoader.getCount,
+    pause,
+    resume,
     dispose,
   };
 }

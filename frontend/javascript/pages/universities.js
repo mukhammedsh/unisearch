@@ -13,6 +13,11 @@ import {
     loadRates,
 } from "../currency.js";
 import { isUniversitiesListPath, navigateToAppRoute } from "../routes.js";
+import {
+    evictParkedCatalog,
+    registerCatalogLifecycle,
+    unregisterCatalogLifecycle,
+} from "../components/catalog-keep-alive.js";
 import { getCachedUniversityDetailSync } from "./shared/cache.js";
 import { applySavedViewLabels } from "./universities/saved-view.js";
 import { disposeUniversitiesTour } from "./universities/tour-modals.js";
@@ -54,6 +59,7 @@ export { universityCardPriceInfo, renderUniversityCardCosts, buildRankSourceTool
 const CACHE_TTL_MS = 30000;
 
 let activeSessionCleanup = null;
+let activeLifecycleHooks = null;
 let __universitiesWindowBindings = [];
 let __universitiesApiState = null;
 
@@ -63,6 +69,8 @@ function bindWindowListener(eventName, handler) {
 }
 
 export function disposeUniversitiesPage() {
+    unregisterCatalogLifecycle(activeLifecycleHooks);
+    activeLifecycleHooks = null;
     disposeUniversitiesTour();
     activeSessionCleanup?.();
     activeSessionCleanup = null;
@@ -78,6 +86,7 @@ export function initUniversitiesPage() {
     let currentCurrency = getPreferredCurrency();
     let currentLimits = getFilterLimits(currentCurrency);
 
+    evictParkedCatalog();
     const el = collectUniversitiesElements();
     const logTranslationDebug = initTranslationDebugLogger();
 
@@ -94,7 +103,8 @@ export function initUniversitiesPage() {
     }
 
     let catalogDisposed = false;
-    const isCurrentCatalog = () => !catalogDisposed && el.list.isConnected && isUniversitiesListPath(window.location.pathname);
+    let catalogPaused = false;
+    const isCurrentCatalog = () => !catalogDisposed && !catalogPaused && el.list.isConnected && isUniversitiesListPath(window.location.pathname);
 
     setupSlidingIndicator(".u-saved-filter", ".ui-tabs__tab");
 
@@ -294,6 +304,40 @@ export function initUniversitiesPage() {
         recentController.dispose();
         quickFilters.dispose();
     };
+
+    activeLifecycleHooks = {
+        pause() {
+            if (catalogDisposed || catalogPaused) return;
+            catalogPaused = true;
+            layoutSync.pause();
+            mapController.pause();
+            viewState.hideSearchSuggestions();
+            if (el.compareTray) el.compareTray.hidden = true;
+        },
+        resume({ restoreScroll = true, scrollY = 0, mapState = null, snapToCoords = null } = {}) {
+            if (catalogDisposed) return;
+            catalogPaused = false;
+            if (el.qInput) el.qInput.value = state.q || "";
+            viewState.syncSearchClearButton();
+            layoutSync.resume();
+            mapController.resume({
+                railScrollTop: mapState?.railScrollTop ?? null,
+                restoreCamera: mapState,
+                snapToCoords,
+            });
+            const savedChanged = compareController.syncSavedFromStorage();
+            compareController.renderCompareTray();
+            renderRecentlyViewedBar();
+            if (state.only_saved && savedChanged) {
+                dataFlow.fetchAndRender({ preserveVisibleResults: true, animateResults: false }).catch((err) => console.error(err));
+            }
+            if (restoreScroll && state.viewMode === "list") {
+                window.scrollTo({ top: scrollY, left: 0, behavior: "instant" });
+            }
+        },
+        dispose: disposeUniversitiesPage,
+    };
+    registerCatalogLifecycle(activeLifecycleHooks);
 
     ({ focusUniId } = applyUrlParamsToState(state, { currentCurrency, currentLimits }));
     if (focusUniId) {

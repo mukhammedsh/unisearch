@@ -372,7 +372,7 @@ export function takeCoverHandoff(url) {
         loading.classList.add("is-visible", "has-cover-handoff");
         cover.classList.add("has-cover-handoff");
       } else if (!useLoadingCover) {
-        document.getElementById("detailCard")?.classList.add("has-cover-handoff");
+        document.getElementById("detailCard")?.classList.add("has-cover-handoff", "is-cover-entered");
       }
       if (source.kind === "photo") {
         const img = document.createElement("img");
@@ -407,7 +407,7 @@ export function takeCoverHandoff(url) {
     ensureMountedTarget() {
       if (sourceSkipped) return;
       clearLoadingHandoffState({ force: true });
-      document.getElementById("detailCard")?.classList.add("has-cover-handoff");
+      document.getElementById("detailCard")?.classList.add("has-cover-handoff", "is-cover-entered");
       const cover = document.getElementById("detailCover");
       if (!cover) {
         clearAllCoverTransitionNames();

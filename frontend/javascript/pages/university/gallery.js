@@ -51,11 +51,12 @@ function navigationHtml() {
   </div>`;
 }
 
-function displayPhoto(host, photo, alt, { onLoad, onUnavailable, retry } = {}) {
+function displayPhoto(host, photo, alt, { onLoad, onUnavailable, retry, isPrimaryCover = false } = {}) {
   const image = new Image();
   image.alt = alt;
   image.draggable = false;
   image.hidden = true;
+  if (isPrimaryCover) image.classList.add("d-cover-primary");
   host.innerHTML = `<progress class="ui-spinner" aria-label="${escapeHtmlAttr(t("common.loading", "Loading"))}"></progress>
     <span class="d-gallery-error" hidden role="status">${escapeHtml(t("university.gallery.unavailable", "Photo unavailable"))}</span>`;
   const [spinner, error] = host.children;
@@ -445,7 +446,7 @@ export function mountUniversityGallery(
     cover.classList.toggle("is-photo-missing", photoUnavailable && photos.length === 1);
   }
 
-  function renderPreview() {
+  function renderPreview({ initialMount = false } = {}) {
     photoUnavailable = false;
     photoPreviewHidden = false;
     if (coverMode === "photo") {
@@ -454,6 +455,7 @@ export function mountUniversityGallery(
       cover.classList.remove("is-photo-missing");
     }
     displayPhoto(previewMedia, photos[current], "", {
+      isPrimaryCover: initialMount && current === 0,
       // The card photo carried in by the route transition stays underneath until the cover photo is ready.
       onLoad: () => {
         if (coverMode === "photo") removeCoverHandoff(cover);
@@ -559,7 +561,7 @@ export function mountUniversityGallery(
     if (!dialog.open) zoom.setImage(null);
   });
 
-  renderPreview();
+  renderPreview({ initialMount: true });
   if (coverMode === "map") {
     if (!cover.querySelector(".d-cover-handoff--map")) removeCoverHandoff(cover);
     applyCoverMode();

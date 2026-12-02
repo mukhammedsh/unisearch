@@ -1017,10 +1017,6 @@ body[data-page="university"],
   display: none;
 }
 
-.d-card.is-mounted.has-cover-handoff {
-  animation: none;
-}
-
 /* ===== Unified interaction states ===== */
 @media (hover: hover) and (pointer: fine) {
   .d-gallery-button:hover:not(:active) {

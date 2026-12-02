@@ -542,7 +542,7 @@ export async function initUniversityPage(options = {}) {
       if (pageVersion !== detailPageVersion) return;
     }
     if (isCoverTransitionActive() || Boolean(document.querySelector(".d-cover-handoff"))) {
-      cardEl?.classList.add("has-cover-handoff");
+      cardEl?.classList.add("has-cover-handoff", "is-cover-entered");
     }
     document.body.classList.toggle("university--reviewed", reviewed);
     rememberRecentUniversity(universityId);
@@ -562,7 +562,7 @@ export async function initUniversityPage(options = {}) {
     if (pageVersion !== detailPageVersion) return;
     console.error(error);
     if (!preserveVisibleContent && cardEl) {
-      cardEl.classList.remove("is-mounted", "has-cover-handoff");
+      cardEl.classList.remove("is-mounted", "has-cover-handoff", "is-cover-entered");
       cardEl.style.display = "none";
     }
     if (stateEl) {
