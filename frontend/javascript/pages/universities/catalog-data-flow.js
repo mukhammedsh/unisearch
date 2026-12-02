@@ -16,6 +16,7 @@ import { isCoverTransitionActive, waitForCoverTransition } from "../../component
 import { setTextWithFade } from "../../utils/motion-reveal.js";
 import { t } from "../../i18n.js";
 import { updateCatalogCountLabels } from "./saved-view.js";
+import { ID_LIST_CHANGE_EVENT, RECENT_UNIVERSITIES_KEY } from "../shared/cache.js";
 import { resolveAiSortResult } from "./compare-helpers.js";
 import {
     fetchUniversitiesAiSort,
@@ -341,6 +342,18 @@ export function createCatalogDataFlow({
             refreshPromise.catch((err) => console.error(err));
         });
         bindWindowListener("settingsChanged", () => renderRecentlyViewedBar());
+        bindWindowListener(ID_LIST_CHANGE_EVENT, (event) => {
+            if (!event?.detail?.key || event.detail.key === RECENT_UNIVERSITIES_KEY) {
+                renderRecentlyViewedBar();
+            }
+        });
+        const refreshAfterBulkDataChange = () => {
+            renderRecentlyViewedBar();
+            compareController.renderCompareTray();
+            fetchAndRender().catch((err) => console.error(err));
+        };
+        bindWindowListener("unisearch:data-imported", refreshAfterBulkDataChange);
+        bindWindowListener("unisearch:data-cleared", refreshAfterBulkDataChange);
         bindWindowListener("app:online-reconnect", () => {
             fetchAndRender().catch((err) => console.error(err));
         });

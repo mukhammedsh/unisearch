@@ -355,6 +355,19 @@ function bindSearchInputEvents(searchInput, searchClearBtn, customOptions, close
       const value = String(optionEl.getAttribute("data-value") || "");
       optionEl.hidden = Boolean(query) && !matchesSearchQuery(`${label} ${value}`, query);
     });
+    customOptions.querySelectorAll(".custom-optgroup-label").forEach((groupEl) => {
+      const header = /** @type {HTMLElement} */ (groupEl);
+      let hasVisibleOption = false;
+      let cursor = header.nextElementSibling;
+      while (cursor && !cursor.classList.contains("custom-optgroup-label")) {
+        if (cursor.classList.contains("custom-option") && !(/** @type {HTMLElement} */ (cursor).hidden)) {
+          hasVisibleOption = true;
+          break;
+        }
+        cursor = cursor.nextElementSibling;
+      }
+      header.hidden = Boolean(query) && !hasVisibleOption;
+    });
     setHighlightedOption(0, false);
   };
   bindSearchFieldControls({
@@ -367,6 +380,7 @@ function bindSearchInputEvents(searchInput, searchClearBtn, customOptions, close
   searchInput.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
       event.preventDefault();
+      event.stopPropagation();
       closeSelect(true);
     } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
@@ -584,8 +598,8 @@ function setupSelectStateController({ select, wrapper, trigger, customOptions, o
     if (searchInput) {
       searchInput.value = "";
       syncSearchClearButton(searchInput, searchClearBtn);
-      customOptions.querySelectorAll(".custom-option[hidden]").forEach((option) => {
-        /** @type {HTMLElement} */ (option).hidden = false;
+      customOptions.querySelectorAll(".custom-option[hidden], .custom-optgroup-label[hidden]").forEach((node) => {
+        /** @type {HTMLElement} */ (node).hidden = false;
       });
     }
 
@@ -613,10 +627,16 @@ function setupSelectStateController({ select, wrapper, trigger, customOptions, o
 
   const syncFromNativeSelect = () => {
     const currentLabel = getSelectLabel(select);
+    const searchPlaceholder = select.dataset.searchPlaceholderKey
+      ? t(select.dataset.searchPlaceholderKey, select.dataset.searchPlaceholder || "")
+      : (select.dataset.searchPlaceholder || "");
+    if (searchInput) {
+      searchInput.placeholder = searchPlaceholder;
+    }
     if (currentLabel) {
       trigger.setAttribute("aria-label", currentLabel);
       (optionList || customOptions).setAttribute("aria-label", currentLabel);
-      if (searchInput) searchInput.setAttribute("aria-label", select.dataset.searchPlaceholder || currentLabel);
+      if (searchInput) searchInput.setAttribute("aria-label", searchPlaceholder || currentLabel);
     }
     if (searchClearBtn) {
       const clearLabel = t("universities.search_clear", "Clear search");

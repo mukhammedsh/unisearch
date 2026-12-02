@@ -146,7 +146,7 @@ test("floating motion layers close cleanly and stay above docked controls", asyn
   expect(await page.locator("#filterDialog").evaluate((dialog) => dialog.matches(":modal"))).toBe(true);
 });
 
-test("mobile settings layer stays a centered card and fades with the shared top-layer motion", async ({ page }) => {
+test("mobile settings open as a bottom sheet with the shared top-layer motion", async ({ page }) => {
   await markTourAsSeen(page);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.setViewportSize({ width: 390, height: 844 });
@@ -157,11 +157,13 @@ test("mobile settings layer stays a centered card and fades with the shared top-
   await expect(modal).toHaveAttribute("open", "");
   const motion = await modal.evaluate((node) => {
     const style = getComputedStyle(node);
-    return { animation: style.animationName, transition: style.transitionProperty, marginBottom: style.marginBottom };
+    return { animation: style.animationName, transition: style.transitionProperty };
   });
   expect(motion.animation).toBe("none");
   expect(motion.transition).toContain("translate");
-  expect(motion.marginBottom).not.toBe("0px");
+  await expect.poll(() => modal.evaluate(
+    (node) => Math.abs(window.innerHeight - node.getBoundingClientRect().bottom)
+  )).toBeLessThan(1);
   await installMotionRecorder(page);
   await page.locator(".settings-switch").first().click();
   await expectMotionSeen(page, "motion-switch-toggle");

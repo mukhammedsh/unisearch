@@ -1,20 +1,260 @@
-import { applyTheme, getThemePreference, initCustomSelect, replayMotion } from "../utils.js";
+import { applyTheme, getThemePreference, initCustomSelect, replayMotion, showToast } from "../utils.js";
+import { numberLocale } from "../utils/format.js";
 import { safeDispatchEvent } from "../utils/runtime.js";
-import { bindDialogDismiss, openDialog } from "./dialog.js";
-import { formatRatesTimestamp, getRatesMetadata } from "../currency.js";
-import { getCurrentLanguage, tFormat } from "../i18n.js";
+import { bindDialogDismiss, closeDialog, openDialog } from "./dialog.js";
+import { formatPrice, formatRatesTimestamp, getPreferredCurrency, getRatesMetadata } from "../currency.js";
+import { getCurrentLanguage, t, tFormat } from "../i18n.js";
+import { navigateToAppRoute, routeUniversities } from "../routes.js";
+import {
+  ID_LIST_CHANGE_EVENT,
+  RECENT_UNIVERSITIES_KEY,
+  readIdListStorage,
+  requestUniversitiesTourOpen,
+  writeIdListStorage,
+} from "../pages/shared/cache.js";
 import {
   SETTING_STORE_RECENT_UNIVERSITIES,
   SETTING_PREFERRED_CURRENCY,
   SETTING_CURRENCY_DISPLAY,
   getSettingValue,
   readSettingsArray,
+  resetSettingsToDefaults,
   setSettingValue,
   shouldStoreRecentUniversities,
   writeSettingsArray,
 } from "../settings.js";
+import {
+  applyUserDataBackup,
+  clearAllDeviceData,
+  downloadUserDataBackup,
+  parseUserDataBackup,
+} from "../data-transfer.js";
 
 let settingsInited = false;
+
+const IMPORT_ERROR_MESSAGES = {
+  too_large: ["settings.data.import_error_too_large", "Backup file is too large."],
+  invalid_json: ["settings.data.import_error_invalid_json", "Could not read this JSON file."],
+  invalid_format: ["settings.data.import_error_invalid_format", "This file is not a UniSearch backup."],
+  unsupported_version: [
+    "settings.data.import_error_unsupported_version",
+    "This backup was created by a newer version of UniSearch.",
+  ],
+};
+
+/**
+ * Format a compact human-readable summary of a parsed backup for the inline import preview.
+ * @param {{ exportedAt: string, hasProfile: boolean, savedCount: number, compareCount: number, recentCount: number, hasSettings: boolean }} summary
+ * @returns {string}
+ */
+function formatImportSummaryText(summary) {
+  /** @type {string[]} */
+  const parts = [];
+  if (summary.hasProfile) {
+    parts.push(t("settings.data.import_part_profile", "profile"));
+  }
+  if (summary.savedCount > 0) {
+    parts.push(tFormat("settings.data.import_part_saved", { count: summary.savedCount }, "saved ({count})"));
+  }
+  if (summary.compareCount > 0) {
+    parts.push(tFormat("settings.data.import_part_compare", { count: summary.compareCount }, "comparison ({count})"));
+  }
+  if (summary.recentCount > 0) {
+    parts.push(tFormat("settings.data.import_part_recent", { count: summary.recentCount }, "history ({count})"));
+  }
+  if (summary.hasSettings) {
+    parts.push(t("settings.data.import_part_settings", "settings"));
+  }
+  const contents = parts.length
+    ? parts.join(", ")
+    : t("settings.data.import_part_empty", "empty backup");
+  const formattedDate = summary.exportedAt
+    ? formatRatesTimestamp(summary.exportedAt, getCurrentLanguage())
+    : "";
+  if (formattedDate) {
+    return tFormat(
+      "settings.data.import_summary_dated",
+      { date: formattedDate, items: contents },
+      "Backup from {date}: {items}.",
+    );
+  }
+  return tFormat(
+    "settings.data.import_summary",
+    { items: contents },
+    "Backup contains: {items}.",
+  );
+}
+
+/**
+ * Build a realistic catalog-style tuition preview that always reflects both the preferred currency and display mode.
+ * Uses a GBP sample when USD is preferred so conversion and `≈` remain clearly visible.
+ * @returns {string}
+ */
+function buildPricePreviewText() {
+  const preferred = getPreferredCurrency();
+  const sampleAmount = preferred === "USD" ? 35000 : 50000;
+  const sampleCurrency = preferred === "USD" ? "GBP" : "USD";
+  const formatted = formatPrice(sampleAmount, sampleCurrency, {
+    presentation: "summary",
+    locale: numberLocale(),
+  });
+  const perYear = t("universities.card.per_year", "/ year");
+  return tFormat(
+    "settings.option.currency_display.preview",
+    { price: `${formatted} ${perYear}` },
+    "Example: {price}",
+  );
+}
+
+/**
+ * Manage the inline backup import picker, validation, preview, and apply flow.
+ * @param {{ findInModal: (id: string) => HTMLElement | null, onApplied: () => void }} deps
+ */
+function createImportController({ findInModal, onApplied }) {
+  /** @type {Extract<ReturnType<typeof parseUserDataBackup>, { ok: true }> | null} */
+  let pendingImport = null;
+
+  const clear = () => {
+    pendingImport = null;
+    const confirmBox = findInModal("settingsImportConfirm");
+    const summaryEl = findInModal("settingsImportSummary");
+    const fileInput = findInModal("settingsImportFileInput");
+    if (confirmBox) confirmBox.hidden = true;
+    if (summaryEl) summaryEl.textContent = "";
+    if (fileInput) fileInput.value = "";
+  };
+
+  const syncSummary = () => {
+    if (!pendingImport) return;
+    const summaryEl = findInModal("settingsImportSummary");
+    if (summaryEl) summaryEl.textContent = formatImportSummaryText(pendingImport.summary);
+  };
+
+  const importBtn = findInModal("settingsImportDataBtn");
+  const importFileInput = findInModal("settingsImportFileInput");
+  const importCancelBtn = findInModal("settingsImportCancelBtn");
+  const importApplyBtn = findInModal("settingsImportApplyBtn");
+
+  importBtn?.addEventListener("click", () => {
+    if (!importFileInput) return;
+    importFileInput.value = "";
+    importFileInput.click();
+  });
+
+  importFileInput?.addEventListener("change", async () => {
+    const file = importFileInput.files?.[0];
+    if (!file) return;
+    try {
+      const rawText = await file.text();
+      const parsed = parseUserDataBackup(rawText);
+      if (!parsed.ok) {
+        clear();
+        const [key, fallback] = IMPORT_ERROR_MESSAGES[parsed.errorCode] || IMPORT_ERROR_MESSAGES.invalid_json;
+        showToast(t(key, fallback), "error");
+        return;
+      }
+      pendingImport = parsed;
+      const confirmBox = findInModal("settingsImportConfirm");
+      syncSummary();
+      if (confirmBox) confirmBox.hidden = false;
+      importCancelBtn?.focus?.();
+    } catch (error) {
+      console.error("Failed to read backup file:", error);
+      clear();
+      showToast(t("settings.data.import_error_invalid_json", "Could not read this JSON file."), "error");
+    }
+  });
+
+  importCancelBtn?.addEventListener("click", () => {
+    clear();
+    importBtn?.focus?.();
+  });
+
+  importApplyBtn?.addEventListener("click", async () => {
+    if (!pendingImport) return;
+    const backupToApply = pendingImport.backup;
+    try {
+      await applyUserDataBackup(backupToApply);
+      clear();
+      onApplied();
+      showToast(t("settings.data.import_success", "Data restored on this device."), "success");
+    } catch (error) {
+      console.error("Failed to import UniSearch backup:", error);
+      showToast(t("settings.data.import_error_apply", "Could not restore backup data."), "error");
+    }
+  });
+
+  return { clear, syncSummary };
+}
+
+/**
+ * Bind action buttons inside Settings (clear recent history, start tour, export backup, reset settings).
+ * @param {{
+ *   modal: HTMLDialogElement,
+ *   findInModal: (id: string) => HTMLElement | null,
+ *   syncAll: () => void,
+ *   syncClearRecentBtn: () => void,
+ * }} deps
+ */
+function bindSettingsActionButtons({ modal, findInModal, syncAll, syncClearRecentBtn }) {
+  findInModal("settingsClearRecentBtn")?.addEventListener("click", () => {
+    const count = readIdListStorage(RECENT_UNIVERSITIES_KEY).length;
+    if (!count) return;
+    writeIdListStorage(RECENT_UNIVERSITIES_KEY, []);
+    syncClearRecentBtn();
+    showToast(t("settings.option.store_recent.cleared", "Recently viewed history cleared."), "success");
+  });
+
+  findInModal("settingsStartTourBtn")?.addEventListener("click", () => {
+    void closeDialog(modal).then(() => {
+      if (document.body?.dataset?.page === "universities") {
+        safeDispatchEvent("unisearch:open-tour", { source: "settings" });
+        return;
+      }
+      requestUniversitiesTourOpen();
+      navigateToAppRoute(routeUniversities());
+    });
+  });
+
+  findInModal("settingsExportDataBtn")?.addEventListener("click", () => {
+    try {
+      downloadUserDataBackup();
+      showToast(t("settings.data.export_success", "Backup downloaded."), "success");
+    } catch (error) {
+      console.error("Failed to export UniSearch backup:", error);
+      showToast(t("settings.data.export_error", "Could not download backup file."), "error");
+    }
+  });
+
+  findInModal("settingsResetBtn")?.addEventListener("click", () => {
+    resetSettingsToDefaults();
+    applyTheme("system", { persist: true });
+    syncAll();
+    showToast(t("settings.data.reset_settings_success", "Settings restored to defaults."), "success");
+  });
+
+  const clearAllBtn = findInModal("settingsClearAllBtn");
+  const clearAllModal = document.getElementById("settingsClearAllModal");
+  const clearAllCancelBtn = document.getElementById("settingsClearAllCancelBtn");
+  const clearAllConfirmBtn = document.getElementById("settingsClearAllConfirmBtn");
+
+  if (clearAllModal) {
+    bindDialogDismiss(clearAllModal);
+  }
+
+  clearAllBtn?.addEventListener("click", () => {
+    if (!clearAllModal) return;
+    openDialog(clearAllModal);
+    clearAllCancelBtn?.focus?.();
+  });
+
+  clearAllConfirmBtn?.addEventListener("click", () => {
+    clearAllDeviceData();
+    syncAll();
+    if (clearAllModal) void closeDialog(clearAllModal);
+    showToast(t("settings.data.clear_all.success", "All local data erased."), "success");
+  });
+}
 
 export function initSettingsUI() {
   if (settingsInited) return;
@@ -26,17 +266,15 @@ export function initSettingsUI() {
   const themeInputs = Array.from(modal?.querySelectorAll("[data-theme-input]") || []);
   if (!modal || !openBtn || (!settingInputs.length && !themeInputs.length)) return;
 
+  const findInModal = (id) => modal.querySelector?.(`#${id}`) || document.getElementById(id);
+
   const syncSettingsInputs = () => {
     settingInputs.forEach((input) => {
       const key = String(input.getAttribute("data-setting-input") || "").trim();
       if (input.tagName === "SELECT") {
         const val = getSettingValue(key);
-        if (val !== undefined && val !== null) {
-          input.value = String(val);
-        }
-        if (input.id) {
-          initCustomSelect(input.id);
-        }
+        if (val !== undefined && val !== null) input.value = String(val);
+        if (input.id) initCustomSelect(input.id);
       } else {
         input.checked = key === SETTING_STORE_RECENT_UNIVERSITIES
           ? shouldStoreRecentUniversities()
@@ -45,8 +283,17 @@ export function initSettingsUI() {
     });
   };
 
+  const syncThemeInputs = () => {
+    themeInputs.forEach((input) => {
+      if (input.tagName === "SELECT") {
+        input.value = getThemePreference();
+        if (input.id) initCustomSelect(input.id);
+      }
+    });
+  };
+
   const syncRatesAttribution = () => {
-    const statusEl = modal.querySelector?.("#currencyRatesStatus") || document.getElementById("currencyRatesStatus");
+    const statusEl = findInModal("currencyRatesStatus");
     if (!statusEl) return;
     const { date, source } = getRatesMetadata();
     const formattedDate = formatRatesTimestamp(date, getCurrentLanguage());
@@ -64,45 +311,54 @@ export function initSettingsUI() {
     statusEl.setAttribute("data-rates-status", isFallback ? "fallback" : "live");
   };
 
-  const openSettings = () => {
+  const syncPricePreview = () => {
+    const previewEl = findInModal("settingsPricePreview");
+    if (previewEl) previewEl.textContent = buildPricePreviewText();
+  };
+
+  const syncClearRecentBtn = () => {
+    const btn = findInModal("settingsClearRecentBtn");
+    if (!btn) return;
+    const count = readIdListStorage(RECENT_UNIVERSITIES_KEY).length;
+    btn.disabled = count === 0;
+    btn.textContent = count > 0
+      ? tFormat("settings.option.store_recent.clear_count", { count }, "Clear history ({count})")
+      : t("settings.option.store_recent.clear", "Clear history");
+  };
+
+  let importController = null;
+  const syncAll = () => {
     syncSettingsInputs();
     syncThemeInputs();
     syncRatesAttribution();
-    openDialog(modal);
+    syncPricePreview();
+    syncClearRecentBtn();
+    importController?.syncSummary();
   };
 
-  const syncThemeInputs = () => {
-    themeInputs.forEach((input) => {
-      if (input.tagName === "SELECT") {
-        input.value = getThemePreference();
-        if (input.id) {
-          initCustomSelect(input.id);
-        }
-      }
-    });
-  };
+  importController = createImportController({ findInModal, onApplied: syncAll });
+  bindSettingsActionButtons({ modal, findInModal, syncAll, syncClearRecentBtn });
 
   writeSettingsArray(readSettingsArray());
-  syncSettingsInputs();
-  syncThemeInputs();
-  syncRatesAttribution();
+  syncAll();
 
-  openBtn.addEventListener("click", openSettings);
+  openBtn.addEventListener("click", () => {
+    importController.clear();
+    syncAll();
+    openDialog(modal);
+  });
   bindDialogDismiss(modal);
+  modal.addEventListener("close", importController.clear);
+
   settingInputs.forEach((input) => {
     input.addEventListener("change", () => {
       const key = String(input.getAttribute("data-setting-input") || "").trim();
-      let nextValue;
-      if (input.tagName === "SELECT") {
-        nextValue = input.value;
-      } else {
-        nextValue = key === SETTING_STORE_RECENT_UNIVERSITIES ? !input.checked : input.checked;
-      }
+      const nextValue = input.tagName === "SELECT"
+        ? input.value
+        : (key === SETTING_STORE_RECENT_UNIVERSITIES ? !input.checked : input.checked);
       setSettingValue(key, nextValue);
       syncSettingsInputs();
-      if (input.type === "checkbox") {
-        replayMotion(input, "motion-switch-toggle", { timeoutMs: 260 });
-      }
+      if (input.type === "checkbox") replayMotion(input, "motion-switch-toggle", { timeoutMs: 260 });
       if (key === SETTING_PREFERRED_CURRENCY || key === SETTING_CURRENCY_DISPLAY) {
         safeDispatchEvent("currencyChanged", {
           key,
@@ -110,6 +366,7 @@ export function initSettingsUI() {
           preferredCurrency: key === SETTING_PREFERRED_CURRENCY ? nextValue : getSettingValue(SETTING_PREFERRED_CURRENCY),
           displayMode: key === SETTING_CURRENCY_DISPLAY ? nextValue : getSettingValue(SETTING_CURRENCY_DISPLAY),
         });
+        syncPricePreview();
       }
     });
   });
@@ -121,9 +378,18 @@ export function initSettingsUI() {
     });
   });
 
-  window.addEventListener("settingsChanged", syncSettingsInputs);
+  window.addEventListener("settingsChanged", () => { syncSettingsInputs(); syncPricePreview(); });
   window.addEventListener("themeChanged", syncThemeInputs);
-  window.addEventListener("currencyRatesStatusUpdated", syncRatesAttribution);
-  window.addEventListener("currencyRatesUpdated", syncRatesAttribution);
-  window.addEventListener("languageChanged", syncRatesAttribution);
+  window.addEventListener("currencyChanged", syncPricePreview);
+  window.addEventListener("currencyRatesStatusUpdated", () => { syncRatesAttribution(); syncPricePreview(); });
+  window.addEventListener("currencyRatesUpdated", () => { syncRatesAttribution(); syncPricePreview(); });
+  window.addEventListener("languageChanged", () => {
+    syncRatesAttribution();
+    syncPricePreview();
+    syncClearRecentBtn();
+    importController.syncSummary();
+  });
+  window.addEventListener(ID_LIST_CHANGE_EVENT, (event) => {
+    if (!event?.detail?.key || event.detail.key === RECENT_UNIVERSITIES_KEY) syncClearRecentBtn();
+  });
 }

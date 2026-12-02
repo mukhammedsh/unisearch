@@ -409,6 +409,9 @@ export function createCatalogViewState({
         el.btnMap?.addEventListener("click", () => {
             switchView("map", true, { animate: true }).catch((err) => console.error(err));
         }, opts);
+        window.addEventListener("unisearch:open-tour", () => {
+            if (isCurrentCatalog()) void showUniversitiesTour();
+        }, opts);
     };
 
     return {
