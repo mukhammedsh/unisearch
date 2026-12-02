@@ -154,6 +154,7 @@ test.describe("compact dual-currency price", () => {
     const trigger = price;
     const tooltip = priceGroup.locator('[role="tooltip"]');
     await expect(price).toHaveAttribute('data-cost-basis', 'tuition');
+    await expect(price.locator('.uni-price-range-end')).toHaveCSS('white-space', 'nowrap');
     await expect(price.locator('.uni-price-val')).toContainText('₸');
     await expect(card.locator('.uni-footer .uni-cost-secondary')).toHaveText(/^\(\$66[\s\u00a0\u202f,]?720 \u2013 \$161[\s\u00a0\u202f,]?663\)$/);
     await expect(tooltip).toBeHidden();

@@ -76,6 +76,7 @@ test("settings modal synchronizes controls, persists changes, and closes accessi
   modal.querySelector = () => null;
   modal.querySelectorAll = (selector) => {
     if (selector === "[data-setting-input]") return settingsInputs;
+    if (selector === "[data-setting-order]") return [];
     if (selector === "[data-theme-input]") return themeInputs;
     return [closeButton];
   };
@@ -202,6 +203,7 @@ test("settings modal displays and reactively updates currency rate status in use
   };
   modal.querySelectorAll = (selector) => {
     if (selector === "[data-setting-input]") return settingsInputs;
+    if (selector === "[data-setting-order]") return [];
     if (selector === "[data-theme-input]") return [];
     return [closeButton];
   };

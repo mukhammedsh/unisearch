@@ -20,7 +20,14 @@ import { matchesSearchQuery } from "./search-match.js";
  */
 
 /** @type {Record<string, string>} */
-const LANGUAGE_SHORT_LABELS = { eng: "EN", rus: "RU", kaz: "KZ" };
+const LANGUAGE_SHORT_LABELS = {
+  eng: "EN",
+  en: "EN",
+  rus: "RU",
+  ru: "RU",
+  kaz: "KZ",
+  kk: "KZ",
+};
 
 let customSelectGlobalClickBound = false;
 
@@ -718,7 +725,7 @@ export function initCustomSelect(selectId) {
   if (!select) return;
   bindCustomSelectGlobalClick();
 
-  const isLanguageSelect = selectId === "languageSelect";
+  const isLanguageSelect = selectId === "languageSelect" || select.dataset.selectVariant === "language";
   const showFlags = select.dataset.flags !== "off";
   const wrapper = ensureSelectWrapper(select);
   const elements = setupCustomSelectElements(select, wrapper, selectId, isLanguageSelect);

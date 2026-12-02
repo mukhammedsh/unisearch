@@ -34,6 +34,14 @@
   box-shadow: none;
 }
 
+.u-map-container.leaflet-container {
+  background: var(--surface-solid);
+}
+
+.u-map-container .leaflet-tile-pane {
+  filter: var(--cover-map-tile-filter);
+}
+
 .u-map-container .leaflet-control-zoom {
   overflow: hidden;
   border: none;
@@ -185,6 +193,7 @@
   flex: none;
   width: 100%;
   max-width: none;
+  border-radius: var(--radius-sm);
   min-height: 148px;
   cursor: pointer;
   background: var(--uni-card-bg);
@@ -394,6 +403,13 @@
 }
 
 /* Treat Leaflet's shell and pointer as one visual university card. */
+.leaflet-container .leaflet-popup.cover-transition-popup-snapshot {
+  bottom: auto;
+  right: auto;
+  margin: 0;
+  transform: none;
+}
+
 .custom-map-popup .leaflet-popup-content-wrapper,
 .custom-map-popup .leaflet-popup-tip {
   background: var(--surface-solid);
@@ -431,7 +447,7 @@
 .map-card-wrapper .uni-media {
   flex-basis: 140px;
   height: 140px;
-  border-radius: 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
 }
 
 .map-card-wrapper .uni-title {
@@ -439,22 +455,64 @@
   overflow-wrap: break-word;
 }
 
+.map-card-wrapper .uni-card:not(.uni-card--no-media) .uni-card-statuses {
+  top: var(--space-2);
+  left: var(--space-2);
+  right: auto;
+  justify-content: flex-start;
+  max-width: calc(100% - var(--space-12));
+}
+
+.map-card-wrapper .uni-card--no-media .uni-card-statuses {
+  position: static;
+  justify-content: flex-start;
+  padding: var(--space-3) var(--space-12) 0 var(--space-4);
+  max-width: none;
+}
+
+.map-card-wrapper .uni-card--no-media:not(:has(.uni-card-statuses)) .uni-title {
+  padding-right: var(--space-10);
+}
+
 .leaflet-container .custom-map-popup a.leaflet-popup-close-button {
-  background: var(--surface);
-  color: var(--text);
-  border-radius: var(--radius-circle);
-  box-shadow: var(--shadow-xs);
-  font-size: var(--text-2xl);
   top: var(--space-2);
   right: var(--space-2);
   z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-height-sm);
+  height: var(--control-height-sm);
+  padding: 0;
+  border-radius: var(--radius-circle);
+  background: var(--surface);
+  backdrop-filter: blur(8px);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+  font-size: var(--text-base);
+  line-height: 1;
+  text-decoration: none;
+  transition:
+    background-color var(--motion-fast) var(--motion-ease-standard),
+    color var(--motion-fast) var(--motion-ease-standard);
+}
+
+.leaflet-container .custom-map-popup a.leaflet-popup-close-button:active {
+  background: var(--interaction-press-surface);
+  color: var(--text);
+}
+
+.leaflet-container .custom-map-popup a.leaflet-popup-close-button:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 /* Map markers share one look: a raised surface pill, no border. A university is
-   an icon and its label; a group is the label of its first university and a
-   "+N" count chip. Boxes have no fixed size: each pill is as wide as its label,
-   and its marker element is centred on the map point so that the clickable box
-   is the pill itself. */
+   an icon and its label; a group is the same icon, the label of its first
+   university and a "+N" count chip (or the icon and total count when unlabeled).
+   Boxes have no fixed size: each pill is as wide as its label, and its marker
+   element is centred on the map point so that the clickable box is the pill
+   itself. */
 .custom-div-icon,
 .cluster-icon-container {
   translate: -50% -50%;
@@ -468,9 +526,11 @@
 .map-cluster-count {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1);
   box-sizing: border-box;
+  width: max-content;
   min-height: var(--space-8);
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
   white-space: nowrap;
   font-size: var(--text-xs);
   font-weight: var(--font-weight-semibold);
@@ -482,12 +542,6 @@
   transition:
     background-color var(--motion-fast) var(--motion-ease-standard),
     color var(--motion-fast) var(--motion-ease-standard);
-}
-
-.map-university-marker {
-  width: max-content;
-  gap: var(--space-1);
-  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
 }
 
 .map-university-marker__icon {
@@ -510,16 +564,13 @@
 }
 
 .map-cluster-pill {
-  width: max-content;
-  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+  gap: var(--space-1-5);
+  padding: var(--space-1) var(--space-1-5) var(--space-1) var(--space-2);
 }
 
-/* A group with no label to show: a plain count. */
+/* A group with no label to show: the icon and a plain count. */
 .map-cluster-count {
-  justify-content: center;
-  width: var(--space-8);
-  height: var(--space-8);
-  border-radius: var(--radius-circle);
+  font-variant-numeric: tabular-nums;
   color: var(--interaction-hover-text);
 }
 
@@ -605,8 +656,8 @@
     color: var(--interaction-hover-text);
   }
 
-  .leaflet-container .custom-map-popup a.leaflet-popup-close-button:hover {
-    background: var(--surface-solid);
+  .leaflet-container .custom-map-popup a.leaflet-popup-close-button:hover:not(:active) {
+    background: var(--interaction-hover-surface);
     color: var(--interaction-hover-text);
   }
 

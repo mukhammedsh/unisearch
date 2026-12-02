@@ -6,7 +6,8 @@ import {
 } from "../../utils.js";
 import { setHtml } from "../../utils/html.js";
 import { getCurrentLanguage } from "../../i18n.js";
-import { convert } from "../../currency.js";
+import { convert, getPreferredCurrency } from "../../currency.js";
+import { SESSION_MAP_POINTS_CACHE_MAX } from "./api-client.js";
 import { loadStaticCatalog } from "../../utils/static-snapshot.js";
 import { profileRequiresServerCatalogCosts, queryStaticMapPoints } from "./snapshot-filter.js";
 import { setTextWithFade } from "../../utils/motion-reveal.js";
@@ -73,7 +74,7 @@ export function createMapResultsLoader(deps) {
     renderRecentlyViewedBar, updateMobileFilterUi, scheduleSyncWorkspaceDepth,
     renderCard, buildParams, buildAiSortPayload,
     fetchUniversities, fetchUniversitiesAiSort,
-    onOrderChanged, onInitialFrameReady, isDisposed,
+    onOrderChanged, onInitialFrameReady, onPanelRendered, isDisposed,
   } = deps;
 
   let items = [];
@@ -130,6 +131,7 @@ export function createMapResultsLoader(deps) {
     });
     setActiveMapUniId(result.activeMapUniId);
     syncObserver();
+    return result;
   }
 
   function refreshFooter() {
@@ -152,11 +154,48 @@ export function createMapResultsLoader(deps) {
     return fetchUniversities(params);
   }
 
-  async function loadNext({ reset = false, animateResults = true } = {}) {
+  function applyLoadedPage({ data, reset, nextPage, animateResults }) {
+    const rawItems = Array.isArray(data.items) ? data.items : [];
+    const clientFiltered = Boolean(state.only_saved || state.only_reviewed);
+    const uniqueItems = filterUniqueMapItems(rawItems, {
+      existingItems: reset ? [] : items,
+      onlySaved: Boolean(state.only_saved),
+      onlyReviewed: Boolean(state.only_reviewed),
+      savedUniversityIds,
+    });
+
+    items = reset ? uniqueItems : items.concat(uniqueItems);
+    syncOrder();
+    page = nextPage;
+    total = clientFiltered ? items.length : Number(data.total || 0);
+    hasMore = !clientFiltered && (nextPage * MAP_RESULTS_PAGE_SIZE) < total && rawItems.length > 0;
+    setLastRenderedItems(items);
+    state.lastCatalogTotal = total;
+    setTextWithFade(el.total, String(total));
+    updateUnifitWarningBanner();
+
+    if (reset) onInitialFrameReady(items.length ? items : getLastRenderedItems());
+
+    const panelResult = renderPanel(uniqueItems, { append: !reset });
+    onPanelRendered?.();
+    if (animateResults && panelResult?.changed !== false && uniqueItems.length) {
+      const cards = Array.from(el.mapResults?.querySelectorAll(".u-map-results-list .uni-card") || []).slice(-uniqueItems.length);
+      cards.forEach((card, index) => markMotionEnter(card, null, { limit: 1, staggerMs: Math.min(index * 12, 120) }));
+    }
+    renderCompareTray();
+    syncCardActionState();
+    renderRecentlyViewedBar();
+    updateMobileFilterUi();
+    scheduleSyncWorkspaceDepth();
+  }
+
+  async function loadNext({ reset = false, animateResults = true, preserveVisibleResults = false } = {}) {
     if (isDisposed() || loadingMore || (!reset && !hasMore)) return;
     const currentSeq = reset ? ++runSeq : runSeq;
     const nextPage = reset ? 1 : page + 1;
-    if (reset) {
+    const hasRenderedCards = items.length > 0 || Boolean(el.mapResults?.querySelector?.(".u-map-results-list .uni-card:not(.is-skeleton)"));
+    const keepVisibleDuringFetch = reset && preserveVisibleResults && hasRenderedCards;
+    if (reset && !keepVisibleDuringFetch) {
       items = [];
       page = 0;
       total = 0;
@@ -166,47 +205,18 @@ export function createMapResultsLoader(deps) {
     }
     loadingMore = true;
     loadFailed = false;
-    refreshFooter();
+    if (!keepVisibleDuringFetch) refreshFooter();
 
     try {
       const data = await fetchPage(nextPage);
       if (isDisposed() || data?.__aborted || currentSeq !== runSeq || state.viewMode !== "map") return;
-      const rawItems = Array.isArray(data.items) ? data.items : [];
-      const clientFiltered = Boolean(state.only_saved || state.only_reviewed);
-      const uniqueItems = filterUniqueMapItems(rawItems, {
-        existingItems: items,
-        onlySaved: Boolean(state.only_saved),
-        onlyReviewed: Boolean(state.only_reviewed),
-        savedUniversityIds,
-      });
-
-      items = reset ? uniqueItems : items.concat(uniqueItems);
-      syncOrder();
-      page = nextPage;
-      total = clientFiltered ? items.length : Number(data.total || 0);
-      hasMore = !clientFiltered && (nextPage * MAP_RESULTS_PAGE_SIZE) < total && rawItems.length > 0;
-      setLastRenderedItems(items);
-      state.lastCatalogTotal = total;
-      setTextWithFade(el.total, String(total));
-      updateUnifitWarningBanner();
-
-      if (reset) onInitialFrameReady(items.length ? items : getLastRenderedItems());
-
-      renderPanel(uniqueItems, { append: !reset });
-      if (animateResults && uniqueItems.length) {
-        const cards = Array.from(el.mapResults?.querySelectorAll(".u-map-results-list .uni-card") || []).slice(-uniqueItems.length);
-        cards.forEach((card, index) => markMotionEnter(card, null, { limit: 1, staggerMs: Math.min(index * 12, 120) }));
-      }
-      renderCompareTray();
-      syncCardActionState();
-      renderRecentlyViewedBar();
-      updateMobileFilterUi();
-      scheduleSyncWorkspaceDepth();
+      applyLoadedPage({ data, reset, nextPage, animateResults });
     } catch (error) {
       if (isDisposed() || currentSeq !== runSeq || error?.name === "AbortError") return;
       loadFailed = true;
       hasMore = true;
       if (!items.length && el.mapResults) {
+        if (el.mapResults.dataset) delete el.mapResults.dataset.mapResultsSig;
         setHtml(el.mapResults, renderMapResultsLoadFailedHtml(getFooterState()));
       }
       console.error(error);
@@ -291,14 +301,53 @@ export function createMapPointsLoader(deps) {
 
     const requestBounds = visibleBounds.pad(0.35);
     const { params, rect } = buildMapPointsParams(buildParams(true), requestBounds, { sort: state.sort });
+    const paramsObj = Object.fromEntries(params);
+    const profile = loadProfileForApi();
+    const pointsCache = apiState?.mapPointsCache instanceof Map ? apiState.mapPointsCache : null;
+    const cacheKeyObj = { ...paramsObj };
+    delete cacheKeyObj.west;
+    delete cacheKeyObj.south;
+    delete cacheKeyObj.east;
+    delete cacheKeyObj.north;
+    const pointsCacheKey = pointsCache
+      ? JSON.stringify({
+        params: cacheKeyObj,
+        lang: getCurrentLanguage() || "eng",
+        currency: getPreferredCurrency() || "USD",
+        onlySaved: Boolean(state.only_saved),
+        onlyReviewed: Boolean(state.only_reviewed),
+        profile,
+      })
+      : "";
+    const ttlMs = Number(apiState?.cacheTtlMs) || 30000;
+    const cachedPoints = pointsCache && pointsCacheKey ? pointsCache.get(pointsCacheKey) : null;
+    if (
+      cachedPoints
+      && (Date.now() - Number(cachedPoints.timestamp || 0)) < ttlMs
+      && cachedPoints.bounds?.contains?.(visibleBounds)
+    ) {
+      lastBounds = cachedPoints.bounds;
+      onPointsLoaded(cachedPoints.points);
+      return;
+    }
+
     const requestSeq = ++runSeq;
     fetchController?.abort();
     const controller = new AbortController();
     fetchController = controller;
 
+    const savePointsCache = (points) => {
+      if (!pointsCache || !pointsCacheKey) return;
+      if (pointsCache.has(pointsCacheKey)) pointsCache.delete(pointsCacheKey);
+      pointsCache.set(pointsCacheKey, { points, bounds: requestBounds, timestamp: Date.now() });
+      while (pointsCache.size > SESSION_MAP_POINTS_CACHE_MAX) {
+        const oldestKey = pointsCache.keys().next().value;
+        if (oldestKey === undefined) break;
+        pointsCache.delete(oldestKey);
+      }
+    };
+
     try {
-      const paramsObj = Object.fromEntries(params);
-      const profile = loadProfileForApi();
       if (!profileRequiresServerCatalogCosts(profile, paramsObj)) {
         const staticCatalog = await loadStaticCatalog(paramsObj.lang || getCurrentLanguage() || "eng", { signal: controller.signal });
         if (staticCatalog) {
@@ -312,6 +361,7 @@ export function createMapPointsLoader(deps) {
             savedUniversityIds,
           });
           lastBounds = requestBounds;
+          savePointsCache(points);
           onPointsLoaded(points);
           return;
         }
@@ -320,6 +370,7 @@ export function createMapPointsLoader(deps) {
       const points = await fetchFromApi(params, paramsObj, profile, rect, controller.signal);
       if (isDisposed() || requestSeq !== runSeq || state.viewMode !== "map") return;
       lastBounds = requestBounds;
+      savePointsCache(points);
       onPointsLoaded(points);
     } catch (error) {
       if (error?.name !== "AbortError") throw error;

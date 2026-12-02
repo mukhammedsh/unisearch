@@ -548,3 +548,116 @@ export function applyUrlParamsToState(state, { currentCurrency, currentLimits })
 
     return { focusUniId };
 }
+
+function normalizeFilterCompareValue(value) {
+    return String(value || "").trim().toLowerCase();
+}
+
+function nonRelevanceFallbackSort(defaultSortMode) {
+    return defaultSortMode && defaultSortMode !== "relevance" ? defaultSortMode : "name_asc";
+}
+
+/**
+ * Reset stored or conflicting catalog filters when opening the catalog directly on a focused university.
+ * Keeps a matching country filter intact while clearing mismatched country/region/city, stale query, or
+ * non-reviewed `only_reviewed` so the target university is not filtered out of its own map view.
+ * @param {Record<string, unknown>} state
+ * @param {Record<string, any> | null | undefined} university
+ * @param {{
+ *   defaultSortMode?: string,
+ *   explicitUrlParams?: URLSearchParams | null,
+ * }} [options]
+ * @returns {boolean} true if any filter field was updated
+ */
+export function reconcileFiltersForFocusedUniversity(state, university, {
+    defaultSortMode = "name_asc",
+    explicitUrlParams = null,
+} = {}) {
+    if (!state || !university || typeof university !== "object") return false;
+    let changed = false;
+
+    const location = university.location && typeof university.location === "object" ? university.location : {};
+    const uniCountry = normalizeFilterCompareValue(location.country);
+    const uniRegion = normalizeFilterCompareValue(location.state);
+    const uniCity = normalizeFilterCompareValue(location.city);
+
+    const stateCountry = normalizeFilterCompareValue(state.country);
+    if (stateCountry && uniCountry && stateCountry !== uniCountry) {
+        state.country = "";
+        state.region = "";
+        state.city = "";
+        changed = true;
+    } else {
+        const stateRegion = normalizeFilterCompareValue(state.region);
+        if (stateRegion && (!uniRegion || stateRegion !== uniRegion)) {
+            state.region = "";
+            state.city = "";
+            changed = true;
+        }
+        const stateCity = normalizeFilterCompareValue(state.city);
+        if (stateCity && (!uniCity || stateCity !== uniCity)) {
+            state.city = "";
+            changed = true;
+        }
+    }
+
+    if (state.only_reviewed && university.admissions_catalog?.availability !== "reviewed") {
+        state.only_reviewed = false;
+        changed = true;
+    }
+
+    const hasExplicitQ = Boolean(explicitUrlParams instanceof URLSearchParams && explicitUrlParams.has("q") && String(explicitUrlParams.get("q") || "").trim());
+    if (state.q && !hasExplicitQ) {
+        state.q = "";
+        if (state.sort === "relevance") {
+            state.sort = nonRelevanceFallbackSort(defaultSortMode);
+        }
+        changed = true;
+    }
+
+    if (changed) state.page = 1;
+    return changed;
+}
+
+/**
+ * Clear remaining non-location filters (or unverified filters) that hid the focused university from map results.
+ * Preserves `country` when it already matches the focused university.
+ * @param {Record<string, unknown>} state
+ * @param {{
+ *   currentLimits: { min: number, max: number },
+ *   defaultSortMode?: string,
+ * }} options
+ * @returns {boolean} true if any filter field was cleared
+ */
+export function clearRemainingFocusBlockingFilters(state, {
+    currentLimits,
+    defaultSortMode = "name_asc",
+}) {
+    if (!state || !currentLimits) return false;
+    let changed = false;
+    const clearField = (key, emptyValue = "") => {
+        if (state[key] !== emptyValue) {
+            state[key] = emptyValue;
+            changed = true;
+        }
+    };
+
+    clearField("q", "");
+    if (state.sort === "relevance") {
+        state.sort = nonRelevanceFallbackSort(defaultSortMode);
+        changed = true;
+    }
+    clearField("study_level", "");
+    clearField("funding_type", "");
+    clearField("only_reviewed", false);
+    if (Number(state.min_tuition) !== currentLimits.min) {
+        state.min_tuition = currentLimits.min;
+        changed = true;
+    }
+    if (Number(state.max_tuition) !== currentLimits.max) {
+        state.max_tuition = currentLimits.max;
+        changed = true;
+    }
+    if (changed) state.page = 1;
+    return changed;
+}

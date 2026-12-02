@@ -14,7 +14,7 @@ import { createFilterStateUi, TRADEOFF_CONFIGS } from "./filter-state-ui.js";
  * @param {Record<string, any>} opts
  */
 function setupMobileFilterDrawer(opts) {
-    const { el, state, applyToForm, updateMobileFilterUi, resetFilterState, clearSavedScrollPosition, fetchAndRender, signal } = opts;
+    const { el, state, applyToForm, updateMobileFilterUi, resetFilterState, clearSavedScrollPosition, onFilterMutation, fetchAndRender, signal } = opts;
     const toggleBtn = $("mobileFilterToggle");
     const sidebar = $("uSidebar");
     const dialog = $("filterDialog");
@@ -65,6 +65,7 @@ function setupMobileFilterDrawer(opts) {
         if (!isEditing) return;
         state.page = 1;
         clearSavedScrollPosition();
+        onFilterMutation?.();
         void close({ apply: true });
         saveFilters(state);
         void fetchAndRender();
@@ -177,9 +178,10 @@ function bindFilterControlInputs({ el, state, stateUi, budgetSlider, handleReset
  * Create reset and price-clear actions shared by desktop, mobile drawer, and empty-state buttons.
  * @param {Record<string, any>} options
  */
-function createFilterResetActions({ el, state, getCurrentLimits, clearSavedScrollPosition, applyToForm, stateUi, reveal, fetchAndRender }) {
+function createFilterResetActions({ el, state, getCurrentLimits, clearSavedScrollPosition, onFilterMutation, applyToForm, stateUi, reveal, fetchAndRender }) {
     const resetFilterState = ({ keepSaved = false, persistAndFetch = false } = {}) => {
         clearSavedScrollPosition();
+        if (persistAndFetch) onFilterMutation?.();
         Object.assign(state, buildFilterResetPatch(state, {
             limits: getCurrentLimits(),
             // The saved view always lists saved universities; a reset there clears only its filters.
@@ -200,6 +202,7 @@ function createFilterResetActions({ el, state, getCurrentLimits, clearSavedScrol
     const handleClearPriceFilter = () => {
         const limits = getCurrentLimits();
         clearSavedScrollPosition();
+        onFilterMutation?.();
         Object.assign(state, { min_tuition: limits.min, max_tuition: limits.max, page: 1 });
         saveFilters(state);
         applyToForm();
@@ -229,7 +232,7 @@ function createFilterResetActions({ el, state, getCurrentLimits, clearSavedScrol
  * }} options
  */
 export function createFilterControls(options) {
-    const { el, state, clearSavedScrollPosition, fetchAndRender, refetch } = options;
+    const { el, state, clearSavedScrollPosition, onFilterMutation, fetchAndRender, refetch } = options;
     let mobileFiltersApi = null;
     let listenersController = null;
     // Restoring filters on load, after cities arrive or on a language change must not animate;
@@ -241,7 +244,7 @@ export function createFilterControls(options) {
     const stateUi = createFilterStateUi({ ...options, onFilterSummaryChange: options.onFilterSummaryChange || (() => {}), reveal });
     const applyToForm = () => stateUi.applyFormValues(budgetSlider.syncFromState);
     const resetActions = createFilterResetActions({
-        el, state, getCurrentLimits: options.getCurrentLimits, clearSavedScrollPosition, applyToForm, stateUi, reveal, fetchAndRender,
+        el, state, getCurrentLimits: options.getCurrentLimits, clearSavedScrollPosition, onFilterMutation, applyToForm, stateUi, reveal, fetchAndRender,
     });
 
     const runInstant = (fn) => {
@@ -269,7 +272,7 @@ export function createFilterControls(options) {
         window.addEventListener("citiesLoaded", initLocations, { signal });
         mobileFiltersApi = setupMobileFilterDrawer({
             el, state, applyToForm, updateMobileFilterUi: stateUi.updateMobileFilterUi,
-            resetFilterState: resetActions.resetFilterState, clearSavedScrollPosition, fetchAndRender, signal,
+            resetFilterState: resetActions.resetFilterState, clearSavedScrollPosition, onFilterMutation, fetchAndRender, signal,
         });
         bindFilterControlInputs({ el, state, stateUi, budgetSlider, handleResetAllFilters: resetActions.handleResetAllFilters, refetch, signal });
     };

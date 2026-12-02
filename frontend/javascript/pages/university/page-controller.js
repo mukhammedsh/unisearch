@@ -5,6 +5,7 @@ import {
   motionPress,
   replayMotion,
 } from "../../utils.js";
+import { updateInPageHistoryState } from "../../utils/runtime.js";
 import { renderErrorScreen } from "../../components.js";
 import { classifyError } from "../../components/network-status.js";
 import { formatPrice } from "../../currency.js";
@@ -18,7 +19,8 @@ import { mountDataReport } from "./data-report.js";
 import { mountTabsNavigation, setupUniversityTabs } from "./tabs-navigation.js";
 import { mountOverviewSummary } from "./overview-summary.js";
 import { mountUniversityGallery } from "./gallery.js";
-import { isCoverTransitionActive, waitForCoverTransition } from "../../components/cover-transition.js";
+import { isCoverTransitionActive } from "../../components/cover-transition.js";
+import { syncDetailWebsiteLink } from "./seed-preview.js";
 import { heroIcon } from "../../icons.js";
 import {
   fetchUniversityDetailCached,
@@ -192,18 +194,7 @@ function bindDetailActions({ id, minPrice, university, universityId }) {
     mapHref,
   });
 
-  const websiteBtn = document.getElementById("detailWebsite");
-  if (websiteBtn) {
-    const website = safeUrl(university.website);
-    if (website) {
-      websiteBtn.href = website;
-      websiteBtn.style.display = "inline-flex";
-      websiteBtn.title = t("university.visit_website", "Visit Official Website");
-    } else {
-      websiteBtn.removeAttribute("href");
-      websiteBtn.style.display = "none";
-    }
-  }
+  syncDetailWebsiteLink(university.website, safeUrl);
 
   const mapBtn = document.getElementById("detailMapLink");
   if (mapBtn) {
@@ -400,7 +391,7 @@ async function renderLegacyUniversityPage({ id, university, universityId, cardEl
     const nextUrl = new URL(window.location.href);
     if (nextUrl.hash !== `#${tabId}`) {
       nextUrl.hash = `#${tabId}`;
-      window.history[replace ? "replaceState" : "pushState"]({}, "", nextUrl);
+      updateInPageHistoryState(nextUrl, { replace });
     }
     document.querySelector(`[data-tab="${tabId}"]`)?.click();
     document.getElementById("detailRequirements")?.scrollIntoView({ block: "start" });
@@ -521,6 +512,10 @@ export async function initUniversityPage(options = {}) {
     const showFullSkeleton = !!isLoading && !preserveVisibleContent && !skipLoadingSkeleton;
     loadingEl.classList.toggle("is-visible", showFullSkeleton);
     loadingEl.setAttribute("aria-hidden", showFullSkeleton ? "false" : "true");
+    if (!showFullSkeleton) {
+      loadingEl.classList.remove("has-cover-handoff");
+      loadingEl.querySelector(".d-loading-cover")?.classList.remove("has-cover-handoff");
+    }
   };
 
   if (!id) {
@@ -546,10 +541,8 @@ export async function initUniversityPage(options = {}) {
       await loadAdmissionsTranslationsForUniversity(universityId).catch(() => null);
       if (pageVersion !== detailPageVersion) return;
     }
-    if (!skipLoadingSkeleton && isCoverTransitionActive()) {
-      await waitForCoverTransition();
-      if (pageVersion !== detailPageVersion) return;
-      cardEl?.classList.add("has-cover-handoff");
+    if (isCoverTransitionActive() || Boolean(document.querySelector(".d-cover-handoff"))) {
+      cardEl?.classList.add("has-cover-handoff", "is-cover-entered");
     }
     document.body.classList.toggle("university--reviewed", reviewed);
     rememberRecentUniversity(universityId);
@@ -568,6 +561,10 @@ export async function initUniversityPage(options = {}) {
   } catch (error) {
     if (pageVersion !== detailPageVersion) return;
     console.error(error);
+    if (!preserveVisibleContent && cardEl) {
+      cardEl.classList.remove("is-mounted", "has-cover-handoff", "is-cover-entered");
+      cardEl.style.display = "none";
+    }
     if (stateEl) {
       const classified = classifyError(error);
       renderErrorScreen({
@@ -576,6 +573,12 @@ export async function initUniversityPage(options = {}) {
         onRetry: () => initUniversityPage(),
       });
     }
+    const onDetailOnlineReconnect = async () => {
+      detailOnlineReconnectHandler = null;
+      await initUniversityPage();
+    };
+    detailOnlineReconnectHandler = onDetailOnlineReconnect;
+    window.addEventListener("app:online-reconnect", onDetailOnlineReconnect, { once: true });
   } finally {
     if (pageVersion === detailPageVersion) {
       setDetailLoading(false);
@@ -604,17 +607,10 @@ function bindDetailRefreshLifecycle() {
 
   const onDetailCurrencyChanged = async () => {
     detailCurrencyChangedHandler = null;
-    await initUniversityPage();
+    await initUniversityPage({ preserveVisibleContent: true });
   };
   detailCurrencyChangedHandler = onDetailCurrencyChanged;
   window.addEventListener("currencyChanged", onDetailCurrencyChanged, { once: true });
-
-  const onDetailOnlineReconnect = async () => {
-    detailOnlineReconnectHandler = null;
-    await initUniversityPage();
-  };
-  detailOnlineReconnectHandler = onDetailOnlineReconnect;
-  window.addEventListener("app:online-reconnect", onDetailOnlineReconnect, { once: true });
 }
 
 export function disposeUniversityPage() {

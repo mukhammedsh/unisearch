@@ -2,20 +2,57 @@
 
 All notable changes to UniSearch are documented here.
 
-## 10.11.4 (2026-12-02) - Lightweight semantic search with Gemini Embeddings
+## 10.11.4 (2026-12-02) - University discovery, video galleries, and interface improvements
 
 ### Added
 
+- Show a UniSearch recovery page with a retry button when a previously visited site cannot open a page offline.
+
+- Add a Video mode to university cover galleries with privacy-enhanced YouTube embeds that load only on play, flag-labeled video language selection with automatic language fallback and multi-language audio support, category filtering with icons, a scrollable horizontal preview queue with native YouTube playlist auto-advance and seamless in-player switching, per-university cover mode, video, and playback timecode memory, a pause-aware bottom-right scroll mini-player, and native browser Document Picture-in-Picture support.
+- Add a reorderable University cover priority setting (Photo, Campus map, Video) in Settings with drag-and-drop and arrow controls, show a lightweight campus map preview inside catalog cards when a university has no campus photograph, and match cover navigation transitions to the active cover type (skipping morphs when card and page modes differ, and smoothly morphing campus map ↔ map transitions with automatic recentering on return when panned away).
 - Add a Copy link button to university comparison pages and sync selected programs, application routes, study levels, and fee statuses into the comparison URL so recipients open the same side-by-side comparison without sharing applicant profile data.
 
 ### Changed
 
+- Make settings easier to scan with clearer category headings, consistent spacing, and subtle lines below the header and between groups. Keep the exchange-rate note close to price display and give clear and reset actions visible buttons. Clarify where mobile filters scroll.
+
+- Add a little space between the profile categories on desktop so the list is easier to scan.
+- Clarify Russian and Kazakh labels for test date cutoffs and optional exam scores.
+- Refresh the UniSearch QR code with a larger mini-logo and the current teal brand color.
+- Expand the recently viewed universities list from 6 visible / 12 stored entries up to 300 entries in a scrollable dropdown ordered by most recent visit, and record and display the localized visit date for each university while keeping older entries without timestamps compatible.
 - Replace the in-process PyTorch and `multilingual-e5-base` semantic ranking model with precomputed university vectors and Google Gemini Embeddings (`gemini-embedding-001`) for interest queries, removing heavy ML weights from the backend container to speed up cold starts and reduce memory usage.
 - Add an in-memory query embedding cache, query length truncation, per-IP cache-miss rate limiting, 429 backoff, and explicit `unavailable` reporting when the Gemini API key, precomputed vectors, or upstream embedding request is unavailable.
+- Extend catalog cover morph transitions to map mode (morphing open popup photos into and back from photo covers, and hiding popups while zooming and morphing the catalog map into and back from map covers), preserve list scroll and map camera/selection/rail scroll per history entry on Back returns without leaking across fresh forward navigations, open an already-selected university on a second click in the map results rail, omit empty image placeholders in map popups without photos, redesign the map popup close button, and speed up catalog map zoom flights to match the university cover map.
+- Show the university graduation-cap icon on grouped cluster pins on the catalog map as well as single-university markers.
+- Center the full-size campus photo viewer in the full viewport while it is open.
+- Shorten the profile introduction and put guide links with question marks and tooltips next to the relevant section headings.
 
 ### Fixed
 
+- Show how to enable JavaScript when the catalog, university pages, comparison, or profile cannot open without it.
+- Keep mobile filter tooltips anchored inside the viewport when opened from the filter dialog.
 - Open shared filtered catalog URLs cleanly without mixing in the recipient's saved local filters or profile study level.
+- Reset conflicting saved location, search, or availability filters when jumping directly from a university page to the catalog map so a previously selected country chip no longer hides or conflicts with the target university.
+- Keep catalog cards, map markers, and open university pages steady when background responses, late exchange rates, or reconnect events arrive without changing what is already shown, patching only updated cards in place without replaying entrance animations.
+- Apply the dark-theme tile filter and surface background to the interactive catalog map, and tune the dark tile filter so parks, water, and roads stay legible instead of crushing toward black.
+- Keep catalog view mode, pagination, map rail scroll, map camera position, and cover morph return animations intact when returning from a university page, support map cover morphs on direct "Show on map" jumps, and stop non-UniFit map popups from displaying UniFit grant or budget status badges.
+- Remove the grey cover placeholder, shimmer, and spinner shown during and right after catalog-to-university cover morphs, suppress placeholders and overlay chrome symmetrically on return morphs as well, stop entrance animations from replaying when a cover morph settles, preload full-resolution cover photography alongside static university assets and route modules on link intent without extra API traffic, mount university headers immediately from catalog card data during transitions, and keep the live catalog list and interactive map parked in memory across university visits alongside session caches to eliminate post-morph reloads and flicker on forward and back navigation.
+- Smoothly cross-fade the catalog card bottom vignette scrim during photo cover morphs and suppress the university cover hover overlay until the morph settles so shadows no longer snap on at the end of entry or exit transitions.
+- Suppress map marker hover tooltips while that university's popup card is open on the catalog map.
+- Center catalog budget inputs symmetrically, align text and digits optically inside counters, badges, buttons, tabs, calendar days, and step indicators across supported browsers, tighten map cluster pill right padding around its count badge, and replace raw text `+`/`−`/`←`/`→`/`›` symbols on map zoom buttons, disclosures, and guide navigation with consistent Heroicon icons.
+
+- Keep long admissions actions inside the page on phones, preserve visible keyboard focus on program cards, and make compact buttons easier to tap.
+- Refine catalog prices, map card corners, comparison controls, and university gallery navigation, and use consistent arrow icons on university cards.
+
+### Security
+
+- Validate university IDs before storing cover preferences, and accept player messages only from approved YouTube and UniSearch origins.
+
+### Maintenance
+
+- Check official admissions sources daily and flag readable sources that have yet to receive a monitoring baseline.
+- Reduce false positives from intentionally joined controls, the fixed mobile navigation, and multi-line links in the layout audit.
+- Add light and dark PNG brand exports for the mini and full UniSearch logos alongside a script to regenerate them from the source SVGs.
 
 ## 10.11.3 (2026-12-02) - Campus map controls
 

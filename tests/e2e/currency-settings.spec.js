@@ -15,6 +15,71 @@ test.describe("Settings Modal — Multi-Currency Controls", () => {
     await markTourAsSeen(page);
   });
 
+  for (const [layout, width, height] of [["phone", 390, 844], ["desktop", 1280, 900]]) {
+    for (const colorScheme of ["light", "dark"]) {
+      test(`Settings groups and clear-history action are easy to locate on ${layout} in ${colorScheme} theme`, async ({ page }) => {
+        await page.setViewportSize({ width, height });
+        await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+        await page.addInitScript(() => {
+          localStorage.setItem("unisearch_recent_university_ids_v1", JSON.stringify(["mit-usa-cambridge"]));
+        });
+        await page.goto("/index.html?lang=eng");
+        await expect(page.locator("#siteInitialLoader")).toBeHidden();
+        await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
+        await page.locator("#settingsBtn").click();
+
+        const modal = page.locator("#settingsModal");
+        const header = modal.locator(".ui-dialog__header");
+        const settingsList = modal.locator("#settingsList");
+        const title = modal.getByRole("heading", { level: 2 });
+        const appearance = modal.getByRole("heading", { level: 3, name: "Appearance" });
+        const data = modal.getByRole("heading", { level: 3, name: "Data on this device" });
+        const backup = modal.getByRole("heading", { level: 4, name: "Backup and transfer" });
+        await expect(title).toBeVisible();
+        expect(await settingsList.evaluate(node => node.scrollTop)).toBe(0);
+        await expect(header).toHaveCSS("border-block-end-width", "1px");
+        await expect(header).toHaveCSS("border-block-end-style", "solid");
+        await expect(appearance).toHaveCSS("font-weight", "600");
+        await expect(appearance).toHaveCSS("border-block-start-width", "0px");
+        await expect(data).toHaveCSS("border-block-start-width", "1px");
+        const fontSize = heading => heading.evaluate(node => parseFloat(getComputedStyle(node).fontSize));
+        expect(await fontSize(data)).toBeGreaterThan(await fontSize(backup));
+        expect(await fontSize(title)).toBeGreaterThan(await fontSize(data));
+        const titlePosition = await title.boundingBox();
+        const appearancePosition = await appearance.boundingBox();
+        const titleInset = await appearance.evaluate(node => parseFloat(getComputedStyle(node).paddingInlineStart));
+        expect(titlePosition.x - appearancePosition.x - titleInset).toBeCloseTo(4);
+        const headerPosition = await header.boundingBox();
+        expect(appearancePosition.y).toBeCloseTo(headerPosition.y + headerPosition.height);
+        await expect(appearance).toHaveCSS("padding-block-start", "16px");
+        await expect(data).toHaveCSS("padding-block-start", "16px");
+
+        const priceRow = modal.locator('[data-setting-key="currency_display_mode"]');
+        const pricePosition = await priceRow.boundingBox();
+        const ratesPosition = await modal.locator(".settings-attribution-provider").boundingBox();
+        expect(ratesPosition.y).toBeCloseTo(pricePosition.y + pricePosition.height);
+
+        const clear = modal.locator("#settingsClearRecentBtn");
+        await expect(clear).toHaveText("Clear history (1)");
+        await expect(clear).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+        const historyLabel = modal.locator(".settings-row--recent .settings-copy__title");
+        const clearPosition = await clear.boundingBox();
+        const labelPosition = await historyLabel.boundingBox();
+        const switchPosition = await modal.locator(".settings-row--recent .settings-switch").boundingBox();
+        expect(clearPosition.x).toBeCloseTo(labelPosition.x);
+        expect(clearPosition.y - switchPosition.y - switchPosition.height).toBeCloseTo(8);
+        if (layout === "phone") expect(clearPosition.height).toBeGreaterThanOrEqual(44);
+        await clear.focus();
+        await clear.press("Enter");
+        await expect(clear).toBeDisabled();
+        await settingsList.evaluate(node => { node.scrollTop = node.scrollHeight; });
+        expect(await settingsList.evaluate(node => node.scrollTop)).toBeGreaterThan(0);
+        await expect(title).toBeInViewport();
+        await expect(header).toHaveCSS("border-block-end-width", "1px");
+      });
+    }
+  }
+
   test("Pricing section renders with default options and handles light/dark themes and en/ru localization", async ({ page }) => {
     await page.goto("/index.html");
 
@@ -122,17 +187,17 @@ test.describe("Settings Modal — Multi-Currency Controls", () => {
     // Switch to Russian
     await switchLanguage(page, "rus");
 
-    const currencyTitleRu = modal.locator('[data-setting-key="preferred_currency"] .settings-copy h3');
+    const currencyTitleRu = modal.locator('[data-setting-key="preferred_currency"]').getByRole("heading", { level: 4 });
     await expect(currencyTitleRu).toHaveText("Предпочитаемая валюта");
 
-    const displayTitleRu = modal.locator('[data-setting-key="currency_display_mode"] .settings-copy h3');
+    const displayTitleRu = modal.locator('[data-setting-key="currency_display_mode"]').getByRole("heading", { level: 4 });
     await expect(displayTitleRu).toHaveText("Отображение цен");
 
     const appearanceSectionRu = modal.locator('[data-i18n="settings.section.appearance"]');
     await expect(appearanceSectionRu).toHaveText("Оформление");
     await expect(modal.locator('[data-i18n="settings.section.regional"]')).toHaveText("Язык и регион");
 
-    const themeTitleRu = modal.locator('[data-setting-key="theme_preference"] .settings-copy h3');
+    const themeTitleRu = modal.locator('[data-setting-key="theme_preference"]').getByRole("heading", { level: 4 });
     await expect(themeTitleRu).toHaveText("Тема");
     await expect(modal.locator("#currencyRatesStatus")).toHaveText(/^(Обновлено: |Офлайн-курсы · на ).+\d{4}/);
 

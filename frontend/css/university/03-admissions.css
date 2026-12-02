@@ -348,7 +348,17 @@
   font-size: var(--text-xs);
   font-weight: var(--font-weight-semibold);
   font-variant-numeric: tabular-nums;
+  line-height: 1;
   flex-shrink: 0;
+}
+
+@supports (text-box: trim-both cap alphabetic) and (align-content: center) {
+  .timeline-milestone-step {
+    display: inline-block;
+    align-content: center;
+    text-align: center;
+    text-box: trim-both cap alphabetic;
+  }
 }
 
 .timeline-milestone-phase {

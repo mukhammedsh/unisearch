@@ -1,4 +1,4 @@
-const SW_VERSION = "2026-11-30-1";
+const SW_VERSION = "2026-12-03-1";
 const CACHE_PREFIX = "unisearch";
 
 // The page registers this worker as sw.js?api=<backend origin>&v=<app version>.
@@ -14,6 +14,13 @@ const CACHE_VERSION = [SW_VERSION, REGISTRATION_PARAMS.get("v")]
 const IMAGE_CACHE = `${CACHE_PREFIX}-images-${CACHE_VERSION}`;
 const API_CACHE = `${CACHE_PREFIX}-api-${CACHE_VERSION}`;
 const STATIC_CACHE = `${CACHE_PREFIX}-static-${CACHE_VERSION}`;
+const OFFLINE_CACHE = `${CACHE_PREFIX}-offline-${CACHE_VERSION}`;
+const OFFLINE_PAGE = new URL("/offline/index.html", self.location.origin).href;
+const OFFLINE_ASSETS = [
+  OFFLINE_PAGE,
+  ...["/offline/page.css", "/offline/page.js", "/images/whitelogo.svg", "/images/darklogo.svg"]
+    .map((path) => new URL(path, self.location.origin).href),
+];
 
 const MAX_IMAGE_ENTRIES = 260;
 const MAX_API_ENTRIES = 90;
@@ -27,7 +34,11 @@ const API_PATH_PREFIXES = [
 ];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(self.skipWaiting());
+  event.waitUntil((async () => {
+    const cache = await caches.open(OFFLINE_CACHE);
+    await cache.addAll(OFFLINE_ASSETS.map((url) => new Request(url, { cache: "reload" })));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener("activate", (event) => {
@@ -126,6 +137,16 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
 
+  if (url.origin === self.location.origin && request.mode === "navigate") {
+    event.respondWith(navigateWithOfflineFallback(request));
+    return;
+  }
+
+  if (OFFLINE_ASSETS.includes(url.href)) {
+    event.respondWith(readOfflineAsset(url.href).then((cached) => cached ?? fetch(request)));
+    return;
+  }
+
   if (isUniversityAssetRequest(url)) {
     event.respondWith(networkFirst(request, IMAGE_CACHE, MAX_IMAGE_ENTRIES));
     return;
@@ -145,6 +166,25 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(staleWhileRevalidate(event, request, STATIC_CACHE, MAX_STATIC_ENTRIES));
   }
 });
+
+async function readOfflineAsset(url) {
+  const cache = await caches.open(OFFLINE_CACHE);
+  return cache.match(url);
+}
+
+async function navigateWithOfflineFallback(request) {
+  try {
+    return await fetch(request);
+  } catch (error) {
+    const offlinePage = await readOfflineAsset(OFFLINE_PAGE);
+    if (!offlinePage) throw error;
+    // Firebase may redirect the cached .html URL. A fresh response keeps the requested URL.
+    return new Response(offlinePage.body, {
+      status: 503,
+      headers: { "Content-Type": "text/html; charset=utf-8" },
+    });
+  }
+}
 
 async function staleWhileRevalidate(event, request, cacheName, maxEntries) {
   const cache = await caches.open(cacheName);

@@ -164,13 +164,18 @@
 }
 
 .navbar-right .lang-control .custom-select-trigger--language .custom-select-trigger-content span {
-  display: inline-flex;
-  align-items: center;
+  display: block;
   flex: 0 0 auto;
   min-width: max-content;
   line-height: 1;
   overflow: visible;
   text-overflow: clip;
+}
+
+@supports (text-box: trim-both cap alphabetic) {
+  .navbar-right .lang-control .custom-select-trigger--language .custom-select-trigger-content span {
+    text-box: trim-both cap alphabetic;
+  }
 }
 
 .navbar-right .lang-control .custom-options {
@@ -274,6 +279,10 @@
   cursor: help;
   display: inline-flex;
   align-items: center;
+}
+
+a.ui-tooltip-trigger[href] {
+  cursor: pointer;
 }
 
 /* A badge that opens a tooltip keeps its own surface and type. */
@@ -644,7 +653,12 @@ p.ui-dialog__body {
 .settings-list {
   display: flex;
   flex-direction: column;
-  padding: 0 var(--space-3) var(--space-5);
+  padding: 0 var(--space-2) var(--space-5);
+}
+
+.ui-dialog--settings > .ui-dialog__header {
+  padding-block-end: var(--space-2);
+  border-block-end: 1px solid var(--line-faint);
 }
 
 .settings-row {
@@ -663,10 +677,10 @@ p.ui-dialog__body {
   padding: var(--space-1) 0;
 }
 
-.settings-row--recent {
+.settings-row.settings-row--recent {
   flex-direction: column;
   align-items: stretch;
-  gap: 0;
+  gap: var(--space-2);
 }
 
 .settings-subaction {
@@ -680,6 +694,182 @@ p.ui-dialog__body {
   flex-direction: column;
   align-items: stretch;
   gap: var(--space-3);
+}
+
+.settings-row--priority {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3);
+}
+
+.settings-priority-list {
+  --drop-x: 0px;
+  --drop-y: 0px;
+  --drop-w: 0px;
+  --drop-h: 2px;
+  --drop-marker-color: var(--accent);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.settings-priority-list[data-drop]::before,
+.settings-priority-list[data-drop]::after {
+  content: "";
+  position: fixed;
+  z-index: var(--z-dropdown);
+  pointer-events: none;
+}
+
+.settings-priority-list[data-drop]::before {
+  top: calc(var(--drop-y) - var(--space-1));
+  left: calc(var(--drop-x) - var(--space-1));
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-circle);
+  background: var(--drop-marker-color);
+}
+
+.settings-priority-list[data-drop]::after {
+  top: calc(var(--drop-y) - var(--space-0-25));
+  left: var(--drop-x);
+  width: var(--drop-w);
+  height: var(--drop-h);
+  border-radius: var(--radius-full);
+  background: var(--drop-marker-color);
+}
+
+.settings-priority-item {
+  --drag-y: 0px;
+
+  position: relative;
+  display: grid;
+  grid-template-columns: auto auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--control-height-lg);
+  padding: var(--space-1-5) var(--space-2);
+  border-radius: var(--radius-base);
+  background: var(--surface-soft);
+  color: var(--text);
+  scroll-margin: var(--space-3);
+  transition:
+    background-color var(--motion-fast) var(--motion-ease-standard),
+    box-shadow var(--motion-fast) var(--motion-ease-standard);
+}
+
+.settings-priority-item.is-primary {
+  background: var(--accent-active-surface);
+  color: var(--interaction-active-text);
+}
+
+.settings-priority-item:has(.settings-priority-handle:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.settings-priority-item.is-dragging {
+  z-index: var(--z-dropdown);
+  background: var(--surface-raised);
+  color: var(--text);
+  box-shadow: var(--shadow-md);
+  translate: 0 var(--drag-y);
+  scale: 1.01;
+  pointer-events: none;
+}
+
+.settings-priority-handle {
+  inline-size: var(--control-height-sm);
+  min-inline-size: var(--control-height-sm);
+  min-block-size: var(--control-height-sm);
+  color: var(--text-muted);
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.settings-priority-handle:focus-visible {
+  outline: none;
+  background: var(--interaction-hover-surface);
+  color: var(--interaction-hover-text);
+}
+
+.settings-priority-rank {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-circle);
+  background: var(--surface-raised);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+@supports (text-box: trim-both cap alphabetic) and (align-content: center) {
+  .settings-priority-rank {
+    display: inline-block;
+    align-content: center;
+    text-align: center;
+    text-box: trim-both cap alphabetic;
+  }
+}
+
+.settings-priority-item.is-primary .settings-priority-rank {
+  background: var(--accent);
+  color: var(--text-inverse);
+}
+
+.settings-priority-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+}
+
+.settings-priority-item.is-primary .settings-priority-icon {
+  color: var(--interaction-active-text);
+}
+
+.settings-priority-label {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--leading-tight);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-priority-moves {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.settings-priority-move {
+  inline-size: var(--control-height-sm);
+  min-inline-size: var(--control-height-sm);
+  min-block-size: var(--control-height-sm);
+}
+
+html.is-reordering-drag,
+html.is-reordering-drag :where(button, [data-drag-handle]) {
+  cursor: grabbing;
+}
+
+@media (forced-colors: active) {
+  .settings-priority-list {
+    --drop-marker-color: Highlight;
+  }
 }
 
 .settings-clear-all-btn {
@@ -753,7 +943,7 @@ p.ui-dialog__body {
   min-width: 0;
 }
 
-.settings-copy h3,
+.settings-copy h4,
 .settings-copy__title {
   display: block;
   margin: 0;
@@ -794,11 +984,17 @@ p.ui-dialog__body {
 
 .settings-section-title {
   margin: 0;
-  padding: var(--space-5) var(--space-3) var(--space-2);
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-medium);
+  padding-block-start: var(--space-4);
+  padding-inline: var(--space-2);
+  color: var(--text);
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-semibold);
   line-height: var(--leading-tight);
+}
+
+.settings-section-title:not(:first-child) {
+  margin-block-start: var(--space-2);
+  border-block-start: 1px solid var(--line-faint);
 }
 
 .settings-select {
@@ -855,7 +1051,7 @@ p.ui-dialog__body {
   font-weight: var(--font-weight-regular);
   line-height: var(--leading-normal);
   color: var(--text-muted);
-  padding: var(--space-4) var(--space-3) 0;
+  padding-inline: var(--space-3);
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
@@ -909,7 +1105,7 @@ p.ui-dialog__body {
   }
 
   .settings-section-title {
-    padding: var(--space-5) var(--space-2) var(--space-2);
+    padding-inline: var(--space-1);
   }
 
   .settings-row {
@@ -930,7 +1126,7 @@ p.ui-dialog__body {
   }
 
   .settings-attribution {
-    padding: var(--space-4) var(--space-2) 0;
+    padding-inline: var(--space-2);
   }
 
   .settings-row[data-setting-key="theme_preference"],
@@ -1226,11 +1422,16 @@ p.ui-dialog__body {
 
 .custom-optgroup-label {
   padding: var(--space-2) var(--space-3) var(--space-1);
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-medium);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
   color: var(--text-muted);
   pointer-events: none;
   user-select: none;
+}
+
+.custom-optgroup-label:not([hidden]) ~ .custom-optgroup-label:not([hidden]) {
+  margin-block-start: var(--space-2);
+  border-block-start: 1px solid var(--line-faint);
 }
 
 .custom-select-wrapper.open .custom-options:has(> .custom-select-search-field) {
@@ -1373,6 +1574,28 @@ p.ui-dialog__body {
   object-fit: contain;
   border-radius: var(--radius-xs);
   box-shadow: var(--shadow-xs);
+}
+
+noscript:has(.javascript-notice) ~ :is(main, .site-initial-loader) {
+  display: none;
+}
+
+.javascript-notice {
+  box-sizing: border-box;
+  width: min(48rem, calc(100% - 2 * var(--space-4)));
+  margin: var(--space-6) auto;
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+
+.javascript-notice p {
+  margin: 0;
+}
+
+.javascript-notice p + p {
+  margin-block-start: var(--space-2);
 }
 
 /* Footer block: slim single-line footer, vertical rhythm owned by .site-footer only */

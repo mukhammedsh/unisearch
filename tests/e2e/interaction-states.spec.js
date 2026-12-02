@@ -192,8 +192,10 @@ test("logo, dropdowns, and previously quiet text actions show visible feedback i
 
     const reset = page.locator("#resetProfileBtn");
     await expectColor(reset, await resolvedToken(page, "--color-danger"));
+    const dangerSurface = await resolvedBackgroundToken(page, "--color-danger-bg");
+    await expectBackground(reset, dangerSurface);
     await reset.hover();
-    await expectBackground(reset, await resolvedBackgroundToken(page, "--color-danger-bg"));
+    await expect(reset).not.toHaveCSS("background-color", dangerSurface);
   }
 
   await page.goto("/guide.html#guide-unifit");
@@ -454,6 +456,9 @@ test("recently viewed popover and search suggestions follow the shared dropdown 
   await expect(page.locator("#recentlyViewedTitle")).toHaveCount(0);
   await expect(popover).toHaveAttribute("aria-label", /.+/);
   await expectBackground(popover, dropdownSurface);
+  const clearHistory = popover.locator('[data-action="clear-recent"]');
+  await expect(clearHistory).toBeEnabled();
+  await expectBackground(clearHistory, await resolvedBackgroundToken(page, "--surface-raised"));
 
   await expect.poll(() => popover.evaluate((node) => getComputedStyle(node).boxShadow)).toContain("0px 0px 0px 1px");
   await expect.poll(() => recentBtn.evaluate((node) => getComputedStyle(node).boxShadow)).toContain("0px 0px 0px 1px");
@@ -516,7 +521,7 @@ test("shared .ui-switch controls unify size, label-left order, full-row clickabi
     return { width: Math.round(rect.width), height: Math.round(rect.height) };
   })).toEqual({ width: 36, height: 20 });
 
-  const selectTitleBox = await page.locator(".settings-row .settings-copy h3").first().boundingBox();
+  const selectTitleBox = await page.locator(".settings-row .settings-copy h4").first().boundingBox();
   const switchTitleBox = await settingsTitle.boundingBox();
   expect(Math.abs(selectTitleBox.x - switchTitleBox.x)).toBeLessThanOrEqual(1);
 

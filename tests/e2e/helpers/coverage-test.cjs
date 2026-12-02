@@ -13,15 +13,21 @@ const test = base.extend({
       return;
     }
 
-    await page.coverage.startJSCoverage({ resetOnNavigation: false });
+    let coverageStarted = false;
+    try {
+      await page.coverage.startJSCoverage({ resetOnNavigation: false });
+      coverageStarted = true;
+    } catch (error) {
+      if (!(error instanceof Error) || !error.message.includes("Script execution is prohibited")) throw error;
+    }
     try {
       await use(page);
     } finally {
-      const origin = new URL(testInfo.project.use.baseURL).origin;
-      const frontendRoot = path.resolve(process.cwd(), "frontend");
-      const results = [];
+      if (coverageStarted && !page.isClosed()) {
+        const origin = new URL(testInfo.project.use.baseURL).origin;
+        const frontendRoot = path.resolve(process.cwd(), "frontend");
+        const results = [];
 
-      if (!page.isClosed()) {
         for (const entry of await page.coverage.stopJSCoverage()) {
           const scriptUrl = new URL(entry.url);
           if (scriptUrl.origin !== origin || !scriptUrl.pathname.startsWith("/javascript/") || !scriptUrl.pathname.endsWith(".js")) continue;
@@ -36,16 +42,15 @@ const test = base.extend({
             functions: entry.functions,
           });
         }
+        if (results.length) {
+          const tempDirectory = path.resolve(process.cwd(), coverageDirectory);
+          fs.mkdirSync(tempDirectory, { recursive: true });
+          fs.writeFileSync(
+            path.join(tempDirectory, `browser-${process.pid}-${testInfo.workerIndex}-${coverageFileIndex++}.json`),
+            JSON.stringify({ result: results }),
+          );
+        }
       }
-
-      if (!results.length) return;
-
-      const tempDirectory = path.resolve(process.cwd(), coverageDirectory);
-      fs.mkdirSync(tempDirectory, { recursive: true });
-      fs.writeFileSync(
-        path.join(tempDirectory, `browser-${process.pid}-${testInfo.workerIndex}-${coverageFileIndex++}.json`),
-        JSON.stringify({ result: results }),
-      );
     }
   },
 });

@@ -51,7 +51,7 @@
           <h1 data-i18n="guide.title">Guide</h1>
           <p class="guide-hero__lead" data-i18n="guide.hub_intro">How to find and compare universities, read admission requirements, and enter exam results.</p>
         </section>
-        <a class="guide-back" href="index.html" data-route="home" data-i18n="guide.back">Back</a>
+        <a class="guide-back" href="index.html" data-route="home"><span class="guide-back__icon" data-heroicon="arrow-left" data-icon-size="14"></span><span class="guide-back__label" data-i18n="guide.back">Back</span></a>
         <div class="guide-mobile-nav-shell" id="guideNavHome">
           <nav class="guide-nav" id="guideNav" aria-label="User guide navigation" data-i18n-aria-label="guide.nav_aria">
           <div class="guide-nav-group" data-guide-group="unifit">
@@ -145,7 +145,7 @@
             <h3 id="guide-unifit-explanation" data-i18n="guide.unifit.explanation">How to see what affected the order</h3>
             <p data-i18n="guide.unifit.p6">Profile shows which answers UniFit uses. With UniFit selected, the top of the catalog shows the information used for the current order.</p>
             <details class="guide-formula-details motion-disclosure">
-              <summary class="guide-formula-summary" data-i18n="guide.formula.toggle">Calculation formula</summary>
+              <summary class="guide-formula-summary"><span data-i18n="guide.formula.toggle">Calculation formula</span><span class="guide-formula-summary__chevron" data-heroicon="chevron-down" data-icon-size="16"></span></summary>
               <pre class="guide-formula" tabindex="0" data-i18n="guide.unifit.formula">without semantic matching: preference_mismatch × 0.60 + requirements_gap × 0.40
 with semantic matching: preference_mismatch × 0.35 + requirements_gap × 0.30 + semantic_gap × 0.35
 affordability_gap × 0.20 is added when annual cost and profile budget are known; available components are normalized by their total weight</pre>
@@ -158,7 +158,7 @@ affordability_gap × 0.20 is added when annual cost and profile budget are known
           <div class="guide-doc">
             <p data-i18n-html="guide.ml.p1">Use the Interests field to enter subjects or fields of study. <a href="guide.html#guide-unifit">UniFit</a> looks for related topics in the information about each university.</p>
             <details class="guide-formula-details motion-disclosure">
-              <summary class="guide-formula-summary" data-i18n="guide.formula.toggle">Calculation formula</summary>
+              <summary class="guide-formula-summary"><span data-i18n="guide.formula.toggle">Calculation formula</span><span class="guide-formula-summary__chevron" data-heroicon="chevron-down" data-icon-size="16"></span></summary>
               <pre class="guide-formula" tabindex="0" data-i18n="guide.ml.formula">sim = cosine(queryVec, uniVec)
 mlScore = clip((sim - 0.55) / 0.35, 0, 1)</pre>
             </details>

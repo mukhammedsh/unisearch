@@ -1,8 +1,10 @@
 /* frontend/javascript/pages/universities/layout-sync.js */
 
-import { $, safeSessionStorage, setManualScrollRestoration } from "../../utils.js";
-
-const UNIVERSITIES_SCROLL_KEY = "unisearch_universities_scroll";
+import { $, setManualScrollRestoration } from "../../utils.js";
+import {
+    clearPendingCatalogScrollY,
+    consumePendingCatalogScrollY,
+} from "../../components/cover-transition.js";
 
 /**
  * Manage universities workspace depth alignment, sidebar sizing, status overflow popovers,
@@ -20,11 +22,8 @@ export function createLayoutSyncController({ el, state, onResize }) {
     let depthSyncRafId = 0;
     let sidebarMaxHeightRafId = 0;
     let lastAppliedSidebarMaxHeight = null;
-    let scrollSaveTimer = null;
+    let isPaused = false;
 
-    let scrollHandler = null;
-    let pagehideHandler = null;
-    let beforeunloadHandler = null;
     let resizeHandler = null;
     let resizeObserver = null;
     let overflowClickHandler = null;
@@ -43,20 +42,16 @@ export function createLayoutSyncController({ el, state, onResize }) {
         });
     };
 
-    const saveCurrentScrollPosition = () => {
-        if (state.activeTab !== "catalog" || state.viewMode !== "list") return;
-        const currentY = Math.max(0, Math.round(window.scrollY || window.pageYOffset || 0));
-        safeSessionStorage.set(UNIVERSITIES_SCROLL_KEY, String(currentY));
-    };
+    const saveCurrentScrollPosition = () => {};
 
     const clearSavedScrollPosition = () => {
-        safeSessionStorage.remove(UNIVERSITIES_SCROLL_KEY);
+        clearPendingCatalogScrollY();
     };
 
     const restoreScrollPosition = () => {
         if (state.activeTab !== "catalog" || state.viewMode !== "list") return;
-        const rawY = safeSessionStorage.get(UNIVERSITIES_SCROLL_KEY);
-        const targetY = rawY !== null ? Math.max(0, Number.parseInt(rawY, 10) || 0) : 0;
+        const targetY = consumePendingCatalogScrollY();
+        if (targetY === null) return;
         window.requestAnimationFrame(() => {
             window.scrollTo({ top: targetY, left: 0, behavior: "instant" });
         });
@@ -193,8 +188,26 @@ export function createLayoutSyncController({ el, state, onResize }) {
         });
     };
 
+    const bindResizeObserver = () => {
+        if (typeof ResizeObserver === "undefined") return;
+        resizeObserver?.disconnect();
+        resizeObserver = new ResizeObserver(() => {
+            if (isPaused) return;
+            scheduleSyncWorkspaceDepth();
+            scheduleSyncSidebarMaxHeight();
+        });
+        const sidebarNode = getSidebarNode();
+        const contentNode = getContentNode();
+        if (sidebarNode) resizeObserver.observe(sidebarNode);
+        if (contentNode) resizeObserver.observe(contentNode);
+        if (el.recentlyViewedBar) resizeObserver.observe(el.recentlyViewedBar);
+        const filterCardNode = el.filterCard || sidebarNode?.querySelector(".u-filter-card");
+        if (filterCardNode) resizeObserver.observe(filterCardNode);
+    };
+
     const bindEvents = () => {
         overflowClickHandler = (evt) => {
+            if (isPaused) return;
             const target = evt.target instanceof Element ? evt.target : null;
             if (!target) return;
 
@@ -224,6 +237,7 @@ export function createLayoutSyncController({ el, state, onResize }) {
         document.addEventListener("click", overflowClickHandler);
 
         overflowKeydownHandler = (evt) => {
+            if (isPaused) return;
             if (evt.key === "Escape") {
                 const openWrap = document.querySelector(".uni-status-overflow.is-open");
                 if (openWrap) {
@@ -238,42 +252,36 @@ export function createLayoutSyncController({ el, state, onResize }) {
         };
         document.addEventListener("keydown", overflowKeydownHandler);
 
-        scrollHandler = () => {
-            // Independent panels invariant: window scroll must never recompute
-            // sidebar geometry (see syncSidebarMaxHeight). Only scroll persistence runs here.
-            if (scrollSaveTimer) return;
-            scrollSaveTimer = window.setTimeout(() => {
-                scrollSaveTimer = null;
-                saveCurrentScrollPosition();
-            }, 150);
-        };
-        pagehideHandler = saveCurrentScrollPosition;
-        beforeunloadHandler = saveCurrentScrollPosition;
-
-        window.addEventListener("scroll", scrollHandler, { passive: true });
-        window.addEventListener("pagehide", pagehideHandler);
-        window.addEventListener("beforeunload", beforeunloadHandler);
-
         resizeHandler = () => {
+            if (isPaused) return;
             scheduleSyncWorkspaceDepth();
             scheduleSyncSidebarMaxHeight();
             onResize?.();
         };
         window.addEventListener("resize", resizeHandler, { passive: true });
 
-        if (typeof ResizeObserver !== "undefined") {
-            resizeObserver = new ResizeObserver(() => {
-                scheduleSyncWorkspaceDepth();
-                scheduleSyncSidebarMaxHeight();
-            });
-            const sidebarNode = getSidebarNode();
-            const contentNode = getContentNode();
-            if (sidebarNode) resizeObserver.observe(sidebarNode);
-            if (contentNode) resizeObserver.observe(contentNode);
-            if (el.recentlyViewedBar) resizeObserver.observe(el.recentlyViewedBar);
-            const filterCardNode = el.filterCard || sidebarNode?.querySelector(".u-filter-card");
-            if (filterCardNode) resizeObserver.observe(filterCardNode);
+        bindResizeObserver();
+    };
+
+    const pause = () => {
+        isPaused = true;
+        if (depthSyncRafId) {
+            window.cancelAnimationFrame(depthSyncRafId);
+            depthSyncRafId = 0;
         }
+        if (sidebarMaxHeightRafId) {
+            window.cancelAnimationFrame(sidebarMaxHeightRafId);
+            sidebarMaxHeightRafId = 0;
+        }
+        closeAllStatusOverflows();
+        resizeObserver?.disconnect();
+    };
+
+    const resume = () => {
+        isPaused = false;
+        bindResizeObserver();
+        syncWorkspaceDepth();
+        syncSidebarMaxHeight();
     };
 
     const dispose = () => {
@@ -284,22 +292,6 @@ export function createLayoutSyncController({ el, state, onResize }) {
         if (sidebarMaxHeightRafId) {
             window.cancelAnimationFrame(sidebarMaxHeightRafId);
             sidebarMaxHeightRafId = 0;
-        }
-        if (scrollSaveTimer) {
-            window.clearTimeout(scrollSaveTimer);
-            scrollSaveTimer = null;
-        }
-        if (scrollHandler) {
-            window.removeEventListener("scroll", scrollHandler);
-            scrollHandler = null;
-        }
-        if (pagehideHandler) {
-            window.removeEventListener("pagehide", pagehideHandler);
-            pagehideHandler = null;
-        }
-        if (beforeunloadHandler) {
-            window.removeEventListener("beforeunload", beforeunloadHandler);
-            beforeunloadHandler = null;
         }
         if (resizeHandler) {
             window.removeEventListener("resize", resizeHandler);
@@ -327,6 +319,8 @@ export function createLayoutSyncController({ el, state, onResize }) {
         syncSidebarMaxHeight,
         scheduleSyncSidebarMaxHeight,
         scheduleSyncWorkspaceDepth,
+        pause,
+        resume,
         bindEvents,
         dispose,
     };

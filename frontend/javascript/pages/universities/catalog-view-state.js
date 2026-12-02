@@ -1,8 +1,10 @@
 /* frontend/javascript/pages/universities/catalog-view-state.js */
 
 import { loadProfile, motionPress } from "../../utils.js";
+import { updateInPageHistoryState } from "../../utils/runtime.js";
 import { hideGlobalSearchSuggestions } from "../../components/navbar-search.js";
 import { rememberCoverSource } from "../../components/cover-transition.js";
+import { rememberUniversitySeed } from "../university/seed-preview.js";
 import { t } from "../../i18n.js";
 import { navigateToAppRoute, routeCompare, routeUniversities } from "../../routes.js";
 import { shouldConsumeCardTooltipClick } from "../../tooltip.js";
@@ -210,7 +212,7 @@ export function createCatalogViewState({
         if (!isCurrentCatalog()) return;
         const url = new URL(window.location.href);
         url.search = sectionUrlParams().toString();
-        window.history[replace ? "replaceState" : "pushState"]({}, "", url.toString());
+        updateInPageHistoryState(url, { replace });
     };
 
     const syncSectionVisibility = async ({
@@ -284,6 +286,8 @@ export function createCatalogViewState({
             if (shouldOpenUniversitiesInNewTab()) {
                 event.preventDefault();
                 compareController.openUniversityDetail(uniId);
+            } else {
+                rememberUniversitySeed(compareController.getRenderedUniversityById?.(uniId), detailLink.href);
             }
             return;
         }
@@ -422,6 +426,7 @@ export function createCatalogViewState({
         hideSearchSuggestions,
         buildParams,
         sectionUrlParams,
+        setSectionUrl,
         buildAiSortPayload,
         syncSectionVisibility,
         restoreInitialScrollOnce,

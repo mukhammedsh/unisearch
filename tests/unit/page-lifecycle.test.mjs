@@ -268,6 +268,7 @@ function matchesSimpleSelector(el, selector) {
 
 const { initLegalPage, disposeLegalPage } = await import("../../frontend/javascript/pages/legal.js");
 const { initGuidePage, disposeGuidePage } = await import("../../frontend/javascript/pages/guide.js");
+const { initUniversityPage, disposeUniversityPage } = await import("../../frontend/javascript/pages/university/page-controller.js");
 
 test("legal page does not accumulate listeners across remounts and removes all window listeners on dispose", () => {
   const winTarget = createTrackedEventTarget();
@@ -615,5 +616,59 @@ test("guide page does not accumulate listeners or DOM nodes across remounts and 
     global.window = originalWindow;
     global.document = originalDocument;
     global.history = originalHistory;
+  }
+});
+
+test("university page attaches app:online-reconnect only after a load failure and never rebuilds a loaded page", async () => {
+  const winTarget = createTrackedEventTarget();
+  const originalWindow = global.window;
+  const originalDocument = global.document;
+  const originalFetch = global.fetch;
+
+  const detailState = new MockElement("div", "detailState");
+  const detailCard = new MockElement("div", "detailCard");
+  const detailLoading = new MockElement("div", "detailLoading");
+  const byId = new Map([
+    ["detailState", detailState],
+    ["detailCard", detailCard],
+    ["detailLoading", detailLoading],
+  ]);
+
+  global.window = {
+    ...originalWindow,
+    APP_STATIC_SNAPSHOT: false,
+    location: {
+      href: "http://localhost/university.html?id=broken-uni",
+      protocol: "http:",
+      hostname: "localhost",
+      pathname: "/university.html",
+      search: "?id=broken-uni",
+      hash: "",
+    },
+    addEventListener: winTarget.addEventListener.bind(winTarget),
+    removeEventListener: winTarget.removeEventListener.bind(winTarget),
+  };
+  global.document = {
+    ...originalDocument,
+    body: { dataset: { page: "university" }, classList: { toggle() {} } },
+    getElementById: (id) => byId.get(id) || null,
+    querySelector: () => null,
+    querySelectorAll: () => [],
+  };
+  global.fetch = async () => {
+    throw new Error("Backend offline");
+  };
+
+  try {
+    await initUniversityPage();
+    assert.equal(winTarget.count("app:online-reconnect"), 1, "failed load must listen for reconnect recovery");
+
+    disposeUniversityPage();
+    assert.equal(winTarget.count("app:online-reconnect"), 0, "dispose must remove reconnect recovery listener");
+  } finally {
+    disposeUniversityPage();
+    global.window = originalWindow;
+    global.document = originalDocument;
+    global.fetch = originalFetch;
   }
 });

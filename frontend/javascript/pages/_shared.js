@@ -32,6 +32,7 @@ import {
 } from "../university-translations.js";
 
 import {
+  clearRecentUniversities,
   COMPARE_ADMISSION_CHOICES_KEY,
   COMPARE_UNIVERSITIES_KEY,
   consumeUniversitiesTourOpenRequest,
@@ -40,13 +41,15 @@ import {
   hasSeenUniversitiesTour,
   MAX_COMPARE_UNIVERSITIES,
   readIdListStorage,
-  RECENT_UNIVERSITIES_KEY,
+  readRecentUniversities,
   rememberRecentUniversity,
+  removeRecentUniversity,
   SAVED_UNIVERSITIES_KEY,
   shouldOpenUniversitiesInNewTab,
   writeIdListStorage,
 } from "./shared/cache.js";
 export {
+  clearRecentUniversities,
   COMPARE_ADMISSION_CHOICES_KEY,
   COMPARE_UNIVERSITIES_KEY,
   consumeUniversitiesTourOpenRequest,
@@ -55,8 +58,9 @@ export {
   hasSeenUniversitiesTour,
   MAX_COMPARE_UNIVERSITIES,
   readIdListStorage,
-  RECENT_UNIVERSITIES_KEY,
+  readRecentUniversities,
   rememberRecentUniversity,
+  removeRecentUniversity,
   SAVED_UNIVERSITIES_KEY,
   shouldOpenUniversitiesInNewTab,
   writeIdListStorage,

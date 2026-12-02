@@ -86,9 +86,22 @@ test("map results rail loads the next 100 universities at the end of the list", 
   expect(requestedPages).toContain(1);
   expect(requestedPages).toContain(2);
 
+  const mapTilePane = page.locator("#mapContainer .leaflet-tile-pane");
+  await expect.poll(() => mapTilePane.evaluate((node) => getComputedStyle(node).filter)).toBe("none");
+
   await page.setViewportSize({ width: 390, height: 844 });
   await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect.poll(() => mapTilePane.evaluate((node) => getComputedStyle(node).filter)).not.toBe("none");
+  const darkSurfaceBg = await page.evaluate(() => {
+    const probe = document.createElement("div");
+    probe.style.backgroundColor = "var(--surface-solid)";
+    document.body.appendChild(probe);
+    const color = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return color;
+  });
+  await expect.poll(() => page.locator("#mapContainer").evaluate((node) => getComputedStyle(node).backgroundColor)).toBe(darkSurfaceBg);
   await expect(page.locator("#mapStage")).toBeVisible();
   const mobileZoomIn = page.locator("#mapContainer .leaflet-control-zoom-in");
   await expect(mobileZoomIn).toBeVisible();

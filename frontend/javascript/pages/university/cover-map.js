@@ -1,6 +1,7 @@
 import { escapeHtml } from "../../utils.js";
 import { heroIcon } from "../../icons.js";
 import { t } from "../../i18n.js";
+import { registerCoverMapTransitionBridge } from "../../components/cover-transition-map.js";
 import { ensureLeaflet } from "../universities/map-assets.js";
 
 const COVER_MAP_ZOOM = 15;
@@ -14,6 +15,72 @@ const COVER_MAP_WORLD_WRAP_BOUNDS = [
 // Trigger only once the 36px campus marker has fully left the cover viewport so the two pins never overlap.
 const MARKER_VISIBLE_INSET_PX = -18;
 const EDGE_PADDING_PX = 30;
+const CENTERED_TOLERANCE_PX = 12;
+const TRANSITION_RECENTER_DURATION_S = 0.45;
+const TRANSITION_RECENTER_TIMEOUT_MS = 750;
+const HANDOFF_READY_TIMEOUT_MS = 2500;
+
+/**
+ * Builds the transition recenter bridge for a mounted Leaflet cover map so returning to the
+ * catalog can smoothly fly back onto the campus pin before shrinking the map into its card.
+ * @param {[number, number]} coords
+ * @param {{ getMap: () => any, isActive: () => boolean }} state
+ */
+function createCoverMapTransitionBridge(coords, { getMap, isActive }) {
+  const isCenteredOnCampus = () => {
+    if (!isActive()) return false;
+    const map = getMap();
+    if (!map) return true;
+    if (Math.abs(map.getZoom() - COVER_MAP_ZOOM) >= 0.01) return false;
+    const size = map.getSize();
+    const wrappedLng = nearestWrappedLng(coords[1], map.getCenter().lng);
+    const point = map.latLngToContainerPoint([coords[0], wrappedLng]);
+    return Math.hypot(point.x - size.x * 0.5, point.y - size.y * 0.5) <= CENTERED_TOLERANCE_PX;
+  };
+
+  return {
+    getCoordinates: () => ({ lat: coords[0], lon: coords[1] }),
+    isCenteredOnCampus,
+    recenterBeforeTransition({ signal } = {}) {
+      if (!isActive() || signal?.aborted) return Promise.resolve(false);
+      const map = getMap();
+      if (!map || isCenteredOnCampus()) return Promise.resolve(true);
+
+      const target = [coords[0], nearestWrappedLng(coords[1], map.getCenter().lng)];
+      const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      if (reduceMotion) {
+        map.setView(coords, COVER_MAP_ZOOM, { animate: false });
+        return Promise.resolve(true);
+      }
+
+      return new Promise((resolve) => {
+        let settled = false;
+        let timer = 0;
+        const finish = (ok) => {
+          if (settled) return;
+          settled = true;
+          if (timer) window.clearTimeout(timer);
+          map.off("moveend", onMoveEnd);
+          signal?.removeEventListener("abort", onAbort);
+          if (!ok) {
+            resolve(false);
+            return;
+          }
+          window.requestAnimationFrame(() => resolve(isActive() && !signal?.aborted));
+        };
+        const onMoveEnd = () => finish(true);
+        const onAbort = () => {
+          map.stop();
+          finish(false);
+        };
+        timer = window.setTimeout(() => finish(true), TRANSITION_RECENTER_TIMEOUT_MS);
+        map.once("moveend", onMoveEnd);
+        signal?.addEventListener("abort", onAbort, { once: true });
+        map.flyTo(target, COVER_MAP_ZOOM, { duration: TRANSITION_RECENTER_DURATION_S });
+      });
+    },
+  };
+}
 
 /**
  * Picks the horizontal world-copy longitude of `targetLng` closest to `centerLng` (within ±180°),
@@ -106,28 +173,7 @@ export function computeEdgePointer(point, width, height) {
   return { x, y, angleDeg };
 }
 
-/**
- * Mounts an embedded Leaflet campus location map inside the university cover box.
- * Supports toggling visibility without reloading tiles via `{ show, hide, dispose }`.
- * @param {HTMLElement} cover
- * @param {{ coordinates?: { lat?: unknown, lon?: unknown } | null, universityName?: string, mapHref?: string }} options
- * @returns {{ show: () => void, hide: () => void, dispose: () => void }}
- */
-export function mountCoverMap(cover, { coordinates, universityName = "", mapHref = "" } = {}) {
-  const coords = parseCoverCoordinates(coordinates);
-  if (!cover || !coords) {
-    return { show() {}, hide() {}, dispose() {} };
-  }
-
-  let disposed = false;
-  let mapInstance = null;
-  let markerInstance = null;
-  let pinButton = null;
-  let resizeObserver = null;
-  let isHidden = false;
-
-  cover.classList.add("is-cover-map");
-
+function createCoverMapElements(cover, universityName, mapHref) {
   const stage = document.createElement("div");
   stage.className = "d-cover-map";
   stage.setAttribute("role", "region");
@@ -165,6 +211,50 @@ export function mountCoverMap(cover, { coordinates, universityName = "", mapHref
   recenterBtn.setAttribute("aria-label", recenterLabel);
   recenterBtn.innerHTML = `<span class="d-cover-map-recenter__arrow" aria-hidden="true"></span><span class="d-cover-map-recenter__icon" aria-hidden="true">${heroIcon("academic-cap", "ui-icon ui-icon--16")}</span>`;
   cover.append(recenterBtn);
+
+  return { stage, canvas, mapLink, recenterBtn, pinLabel };
+}
+
+/**
+ * Mounts an embedded Leaflet campus location map inside the university cover box.
+ * Supports toggling visibility without reloading tiles via `{ show, hide, dispose }`.
+ * @param {HTMLElement} cover
+ * @param {{ coordinates?: { lat?: unknown, lon?: unknown } | null, universityName?: string, mapHref?: string, onReady?: () => void }} options
+ * @returns {{ show: () => void, hide: () => void, dispose: () => void }}
+ */
+export function mountCoverMap(cover, { coordinates, universityName = "", mapHref = "", onReady } = {}) {
+  const coords = parseCoverCoordinates(coordinates);
+  if (!cover || !coords) {
+    onReady?.();
+    return { show() {}, hide() {}, dispose() {} };
+  }
+
+  let disposed = false;
+  let mapInstance = null;
+  let markerInstance = null;
+  let pinButton = null;
+  let resizeObserver = null;
+  let isHidden = false;
+  let readyNotified = false;
+  let readyTimer = 0;
+  const notifyReady = () => {
+    if (readyNotified) return;
+    readyNotified = true;
+    if (readyTimer) {
+      window.clearTimeout(readyTimer);
+      readyTimer = 0;
+    }
+    onReady?.();
+  };
+  if (typeof onReady === "function") {
+    readyTimer = window.setTimeout(notifyReady, HANDOFF_READY_TIMEOUT_MS);
+  }
+  cover.classList.add("is-cover-map");
+  const { stage, canvas, mapLink, recenterBtn, pinLabel } = createCoverMapElements(cover, universityName, mapHref);
+  registerCoverMapTransitionBridge(cover, createCoverMapTransitionBridge(coords, {
+    getMap: () => mapInstance,
+    isActive: () => !disposed && !isHidden && stage.isConnected && !stage.hidden,
+  }));
 
   function syncRecenterPosition() {
     if (disposed || !mapInstance || isHidden) {
@@ -236,12 +326,17 @@ export function mountCoverMap(cover, { coordinates, universityName = "", mapHref
         attribution: `&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">${escapeHtml(t("universities.map_controls.osm_contributors", "OpenStreetMap contributors"))}</a>`,
       });
       tiles.once("load", () => {
-        if (!disposed) stage.classList.add("is-ready");
+        if (!disposed) {
+          stage.classList.add("is-ready");
+          notifyReady();
+        }
       });
       tiles.addTo(mapInstance);
 
       L.control.zoom({
         position: "bottomright",
+        zoomInText: heroIcon("plus", "ui-icon ui-icon--16"),
+        zoomOutText: heroIcon("minus", "ui-icon ui-icon--16"),
         zoomInTitle: t("universities.map_controls.zoom_in", "Zoom in"),
         zoomOutTitle: t("universities.map_controls.zoom_out", "Zoom out"),
       }).addTo(mapInstance);
@@ -284,6 +379,7 @@ export function mountCoverMap(cover, { coordinates, universityName = "", mapHref
       }
     })
     .catch((error) => {
+      notifyReady();
       console.warn("cover_map_init_failed", error);
     });
 
@@ -310,9 +406,12 @@ export function mountCoverMap(cover, { coordinates, universityName = "", mapHref
       if (mapLink) mapLink.hidden = true;
       recenterBtn.hidden = true;
       cover.classList.remove("is-cover-map");
+      notifyReady();
     },
     dispose() {
       disposed = true;
+      notifyReady();
+      registerCoverMapTransitionBridge(cover, null);
       resizeObserver?.disconnect();
       resizeObserver = null;
       if (mapInstance) {

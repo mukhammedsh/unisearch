@@ -243,6 +243,8 @@
     box-shadow: none;
     overflow: hidden auto;
     overscroll-behavior-y: contain;
+    scroll-padding-block: calc(var(--control-height-md) + var(--space-8))
+      calc(var(--space-12) + var(--space-6) + env(safe-area-inset-bottom));
   }
 
   .u-filter-card > *:not(.u-filter-title):not(.u-filter-footer) {
@@ -261,8 +263,9 @@
     position: sticky;
     top: 0;
     z-index: 2;
-    margin: 0 0 var(--space-3);
+    margin: 0 0 var(--space-2);
     padding: var(--space-4) var(--space-4) var(--space-3);
+    border-block-end: 1px solid var(--line-faint);
     background: var(--card);
   }
 
@@ -340,6 +343,7 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
     gap: var(--space-3);
     padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom));
+    border-block-start: 1px solid var(--line-faint);
     background: var(--surface-solid);
   }
 
@@ -531,20 +535,17 @@
     align-items: center;
   }
 
-  /* Keep the price line flush with the details link at the card bottom while preserving a 38px touch target. */
   .uni-cost-trigger,
-  .uni-card--map .uni-details {
-    position: relative;
+  .uni-card--map a.uni-details {
+    min-block-size: var(--control-height-lg);
   }
 
-  .uni-cost-trigger::after,
-  .uni-card--map .uni-details::after {
-    content: "";
-    position: absolute;
-    inset-inline: 0;
-    top: 50%;
-    height: max(100%, 38px);
-    transform: translateY(-50%);
+  .uni-cost-trigger {
+    justify-content: flex-end;
+  }
+
+  .uni-card--map a.uni-details {
+    align-items: flex-end;
   }
 }
 
@@ -606,10 +607,6 @@
   .u-recent {
     margin-left: 0;
     margin-right: 0;
-  }
-
-  .u-recent__clear {
-    min-width: max-content;
   }
 
   .uni-card {
@@ -733,7 +730,6 @@
   .uni-card,
   .u-recent,
   .u-recent__chip,
-  .u-recent__clear,
   .u-recent__remove,
   .compare-tray,
   .compare-tray__btn,

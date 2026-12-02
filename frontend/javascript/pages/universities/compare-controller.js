@@ -21,6 +21,7 @@ import {
 } from "./compare-helpers.js";
 import { normalizeCompareIdList } from "./query-state.js";
 import { createCompareTrayMotion } from "./compare-tray-motion.js";
+import { rememberUniversitySeed } from "../university/seed-preview.js";
 import {
     COMPARE_UNIVERSITIES_KEY,
     MAX_COMPARE_UNIVERSITIES,
@@ -249,7 +250,7 @@ export function createCompareController({
                         ? t("universities.card.compare_selected_short", "Selected")
                         : otherGroup ? t("universities.card.compare_other_group") : t("universities.card.compare_short", "Compare"))
                     : t("universities.card.view_details", "View details");
-                details.innerHTML = otherGroup ? escapeHtml(label) : `${escapeHtml(label)}<span aria-hidden="true">→</span>`;
+                details.innerHTML = otherGroup ? escapeHtml(label) : `${escapeHtml(label)}${renderInlineIcon("arrow-right", 14)}`;
                 if (otherGroup) details.setAttribute("title", t("universities.card.compare_other_group_title"));
                 else details.removeAttribute("title");
             }
@@ -266,6 +267,18 @@ export function createCompareController({
                 compareBtn.innerHTML = renderInlineIcon(compared ? "check-circle" : "adjustments-horizontal", 16, "uni-action-icon");
             }
         });
+    };
+
+    const syncSavedFromStorage = () => {
+        const nextIds = readIdListStorage(SAVED_UNIVERSITIES_KEY);
+        const changed = nextIds.length !== savedUniversityIds.size
+            || nextIds.some((id) => !savedUniversityIds.has(id));
+        if (changed) {
+            savedUniversityIds.clear();
+            nextIds.forEach((id) => savedUniversityIds.add(id));
+        }
+        syncCardActionState();
+        return changed;
     };
 
     const persistSavedAndCompare = () => {
@@ -385,11 +398,13 @@ export function createCompareController({
             window.open(href, "_blank", "noopener,noreferrer");
             return;
         }
+        rememberUniversitySeed(getRenderedUniversityById(cleanId), href);
         navigateToAppRoute(href);
     };
 
     const bindEvents = () => {
         mapCardActionHandler = (e) => {
+            if (el.list?.closest?.(".spa-view-parked")) return;
             const target = e.target instanceof Element ? e.target : null;
             const actionBtn = target?.closest(".map-card-wrapper [data-card-action]");
             if (actionBtn) {
@@ -457,10 +472,12 @@ export function createCompareController({
         isCompareSelectionMode,
         getSavedUniversityIds: () => savedUniversityIds,
         getCompareUniversityIds: () => compareUniversityIds,
+        getRenderedUniversityById,
         getUniversityDisplayNameById,
         syncCompareModeControls,
         renderCompareTray,
         syncCardActionState,
+        syncSavedFromStorage,
         toggleCompareUniversity,
         handleCardAction,
         setCompareSelectionMode,

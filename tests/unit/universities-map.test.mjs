@@ -2,10 +2,13 @@ import "./setup.mjs";
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
+  bindMapResultsPanelClicks,
   buildMapPopupOptions,
   buildMapResultsOrder,
   buildUniversityMarker,
+  enhanceMapPopupCloseButton,
   filterUniqueMapItems,
+  hydrateMapMarkerPopup,
   refreshMapResultsFooterView,
   renderFullMapPopupHtml,
   renderMapAttributionHtml,
@@ -22,6 +25,7 @@ import {
   updateMapResultsSelectionDom,
 } from "../../frontend/javascript/pages/universities/map-results-view.js";
 import {
+  MAP_FLY_DURATION_S,
   MAP_MIN_ZOOM,
   MAP_NORTH_LATITUDE,
   MAP_OVERVIEW_CENTER,
@@ -36,6 +40,7 @@ import {
 import {
   buildMapPointsParams,
   buildProfiledMapPointsPayload,
+  createMapResultsLoader,
 } from "../../frontend/javascript/pages/universities/map-data-loader.js";
 import { createUniversitiesMapController } from "../../frontend/javascript/pages/universities/map-controller.js";
 
@@ -135,14 +140,20 @@ describe("map-results-view pure logic and HTML rendering", () => {
     assert.equal(fullPopup, '<div class="map-card-wrapper"><article data-id="mit" data-budget="30000"></article></div>');
 
     const labeledMarker = renderMapMarkerIconHtml("MIT <1>").toString();
+    assert.ok(labeledMarker.includes("map-university-marker__icon"));
     assert.ok(labeledMarker.includes("MIT &lt;1&gt;"));
-    assert.ok(!renderMapMarkerIconHtml("").toString().includes("map-university-marker__label"));
+    const unlabeledMarker = renderMapMarkerIconHtml("").toString();
+    assert.ok(unlabeledMarker.includes("map-university-marker__icon"));
+    assert.ok(!unlabeledMarker.includes("map-university-marker__label"));
 
     const pillCluster = renderMapClusterIconHtml({ text: "KazNU", count: "+3" }, 4).toString();
     assert.ok(pillCluster.includes("map-cluster-pill"));
+    assert.ok(pillCluster.includes("map-university-marker__icon"));
     assert.ok(pillCluster.includes("+3"));
     const countCluster = renderMapClusterIconHtml(null, 7).toString();
-    assert.ok(countCluster.includes("map-cluster-count") && countCluster.includes("7"));
+    assert.ok(countCluster.includes("map-cluster-count"));
+    assert.ok(countCluster.includes("map-university-marker__icon"));
+    assert.ok(countCluster.includes("7"));
 
     const attr = renderMapAttributionHtml().toString();
     const attrHref = attr.match(/href="([^"]+)"/)?.[1];
@@ -189,7 +200,29 @@ describe("map-results-view pure logic and HTML rendering", () => {
         activeMapUniId: "", focusUniId: "mit", footerState, userBudget: 0, renderCard, isSavedView: false, savedCount: 0,
       });
       assert.equal(first.activeMapUniId, "mit");
+      assert.equal(first.changed, true);
       assert.ok(container.innerHTML.includes('data-uni-id="mit"'));
+
+      // Repeating an identical non-append panel render skips rewriting DOM when dataset signature matches.
+      const trackedContainer = {
+        ...container,
+        dataset: {},
+        writes: 0,
+        _html: "",
+        get innerHTML() { return this._html; },
+        set innerHTML(val) { this.writes += 1; this._html = val; },
+      };
+      const pass1 = renderMapResultsPanelView({
+        container: trackedContainer, items: [{ id: "mit" }], allItems: [{ id: "mit" }], append: false,
+        activeMapUniId: "", focusUniId: "mit", footerState, userBudget: 0, renderCard, isSavedView: false, savedCount: 0,
+      });
+      const pass2 = renderMapResultsPanelView({
+        container: trackedContainer, items: [{ id: "mit" }], allItems: [{ id: "mit" }], append: false,
+        activeMapUniId: "", focusUniId: "mit", footerState, userBudget: 0, renderCard, isSavedView: false, savedCount: 0,
+      });
+      assert.equal(pass1.changed, true);
+      assert.equal(pass2.changed, false);
+      assert.equal(trackedContainer.writes, 1);
 
       renderMapResultsPanelView({
         container, items: [{ id: "nu" }], allItems: [{ id: "mit" }, { id: "nu" }], append: true,
@@ -274,6 +307,63 @@ describe("map-results-view pure logic and HTML rendering", () => {
     domEvents.get("keydown")[0]({ key: "Escape", stopPropagation: () => { stopped = true; } });
     assert.equal(tooltipOpen, false);
     assert.equal(stopped, true);
+  });
+
+  test("buildUniversityMarker suppresses hover tooltips while its popup card is open", () => {
+    const markerEvents = new Map();
+    let popupOpen = false;
+    let tooltipOpen = false;
+    let popupOpenCalls = 0;
+    const fakeMarker = {
+      bindTooltip() { return this; },
+      bindPopup() { return this; },
+      on(type, fn) { markerEvents.set(type, fn); return this; },
+      getElement: () => null,
+      closeTooltip: () => { tooltipOpen = false; },
+      isTooltipOpen: () => tooltipOpen,
+      isPopupOpen: () => popupOpen,
+    };
+    const fakeL = {
+      divIcon: (opts) => opts,
+      marker: () => fakeMarker,
+    };
+
+    buildUniversityMarker(
+      fakeL,
+      { id: "mit", name: "MIT", map_label: "MIT", coordinates: { lat: 42.36, lon: -71.09 } },
+      0,
+      {
+        popupOptions: {},
+        findLoadedCard: () => null,
+        renderCard: () => "",
+        universityLinkAttrs: () => "",
+        getActiveMapUniId: () => "",
+        onPopupOpen: () => { popupOpenCalls += 1; },
+        onFlyToMarker: () => {},
+      }
+    );
+
+    // When popup is closed, opening tooltip stays open.
+    tooltipOpen = true;
+    markerEvents.get("tooltipopen")();
+    assert.equal(tooltipOpen, true);
+
+    // Opening popup closes any active tooltip and forwards to onPopupOpen.
+    popupOpen = true;
+    markerEvents.get("popupopen")();
+    assert.equal(tooltipOpen, false);
+    assert.equal(popupOpenCalls, 1);
+
+    // Re-hovering marker while popup is open immediately closes tooltip.
+    tooltipOpen = true;
+    markerEvents.get("tooltipopen")();
+    assert.equal(tooltipOpen, false);
+
+    // Once popup closes, tooltip is allowed again.
+    popupOpen = false;
+    tooltipOpen = true;
+    markerEvents.get("tooltipopen")();
+    assert.equal(tooltipOpen, true);
   });
 });
 
@@ -485,5 +575,138 @@ describe("map-data-loader pure params & map-controller disposal", () => {
 
     controller.dispose();
     assert.equal(listeners.length, 0);
+  });
+
+  test("map rail selects on first click, opens detail on second click, uses fast fly duration, and enhances popup close icon", () => {
+    assert.equal(MAP_FLY_DURATION_S, 0.55);
+
+    // Test two-step click behavior on map results rail: first click focuses, second click opens detail.
+    let clickHandler = null;
+    const container = {
+      addEventListener(type, fn) {
+        if (type === "click") clickHandler = fn;
+      },
+    };
+    const focused = [];
+    const opened = [];
+    let activeId = "";
+    const abortController = new AbortController();
+    bindMapResultsPanelClicks(container, abortController.signal, {
+      onLoadMore: () => {},
+      isCompareSelectionMode: () => false,
+      toggleCompareUniversity: () => {},
+      getActiveMapUniId: () => activeId,
+      openUniversityDetail: (id) => opened.push(id),
+      focusUniversity: (id) => {
+        focused.push(id);
+        activeId = id;
+      },
+    });
+
+    class FakeElement {}
+    const origElement = global.Element;
+    global.Element = FakeElement;
+    try {
+      const card = Object.assign(new FakeElement(), {
+        getAttribute: (name) => (name === "data-uni-id" ? "mit" : null),
+        classList: { contains: () => false },
+        closest(sel) {
+          if (sel === ".u-map-results-list .uni-card[data-uni-id]") return card;
+          return null;
+        },
+      });
+      clickHandler({ target: card, preventDefault() {} });
+      assert.deepEqual(focused, ["mit"]);
+      assert.deepEqual(opened, []);
+
+      clickHandler({ target: card, preventDefault() {} });
+      assert.deepEqual(focused, ["mit"]);
+      assert.deepEqual(opened, ["mit"]);
+
+      // Popup close button enhancement replaces raw text with Heroicon SVG and localized aria-label.
+      const attrs = new Map();
+      const closeBtn = Object.assign(new FakeElement(), {
+        dataset: {},
+        innerHTML: "×",
+        setAttribute: (k, v) => attrs.set(k, v),
+      });
+      enhanceMapPopupCloseButton({ _closeButton: closeBtn });
+      assert.ok(closeBtn.innerHTML.includes("<svg"));
+      assert.ok(attrs.get("aria-label"));
+    } finally {
+      global.Element = origElement;
+    }
+  });
+
+  test("createMapResultsLoader invokes onPanelRendered after rendering loaded map rail items", async () => {
+    let renderedCallbacks = 0;
+    const mapResultsEl = {
+      dataset: {},
+      innerHTML: "",
+      querySelector: () => null,
+      querySelectorAll: () => [],
+    };
+    const loader = createMapResultsLoader({
+      el: { mapResults: mapResultsEl, total: { textContent: "" } },
+      state: { viewMode: "map", sort: "rank_asc", only_saved: false, only_reviewed: false, saved_view: false },
+      savedUniversityIds: new Set(),
+      getActiveMapUniId: () => "",
+      setActiveMapUniId: () => {},
+      getFocusUniId: () => "",
+      setLastRenderedItems: () => {},
+      getLastRenderedItems: () => [],
+      updateUnifitWarningBanner: () => {},
+      renderCompareTray: () => {},
+      syncCardActionState: () => {},
+      renderRecentlyViewedBar: () => {},
+      updateMobileFilterUi: () => {},
+      scheduleSyncWorkspaceDepth: () => {},
+      renderCard: (u) => `<article class="uni-card" data-uni-id="${u.id}"></article>`,
+      buildParams: () => new URLSearchParams("lang=eng&sort=rank_asc"),
+      buildAiSortPayload: () => ({}),
+      fetchUniversities: async () => ({ items: [{ id: "mit" }], total: 1 }),
+      fetchUniversitiesAiSort: async () => ({ items: [], total: 0 }),
+      onOrderChanged: () => {},
+      onInitialFrameReady: () => {},
+      onPanelRendered: () => { renderedCallbacks += 1; },
+      isDisposed: () => false,
+    });
+    await loader.loadNext({ reset: true, animateResults: false });
+    assert.equal(renderedCallbacks, 1);
+    loader.dispose();
+  });
+
+  test("hydrateMapMarkerPopup updates content without panning when the popup closed during fetch", async () => {
+    const contents = [];
+    let ensureFitsCalls = 0;
+    let syncActionCalls = 0;
+    let hydratedId = "";
+    const marker = {
+      setPopupContent: (markup) => contents.push(markup),
+      getPopup: () => ({ isOpen: () => false, update: () => {} }),
+    };
+    const popupLoads = new Map([
+      ["eng:mit-usa-cambridge", Promise.resolve({ id: "mit-usa-cambridge", name: "MIT", location: { city: "Cambridge", country: "USA" } })],
+    ]);
+    await hydrateMapMarkerPopup(
+      marker,
+      { id: "mit-usa-cambridge", name: "MIT" },
+      {
+        isDisposed: () => false,
+        isCurrentMarker: (id, target) => id === "mit-usa-cambridge" && target === marker,
+        findLoadedCard: () => null,
+        popupLoads,
+        renderCard: (item) => `<article class="uni-card" data-uni-id="${item.id}">${item.name}</article>`,
+        universityLinkAttrs: () => "",
+        ensurePopupFitsInMap: () => { ensureFitsCalls += 1; },
+        syncCardActionState: () => { syncActionCalls += 1; },
+        onHydrated: (id) => { hydratedId = id; },
+      },
+    );
+    assert.equal(contents.length, 2);
+    assert.ok(contents[1].includes("MIT"));
+    assert.equal(ensureFitsCalls, 0);
+    assert.equal(syncActionCalls, 1);
+    assert.equal(hydratedId, "mit-usa-cambridge");
   });
 });

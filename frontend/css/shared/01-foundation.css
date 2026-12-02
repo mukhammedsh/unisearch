@@ -287,7 +287,7 @@
   --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.32), 0 8px 22px rgba(0, 0, 0, 0.36);
   --shadow-card-hover: 0 4px 14px rgba(0, 0, 0, 0.42), 0 14px 32px rgba(0, 0, 0, 0.48);
   --footer-icon-filter: invert(1);
-  --cover-map-tile-filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.9) saturate(0.75);
+  --cover-map-tile-filter: invert(0.9) hue-rotate(180deg) brightness(1.04) contrast(0.92) saturate(1.35);
   --scrollbar-thumb: color-mix(in oklab, var(--text-muted) 45%, transparent);
   --scrollbar-thumb-hover: color-mix(in oklab, var(--text-muted) 65%, transparent);
   --scrollbar-track: transparent;
@@ -641,8 +641,9 @@ main {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .d-card.is-mounted {
-    animation: detail-enter var(--motion-slow) var(--motion-ease-enter) both;
+  /* Use backwards-only fill so .d-card releases its transform after entering and never traps position: fixed descendants. */
+  .d-card.is-mounted:not(.is-cover-entered) {
+    animation: detail-enter var(--motion-slow) var(--motion-ease-enter) backwards;
   }
 }
 
@@ -870,6 +871,7 @@ a {
   .deadline-guidance-item,
   .admissions-selection,
   .profile-exam-item,
+  .u-recent__footer,
   .lang-item
 ) {
   --control-bg: var(--surface-raised);
@@ -985,6 +987,12 @@ a {
   inline-size: var(--control-height-lg);
   min-inline-size: var(--control-height-lg);
   min-block-size: var(--control-height-lg);
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+  .ui-btn--sm {
+    --control-height-sm: var(--control-height-lg);
+  }
 }
 
 .ui-btn--primary {
@@ -1277,6 +1285,39 @@ a {
 
 :is(.ui-badge, .ui-counter)[hidden] {
   display: none;
+}
+
+/* Trim font half-leading on compact single-line primitives so text and digits center
+   optically inside boxes and align cleanly alongside Heroicon SVGs. Applied only to
+   block/inline-block containers or explicit text spans because text-box-trim does not
+   trim anonymous flex items. */
+@supports (text-box: trim-both cap alphabetic) and (align-content: center) {
+  .ui-counter:where(:not([hidden], :has(> *))) {
+    display: inline-block;
+    align-content: center;
+    text-align: center;
+    text-box: trim-both cap alphabetic;
+  }
+
+  .ui-badge:where(:not([hidden], :has(> *))) {
+    display: inline-block;
+    align-content: center;
+    text-box: trim-both cap alphabetic;
+  }
+
+  .ui-btn:where(:not([hidden], .ui-btn--icon, :has(> *))),
+  .ui-tabs__tab:where(:not([hidden], :has(> *))) {
+    display: inline-block;
+    align-content: center;
+    text-align: center;
+    text-box: trim-both cap alphabetic;
+  }
+
+  .ui-badge > span:where(:not(.ui-icon, [data-heroicon], :has(> *))),
+  .ui-btn > span:where(:not(.ui-icon, .ui-counter, .ui-spinner, [data-heroicon], :has(> *))),
+  .ui-tabs__tab > span:where(:not(.ui-icon, .ui-counter, [data-heroicon], :has(> *))) {
+    text-box: trim-both cap alphabetic;
+  }
 }
 
 :where(a[href], button, input, select, textarea, summary, [role="button"], [role="tab"], [tabindex="0"], .custom-select-trigger):focus-visible {

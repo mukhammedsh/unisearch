@@ -1,0 +1,98 @@
+{
+  "schema_version": "university-videos-1.0",
+  "videos": {
+    "mit-usa-cambridge": [
+      {
+        "id": "r7R8ewU1Wqc",
+        "title": "This is MIT",
+        "languages": ["en"],
+        "category": "overview",
+        "channel": "Massachusetts Institute of Technology (MIT)"
+      },
+      {
+        "id": "bzryYm4u42o",
+        "title": "MIT Campus Tour: World's Smartest Students Study Here!",
+        "languages": ["en"],
+        "category": "campus",
+        "channel": "Campus Crawl"
+      },
+      {
+        "id": "pCUYXYauJg0",
+        "title": "MIT Tunnels Walking Tour",
+        "languages": ["en"],
+        "category": "campus",
+        "channel": "CampusMania"
+      },
+      {
+        "id": "9-yfLWeo02U",
+        "title": "A Day in the Life: MIT Student",
+        "languages": ["en"],
+        "category": "student_life",
+        "channel": "Crimson Education"
+      },
+      {
+        "id": "jiYjHbLv8Vc",
+        "title": "Asking MIT Students If They Ever Sleep",
+        "languages": ["en"],
+        "category": "student_life",
+        "channel": "Colby Martel"
+      },
+      {
+        "id": "y1gCqZSHeqg",
+        "title": "MIT vs. Caltech: The Top 3 Rivalry Pranks",
+        "languages": ["en"],
+        "category": "student_life",
+        "channel": "Crimson Education"
+      },
+      {
+        "id": "Unzc731iCUY",
+        "title": "How to Speak",
+        "languages": ["en"],
+        "category": "lectures",
+        "channel": "MIT OpenCourseWare"
+      },
+      {
+        "id": "0FGlsuTnt_U",
+        "title": "Mark Rober Address to MIT Class of 2023",
+        "languages": ["en"],
+        "category": "lectures",
+        "channel": "Massachusetts Institute of Technology (MIT)"
+      },
+      {
+        "id": "I9jwWPts8Ck",
+        "title": "MIT: Гении, Инновации и Будущее – Почему Массачусетский Технологический это Университет Мечты?",
+        "languages": ["ru"],
+        "category": "overview",
+        "channel": "Smapse Education"
+      },
+      {
+        "id": "xWB_-Tj8bYc",
+        "title": "MIT: Влог из лучшего Университета США",
+        "languages": ["ru"],
+        "category": "campus",
+        "channel": "Гарвард Оксфорд"
+      },
+      {
+        "id": "-oYsVhJNNnI",
+        "title": "США: Как обучают в Университете MIT/Выпускник о лекциях, науке, практике и трудоустройстве",
+        "languages": ["ru"],
+        "category": "student_life",
+        "channel": "Гарвард Оксфорд"
+      },
+      {
+        "id": "vZprPdcm6b0",
+        "title": "MIT/ Каково это, учиться в лучшем университете планеты?/ Ксения Аквавива",
+        "languages": ["ru"],
+        "category": "student_life",
+        "channel": "ЛУЧШИЕ УНИВЕРСИТЕТЫ МИРА"
+      },
+      {
+        "id": "KNKL7LuxdJg",
+        "title": "Как поступить в Американский Университет MIT на грант. Как перевестись в университет США",
+        "languages": ["ru"],
+        "category": "admissions",
+        "channel": "Гарвард Оксфорд"
+      }
+    ]
+  }
+}

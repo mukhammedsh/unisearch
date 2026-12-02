@@ -9,25 +9,30 @@ import {
     setUrlParams,
     showToast,
 } from "../../utils.js";
-import { joinHtml, raw, setHtml } from "../../utils/html.js";
 import { renderErrorScreen } from "../../components.js";
 import { classifyError } from "../../components/network-status.js";
 import { isCoverTransitionActive, waitForCoverTransition } from "../../components/cover-transition.js";
 import { setTextWithFade } from "../../utils/motion-reveal.js";
-import { t } from "../../i18n.js";
+import { getCurrentLanguage, t } from "../../i18n.js";
 import { updateCatalogCountLabels } from "./saved-view.js";
-import { ID_LIST_CHANGE_EVENT, RECENT_UNIVERSITIES_KEY } from "../shared/cache.js";
+import { fetchUniversityDetailCached, ID_LIST_CHANGE_EVENT, RECENT_UNIVERSITIES_KEY } from "../shared/cache.js";
 import { resolveAiSortResult } from "./compare-helpers.js";
 import {
     fetchUniversitiesAiSort,
     fetchUniversitiesList,
 } from "./api-client.js";
 import { renderCatalogPagination } from "./card-renderer.js";
-import { buildFallbackListParams } from "./query-state.js";
+import { hydrateCardMapPreviews } from "./card-map-preview.js";
+import {
+    buildFallbackListParams,
+    clearRemainingFocusBlockingFilters,
+    reconcileFiltersForFocusedUniversity,
+} from "./query-state.js";
 import { applyProfileLevelDefault } from "./profile-filter-defaults.js";
 import { catalogStudyLevelFromProfile } from "./unifit-explanation.js";
 import {
     filterAndPaginateCatalogItems,
+    reconcileCatalogCards,
     resolveMlWarningText,
 } from "./catalog-list-view.js";
 
@@ -70,14 +75,34 @@ export function createCatalogDataFlow({
     logTranslationDebug,
     isCurrentCatalog,
     renderCard,
+    defaultSortMode = "name_asc",
+    pageParams = null,
+    getCurrentLimits = null,
+    getFocusUniId = () => "",
+    getFocusUniReconciled = () => true,
+    getFocusUniDetail = () => null,
+    markFocusUniReconciled = () => {},
 }) {
     let fetchRunSeq = 0;
     let lastRenderedItems = [];
+    let lastPaginationKey = "";
+    let lastFetchFailed = false;
+    let showingStaleData = false;
+    let focusUniFallbackTried = false;
 
     const fetchUniversities = (apiParams, extra = {}) => fetchUniversitiesList(apiParams, { apiState, logTranslationDebug, ...extra });
     const fetchAiSort = (payload, extra = {}) => fetchUniversitiesAiSort(payload, { apiState, logTranslationDebug, ...extra });
 
     const renderPagination = (total) => {
+        const nextKey = `${total}:${state.page}:${state.limit}:${getCurrentLanguage()}`;
+        const totalPages = Math.ceil(total / state.limit);
+        const alreadyPopulated = totalPages <= 1
+            ? !(el.pagination?.children?.length)
+            : Boolean(el.pagination?.children?.length);
+        if (nextKey === lastPaginationKey && alreadyPopulated) {
+            return false;
+        }
+        lastPaginationKey = nextKey;
         renderCatalogPagination(el.pagination, {
             total,
             currentPage: state.page,
@@ -89,12 +114,25 @@ export function createCatalogDataFlow({
                 window.scrollTo({ top: 0, behavior: "smooth" });
             },
         });
+        return true;
     };
 
     const renderCardList = (items) => {
         const profile = loadProfileForApi();
         const userBudget = Number.parseFloat(profile.budget);
-        setHtml(el.list, joinHtml(items.map((u, idx) => raw(renderCard(u, userBudget, idx)))));
+        const renderedCards = items.map((u, idx) => ({
+            id: String(u?.id || "").trim(),
+            markup: renderCard(u, userBudget, idx),
+        }));
+        const result = reconcileCatalogCards(el.list, renderedCards);
+        const hasUnhydratedMapPreview = typeof el.list?.querySelectorAll === "function"
+            && Array.from(el.list.querySelectorAll(".uni-media-map")).some(
+                (node) => typeof node.querySelector === "function" && !node.querySelector(".uni-media-map-tile"),
+            );
+        if (result.changed || hasUnhydratedMapPreview) {
+            hydrateCardMapPreviews(el.list);
+        }
+        return result;
     };
 
     const renderFetchedData = (data, options = {}) => {
@@ -132,15 +170,20 @@ export function createCatalogDataFlow({
             if (!items.length) {
                 if (el.list) el.list.replaceChildren();
                 if (el.pagination) el.pagination.replaceChildren();
+                lastPaginationKey = "";
                 mapController.warmMapMode();
                 listView.renderState({ warningText, emptyHtml: listView.buildCatalogEmptyState() });
             } else {
                 listView.renderState({ warningText });
-                renderCardList(items);
+                const listPatch = renderCardList(items);
                 mapController.warmMapMode();
-                if (animateResults) markMotionEnter(el.list, ".uni-card", { limit: 16, staggerMs: 24 });
-                renderPagination(total);
-                if (animateResults) markMotionEnter(el.pagination, ".page-btn", { limit: 10, staggerMs: 12 });
+                if (animateResults && listPatch.structureChanged) {
+                    markMotionEnter(el.list, ".uni-card", { limit: 16, staggerMs: 24 });
+                }
+                const paginationChanged = renderPagination(total);
+                if (animateResults && paginationChanged) {
+                    markMotionEnter(el.pagination, ".page-btn", { limit: 10, staggerMs: 12 });
+                }
             }
             compareController.renderCompareTray();
             renderRecentlyViewedBar();
@@ -171,7 +214,35 @@ export function createCatalogDataFlow({
         }
     };
 
-    const fetchMapResults = async ({ savedIds, animateResults }) => {
+    const resolveFocusedUniversityMetadata = async (uniId) => {
+        const cachedDetail = getFocusUniDetail?.() || null;
+        if (cachedDetail) {
+            markFocusUniReconciled?.(cachedDetail);
+            return cachedDetail;
+        }
+        try {
+            const detail = await fetchUniversityDetailCached(uniId);
+            markFocusUniReconciled?.(detail || null);
+            return detail || null;
+        } catch (error) {
+            console.warn("Focused university metadata lookup failed:", error);
+            markFocusUniReconciled?.(null);
+            return null;
+        }
+    };
+
+    const ensureFocusedUniversityReconciled = async (uniId) => {
+        if (!uniId || getFocusUniReconciled?.()) return false;
+        if (!(state.country || state.region || state.city || state.only_reviewed || state.q)) return false;
+        const detail = await resolveFocusedUniversityMetadata(uniId);
+        if (!detail) return false;
+        return reconcileFiltersForFocusedUniversity(state, detail, {
+            defaultSortMode,
+            explicitUrlParams: pageParams,
+        });
+    };
+
+    const fetchMapResults = async ({ savedIds, animateResults, preserveVisibleResults, runSeq }) => {
         const mapController = getMapController();
         mapController.invalidateSize({ pan: false, animate: false });
         if (state.only_saved && savedIds.size === 0) {
@@ -185,12 +256,43 @@ export function createCatalogDataFlow({
 
         mapController.clearBoundsCache();
         await Promise.all([
-            mapController.loadNextMapResults({ reset: true, animateResults }),
+            mapController.loadNextMapResults({ reset: true, animateResults, preserveVisibleResults }),
             mapController.refreshMapPoints({ force: true }).catch((error) => {
                 console.warn("Map points failed to load", error);
                 showToast(t("universities.map_panel.points_failed", "Map markers could not be refreshed."), "warning");
             }),
         ]);
+        if (!isCurrentCatalog() || runSeq !== fetchRunSeq) return;
+
+        const activeFocusId = getFocusUniId?.() || "";
+        if (activeFocusId && !mapController.hasFocusedUniversity(activeFocusId)) {
+            const limits = getCurrentLimits?.();
+            if (!focusUniFallbackTried && limits) {
+                focusUniFallbackTried = true;
+                const detail = await resolveFocusedUniversityMetadata(activeFocusId);
+                if (!isCurrentCatalog() || runSeq !== fetchRunSeq) return;
+                if (detail) {
+                    const locationChanged = reconcileFiltersForFocusedUniversity(state, detail, {
+                        defaultSortMode,
+                        explicitUrlParams: pageParams,
+                    });
+                    const blockingChanged = clearRemainingFocusBlockingFilters(state, {
+                        currentLimits: limits,
+                        defaultSortMode,
+                    });
+                    if (locationChanged || blockingChanged) {
+                        saveFilters(state);
+                        if (locationChanged) filterControls.refreshLocationFilterLabels();
+                        filterControls.applyToForm();
+                        setUrlParams(viewState.sectionUrlParams());
+                        await fetchMapResults({ savedIds, animateResults, preserveVisibleResults, runSeq });
+                        return;
+                    }
+                }
+            }
+            mapController.frameFallbackResults();
+        }
+
         viewState.setViewModesReady(true);
         viewState.syncViewModeControls();
         listView.renderState({
@@ -201,7 +303,9 @@ export function createCatalogDataFlow({
     const handleFetchError = (err, { staleShown }) => {
         if (err?.name === "AbortError") return;
         console.error(err);
+        lastFetchFailed = true;
         if (staleShown) {
+            showingStaleData = true;
             // The saved list stays on screen; replacing it with an error screen would lose what the visitor can still use.
             showToast(t("universities.stale_refresh_failed", "The server did not answer. Showing the last results saved on this device."), "warning");
             return;
@@ -211,6 +315,7 @@ export function createCatalogDataFlow({
             const hasExistingCards = (Array.isArray(lastRenderedItems) && lastRenderedItems.length > 0)
                 || Boolean(el.list.querySelector(".uni-card"));
             if (hasExistingCards && classified.isOffline) {
+                showingStaleData = true;
                 showToast(t("universities.offline_action_warning", "Cannot refresh catalog while offline. Showing cached results."), "warning");
             } else {
                 renderErrorScreen({
@@ -238,30 +343,48 @@ export function createCatalogDataFlow({
             listView.renderState();
             if (state.viewMode === "list") el.list.replaceChildren();
             if (el.pagination) el.pagination.replaceChildren();
+            lastPaginationKey = "";
         }
         const mapController = getMapController();
+        const activeFocusId = getFocusUniId?.() || "";
+        if (activeFocusId && !getFocusUniReconciled?.()) {
+            const changed = await ensureFocusedUniversityReconciled(activeFocusId);
+            if (!isCurrentCatalog() || runSeq !== fetchRunSeq) return;
+            if (changed) {
+                saveFilters(state);
+                filterControls.refreshLocationFilterLabels();
+                filterControls.applyToForm();
+            }
+        }
         if (state.viewMode === "map" && !mapController.hasMapInstance()) await mapController.initMap();
-        if (!isCurrentCatalog()) return;
+        if (!isCurrentCatalog() || runSeq !== fetchRunSeq) return;
 
         setUrlParams(viewState.sectionUrlParams());
         const apiParams = viewState.buildParams(true);
         const savedIds = compareController.getSavedUniversityIds();
         let staleShown = false;
+        let renderedInRun = false;
 
         // A sleeping backend: show this browser's last result for the same request until the fresh one arrives.
         const showStaleResult = (staleData) => {
             if (runSeq !== fetchRunSeq || !isCurrentCatalog()) return;
             staleShown = true;
+            renderedInRun = true;
+            showingStaleData = true;
             renderFetchedData(staleData, { animateResults: false });
             listView.setLoading(false, { preserveResults: true });
         };
 
         try {
             if (state.viewMode === "map") {
-                await fetchMapResults({ savedIds, animateResults });
+                await fetchMapResults({ savedIds, animateResults, preserveVisibleResults, runSeq });
+                lastFetchFailed = false;
+                showingStaleData = false;
                 return;
             }
             if (state.only_saved && savedIds.size === 0) {
+                lastFetchFailed = false;
+                showingStaleData = false;
                 renderFetchedData({ items: [], total: 0 }, { animateResults });
                 return;
             }
@@ -277,7 +400,11 @@ export function createCatalogDataFlow({
                             await waitForCoverTransition();
                             if (!isCurrentCatalog() || runSeq !== fetchRunSeq || state.sort !== "uni_ai") return;
                         }
-                        renderFetchedData(data, { animateResults });
+                        const shouldAnimate = animateResults && !renderedInRun;
+                        renderedInRun = true;
+                        lastFetchFailed = false;
+                        showingStaleData = Boolean(data?.__staleFallback);
+                        renderFetchedData(data, { animateResults: shouldAnimate });
                     },
                     onAiError: (err, mode) => {
                         const message = mode === "direct"
@@ -295,7 +422,11 @@ export function createCatalogDataFlow({
                 await waitForCoverTransition();
                 if (runSeq !== fetchRunSeq || !isCurrentCatalog()) return;
             }
-            renderFetchedData(data, { animateResults });
+            const shouldAnimate = animateResults && !renderedInRun;
+            renderedInRun = true;
+            lastFetchFailed = false;
+            showingStaleData = Boolean(data?.__staleFallback);
+            renderFetchedData(data, { animateResults: shouldAnimate });
         } catch (err) {
             if (runSeq !== fetchRunSeq || !isCurrentCatalog()) return;
             handleFetchError(err, { staleShown });
@@ -310,6 +441,7 @@ export function createCatalogDataFlow({
 
     const bindWindowEvents = (bindWindowListener) => {
         bindWindowListener("profileUpdated", () => {
+            if (!isCurrentCatalog()) return;
             // A changed profile level refills the catalog's level filter.
             if (!state.saved_view) {
                 Object.assign(state, applyProfileLevelDefault(state.study_level, state.profile_level_seed, catalogStudyLevelFromProfile(loadProfile())));
@@ -321,9 +453,14 @@ export function createCatalogDataFlow({
             quickFilters.render();
             fetchAndRender().catch((err) => console.error(err));
         });
-        bindWindowListener("languageChangeVisualPending", listView.showLanguageCardSkeletons);
-        bindWindowListener("languageChangeFinished", listView.clearLanguageCardSkeletons);
+        bindWindowListener("languageChangeVisualPending", () => {
+            if (isCurrentCatalog()) listView.showLanguageCardSkeletons();
+        });
+        bindWindowListener("languageChangeFinished", () => {
+            if (isCurrentCatalog()) listView.clearLanguageCardSkeletons();
+        });
         bindWindowListener("languageChanged", (event) => {
+            if (!isCurrentCatalog()) return;
             const refreshPromise = (async () => {
                 updateCatalogCountLabels(state.lastCatalogTotal || 0, { savedView: Boolean(state.saved_view) });
                 unifitBanner.applyAISortOptionLabel();
@@ -341,13 +478,23 @@ export function createCatalogDataFlow({
             event?.detail?.waitUntil?.(refreshPromise);
             refreshPromise.catch((err) => console.error(err));
         });
-        bindWindowListener("settingsChanged", () => renderRecentlyViewedBar());
+        bindWindowListener("settingsChanged", () => {
+            if (isCurrentCatalog()) renderRecentlyViewedBar();
+        });
         bindWindowListener(ID_LIST_CHANGE_EVENT, (event) => {
+            if (!isCurrentCatalog()) return;
             if (!event?.detail?.key || event.detail.key === RECENT_UNIVERSITIES_KEY) {
                 renderRecentlyViewedBar();
             }
         });
+        bindWindowListener("storage", (event) => {
+            if (!isCurrentCatalog()) return;
+            if (!event?.key || event.key === RECENT_UNIVERSITIES_KEY) {
+                renderRecentlyViewedBar();
+            }
+        });
         const refreshAfterBulkDataChange = () => {
+            if (!isCurrentCatalog()) return;
             renderRecentlyViewedBar();
             compareController.renderCompareTray();
             fetchAndRender().catch((err) => console.error(err));
@@ -355,15 +502,18 @@ export function createCatalogDataFlow({
         bindWindowListener("unisearch:data-imported", refreshAfterBulkDataChange);
         bindWindowListener("unisearch:data-cleared", refreshAfterBulkDataChange);
         bindWindowListener("app:online-reconnect", () => {
-            fetchAndRender().catch((err) => console.error(err));
+            if (!isCurrentCatalog() || (!lastFetchFailed && !showingStaleData)) return;
+            fetchAndRender({ preserveVisibleResults: !lastFetchFailed, animateResults: false }).catch((err) => console.error(err));
         });
-        // Live rates that arrive after the first render redraw the cards and slider bounds; filters stay as they are.
+        // Live rates that arrive after the first render patch only changed cards quietly in place; filters stay as they are.
         bindWindowListener("currencyRatesUpdated", () => {
-            fetchAndRender().catch((err) => console.error(err));
+            if (!isCurrentCatalog()) return;
+            fetchAndRender({ preserveVisibleResults: true, animateResults: false }).catch((err) => console.error(err));
         });
         bindWindowListener("currencyChanged", (event) => {
+            if (!isCurrentCatalog()) return;
             filterControls.handleCurrencyChanged(event);
-            fetchAndRender().catch((err) => console.error(err));
+            fetchAndRender({ preserveVisibleResults: true, animateResults: false }).catch((err) => console.error(err));
         });
     };
 

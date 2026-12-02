@@ -187,45 +187,58 @@ test("unifit tradeoff tooltips are hidden by default and toggle on interaction",
   await expect(activeTooltip).toBeHidden();
 });
 
-test("filter tooltips inside the mobile filter dialog escape dialog clipping and stay inside viewport", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await seedProfile(page, personas.ruStemGrant.profile);
-  await page.goto("/index.html");
+test.describe("mobile filter dialog tooltip", () => {
+  test.use({ hasTouch: true });
 
-  await page.locator("#mobileFilterToggle").click();
-  await expect(page.locator("#filterDialog")).toHaveAttribute("open", "");
+  test("filter tooltips escape dialog clipping and stay inside viewport", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedProfile(page, personas.ruStemGrant.profile);
+    await page.goto("/index.html");
 
-  const prefsPanel = page.locator("#unifitPreferencesPanel");
-  if (!(await prefsPanel.evaluate((el) => el.open))) {
-    await prefsPanel.locator("> summary").click();
-  }
+    await page.locator("#mobileFilterToggle").click();
+    await expect(page.locator("#filterDialog")).toHaveAttribute("open", "");
 
-  const lastInfoBtn = prefsPanel.locator(".ui-tooltip-trigger--info").last();
-  await lastInfoBtn.scrollIntoViewIfNeeded();
-  await lastInfoBtn.dispatchEvent("pointerdown", { pointerType: "touch", bubbles: true });
-  await lastInfoBtn.dispatchEvent("click", { bubbles: true, cancelable: true, detail: 1 });
+    const prefsPanel = page.locator("#unifitPreferencesPanel");
+    if (!(await prefsPanel.evaluate((el) => el.open))) {
+      await prefsPanel.locator("> summary").click();
+    }
+    await prefsPanel.evaluate(async (panel) => {
+      await Promise.allSettled(panel.getAnimations({ subtree: true }).map((animation) => animation.finished));
+    });
 
-  const lastTooltip = lastInfoBtn.locator("..").locator(".ui-tooltip-bubble");
-  await expect(lastTooltip).toBeVisible();
-  const mobileGeometry = await lastTooltip.evaluate((el) => {
-    const rect = el.getBoundingClientRect();
-    const hitEl = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
-    return {
-      popoverOpen: el.matches(":popover-open"),
-      left: rect.left,
-      right: rect.right,
-      top: rect.top,
-      bottom: rect.bottom,
-      viewportWidth: document.documentElement.clientWidth,
-      viewportHeight: document.documentElement.clientHeight,
-      isTopmostAtCenter: Boolean(hitEl && (hitEl === el || el.contains(hitEl))),
-    };
+    const lastInfoBtn = prefsPanel.locator(".ui-tooltip-trigger--info").last();
+    await lastInfoBtn.scrollIntoViewIfNeeded();
+    const triggerBox = await lastInfoBtn.boundingBox();
+    const footerBox = await page.locator(".u-filter-footer").boundingBox();
+    expect(triggerBox).not.toBeNull();
+    expect(footerBox).not.toBeNull();
+    expect(triggerBox.y + triggerBox.height / 2).toBeLessThan(footerBox.y);
+    await page.touchscreen.tap(triggerBox.x + triggerBox.width / 2, triggerBox.y + triggerBox.height / 2);
+
+    const lastTooltip = lastInfoBtn.locator("..").locator(".ui-tooltip-bubble");
+    await expect(lastInfoBtn).toHaveAttribute("aria-expanded", "true");
+    await expect(lastTooltip).toBeVisible();
+    await expect.poll(() => lastTooltip.evaluate((el) => el.matches(":popover-open"))).toBe(true);
+    const mobileGeometry = await lastTooltip.evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      const hitEl = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      return {
+        popoverOpen: el.matches(":popover-open"),
+        left: rect.left,
+        right: rect.right,
+        top: rect.top,
+        bottom: rect.bottom,
+        viewportWidth: document.documentElement.clientWidth,
+        viewportHeight: document.documentElement.clientHeight,
+        isTopmostAtCenter: Boolean(hitEl && (hitEl === el || el.contains(hitEl))),
+      };
+    });
+    expect(mobileGeometry.popoverOpen).toBe(true);
+    expect(mobileGeometry.left).toBeGreaterThanOrEqual(11);
+    expect(mobileGeometry.right).toBeLessThanOrEqual(mobileGeometry.viewportWidth - 11);
+    expect(mobileGeometry.top).toBeGreaterThanOrEqual(11);
+    expect(mobileGeometry.bottom).toBeLessThanOrEqual(mobileGeometry.viewportHeight - 11);
+    expect(mobileGeometry.isTopmostAtCenter).toBe(true);
   });
-  expect(mobileGeometry.popoverOpen).toBe(true);
-  expect(mobileGeometry.left).toBeGreaterThanOrEqual(11);
-  expect(mobileGeometry.right).toBeLessThanOrEqual(mobileGeometry.viewportWidth - 11);
-  expect(mobileGeometry.top).toBeGreaterThanOrEqual(11);
-  expect(mobileGeometry.bottom).toBeLessThanOrEqual(mobileGeometry.viewportHeight - 11);
-  expect(mobileGeometry.isTopmostAtCenter).toBe(true);
 });
 

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <meta name="color-scheme" content="light dark" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'" />
+  <title data-i18n="offline.title">This page is unavailable</title>
+  <link rel="stylesheet" href="/offline/page.css" />
+  <script src="/offline/page.js" defer></script>
+</head>
+<body>
+  <main>
+    <a href="/">
+      <picture>
+        <source srcset="/images/darklogo.svg" media="(prefers-color-scheme: dark)" />
+        <img src="/images/whitelogo.svg" alt="UniSearch" width="180" height="47" />
+      </picture>
+    </a>
+    <section lang="en">
+      <h1 data-i18n="offline.title">This page is unavailable</h1>
+      <p data-i18n="offline.message">Check your internet connection, then try opening this page again.</p>
+      <a class="retry" href="" data-i18n="offline.retry">Try again</a>
+    </section>
+    <section lang="ru" hidden>
+      <h1 data-i18n="offline.title">Не удалось открыть страницу</h1>
+      <p data-i18n="offline.message">Проверьте подключение к интернету и попробуйте открыть страницу снова.</p>
+      <a class="retry" href="" data-i18n="offline.retry">Попробовать снова</a>
+    </section>
+    <section lang="kk" hidden>
+      <h1 data-i18n="offline.title">Бет ашылмады</h1>
+      <p data-i18n="offline.message">Интернет байланысын тексеріп, бетті қайта ашып көріңіз.</p>
+      <a class="retry" href="" data-i18n="offline.retry">Қайталап көру</a>
+    </section>
+  </main>
+</body>
+</html>

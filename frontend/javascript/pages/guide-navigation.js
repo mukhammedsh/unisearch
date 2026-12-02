@@ -14,10 +14,10 @@ function createSectionNavigationElements(guideContent) {
   sectionNavigation.setAttribute("aria-label", t("guide.section_navigation", "Section navigation"));
   previousSectionButton.className = "guide-section-navigation__button guide-section-navigation__button--previous";
   previousSectionButton.type = "button";
-  previousSectionButton.innerHTML = `${heroIcon("arrow-left", "guide-section-navigation__icon", { "stroke-width": 2.5 })}<span class="guide-section-navigation__copy"><span class="guide-section-navigation__direction">${escapeHtml(t("guide.previous_section_label", "Previous section"))}</span><span class="guide-section-navigation__title"></span></span>`;
+  previousSectionButton.innerHTML = `${heroIcon("arrow-left", "ui-icon ui-icon--14 guide-section-navigation__icon")}<span class="guide-section-navigation__copy"><span class="guide-section-navigation__direction">${escapeHtml(t("guide.previous_section_label", "Previous section"))}</span><span class="guide-section-navigation__title"></span></span>`;
   nextSectionButton.className = "guide-section-navigation__button guide-section-navigation__button--next";
   nextSectionButton.type = "button";
-  nextSectionButton.innerHTML = `<span class="guide-section-navigation__copy"><span class="guide-section-navigation__direction">${escapeHtml(t("guide.next_section_label", "Next section"))}</span><span class="guide-section-navigation__title"></span></span>${heroIcon("arrow-left", "guide-section-navigation__icon", { "stroke-width": 2.5 })}`;
+  nextSectionButton.innerHTML = `<span class="guide-section-navigation__copy"><span class="guide-section-navigation__direction">${escapeHtml(t("guide.next_section_label", "Next section"))}</span><span class="guide-section-navigation__title"></span></span>${heroIcon("arrow-right", "ui-icon ui-icon--14 guide-section-navigation__icon")}`;
   sectionNavigation.append(previousSectionButton, nextSectionButton);
   guideContent?.appendChild(sectionNavigation);
 

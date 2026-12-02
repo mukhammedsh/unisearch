@@ -9,6 +9,19 @@ const MAP_WORLD_WRAP_BOUNDS = [
   [MAP_NORTH_LATITUDE, 540],
 ];
 const MAP_MAX_ZOOM = 18;
+export const MAP_FLY_DURATION_S = 0.55;
+const MAP_COVER_TRANSITION_ZOOM = 15;
+const MAP_COVER_TRANSITION_DURATION_S = 0.45;
+const MAP_COVER_TRANSITION_TIMEOUT_MS = 750;
+const MAP_COVER_CENTER_TOLERANCE_PX = 12;
+
+function nearestWrappedLng(targetLng, centerLng) {
+  return centerLng + ((((targetLng - centerLng + 180) % 360) + 360) % 360 - 180);
+}
+
+function prefersReducedMapMotion() {
+  return Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+}
 
 export const LEAFLET_MAP_OPTIONS = Object.freeze({
   worldCopyJump: true,
@@ -33,7 +46,7 @@ export const MAP_CLUSTER_BASE_OPTIONS = Object.freeze({
   zoomToBoundsOnClick: false,
   spiderfyOnMaxZoom: true,
   animate: true,
-  animationDuration: 1000,
+  animationDuration: 500,
   maxClusterRadius: 100,
   chunkedLoading: true,
   chunkInterval: 30,
@@ -239,7 +252,7 @@ export function createMapCameraController(deps) {
         detach();
         return;
       }
-      if (Date.now() - flightStartedAt > 2500) {
+      if (Date.now() - flightStartedAt > 1500) {
         detach();
         return;
       }
@@ -262,19 +275,23 @@ export function createMapCameraController(deps) {
       scheduleTimer(() => {
         if (deps.isDisposed() || focusSeq !== mapFocusSeq || !deps.isMapMode()) return;
         stopPanAnimation(deps.getMapInstance());
-      }, 400);
+      }, 250);
     };
 
     activeArrivalCleanup = detach;
     mapInstance.on("moveend", awaitArrival);
     settleForFlight();
+    if (prefersReducedMapMotion()) {
+      mapInstance.setView(latLng, zoom, { animate: false });
+      awaitArrival();
+      return;
+    }
     mapInstance.flyTo(latLng, zoom, {
       animate: true,
-      duration: 1.0,
-      easeLinearity: 0.2,
+      duration: MAP_FLY_DURATION_S,
     });
     // A settled or no-op flight may not dispatch moveend, so verify arrival once after its normal duration.
-    scheduleTimer(awaitArrival, 1250);
+    scheduleTimer(awaitArrival, 750);
   }
 
   function focusUniversity(uniId, { openPopup = true, fly = true, zoom = 14 } = {}) {
@@ -295,11 +312,14 @@ export function createMapCameraController(deps) {
       deps.setPendingFocusId(targetId);
       deps.updateSelection(targetId);
       settleForFlight();
-      mapInstance.flyTo([lat, lon], zoom, {
-        animate: true,
-        duration: 1.0,
-        easeLinearity: 0.2,
-      });
+      if (prefersReducedMapMotion()) {
+        mapInstance.setView([lat, lon], zoom, { animate: false });
+      } else {
+        mapInstance.flyTo([lat, lon], zoom, {
+          animate: true,
+          duration: MAP_FLY_DURATION_S,
+        });
+      }
       return;
     }
 
@@ -350,11 +370,89 @@ export function createMapCameraController(deps) {
           target.setZIndexOffset(1200);
           target.openPopup();
         });
-        mapInstance.flyTo(target.getLatLng(), 14, { animate: true, duration: 1.2 });
+        if (prefersReducedMapMotion()) {
+          mapInstance.setView(target.getLatLng(), 14, { animate: false });
+        } else {
+          mapInstance.flyTo(target.getLatLng(), 14, { animate: true, duration: MAP_FLY_DURATION_S });
+        }
       }
     }
     const activeId = deps.getActiveMapUniId();
     if (!isFocusDone() && activeId) deps.updateSelection(activeId);
+  }
+
+  /**
+   * Hides any open popup/tooltip and zooms the catalog map onto `(lat, lon)` at zoom 15 so the
+   * subsequent cover morph aligns 1:1 with the university detail cover map.
+   * @param {{ lat: number, lon: number }} coordinates
+   * @param {{ signal?: AbortSignal }} [options]
+   * @returns {Promise<boolean>}
+   */
+  function prepareForCoverTransition(coordinates, { signal } = {}) {
+    const mapInstance = deps.getMapInstance();
+    if (deps.isDisposed() || !deps.isMapMode() || !mapInstance || signal?.aborted) {
+      return Promise.resolve(false);
+    }
+    const lat = Number(coordinates?.lat);
+    const lon = Number(coordinates?.lon);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return Promise.resolve(false);
+
+    clearArrivalListener();
+    settleForFlight();
+    for (const marker of deps.getMarkersByUniId().values()) {
+      marker?.closeTooltip?.();
+    }
+
+    const center = mapInstance.getCenter();
+    const wrappedLng = nearestWrappedLng(lon, center.lng);
+    const target = [lat, wrappedLng];
+    const zoomMatches = typeof mapInstance.getZoom === "function"
+      && Math.abs(mapInstance.getZoom() - MAP_COVER_TRANSITION_ZOOM) < 0.01;
+    let isCentered = false;
+    if (zoomMatches && typeof mapInstance.getSize === "function" && typeof mapInstance.latLngToContainerPoint === "function") {
+      const size = mapInstance.getSize();
+      const point = mapInstance.latLngToContainerPoint(target);
+      isCentered = Math.hypot(point.x - size.x * 0.5, point.y - size.y * 0.5) <= MAP_COVER_CENTER_TOLERANCE_PX;
+    }
+
+    const waitNextFrame = () => new Promise((resolve) => {
+      window.requestAnimationFrame(() => resolve(!deps.isDisposed() && deps.isMapMode() && !signal?.aborted));
+    });
+
+    if (isCentered) return waitNextFrame();
+    if (prefersReducedMapMotion()) {
+      mapInstance.setView(target, MAP_COVER_TRANSITION_ZOOM, { animate: false });
+      return waitNextFrame();
+    }
+
+    return new Promise((resolve) => {
+      let settled = false;
+      let timer = 0;
+      const finish = (ok) => {
+        if (settled) return;
+        settled = true;
+        if (timer) window.clearTimeout(timer);
+        mapInstance.off("moveend", onMoveEnd);
+        signal?.removeEventListener("abort", onAbort);
+        if (!ok) {
+          resolve(false);
+          return;
+        }
+        window.requestAnimationFrame(() => resolve(!deps.isDisposed() && deps.isMapMode() && !signal?.aborted));
+      };
+      const onMoveEnd = () => finish(true);
+      const onAbort = () => {
+        mapInstance.stop?.();
+        finish(false);
+      };
+      timer = window.setTimeout(() => finish(true), MAP_COVER_TRANSITION_TIMEOUT_MS);
+      mapInstance.once("moveend", onMoveEnd);
+      signal?.addEventListener("abort", onAbort, { once: true });
+      mapInstance.flyTo(target, MAP_COVER_TRANSITION_ZOOM, {
+        animate: true,
+        duration: MAP_COVER_TRANSITION_DURATION_S,
+      });
+    });
   }
 
   function dispose() {
@@ -372,6 +470,130 @@ export function createMapCameraController(deps) {
     focusUniversity,
     ensurePopupFitsInMap,
     applyPostUpdateFocus,
+    prepareForCoverTransition,
     dispose,
   };
+}
+
+/**
+ * Tracks map tile and popup cover-transition stand-ins until Leaflet finishes loading tiles and
+ * hydrating the restored popup (or the user interacts with the map).
+ * @param {{ getMapContainer: () => Element | null | undefined, isDisposed: () => boolean, waitForCoverTransition: () => Promise<void> }} deps
+ */
+export function createMapStandInController({ getMapContainer, isDisposed, waitForCoverTransition }) {
+  let tileTimer = 0;
+  let popupTimer = 0;
+  let awaitingPopupUniId = "";
+
+  function removeTileStandIns() {
+    if (tileTimer) {
+      window.clearTimeout(tileTimer);
+      tileTimer = 0;
+    }
+    getMapContainer()?.querySelectorAll?.(".d-cover-handoff--map").forEach((node) => node.remove());
+  }
+
+  function clearTiles() {
+    if (!getMapContainer()?.querySelector?.(".d-cover-handoff--map")) return;
+    void waitForCoverTransition().then(() => {
+      if (isDisposed()) return;
+      if (typeof window.requestAnimationFrame === "function") {
+        window.requestAnimationFrame(() => {
+          if (!isDisposed()) removeTileStandIns();
+        });
+      } else {
+        removeTileStandIns();
+      }
+    });
+  }
+
+  function clearPopup() {
+    awaitingPopupUniId = "";
+    if (popupTimer) {
+      window.clearTimeout(popupTimer);
+      popupTimer = 0;
+    }
+    getMapContainer()?.querySelectorAll?.(".d-cover-handoff--map-popup").forEach((node) => node.remove());
+  }
+
+  function armFallbackTimers() {
+    const container = getMapContainer();
+    if (container?.querySelector?.(".d-cover-handoff--map")) {
+      tileTimer = window.setTimeout(removeTileStandIns, 1500);
+    }
+    if (container?.querySelector?.(".d-cover-handoff--map-popup")) {
+      popupTimer = window.setTimeout(clearPopup, 2500);
+    }
+  }
+
+  function awaitRestoredPopup(uniId) {
+    if (!getMapContainer()?.querySelector?.(".d-cover-handoff--map-popup")) return;
+    awaitingPopupUniId = String(uniId || "").trim();
+  }
+
+  function handlePopupHydrated(uniId) {
+    if (!awaitingPopupUniId || awaitingPopupUniId !== String(uniId || "").trim()) return;
+    awaitingPopupUniId = "";
+    void waitForCoverTransition().then(() => {
+      if (isDisposed()) return;
+      window.requestAnimationFrame(() => {
+        if (!isDisposed()) clearPopup();
+      });
+    });
+  }
+
+  function dispose() {
+    removeTileStandIns();
+    clearPopup();
+  }
+
+  return { clearTiles, clearPopup, armFallbackTimers, awaitRestoredPopup, handlePopupHydrated, dispose };
+}
+
+/**
+ * Checks whether a restored catalog map camera differs meaningfully from the zoom-15 morph frame.
+ * @param {{ center?: number[], zoom?: number, morphCenter?: number[] | null, morphZoom?: number | null } | null} restore
+ * @returns {boolean}
+ */
+export function hasDistinctSavedCamera(restore) {
+  if (!restore || !Array.isArray(restore.morphCenter) || !Array.isArray(restore.center)) return false;
+  const zoomDiff = Math.abs((restore.zoom ?? MAP_MIN_ZOOM) - (restore.morphZoom ?? 15));
+  const latDiff = Math.abs(restore.center[0] - restore.morphCenter[0]);
+  const lonDiff = Math.abs(restore.center[1] - restore.morphCenter[1]);
+  return zoomDiff >= 0.05 || latDiff >= 0.001 || lonDiff >= 0.001;
+}
+
+/**
+ * Flies or snaps the restored Leaflet map from the zoom-15 morph frame back to the visitor's prior camera.
+ */
+export function scheduleSavedCameraRestore({
+  getMapInstance,
+  isReady,
+  consumeSavedCamera,
+  waitForCoverTransition,
+  onDone,
+  setTimer,
+  clearTimer,
+}) {
+  void waitForCoverTransition().then(() => {
+    const mapInstance = getMapInstance();
+    if (!isReady() || !mapInstance) return;
+    const savedCamera = consumeSavedCamera();
+    if (!savedCamera) return;
+    const finishRestore = () => {
+      clearTimer();
+      onDone();
+    };
+    if (prefersReducedMapMotion()) {
+      mapInstance.setView(savedCamera.center, savedCamera.zoom, { animate: false });
+      finishRestore();
+      return;
+    }
+    mapInstance.once("moveend", finishRestore);
+    setTimer(window.setTimeout(finishRestore, Math.round(MAP_FLY_DURATION_S * 1000) + 250));
+    mapInstance.flyTo(savedCamera.center, savedCamera.zoom, {
+      animate: true,
+      duration: MAP_FLY_DURATION_S,
+    });
+  });
 }

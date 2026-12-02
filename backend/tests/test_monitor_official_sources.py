@@ -80,14 +80,20 @@ class SourceMonitorTests(unittest.TestCase):
 
     def test_writes_json_and_markdown_with_manual_checks_separate_from_alerts(self) -> None:
         blocked = "https://example.edu/fees"
+        new = "https://example.edu/deadlines"
         with TemporaryDirectory() as directory:
             root = Path(directory)
-            write_report(root, [Result(URL, "changed"), Result(blocked, "blocked_manual_check", 403)],
-                         {URL: {"reviewed": {"minimum", "date"}}, blocked: {"reviewed": {"price"}}}, updated=False)
+            write_report(
+                root,
+                [Result(URL, "changed"), Result(blocked, "blocked_manual_check", 403), Result(new, "unbaselined")],
+                {URL: {"reviewed": {"minimum", "date"}}, blocked: {"reviewed": {"price"}}, new: {"reviewed": {"date"}}},
+                updated=False,
+            )
             report = json.loads((root / "report.json").read_text(encoding="utf-8"))
-            self.assertEqual(report["alerts"], 1)
-            self.assertEqual(report["counts"], {"changed": 1, "blocked_manual_check": 1})
+            self.assertEqual(report["alerts"], 2)
+            self.assertEqual(report["counts"], {"changed": 1, "blocked_manual_check": 1, "unbaselined": 1})
             self.assertEqual(report["results"][0]["references"], {"reviewed": ["date", "minimum"]})
             markdown = (root / "report.md").read_text(encoding="utf-8")
             self.assertIn(f"## Changes and failures\n\n- `changed` — <{URL}>", markdown)
             self.assertIn("## Manual review", markdown)
+            self.assertIn(f"## No baseline yet\n\n- `unbaselined` — <{new}>", markdown)

@@ -173,6 +173,8 @@
   "universities.recent.clear_all": "Clear all",
   "universities.recent.remove": "Remove {university} from recently viewed",
   "universities.recent.title": "Recently viewed",
+  "universities.recent.visited_today": "Today, {time}",
+  "universities.recent.visited_yesterday": "Yesterday, {time}",
   "universities.reset": "Reset",
   "universities.saved_view.browse": "Browse universities",
   "universities.saved_view.empty_title": "No saved universities yet",

@@ -19,7 +19,7 @@ from urllib.request import Request, urlopen
 
 DATA_DIR = Path(__file__).resolve().parents[1] / "data" / "admissions"
 RECORD_KINDS = {"price", "date", "minimum", "requirement"}
-ALERTS = {"broken", "changed"}
+ALERTS = {"broken", "changed", "unbaselined"}
 MAX_BODY_BYTES = 8 * 1024 * 1024
 IGNORED_TAGS = {"head", "script", "style", "template", "noscript", "nav", "footer", "aside", "iframe", "svg"}
 VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
@@ -179,7 +179,7 @@ def write_report(
     if updated:
         lines.extend(["Baseline saved for readable responses. Statuses above are relative to the previous baseline.", ""])
     for title, states in (
-        ("Changes and failures", ALERTS),
+        ("Changes and failures", {"broken", "changed"}),
         ("Manual review", {"blocked_manual_check", "content_manual_check"}),
         ("No baseline yet", {"unbaselined"}),
     ):

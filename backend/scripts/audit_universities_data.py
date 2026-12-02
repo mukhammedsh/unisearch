@@ -1685,10 +1685,15 @@ def main() -> None:
     )
 
     from build_university_embeddings import audit_embeddings_file
+    from audit_university_videos import audit_videos_file
 
     emb_errors, emb_warnings = audit_embeddings_file(data_path=data_path)
     errors.extend(emb_errors)
     warnings.extend(emb_warnings)
+
+    video_errors, video_warnings = audit_videos_file(data_path=data_path)
+    errors.extend(video_errors)
+    warnings.extend(video_warnings)
 
     print(f"Dataset: {data_path}")
     print(f"Errors: {len(errors)}")

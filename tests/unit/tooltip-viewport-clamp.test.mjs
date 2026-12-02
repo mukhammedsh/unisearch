@@ -72,6 +72,7 @@ describe("bindInfoTooltips pointer modality handling", () => {
       },
       setAttribute: (k, v) => attrs.set(k, String(v)),
       getAttribute: (k) => attrs.get(k) ?? null,
+      hasAttribute: (k) => attrs.has(k),
       blur: () => { blurred = true; },
       focus: () => { focused = true; },
     });

@@ -4,6 +4,9 @@ import { heroIcon } from "../../icons.js";
 import { getCurrentLanguage, t, tFormat } from "../../i18n.js";
 import { routeUniversityDetail } from "../../routes.js";
 import { shouldConsumeCardTooltipClick } from "../../tooltip.js";
+import { rememberUniversitySeed } from "../university/seed-preview.js";
+import { hashCardMarkup } from "./catalog-list-view.js";
+import { getCachedUniversityDetailSync } from "../shared/cache.js";
 import {
   fetchUniversityDetailCached,
   rememberRecentUniversity,
@@ -186,7 +189,7 @@ export function renderMapPointPopupHtml(item, { stateName = "loading", linkAttrs
         ${isFailed ? null : html`<span class="ui-spinner ui-spinner--xs" aria-hidden="true"></span>`}
         ${statusText}
       </span>
-      <a class="uni-details" href="${routeUniversityDetail(id)}"${raw(linkAttrs)}>${t("universities.card.view_details", "View details")}<span aria-hidden="true">→</span></a>
+      <a class="uni-details" href="${routeUniversityDetail(id)}"${raw(linkAttrs)}>${t("universities.card.view_details", "View details")}${raw(heroIcon("arrow-right", "ui-icon ui-icon--14"))}</a>
     </div>
   `;
 }
@@ -200,13 +203,16 @@ export function renderFullMapPopupHtml(item, { userBudget, renderCard }) {
   return html`<div class="map-card-wrapper">${raw(renderCard(item, userBudget, 0, { costTooltipScope: "map-popup" }))}</div>`;
 }
 
+function renderMapMarkerSvg() {
+  return heroIcon("academic-cap", "map-university-marker__icon", { "stroke-width": 2 });
+}
+
 /**
  * Renders the icon HTML for a single university marker pin.
  * @param {string} mapLabel
  */
 export function renderMapMarkerIconHtml(mapLabel) {
-  const icon = heroIcon("academic-cap", "map-university-marker__icon", { "stroke-width": 2 });
-  return html`<span class="map-university-marker" aria-hidden="true">${raw(icon)}${mapLabel ? html`<span class="map-university-marker__label">${mapLabel}</span>` : null}</span>`;
+  return html`<span class="map-university-marker" aria-hidden="true">${raw(renderMapMarkerSvg())}${mapLabel ? html`<span class="map-university-marker__label">${mapLabel}</span>` : null}</span>`;
 }
 
 /**
@@ -215,10 +221,11 @@ export function renderMapMarkerIconHtml(mapLabel) {
  * @param {number} childCount
  */
 export function renderMapClusterIconHtml(label, childCount) {
+  const icon = renderMapMarkerSvg();
   if (label) {
-    return html`<span class="map-cluster-pill" aria-hidden="true"><span class="map-cluster-pill__place">${label.text}</span><span class="ui-counter ui-counter--accent">${label.count}</span></span>`;
+    return html`<span class="map-cluster-pill" aria-hidden="true">${raw(icon)}<span class="map-cluster-pill__place">${label.text}</span><span class="ui-counter ui-counter--accent">${label.count}</span></span>`;
   }
-  return html`<span class="map-cluster-count" aria-hidden="true">${childCount}</span>`;
+  return html`<span class="map-cluster-count" aria-hidden="true">${raw(icon)}${childCount}</span>`;
 }
 
 /**
@@ -263,8 +270,14 @@ export function renderMapResultsPanelView(options) {
 
   const nextItems = Array.isArray(items) ? items : [];
   if (!append && !nextItems.length) {
-    setHtml(container, renderMapResultsEmptyHtml({ isSavedView, savedCount }));
-    return { activeMapUniId };
+    const emptyMarkup = renderMapResultsEmptyHtml({ isSavedView, savedCount });
+    const emptySig = hashCardMarkup(emptyMarkup.toString());
+    if (container.dataset?.mapResultsSig === emptySig) {
+      return { activeMapUniId, changed: false };
+    }
+    setHtml(container, emptyMarkup);
+    if (container.dataset) container.dataset.mapResultsSig = emptySig;
+    return { activeMapUniId, changed: true };
   }
 
   const preferredId = resolvePreferredActiveMapId(allItems, activeMapUniId, focusUniId);
@@ -279,8 +292,14 @@ export function renderMapResultsPanelView(options) {
   }));
 
   if (!append) {
-    setHtml(container, html`<div class="u-map-results-list">${cardsMarkup}${renderMapResultsFooterHtml(footerState)}</div>`);
-    return { activeMapUniId: preferredId };
+    const panelHtml = html`<div class="u-map-results-list">${cardsMarkup}${renderMapResultsFooterHtml(footerState)}</div>`;
+    const sig = hashCardMarkup(panelHtml.toString());
+    if (container.dataset?.mapResultsSig === sig && container.querySelector?.(".u-map-results-list")) {
+      return { activeMapUniId: preferredId, changed: false };
+    }
+    setHtml(container, panelHtml);
+    if (container.dataset) container.dataset.mapResultsSig = sig;
+    return { activeMapUniId: preferredId, changed: true };
   }
 
   const list = container.querySelector(".u-map-results-list");
@@ -289,11 +308,12 @@ export function renderMapResultsPanelView(options) {
     return renderMapResultsPanelView({ ...options, items: allItems, append: false });
   }
 
+  if (container.dataset) delete container.dataset.mapResultsSig;
   const template = document.createElement("template");
   setHtml(template, cardsMarkup);
   footer.before(template.content);
   setHtml(footer, renderMapResultsFooterInnerHtml(footerState));
-  return { activeMapUniId: preferredId };
+  return { activeMapUniId: preferredId, changed: true };
 }
 
 /**
@@ -323,14 +343,33 @@ export function updateMapResultsSelectionDom(container, activeId) {
 }
 
 /**
+ * Replaces Leaflet's default text `×` popup close button with the shared Heroicon `x-mark`
+ * and a localized accessible label.
+ * @param {any} popup
+ */
+export function enhanceMapPopupCloseButton(popup) {
+  const closeBtn = popup?._closeButton || popup?.getElement?.()?.querySelector?.(".leaflet-popup-close-button");
+  if (!(closeBtn instanceof Element)) return;
+  const closeLabel = t("common.close", "Close");
+  closeBtn.setAttribute("aria-label", closeLabel);
+  closeBtn.setAttribute("title", closeLabel);
+  if (closeBtn.dataset?.iconEnhanced === "1") return;
+  if (closeBtn.dataset) closeBtn.dataset.iconEnhanced = "1";
+  closeBtn.innerHTML = heroIcon("x-mark", "ui-icon ui-icon--16");
+}
+
+/**
  * Attaches a single delegated click handler to the map results rail for cards and the Load More button.
+ * Clicking an unselected card selects and focuses it on the map; clicking an already-selected card
+ * opens the university detail page.
  * @param {Element | null | undefined} container
  * @param {AbortSignal} signal
  * @param {{
  *   onLoadMore: () => void,
  *   isCompareSelectionMode: () => boolean,
  *   toggleCompareUniversity: (id: string) => void,
- *   openUniversityDetail: (id: string) => void,
+ *   getActiveMapUniId?: () => string,
+ *   openUniversityDetail: (id: string, options?: { triggerEl?: Element | null }) => void,
  *   focusUniversity: (id: string) => void,
  * }} handlers
  */
@@ -349,22 +388,55 @@ export function bindMapResultsPanelClicks(container, signal, handlers) {
 
     const uniId = String(card.getAttribute("data-uni-id") || "").trim();
     if (!uniId) return;
-    if (target.closest("a.uni-details")) {
+    const detailsLink = target.closest("a.uni-details");
+    if (detailsLink) {
       event.preventDefault();
       if (handlers.isCompareSelectionMode()) {
         handlers.toggleCompareUniversity(uniId);
         return;
       }
       rememberRecentUniversity(uniId);
-      handlers.openUniversityDetail(uniId);
+      if (event.metaKey || event.ctrlKey) {
+        window.open(routeUniversityDetail(uniId), "_blank", "noopener,noreferrer");
+        return;
+      }
+      handlers.openUniversityDetail(uniId, { triggerEl: detailsLink });
       return;
     }
     if (handlers.isCompareSelectionMode()) {
       handlers.toggleCompareUniversity(uniId);
       return;
     }
+    const activeId = String(handlers.getActiveMapUniId?.() || "").trim();
+    const isAlreadySelected = activeId !== "" ? activeId === uniId : card.classList.contains("is-active");
+    if (isAlreadySelected) {
+      rememberRecentUniversity(uniId);
+      if (event.metaKey || event.ctrlKey) {
+        window.open(routeUniversityDetail(uniId), "_blank", "noopener,noreferrer");
+        return;
+      }
+      handlers.openUniversityDetail(uniId, { triggerEl: card });
+      return;
+    }
     handlers.focusUniversity(uniId);
   }, { signal });
+}
+
+/**
+ * Captures a seed university payload when clicking an open map popup link before router navigation.
+ * @param {Element | null | undefined} mapContainer
+ * @param {AbortSignal} signal
+ * @param {(uniId: string) => Record<string, any> | null} findSeedUniversity
+ */
+export function bindMapPopupSeedClicks(mapContainer, signal, findSeedUniversity) {
+  if (!mapContainer || typeof mapContainer.addEventListener !== "function") return;
+  mapContainer.addEventListener("click", (event) => {
+    const target = typeof Element !== "undefined" && event.target instanceof Element ? event.target : null;
+    const link = target?.closest(".map-card-wrapper a[href]");
+    if (!link) return;
+    const uniId = String(link.closest("[data-uni-id]")?.getAttribute("data-uni-id") || "").trim();
+    if (uniId) rememberUniversitySeed(findSeedUniversity(uniId), link.getAttribute("href") || "");
+  }, { capture: true, signal });
 }
 
 /**
@@ -397,6 +469,7 @@ export function buildMapPopupOptions(L, isCompactViewport) {
  *   universityLinkAttrs: () => string,
  *   ensurePopupFitsInMap: (marker: any) => void,
  *   syncCardActionState: () => void,
+ *   onHydrated?: (uniId: string) => void,
  * }} deps
  */
 export async function hydrateMapMarkerPopup(marker, point, deps) {
@@ -412,12 +485,16 @@ export async function hydrateMapMarkerPopup(marker, point, deps) {
     linkAttrs: deps.universityLinkAttrs(),
   }).toString();
 
-  const loadedCard = deps.findLoadedCard(uniId);
+  const loadedCard = deps.findLoadedCard(uniId) || getCachedUniversityDetailSync(uniId);
   if (loadedCard) {
-    marker.setPopupContent(renderFull(loadedCard));
+    const mergedCard = point?.catalog_costs && !loadedCard.catalog_costs
+      ? { ...loadedCard, catalog_costs: point.catalog_costs }
+      : loadedCard;
+    marker.setPopupContent(renderFull(mergedCard));
     marker.getPopup()?.update();
     deps.ensurePopupFitsInMap(marker);
     deps.syncCardActionState();
+    deps.onHydrated?.(uniId);
     return;
   }
 
@@ -436,14 +513,19 @@ export async function hydrateMapMarkerPopup(marker, point, deps) {
     const detail = await deps.popupLoads.get(cacheKey);
     if (deps.isDisposed() || !deps.isCurrentMarker(uniId, marker)) return;
     marker.setPopupContent(renderFull({ ...detail, catalog_costs: point.catalog_costs || detail.catalog_costs }));
-    marker.getPopup()?.update();
-    deps.ensurePopupFitsInMap(marker);
+    const popup = marker.getPopup?.();
+    popup?.update?.();
+    if (!popup || typeof popup.isOpen !== "function" || popup.isOpen()) {
+      deps.ensurePopupFitsInMap(marker);
+    }
     deps.syncCardActionState();
   } catch (error) {
     if (deps.isDisposed() || !deps.isCurrentMarker(uniId, marker)) return;
     marker.setPopupContent(renderPoint("failed"));
     marker.getPopup()?.update();
     console.warn("Map university card failed to load", error);
+  } finally {
+    if (!deps.isDisposed()) deps.onHydrated?.(uniId);
   }
 }
 
@@ -480,12 +562,23 @@ export function buildUniversityMarker(L, item, index, deps) {
     uniId,
     mapLabel,
     mapRank: index,
+    coverAvailable: item?.cover_available !== false,
   });
+  const isMarkerPopupOpen = () => {
+    try {
+      return Boolean(marker.isPopupOpen?.() || marker.getPopup?.()?.isOpen?.());
+    } catch {
+      return false;
+    }
+  };
   marker.bindTooltip(escapeHtml(fullName), {
     direction: "top",
     offset: [0, -24],
     opacity: 1,
     className: "map-university-tooltip",
+  });
+  marker.on("tooltipopen", () => {
+    if (isMarkerPopupOpen()) marker.closeTooltip?.();
   });
   marker.on("add", () => {
     const iconEl = typeof marker.getElement === "function" ? marker.getElement() : null;
@@ -500,15 +593,23 @@ export function buildUniversityMarker(L, item, index, deps) {
       }
     });
   });
-  const loadedCard = deps.findLoadedCard(uniId);
+  const loadedCard = deps.findLoadedCard(uniId) || getCachedUniversityDetailSync(uniId);
   const initialPopup = loadedCard
-    ? renderFullMapPopupHtml(loadedCard, {
-      userBudget: Number.parseFloat(loadProfileForApi().budget),
-      renderCard: deps.renderCard,
-    }).toString()
+    ? renderFullMapPopupHtml(
+      item?.catalog_costs && !loadedCard.catalog_costs
+        ? { ...loadedCard, catalog_costs: item.catalog_costs }
+        : loadedCard,
+      {
+        userBudget: Number.parseFloat(loadProfileForApi().budget),
+        renderCard: deps.renderCard,
+      },
+    ).toString()
     : renderMapPointPopupHtml(item, { stateName: "loading", linkAttrs: deps.universityLinkAttrs() }).toString();
   marker.bindPopup(initialPopup, deps.popupOptions);
-  marker.on("popupopen", () => deps.onPopupOpen(marker, item));
+  marker.on("popupopen", () => {
+    marker.closeTooltip?.();
+    deps.onPopupOpen(marker, item);
+  });
   marker.on("click", function onMarkerClick() {
     if (uniId === deps.getActiveMapUniId()) {
       let popupOpen = false;

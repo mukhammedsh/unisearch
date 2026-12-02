@@ -43,6 +43,13 @@
   <link rel="stylesheet" href="css/profile/03-calendar.css" />
 </head>
 <body data-page="profile">
+  <noscript>
+    <div class="javascript-notice" role="main">
+      <p lang="en" data-i18n="common.javascript_required">UniSearch needs JavaScript to work. Enable it in your browser settings, then reload this page.</p>
+      <p lang="ru" data-i18n="common.javascript_required">Для работы UniSearch нужен JavaScript. Включите его в настройках браузера и обновите страницу.</p>
+      <p lang="kk" data-i18n="common.javascript_required">UniSearch жұмыс істеуі үшін JavaScript қажет. Оны браузер баптауларында қосып, бетті жаңартыңыз.</p>
+    </div>
+  </noscript>
   <div id="siteInitialLoader" class="site-initial-loader">
     <progress class="ui-spinner ui-spinner--lg" aria-label="Loading" data-i18n-aria-label="common.loading"></progress>
   </div>
@@ -53,7 +60,7 @@
       <header class="profile-page-header">
         <h1 class="profile-page-title" data-i18n="profile.title">Profile</h1>
         <button class="ui-btn ui-btn--lg ui-btn--ghost" id="profileCloseBtn" type="button" data-i18n="profile.overview.catalog">Universities</button>
-        <p class="profile-page-intro" data-i18n="profile.ux2.intro">UniFit uses these details to sort universities in the catalog. All fields are optional.</p>
+        <p class="profile-page-intro" data-i18n="profile.ux2.intro">UniFit uses these details to sort universities in the catalog.</p>
       </header>
 
       <div class="profile-workspace-layout" id="mainContent" tabindex="-1">
@@ -69,7 +76,7 @@
           </nav>
           <div class="profile-reset-row">
             <p class="profile-hint" id="profileStorageNote" role="status" data-i18n="profile.overview.storage">Profile data is stored on this device.</p>
-            <button id="resetProfileBtn" class="ui-btn ui-btn--ghost profile-reset-link" type="button" data-i18n="profile.reset.cta">Reset data</button>
+            <button id="resetProfileBtn" class="ui-btn ui-btn--lg ui-btn--danger-soft" type="button" data-i18n="profile.reset.cta">Reset data</button>
           </div>
         </aside>
 
@@ -137,10 +144,15 @@
 
             <!-- ==================== SECTION 2: BUDGET AND FUNDING ==================== -->
             <section class="profile-section-panel" id="profileSectionBudget" data-profile-section="preferences" aria-labelledby="profileSectionBudgetTitle" hidden>
-              <header class="profile-section-head">
+              <header class="profile-section-head profile-section-head--with-guide">
                 <h2 class="profile-section-title" id="profileSectionBudgetTitle" tabindex="-1" data-i18n="profile.ux2.section.budget.title">Budget and funding</h2>
-                <p class="profile-hint"><a class="profile-guide-link" href="guide.html#guide-unifit-budget" data-route="guide" data-i18n="profile.guide_link.budget">How UniFit uses your budget</a></p>
-
+                <span class="ui-tooltip-wrap">
+                  <a class="ui-tooltip-trigger ui-tooltip-trigger--info" href="guide.html#guide-unifit-budget" data-route="guide"
+                     aria-label="How UniFit uses your budget" data-i18n-aria-label="profile.guide_link.budget">
+                    <span data-heroicon="question-mark-circle" data-icon-size="16" aria-hidden="true"></span>
+                  </a>
+                  <span class="ui-tooltip-bubble ui-tooltip-bubble--end" role="tooltip" aria-hidden="true" data-i18n="profile.guide_link.budget">How UniFit uses your budget</span>
+                </span>
               </header>
 
               <div class="profile-section-fields">
@@ -168,10 +180,15 @@
 
             <!-- ==================== SECTION 3: GRADES AND EXAMS ==================== -->
             <section class="profile-section-panel" id="profileSectionScores" data-profile-section="scores" aria-labelledby="profileSectionScoresTitle" hidden>
-              <header class="profile-section-head">
+              <header class="profile-section-head profile-section-head--with-guide">
                 <h2 class="profile-section-title" id="profileSectionScoresTitle" tabindex="-1" data-i18n="profile.ux2.section.scores.title">Grades and exams</h2>
-                <p class="profile-hint"><a class="profile-guide-link" href="guide.html#guide-academic-exams" data-route="guide" data-i18n="profile.guide_link.scores">Which grades and exams are supported</a></p>
-
+                <span class="ui-tooltip-wrap">
+                  <a class="ui-tooltip-trigger ui-tooltip-trigger--info" href="guide.html#guide-academic-exams" data-route="guide"
+                     aria-label="Which grades and exams are supported" data-i18n-aria-label="profile.guide_link.scores">
+                    <span data-heroicon="question-mark-circle" data-icon-size="16" aria-hidden="true"></span>
+                  </a>
+                  <span class="ui-tooltip-bubble ui-tooltip-bubble--end" role="tooltip" aria-hidden="true" data-i18n="profile.guide_link.scores">Which grades and exams are supported</span>
+                </span>
               </header>
 
               <div class="profile-section-fields">
@@ -282,10 +299,15 @@
 
             <!-- ==================== SECTION 4: LANGUAGES ==================== -->
             <section class="profile-section-panel" id="profileSectionLanguages" data-profile-section="languages" aria-labelledby="profileSectionLanguagesTitle" hidden>
-              <header class="profile-section-head">
+              <header class="profile-section-head profile-section-head--with-guide">
                 <h2 class="profile-section-title" id="profileSectionLanguagesTitle" tabindex="-1" data-i18n="profile.ux2.section.languages.title">Languages</h2>
-                <p class="profile-hint"><a class="profile-guide-link" href="guide.html#guide-language-exams" data-route="guide" data-i18n="profile.guide_link.languages">Which language exams are supported</a></p>
-
+                <span class="ui-tooltip-wrap">
+                  <a class="ui-tooltip-trigger ui-tooltip-trigger--info" href="guide.html#guide-language-exams" data-route="guide"
+                     aria-label="Which language exams are supported" data-i18n-aria-label="profile.guide_link.languages">
+                    <span data-heroicon="question-mark-circle" data-icon-size="16" aria-hidden="true"></span>
+                  </a>
+                  <span class="ui-tooltip-bubble ui-tooltip-bubble--end" role="tooltip" aria-hidden="true" data-i18n="profile.guide_link.languages">Which language exams are supported</span>
+                </span>
               </header>
 
               <div class="profile-card-block" id="languagesBlock">

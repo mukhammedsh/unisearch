@@ -9,7 +9,7 @@ import * as esbuild from "esbuild";
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const defaultRootDir = path.resolve(scriptDir, "..");
 
-const STATIC_DIRS = ["images", "fonts"];
+const STATIC_DIRS = ["images", "fonts", "embed", "offline"];
 const OPTIONAL_STATIC_DIRS = ["snapshot"];
 const STATIC_FILES = ["robots.txt", "sitemap.xml", ".htaccess"];
 

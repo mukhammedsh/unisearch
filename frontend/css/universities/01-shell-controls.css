@@ -145,8 +145,10 @@ body[data-page="universities"] {
   gap: var(--space-1);
 }
 
-.u-found > span {
-  text-box: trim-both cap alphabetic;
+@supports (text-box: trim-both cap alphabetic) {
+  .u-found > span {
+    text-box: trim-both cap alphabetic;
+  }
 }
 
 .u-found-count {
@@ -175,11 +177,6 @@ body[data-page="universities"] {
   background: var(--accent-active-surface);
   color: var(--interaction-active-text);
   box-shadow: var(--shadow-xs);
-}
-
-.u-compare-mode-btn #compareModeLabel {
-  display: block;
-  text-box: trim-both cap alphabetic;
 }
 
 .u-layout[hidden],
@@ -407,16 +404,19 @@ body[data-page="universities"] {
   display: none;
 }
 
-.u-unifit-prefs__summary::after {
-  content: "+";
+.u-unifit-prefs__chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
   color: var(--text-muted);
-  font-size: var(--text-base);
-  font-weight: var(--font-weight-semibold);
-  line-height: 1;
+  transition: transform var(--motion-fast) var(--motion-ease-standard);
 }
 
-.u-unifit-prefs[open] > .u-unifit-prefs__summary::after {
-  content: "−";
+.u-unifit-prefs[open] > .u-unifit-prefs__summary > .u-unifit-prefs__chevron {
+  transform: rotate(180deg);
 }
 
 .u-unifit-prefs__label {
@@ -471,18 +471,15 @@ body[data-page="universities"] {
 .budget-inputs input {
   text-align: center;
   font-weight: var(--font-weight-medium);
-  height: var(--control-height-md);
-  padding: 0 0 0 var(--space-3);
-  line-height: var(--control-height-md);
-  appearance: auto;
+  padding-inline: var(--space-2);
   overflow: hidden;
   font-variant-numeric: tabular-nums;
 }
 
-.budget-inputs input[type="number"]::-webkit-outer-spin-button,
-.budget-inputs input[type="number"]::-webkit-inner-spin-button {
-  margin: 0;
-  height: var(--control-height-md);
+@supports (text-box: trim-both cap alphabetic) {
+  .budget-inputs input {
+    text-box: trim-both cap alphabetic;
+  }
 }
 
 .dual-slider-container {

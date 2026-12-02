@@ -31,6 +31,7 @@ import { CURRENCY_GROUPS } from "./data/currency-options.js";
 import {
   SETTING_STORE_RECENT_UNIVERSITIES,
   SETTING_OPEN_UNIVERSITIES_NEW_TAB,
+  SETTING_PREFERRED_COVER,
   SETTING_PREFERRED_CURRENCY,
   SETTING_CURRENCY_DISPLAY,
 } from "./settings.js";
@@ -142,7 +143,7 @@ const LAYOUT_HTML = `
 
 <div id="navbarSearchScrim" class="navbar-search-scrim" hidden aria-hidden="true"></div>
 
-<dialog class="ui-dialog ui-dialog--sheet motion-top-layer" id="settingsModal" closedby="any" aria-labelledby="settingsTitle">
+<dialog class="ui-dialog ui-dialog--sheet ui-dialog--settings motion-top-layer" id="settingsModal" closedby="any" aria-labelledby="settingsTitle">
     <div class="ui-dialog__header">
       <h2 class="ui-dialog__title" id="settingsTitle" data-i18n="settings.title">Settings</h2>
       <button class="ui-btn ui-btn--icon ui-btn--ghost ui-dialog__close" id="settingsCloseBtn" type="button" data-dialog-close autofocus title="Close" aria-label="Close" data-i18n-title="profile.action.close" data-i18n-aria-label="profile.action.close">
@@ -153,7 +154,7 @@ const LAYOUT_HTML = `
       <h3 class="settings-section-title" data-i18n="settings.section.appearance">Appearance</h3>
       <article class="settings-row" data-setting-key="theme_preference">
         <div class="settings-copy">
-          <h3 data-i18n="settings.option.theme.title">Theme</h3>
+          <h4 data-i18n="settings.option.theme.title">Theme</h4>
         </div>
         <select id="settingTheme" class="ui-select ui-select--sm settings-select" data-theme-input="theme_preference" aria-label="Theme" data-i18n-aria-label="settings.option.theme.title">
           <option value="system" data-i18n="theme.opt.system">System</option>
@@ -163,6 +164,51 @@ const LAYOUT_HTML = `
       </article>
 
       <h3 class="settings-section-title" data-i18n="settings.section.browsing">Browsing</h3>
+      <article class="settings-row settings-row--priority" data-setting-key="${SETTING_PREFERRED_COVER}">
+        <div class="settings-copy">
+          <h4 data-i18n="settings.option.preferred_cover.title">University cover priority</h4>
+          <p data-i18n="settings.option.preferred_cover.desc">Drag or use arrows to choose which cover opens first on university pages when available.</p>
+        </div>
+        <ol id="settingCoverPriority" class="settings-priority-list" data-setting-order="${SETTING_PREFERRED_COVER}" aria-label="University cover priority" data-i18n-aria-label="settings.option.preferred_cover.title">
+          <li class="settings-priority-item is-primary" data-order-value="photo">
+            <button type="button" class="ui-btn ui-btn--icon ui-btn--ghost settings-priority-handle" data-drag-handle aria-label="Drag to reorder" data-i18n-aria-label="settings.option.preferred_cover.drag">
+              ${heroIcon("bars-3", "ui-icon ui-icon--16")}
+            </button>
+            <span class="settings-priority-rank" aria-hidden="true">1</span>
+            <span class="settings-priority-icon" aria-hidden="true">${heroIcon("photo", "ui-icon ui-icon--16")}</span>
+            <span class="settings-priority-label" data-i18n="settings.option.preferred_cover.photo">Photo</span>
+            <span class="settings-priority-moves">
+              <button type="button" class="ui-btn ui-btn--icon ui-btn--ghost settings-priority-move" data-move="-1" disabled aria-label="Move up" data-i18n-aria-label="settings.option.preferred_cover.move_up">${heroIcon("chevron-up", "ui-icon ui-icon--16")}</button>
+              <button type="button" class="ui-btn ui-btn--icon ui-btn--ghost settings-priority-move" data-move="1" aria-label="Move down" data-i18n-aria-label="settings.option.preferred_cover.move_down">${heroIcon("chevron-down", "ui-icon ui-icon--16")}</button>
+            </span>
+          </li>
+          <li class="settings-priority-item" data-order-value="map">
+            <button type="button" class="ui-btn ui-btn--icon ui-btn--ghost settings-priority-handle" data-drag-handle aria-label="Drag to reorder" data-i18n-aria-label="settings.option.preferred_cover.drag">
+              ${heroIcon("bars-3", "ui-icon ui-icon--16")}
+            </button>
+            <span class="settings-priority-rank" aria-hidden="true">2</span>
+            <span class="settings-priority-icon" aria-hidden="true">${heroIcon("map", "ui-icon ui-icon--16")}</span>
+            <span class="settings-priority-label" data-i18n="settings.option.preferred_cover.map">Campus map</span>
+            <span class="settings-priority-moves">
+              <button type="button" class="ui-btn ui-btn--icon ui-btn--ghost settings-priority-move" data-move="-1" aria-label="Move up" data-i18n-aria-label="settings.option.preferred_cover.move_up">${heroIcon("chevron-up", "ui-icon ui-icon--16")}</button>
+              <button type="button" class="ui-btn ui-btn--icon ui-btn--ghost settings-priority-move" data-move="1" aria-label="Move down" data-i18n-aria-label="settings.option.preferred_cover.move_down">${heroIcon("chevron-down", "ui-icon ui-icon--16")}</button>
+            </span>
+          </li>
+          <li class="settings-priority-item" data-order-value="video">
+            <button type="button" class="ui-btn ui-btn--icon ui-btn--ghost settings-priority-handle" data-drag-handle aria-label="Drag to reorder" data-i18n-aria-label="settings.option.preferred_cover.drag">
+              ${heroIcon("bars-3", "ui-icon ui-icon--16")}
+            </button>
+            <span class="settings-priority-rank" aria-hidden="true">3</span>
+            <span class="settings-priority-icon" aria-hidden="true">${heroIcon("video-camera", "ui-icon ui-icon--16")}</span>
+            <span class="settings-priority-label" data-i18n="settings.option.preferred_cover.video">Video</span>
+            <span class="settings-priority-moves">
+              <button type="button" class="ui-btn ui-btn--icon ui-btn--ghost settings-priority-move" data-move="-1" aria-label="Move up" data-i18n-aria-label="settings.option.preferred_cover.move_up">${heroIcon("chevron-up", "ui-icon ui-icon--16")}</button>
+              <button type="button" class="ui-btn ui-btn--icon ui-btn--ghost settings-priority-move" data-move="1" disabled aria-label="Move down" data-i18n-aria-label="settings.option.preferred_cover.move_down">${heroIcon("chevron-down", "ui-icon ui-icon--16")}</button>
+            </span>
+          </li>
+        </ol>
+        <span class="sr-only" id="settingCoverPriorityStatus" role="status" aria-live="polite"></span>
+      </article>
       <article class="settings-row settings-row--switch" data-setting-key="${SETTING_OPEN_UNIVERSITIES_NEW_TAB}">
         <label class="settings-switch">
           <span class="settings-copy">
@@ -179,12 +225,12 @@ const LAYOUT_HTML = `
           <input class="ui-switch" type="checkbox" role="switch" data-setting-input="${SETTING_STORE_RECENT_UNIVERSITIES}" />
         </label>
         <div class="settings-subaction">
-          <button id="settingsClearRecentBtn" class="ui-btn ui-btn--sm ui-btn--ghost settings-clear-recent-btn" type="button"></button>
+          <button id="settingsClearRecentBtn" class="ui-btn ui-btn--sm ui-btn--subtle" type="button"></button>
         </div>
       </article>
       <article class="settings-row" data-setting-key="site_tour">
         <div class="settings-copy">
-          <h3 data-i18n="settings.option.tour.title">Quick site tour</h3>
+          <h4 data-i18n="settings.option.tour.title">Quick site tour</h4>
           <p data-i18n="settings.option.tour.desc">Walk through catalog filters, profile matching, and comparison.</p>
         </div>
         <button id="settingsStartTourBtn" class="ui-btn ui-btn--sm" type="button" data-i18n="settings.option.tour.action">Start tour</button>
@@ -193,7 +239,7 @@ const LAYOUT_HTML = `
       <h3 class="settings-section-title" data-i18n="settings.section.regional">Language &amp; region</h3>
       <article class="settings-row" data-setting-key="site_language">
         <div class="settings-copy">
-          <h3 data-i18n="settings.option.language.title">Site language</h3>
+          <h4 data-i18n="settings.option.language.title">Site language</h4>
         </div>
         <select id="settingLanguage" class="ui-select ui-select--sm settings-select" data-language-input data-flags="off" aria-label="Site language" data-i18n-aria-label="settings.option.language.title">
           <option value="eng" data-i18n="nav.lang.eng">English (US)</option>
@@ -204,7 +250,7 @@ const LAYOUT_HTML = `
 
       <article class="settings-row" data-setting-key="${SETTING_PREFERRED_CURRENCY}">
         <div class="settings-copy">
-          <h3 data-i18n="settings.option.preferred_currency.title">Preferred Currency</h3>
+          <h4 data-i18n="settings.option.preferred_currency.title">Preferred Currency</h4>
         </div>
         <select
           id="settingPreferredCurrency"
@@ -219,7 +265,7 @@ const LAYOUT_HTML = `
 
       <article class="settings-row" data-setting-key="${SETTING_CURRENCY_DISPLAY}">
         <div class="settings-copy">
-          <h3 data-i18n="settings.option.currency_display.title">Price Display</h3>
+          <h4 data-i18n="settings.option.currency_display.title">Price Display</h4>
           <p class="settings-preview" id="settingsPricePreview" aria-live="polite"></p>
         </div>
         <select id="settingCurrencyDisplay" class="ui-select ui-select--sm settings-select" data-setting-input="${SETTING_CURRENCY_DISPLAY}" aria-label="Price Display" data-i18n-aria-label="settings.option.currency_display.title">
@@ -239,13 +285,13 @@ const LAYOUT_HTML = `
       <h3 class="settings-section-title" data-i18n="settings.section.data">Data on this device</h3>
       <article class="settings-row settings-row--data" data-setting-key="device_data">
         <div class="settings-copy">
-          <h3 data-i18n="settings.data.backup.title">Backup and transfer</h3>
+          <h4 data-i18n="settings.data.backup.title">Backup and transfer</h4>
           <p data-i18n="settings.data.backup.desc">Export your profile, saved universities, comparison, and preferences to a JSON file, or restore a backup on another device.</p>
         </div>
         <div class="settings-data-actions">
           <button id="settingsExportDataBtn" class="ui-btn ui-btn--sm" type="button" data-i18n="settings.data.export">Export JSON</button>
           <button id="settingsImportDataBtn" class="ui-btn ui-btn--sm" type="button" data-i18n="settings.data.import">Import JSON</button>
-          <button id="settingsResetBtn" class="ui-btn ui-btn--sm ui-btn--ghost" type="button" data-i18n="settings.data.reset_settings">Reset settings</button>
+          <button id="settingsResetBtn" class="ui-btn ui-btn--sm ui-btn--subtle" type="button" data-i18n="settings.data.reset_settings">Reset settings</button>
           <input id="settingsImportFileInput" type="file" accept="application/json,.json" hidden />
         </div>
         <div id="settingsImportConfirm" class="settings-import-confirm" hidden>
@@ -259,7 +305,7 @@ const LAYOUT_HTML = `
       </article>
       <article class="settings-row settings-row--danger" data-setting-key="clear_all_data">
         <div class="settings-copy">
-          <h3 data-i18n="settings.data.clear_all.title">Erase all data on this device</h3>
+          <h4 data-i18n="settings.data.clear_all.title">Erase all data on this device</h4>
           <p data-i18n="settings.data.clear_all.desc">Removes your profile, saved universities, comparison, history, and settings from this browser.</p>
         </div>
         <button id="settingsClearAllBtn" class="ui-btn ui-btn--sm ui-btn--danger-soft settings-clear-all-btn" type="button" data-i18n="settings.data.clear_all.action">Erase all data</button>

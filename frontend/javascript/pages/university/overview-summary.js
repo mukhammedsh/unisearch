@@ -3,6 +3,7 @@
 // Reviewed universities follow the active admission context (from URL, saved choice, or the Admission tab) and fall back
 // to the institution-wide first-year route when nothing is chosen; other universities use the detail payload already loaded.
 import { API_BASE, loadProfileForApi } from "../../utils.js";
+import { updateInPageHistoryState } from "../../utils/runtime.js";
 import { escapeHtml, escapeHtmlAttr } from "../../utils/format.js";
 import { getCurrentLanguage, t, tFormat } from "../../i18n.js";
 import { heroIcon } from "../../icons.js";
@@ -445,9 +446,9 @@ function openTab(tabId, routeId = "") {
     return;
   }
   const contextChanged = next.search !== current.search;
-  window.history.pushState({}, "", next);
+  const nextState = updateInPageHistoryState(next);
   // The admissions controller reads a changed context (and the tab) from the URL on popstate.
-  if (contextChanged) window.dispatchEvent(new PopStateEvent("popstate"));
+  if (contextChanged) window.dispatchEvent(new PopStateEvent("popstate", { state: nextState }));
   else document.querySelector(`[data-tab="${tabId}"]`)?.click();
 }
 

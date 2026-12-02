@@ -6,14 +6,18 @@
 
 import { getCurrentLanguage, ensureNamespaces, getActiveNamespaces, applyTranslations, setLanguage } from "./i18n.js";
 import {
+  clearRecentUniversities,
   COMPARE_ADMISSION_CHOICES_KEY,
   COMPARE_UNIVERSITIES_KEY,
   MAX_COMPARE_UNIVERSITIES,
   MAX_RECENT_UNIVERSITIES,
-  RECENT_UNIVERSITIES_KEY,
-  SAVED_UNIVERSITIES_KEY,
+  normalizeRecentUniversityEntries,
   readIdListStorage,
+  readRecentUniversities,
+  SAVED_UNIVERSITIES_KEY,
+  serializeRecentUniversityEntries,
   writeIdListStorage,
+  writeRecentUniversities,
 } from "./pages/shared/cache.js";
 import { normalizeProgramFilterLevel, normalizeProgramFilterMajor } from "./pages/university/program-filters.js";
 import {
@@ -166,7 +170,7 @@ export function buildUserDataBackup() {
   const savedUniversities = readIdListStorage(SAVED_UNIVERSITIES_KEY);
   const compareUniversities = readIdListStorage(COMPARE_UNIVERSITIES_KEY).slice(0, MAX_COMPARE_UNIVERSITIES);
   const compareAdmissionChoices = sanitizeCompareChoices(safeLocalStorage.getJson(COMPARE_ADMISSION_CHOICES_KEY, {}));
-  const recentUniversities = readIdListStorage(RECENT_UNIVERSITIES_KEY).slice(0, MAX_RECENT_UNIVERSITIES);
+  const recentUniversities = serializeRecentUniversityEntries(readRecentUniversities());
   const programFilters = sanitizeProgramFilters(safeLocalStorage.getJson(PROGRAM_FILTERS_STORAGE_KEY, {}));
   const settings = readSettingsArray().map(({ key, value }) => ({ key, value }));
   const theme = getThemePreference();
@@ -213,7 +217,7 @@ export function serializeUserDataBackup() {
  *       savedUniversities: string[] | null,
  *       compareUniversities: string[] | null,
  *       compareAdmissionChoices: Record<string, Record<string, string>> | null,
- *       recentUniversities: string[] | null,
+ *       recentUniversities: Array<string | { id: string, visitedAt: number }> | null,
  *       programFilters: Record<string, { major?: string, level?: string }> | null,
  *       settings: Array<{ key: string, value: unknown }> | null,
  *       theme: "light" | "dark" | "system" | null,
@@ -278,7 +282,7 @@ export function parseUserDataBackup(rawText) {
     ? sanitizeCompareChoices(rawData.compareAdmissionChoices)
     : null;
   const recentUniversities = Object.hasOwn(rawData, "recentUniversities")
-    ? sanitizeIdList(rawData.recentUniversities, MAX_RECENT_UNIVERSITIES)
+    ? serializeRecentUniversityEntries(normalizeRecentUniversityEntries(rawData.recentUniversities, MAX_RECENT_UNIVERSITIES))
     : null;
   const programFilters = Object.hasOwn(rawData, "programFilters")
     ? sanitizeProgramFilters(rawData.programFilters)
@@ -356,7 +360,7 @@ export async function applyUserDataBackup(backup) {
     safeLocalStorage.setJson(COMPARE_ADMISSION_CHOICES_KEY, compareAdmissionChoices);
   }
   if (recentUniversities !== null) {
-    writeIdListStorage(RECENT_UNIVERSITIES_KEY, recentUniversities);
+    writeRecentUniversities(recentUniversities);
   }
   if (programFilters !== null) {
     safeLocalStorage.setJson(PROGRAM_FILTERS_STORAGE_KEY, programFilters);
@@ -396,7 +400,7 @@ export function clearAllDeviceData() {
   writeIdListStorage(SAVED_UNIVERSITIES_KEY, []);
   writeIdListStorage(COMPARE_UNIVERSITIES_KEY, []);
   safeLocalStorage.remove(COMPARE_ADMISSION_CHOICES_KEY);
-  writeIdListStorage(RECENT_UNIVERSITIES_KEY, []);
+  clearRecentUniversities();
   safeLocalStorage.remove(PROGRAM_FILTERS_STORAGE_KEY);
   resetSettingsToDefaults();
   applyTheme("system", { persist: true });

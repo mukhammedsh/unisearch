@@ -83,14 +83,18 @@ export function mountTabsNavigation(card) {
   }
 
   const update = () => {
+    // Measure against the full bar so the arrow columns can disappear again after a resize.
+    nav.toggleAttribute("data-scrollable", tabs.scrollWidth > nav.clientWidth + EDGE_TOLERANCE);
     const maxScroll = tabs.scrollWidth - tabs.clientWidth;
-    nav.toggleAttribute("data-scrollable", maxScroll > EDGE_TOLERANCE);
     previous.disabled = tabs.scrollLeft <= EDGE_TOLERANCE;
     next.disabled = tabs.scrollLeft >= maxScroll - EDGE_TOLERANCE;
   };
   const centerTab = (tab, behavior) => {
     if (tabs.scrollWidth <= tabs.clientWidth) return;
-    tabs.scrollTo({ left: Math.max(0, tab.offsetLeft - (tabs.clientWidth - tab.offsetWidth) / 2), behavior });
+    const left = tab === tabs.querySelector("[data-tab]")
+      ? 0
+      : tab.offsetLeft - (tabs.clientWidth - tab.offsetWidth) / 2;
+    tabs.scrollTo({ left: Math.max(0, left), behavior });
   };
   const onTabClick = (event) => {
     const button = event.target.closest("[data-tab]");
@@ -103,19 +107,17 @@ export function mountTabsNavigation(card) {
     revealSectionStart(nav);
   };
 
-  // The buttons overlay the bar edges, so a step scrolls to the first tab hidden under a button and puts it
-  // right beside that button: no label stays half-covered by an arrow after a step.
+  // Reveal the first clipped tab, lining its near edge up with the scrollport.
   const allTabs = () => [...tabs.querySelectorAll("[data-tab]")];
   const stepBy = (direction) => {
-    const zone = (direction > 0 ? next : previous).offsetWidth;
-    const visibleStart = tabs.scrollLeft + zone;
-    const visibleEnd = tabs.scrollLeft + tabs.clientWidth - zone;
+    const visibleStart = tabs.scrollLeft;
+    const visibleEnd = visibleStart + tabs.clientWidth;
     const target = direction > 0
       ? allTabs().find((tab) => tab.offsetLeft + tab.offsetWidth > visibleEnd + EDGE_TOLERANCE)
       : allTabs().toReversed().find((tab) => tab.offsetLeft < visibleStart - EDGE_TOLERANCE);
     const fallback = tabs.scrollLeft + direction * tabs.clientWidth / 2;
     let left = !target ? fallback
-      : direction > 0 ? target.offsetLeft - zone : target.offsetLeft + target.offsetWidth - (tabs.clientWidth - zone);
+      : direction > 0 ? target.offsetLeft : target.offsetLeft + target.offsetWidth - tabs.clientWidth;
     if (direction > 0 && left <= tabs.scrollLeft + EDGE_TOLERANCE) left = fallback;
     if (direction < 0 && left >= tabs.scrollLeft - EDGE_TOLERANCE) left = fallback;
     tabs.scrollTo({ left: Math.max(0, left), behavior: scrollBehavior() });
@@ -137,9 +139,9 @@ export function mountTabsNavigation(card) {
   });
   selectionObserver.observe(tabs, { attributes: true, attributeFilter: ["aria-selected"], subtree: true });
 
+  update();
   const activeTab = selectedTab();
   if (activeTab) centerTab(activeTab, "auto");
-  update();
 
   return () => {
     tabs.removeEventListener("scroll", update);

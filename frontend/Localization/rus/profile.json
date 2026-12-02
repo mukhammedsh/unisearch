@@ -229,7 +229,7 @@
   "profile.ux2.gpa.auto_switched": "Включили шкалу 5.0: балл выше 4 бывает только в пятибалльной системе. Проверьте выбор выше.",
   "profile.ux2.gpa.over_scale": "{value} больше 4.0. Проверьте шкалу выше: в школах Казахстана и СНГ балл из 5.0.",
   "profile.ux2.hint.exams_language": "Языковые тесты, например IELTS и TOEFL, добавляются в разделе «Языки».",
-  "profile.ux2.intro": "UniFit использует эти данные, чтобы упорядочить университеты в каталоге. Все поля необязательны.",
+  "profile.ux2.intro": "UniFit использует эти данные, чтобы упорядочить университеты в каталоге.",
   "profile.ux2.nav.filled": "есть ответы",
   "profile.ux2.section.budget.title": "Бюджет",
   "profile.ux2.section.languages.title": "Языки",

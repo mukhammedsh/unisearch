@@ -38,7 +38,13 @@ function loadWorker(fetchImpl = async () => new TestResponse("network"), { searc
       if (!data.has(name)) data.set(name, new Map());
       const entries = data.get(name);
       return {
-        async match(request) { return entries.get(request.url); },
+        async match(request) { return entries.get(typeof request === "string" ? request : request.url); },
+        async addAll(requests) {
+          for (const request of requests) {
+            assert.equal(request.cache, "reload");
+            entries.set(request.url, (await fetchImpl(request)).clone());
+          }
+        },
         async put(request, response) { entries.set(request.url, response.clone()); },
         async keys() { return [...entries.keys()].map((url) => ({ url })); },
         async delete(request) { return entries.delete(request.url); },
@@ -54,7 +60,7 @@ function loadWorker(fetchImpl = async () => new TestResponse("network"), { searc
     addEventListener(type, listener) { listeners.set(type, listener); },
   };
 
-  new vm.Script(workerSource, { filename: workerPath }).runInNewContext({ self, caches, fetch: fetchImpl, Response: TestResponse, URL, URLSearchParams });
+  new vm.Script(workerSource, { filename: workerPath }).runInNewContext({ self, caches, fetch: fetchImpl, Request, Response: TestResponse, URL, URLSearchParams });
   return {
     listeners,
     cacheNames: () => caches.keys(),
@@ -96,7 +102,7 @@ function request(pathname, options = {}) {
   };
 }
 
-const CURRENT_SW_VERSION = "2026-11-30-1";
+const CURRENT_SW_VERSION = "2026-12-03-1";
 
 test("activating the worker removes old UniSearch caches and claims clients", async () => {
   const worker = loadWorker();
@@ -108,10 +114,28 @@ test("activating the worker removes old UniSearch caches and claims clients", as
   await worker.lifecycle("activate");
 
   assert.deepEqual(worker.lifecycleCounts(), { skippedWaiting: 1, claimedClients: 1 });
-  assert.deepEqual(await worker.cacheNames(), [currentCache, "unrelated-cache"]);
+  assert.deepEqual(await worker.cacheNames(), [currentCache, "unrelated-cache", `unisearch-offline-${CURRENT_SW_VERSION}`]);
 });
 
-test("API GETs serve a cached copy offline while HTML navigations and other requests pass through", async () => {
+test("failed navigations serve the offline page without masking HTTP errors", async () => {
+  let offline = false;
+  const worker = loadWorker(async ({ url }) => {
+    if (offline) throw new Error("offline");
+    if (url.includes("/offline/") || url.includes("/images/")) return new TestResponse(url);
+    return new TestResponse("not found", { status: 404 });
+  });
+  await worker.lifecycle("install");
+  const navigation = request("/universities/missing", { mode: "navigate", destination: "document" });
+  const onlineResponse = (await worker.dispatchFetch(navigation)).response;
+  assert.equal(onlineResponse.status, 404);
+  offline = true;
+  const offlineResponse = (await worker.dispatchFetch(navigation)).response;
+  assert.equal(offlineResponse.status, 503);
+  assert.equal(offlineResponse.body, `${origin}/offline/index.html`);
+  assert.equal((await worker.dispatchFetch(request("/offline/page.css"))).response.body, `${origin}/offline/page.css`);
+});
+
+test("API GETs serve a cached copy offline while other requests pass through", async () => {
   let online = true;
   const worker = loadWorker(async () => {
     if (!online) throw new Error("offline");
@@ -126,7 +150,6 @@ test("API GETs serve a cached copy offline while HTML navigations and other requ
   assert.equal(await offlineResult.response.text(), "latest university data");
   await offlineResult.settled();
 
-  assert.equal((await worker.dispatchFetch(request("/universities/mit-usa-cambridge", { mode: "navigate", destination: "document" }))).response, undefined);
   assert.equal((await worker.dispatchFetch(request("/universities/mit-usa-cambridge", { destination: "document" }))).response, undefined);
   assert.equal((await worker.dispatchFetch(request("/universities/mit-usa-cambridge", { headers: { Accept: "text/html" } }))).response, undefined);
   assert.equal((await worker.dispatchFetch(request("/unknown"))).response, undefined);
@@ -253,7 +276,7 @@ test("static snapshot JSON and campus assets use the static and image caches", a
   assert.equal(await (await worker.dispatchFetch(assetReq)).response.text(), "snapshot-webp");
 });
 
-test("hashed build assets, fonts, runtime config, and HTML documents pass through without SW interception", async () => {
+test("hashed build assets, fonts, and runtime config pass through without SW interception", async () => {
   const worker = loadWorker();
   const passthroughPaths = [
     ["/assets/js/main-4C7M2S3W.js", { destination: "script" }],
@@ -262,7 +285,6 @@ test("hashed build assets, fonts, runtime config, and HTML documents pass throug
     ["/fonts/inter/inter-latin-wght-normal.woff2", { destination: "font" }],
     ["/env.js", { destination: "script" }],
     ["/sw.js", { destination: "script" }],
-    ["/index.html", { mode: "navigate", destination: "document" }],
   ];
 
   for (const [pathname, opts] of passthroughPaths) {

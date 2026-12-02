@@ -186,6 +186,10 @@
   will-change: clip-path;
 }
 
+.vt-uni-cover-clip--map {
+  background-color: var(--surface-soft);
+}
+
 .vt-uni-cover-img {
   position: absolute;
   left: 0;
@@ -197,10 +201,129 @@
   will-change: transform;
 }
 
+.vt-uni-cover-scrim {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  background: linear-gradient(180deg, transparent 35%, color-mix(in oklab, var(--backdrop) 50%, transparent) 100%);
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.vt-uni-cover-map-tiles {
+  --vt-map-cols: 3;
+  --vt-map-rows: 2;
+  --vt-map-x: -384px;
+  --vt-map-y: -256px;
+
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--vt-map-cols), 256px);
+  grid-template-rows: repeat(var(--vt-map-rows), 256px);
+  filter: var(--cover-map-tile-filter);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.vt-uni-cover-map-tiles--centered {
+  top: 50%;
+  left: 50%;
+  transform: translate(var(--vt-map-x), var(--vt-map-y));
+  will-change: auto;
+}
+
+.vt-uni-cover-map-tile {
+  display: block;
+  width: 256px;
+  height: 256px;
+  max-width: none;
+  max-height: none;
+}
+
+.vt-uni-cover-map-pin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-circle);
+  background-color: var(--accent);
+  color: var(--text-inverse);
+  box-shadow: var(--shadow-md);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.vt-uni-cover-map-pin--centered {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  will-change: auto;
+}
+
+/* Keep-Alive parked view container (components/catalog-keep-alive.js): retains cached layout & map state offscreen. */
+.spa-view-parked {
+  content-visibility: hidden;
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  visibility: hidden;
+  z-index: -1;
+}
+
+@supports not (content-visibility: hidden) {
+  .spa-view-parked {
+    display: none;
+  }
+}
+
 .vt-uni-cover-hidden,
-.has-cover-morph > img.d-cover-handoff,
+.has-cover-morph > .d-cover-handoff,
+.has-cover-morph .d-cover-map,
 .has-cover-morph .d-gallery-preview-media > img {
   visibility: hidden;
+}
+
+.d-cover.has-cover-morph,
+.d-cover:has(> .d-cover-handoff) {
+  background-color: transparent;
+}
+
+.d-card:has(.d-cover.has-cover-morph) {
+  background-color: transparent;
+  box-shadow: none;
+}
+
+.d-card:has(.d-cover.has-cover-morph) .d-data-report {
+  background: var(--card);
+  border-radius: 0 0 var(--radius-xl) var(--radius-xl);
+}
+
+.d-cover.has-cover-morph > :not(.d-gallery-preview, .d-cover-handoff, .d-cover-map) {
+  opacity: 0;
+}
+
+.d-cover.has-cover-morph .d-gallery-preview::after,
+.d-cover.has-cover-morph .d-gallery-preview:hover::after,
+.d-cover.has-cover-morph .d-gallery-preview:active::after {
+  opacity: 0;
+}
+
+.uni-media:has(> .vt-uni-cover-hidden) {
+  background-color: transparent;
+}
+
+.uni-media:has(> .vt-uni-cover-hidden)::after {
+  opacity: 0;
+}
+
+.d-cover:has(> .d-cover-handoff) :where(.d-gallery-preview-media > .ui-spinner, .d-cover-map-fallback) {
+  display: none;
 }
 
 .d-cover-handoff {
@@ -209,6 +332,23 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  pointer-events: none;
+}
+
+.d-cover-handoff--map {
+  z-index: 1;
+  overflow: hidden;
+  background-color: var(--surface-soft);
+}
+
+.d-cover-handoff.d-cover-handoff--map-popup {
+  --vt-map-popup-z: 650;
+
+  position: absolute;
+  inset: 0;
+  z-index: var(--vt-map-popup-z);
+  overflow: hidden;
+  background: transparent;
   pointer-events: none;
 }
 
@@ -437,7 +577,8 @@
     animation: motion-backdrop-in var(--motion-fast) var(--motion-ease-enter) backwards;
   }
 
-  .d-card.has-cover-handoff .d-gallery-preview-media > img {
+  .d-card.has-cover-handoff .d-gallery-preview-media > img,
+  .d-card.is-cover-entered .d-gallery-preview-media > img.d-cover-primary {
     animation: none;
   }
 }
@@ -698,7 +839,6 @@ body.route-loading main {
     background-color var(--motion-fast) var(--motion-ease-standard),
     box-shadow var(--motion-fast) var(--motion-ease-standard),
     transform var(--motion-fast) var(--motion-ease-standard);
-  display: inline-flex;
   align-items: center;
   gap: var(--space-3);
 }

@@ -62,6 +62,9 @@ for (const [size, viewport] of [["phone", PHONE], ["tablet", TABLET]]) {
 test("applying phone filters keeps the change and closes the drawer", async ({ page }) => {
   await openCatalog(page, PHONE);
   await openDrawer(page);
+  const sheet = page.locator("#filterDialog");
+  await expect(sheet.locator(".u-filter-title")).toHaveCSS("border-block-end-width", "1px");
+  await expect(sheet.locator(".u-filter-footer")).toHaveCSS("border-block-start-width", "1px");
   await chooseLevel(page, "master");
   await page.locator("#mobileApplyFilters").click();
   await expectDrawerClosed(page);

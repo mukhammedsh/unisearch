@@ -3,13 +3,29 @@ import { wakeBackend } from "./components/backend-wake.js";
 import { syncBottomNav } from "./components/bottom-nav.js";
 import { classifyError, initNetworkStatusMonitor } from "./components/network-status.js";
 import { API_BASE, aiName, bindImageFallbacks, initTheme, ensureExamConfig, ensureLanguageConfig, ensureCityDatabase, initGlobalApiLoadingIndicator, frontendStaticAsset, prefersReducedMotion } from "./utils.js";
-import { applyTranslations, ensureNamespaces, initI18n, namespacesForPage } from "./i18n.js";
+import { applyTranslations, ensureNamespaces, getCurrentLanguage, initI18n, namespacesForPage } from "./i18n.js";
 import { hydrateHeroIcons } from "./icons.js";
 import { initUniversityTranslations } from "./university-translations.js";
-import { applyRouteLinks, extractUniversityIdFromLocation, isAboutPath, isComparePath, isGuidePath, isPrivacyPath, isProfilePath, isTermsPath, isUniversitiesListPath, isUniversityDetailPath, resolveAppBasePath, resolveAppBaseUrl, routeGuide } from "./routes.js";
+import { applyRouteLinks, extractUniversityIdFromLocation, isAboutPath, isComparePath, isGuidePath, isPrivacyPath, isProfilePath, isTermsPath, isUniversitiesListPath, isUniversityDetailPath, routeGuide } from "./routes.js";
+import {
+  focusRouteDestination,
+  getActiveMain,
+  primeRouteLoadingUi,
+  replaceRouteDom,
+  syncDocumentBase,
+  syncDocumentHeadFromRoute,
+} from "./components/app-router-dom.js";
 import { safeParseUrl } from "./utils/runtime.js";
 import { safeSessionStorage } from "./utils/safe-storage.js";
-import { isStaticSnapshotReady, loadStaticSnapshotManifest } from "./utils/static-snapshot.js";
+import {
+  hasStaticReviewedAdmissions,
+  hasStaticSnapshotAssets,
+  isStaticSnapshotReady,
+  loadStaticAdmissionsTranslations,
+  loadStaticSnapshotManifest,
+  loadStaticStudyOptions,
+  loadStaticUniversityDetail,
+} from "./utils/static-snapshot.js";
 import { ensureAdmissionsMembership } from "./utils/admissions-membership.js";
 import { startRatesLoading } from "./currency.js";
 import { initGlobalNavbarSearch, hideGlobalSearchSuggestions, syncMobileSearchOverlay } from "./components/navbar-search.js";
@@ -17,13 +33,24 @@ import { bindInfoTooltips } from "./tooltip.js";
 import {
   captureCatalogReturnSnapshot,
   clearCatalogReturnSnapshot,
+  clearPendingCatalogRestore,
   getCatalogReturnHref,
   registerActiveCoverTransition,
   rememberCoverSource,
+  setPendingCatalogRestore,
   takeCoverHandoff,
   takeReverseCoverHandoff,
   waitForCoverTransition,
 } from "./components/cover-transition.js";
+import { getCatalogMapTransitionBridge } from "./components/cover-transition-map.js";
+import {
+  evictParkedCatalog,
+  getParkedCatalogReturnHref,
+  hasMatchingParkedCatalog,
+  isNodeInParkedCatalog,
+  parkCurrentCatalog,
+  resumeParkedCatalog,
+} from "./components/catalog-keep-alive.js";
 import { hasInstantUniversityDetail } from "./pages/shared/cache.js";
 
 const PROFILE_RETURN_URL_KEY = "unisearch_profile_return_url";
@@ -52,9 +79,44 @@ const ROUTE_DISPOSERS = {
 };
 bindInfoTooltips();
 const routeModulePromises = new Map();
+/** @type {Map<number, { scrollY: number, mapState: ReturnType<NonNullable<ReturnType<typeof getCatalogMapTransitionBridge>>["captureViewState"]> }>} */
+const historyEntryViewStates = new Map();
 let lastLoadedAppRouteUrl = "";
 let activeAppRouteHistoryIndex = 0;
+let catalogBackHistoryIndex = null;
 let appRouteNavigationSequence = 0;
+let coverVideosWarmed = false;
+
+function warmUniversityCoverVideos() {
+  if (coverVideosWarmed) return;
+  coverVideosWarmed = true;
+  import("./pages/university/cover-video-data.js")
+    .then((mod) => mod.loadUniversityVideos())
+    .catch(() => { coverVideosWarmed = false; });
+}
+
+function captureCurrentHistoryViewState() {
+  const scrollY = Math.max(0, Math.round(window.scrollY || window.pageYOffset || 0));
+  const mapState = getCatalogMapTransitionBridge()?.captureViewState?.() || null;
+  historyEntryViewStates.set(activeAppRouteHistoryIndex, { scrollY, mapState });
+  return { scrollY, mapState };
+}
+
+function readTargetHistoryViewState(targetIndex) {
+  if (Number.isInteger(targetIndex) && historyEntryViewStates.has(targetIndex)) {
+    return historyEntryViewStates.get(targetIndex) || null;
+  }
+  const state = window.history.state && typeof window.history.state === "object" ? window.history.state : null;
+  if (!state) return null;
+  const scrollY = typeof state.appRouteScrollY === "number" && Number.isFinite(state.appRouteScrollY)
+    ? Math.max(0, Math.round(state.appRouteScrollY))
+    : null;
+  const mapState = state.appRouteMapState && typeof state.appRouteMapState === "object"
+    ? state.appRouteMapState
+    : null;
+  if (scrollY === null && !mapState) return null;
+  return { scrollY, mapState };
+}
 
 function loadRouteModule(routeName) {
   const key = String(routeName || "").trim().toLowerCase();
@@ -162,22 +224,6 @@ function maybeWakeBackend({ silent = false } = {}) {
   wakeBackend({ silent }).catch((error) => console.warn("Backend wake-up failed:", error));
 }
 
-function getUniversitiesSkeletonCount({ listEl, skeletonEl, limit = 24 } = {}) {
-  const renderedColumns = listEl
-    ? getComputedStyle(listEl).gridTemplateColumns.split(" ").filter(Boolean).length
-    : 0;
-  const width = Math.max(
-    Number(listEl?.clientWidth || 0),
-    Number(skeletonEl?.parentElement?.clientWidth || 0),
-    Number(window.innerWidth || 0)
-  );
-  const cardMinWidth = 280;
-  const gridGap = 20;
-  const columns = renderedColumns || Math.max(1, Math.floor((width + gridGap) / (cardMinWidth + gridGap)));
-  const rows = 3;
-  return Math.min(limit, Math.max(columns, columns * rows));
-}
-
 function isFrontendRootPath(pathname) {
   return /^\/frontend\/?$/i.test(String(pathname || "").trim());
 }
@@ -204,14 +250,15 @@ function currentRouteContext(path = window.location.pathname) {
   const pageFromPath = routePageFromPath(path);
   const page = String(document.body.dataset.page || pageFromPath || "home").trim().toLowerCase();
   const normalizedPage = page === "university" ? "university" : (pageFromPath || page || "home");
-  const isCompare = Boolean(isComparePath(path) || (document.getElementById("compareResultsPane") && (normalizedPage === "compare" || document.body.dataset.page === "compare")));
+  const activeMain = getActiveMain();
+  const isCompare = Boolean(isComparePath(path) || (activeMain?.querySelector("#compareResultsPane") && (normalizedPage === "compare" || document.body.dataset.page === "compare")));
   return {
     path,
     page: normalizedPage,
     navPage: normalizedPage === "university" ? "universities" : (normalizedPage === "compare" ? "universities" : normalizedPage),
-    isUniversitiesPage: Boolean(!isCompare && (isUniversitiesListPath(path) || document.getElementById("universitiesList"))),
+    isUniversitiesPage: Boolean(!isCompare && (isUniversitiesListPath(path) || activeMain?.querySelector("#universitiesList"))),
     isComparePage: isCompare,
-    isUniversityPage: Boolean(isUniversityDetailPath(path) || document.getElementById("detailCard")),
+    isUniversityPage: Boolean(isUniversityDetailPath(path) || activeMain?.querySelector("#detailCard")),
     isGuidePage: Boolean(isGuidePath(path) || document.getElementById("guidePage")),
     isPrivacyPage: Boolean(normalizedPage === "privacy" || isPrivacyPath(path) || document.getElementById("legalPage") && document.body.dataset.page === "privacy"),
     isTermsPage: Boolean(normalizedPage === "terms" || isTermsPath(path) || document.getElementById("legalPage") && document.body.dataset.page === "terms"),
@@ -222,72 +269,6 @@ function currentRouteContext(path = window.location.pathname) {
 function syncBodyPageFromRoute() {
   const page = routePageFromPath(window.location.pathname);
   if (page) document.body.dataset.page = page;
-}
-
-function primeRouteLoadingUi(ctx = currentRouteContext(), { skipLoadingSkeleton = false } = {}) {
-  if (ctx.isUniversitiesPage) {
-    const skeletonEl = document.getElementById("universitiesSkeleton");
-    const listEl = document.getElementById("universitiesList");
-    const paginationEl = document.getElementById("pagination");
-    if (listEl?.dataset?.hydratedFromSnapshot === "1") return;
-    if (skeletonEl && !skeletonEl.innerHTML.trim()) {
-      const skeletonCount = getUniversitiesSkeletonCount({ listEl, skeletonEl });
-      skeletonEl.dataset.count = String(skeletonCount);
-      skeletonEl.innerHTML = Array.from({ length: skeletonCount }, () => `
-        <article class="uni-card u-skeleton-card is-skeleton" aria-hidden="true">
-          <div class="uni-media">
-          </div>
-          <div class="uni-body">
-            <div class="skeleton-line u-skeleton-title"></div>
-            <div class="skeleton-line u-skeleton-title u-skeleton-title--short"></div>
-            <div class="skeleton-line u-skeleton-location"></div>
-            <div class="u-skeleton-metric">
-              <span class="skeleton-line u-skeleton-metric-icon"></span>
-              <span class="skeleton-line u-skeleton-metric-label"></span>
-              <span class="skeleton-line u-skeleton-metric-value"></span>
-            </div>
-            <div class="uni-footer u-skeleton-footer">
-              <div class="u-skeleton-price">
-                <div class="skeleton-line u-skeleton-price-value"></div>
-                <div class="skeleton-line u-skeleton-price-period"></div>
-              </div>
-              <div class="skeleton-line u-skeleton-details"></div>
-            </div>
-          </div>
-        </article>
-      `).join("");
-    }
-    if (skeletonEl) {
-      skeletonEl.style.display = "grid";
-      skeletonEl.setAttribute("aria-hidden", "false");
-    }
-    if (listEl) listEl.style.visibility = "hidden";
-    if (paginationEl) paginationEl.style.visibility = "hidden";
-    return;
-  }
-
-  if (ctx.isUniversityPage) {
-    if (skipLoadingSkeleton || document.getElementById("detailCard")?.classList.contains("is-mounted")) return;
-    const detailLoading = document.getElementById("detailLoading");
-    if (detailLoading) {
-      detailLoading.classList.add("is-visible");
-      detailLoading.setAttribute("aria-hidden", "false");
-    }
-    return;
-  }
-
-  if (ctx.isComparePage) {
-    const comparePane = document.getElementById("compareResultsPane");
-    if (comparePane && !comparePane.innerHTML.trim()) {
-      comparePane.innerHTML = `
-        <div class="compare-results-loading" role="status">
-          <div class="skeleton-line compare-results-loading__title"></div>
-          <div class="skeleton-line compare-results-loading__summary"></div>
-          <div class="skeleton-line compare-results-loading__body"></div>
-        </div>
-      `;
-    }
-  }
 }
 
 function syncNavbarSearchVisibility(ctx) {
@@ -305,7 +286,7 @@ function syncNavbarSearchVisibility(ctx) {
 
 function syncSkipLinkTarget() {
   const skipLink = document.querySelector(".skip-link");
-  const main = document.querySelector("main");
+  const main = getActiveMain();
   if (!skipLink || !main) return;
 
   if (!main.id) main.id = "mainContent";
@@ -316,7 +297,7 @@ function syncSkipLinkTarget() {
     skipLink.addEventListener("click", (event) => {
       event.preventDefault();
       const targetId = String(skipLink.getAttribute("href") || "").replace(/^#/, "");
-      const target = document.getElementById(targetId) || document.querySelector("main");
+      const target = document.getElementById(targetId) || getActiveMain();
       target?.focus({ preventScroll: true });
       target?.scrollIntoView({ block: "start" });
     });
@@ -426,7 +407,7 @@ async function initializeCurrentRoute(options = {}) {
   }
 
   const mobileFilterToggle = document.getElementById("mobileFilterToggle");
-  if (mobileFilterToggle && !ctx.isUniversitiesPage) {
+  if (mobileFilterToggle && !ctx.isUniversitiesPage && !isNodeInParkedCatalog(mobileFilterToggle)) {
     mobileFilterToggle.hidden = true;
     mobileFilterToggle.remove();
   }
@@ -434,100 +415,12 @@ async function initializeCurrentRoute(options = {}) {
   await initRoutePage(ctx, options);
 }
 
-function syncDocumentBase(pathname = window.location.pathname) {
-  if (!/^https?:$/i.test(String(window.location?.protocol || ""))) return;
-  const baseEl = document.querySelector("base");
-  if (!baseEl) return;
-  const nextHref = resolveAppBasePath(pathname);
-  if (baseEl.getAttribute("href") !== nextHref) {
-    baseEl.setAttribute("href", nextHref);
-  }
-}
-
-function stylesheetKeyFrom(link, baseUrl) {
-  const href = String(link.getAttribute("href") || "").trim();
-  if (!href) return "";
-  return safeParseUrl(href, baseUrl)?.href || href;
-}
-
-async function syncDocumentHeadFromRoute(nextDoc, routeUrl) {
-  const resolvedRouteUrl = routeUrl instanceof URL
-    ? routeUrl
-    : new URL(String(routeUrl || window.location.href), window.location.href);
-  const assetBaseUrl = resolveAppBaseUrl(resolvedRouteUrl);
-  syncDocumentBase(resolvedRouteUrl.pathname);
-
-  const nextTitle = nextDoc.querySelector("title");
-  if (nextTitle) {
-    const currentTitle = document.querySelector("title");
-    const importedTitle = document.importNode(nextTitle, true);
-    if (currentTitle) currentTitle.replaceWith(importedTitle);
-    else document.head.appendChild(importedTitle);
-  }
-
-  const existingStyles = new Set(
-    Array.from(document.querySelectorAll('link[rel~="stylesheet"][href]'))
-      .map((link) => stylesheetKeyFrom(link, assetBaseUrl))
-      .filter(Boolean)
-  );
-
-  const stylePromises = [];
-  nextDoc.querySelectorAll('link[rel~="stylesheet"][href]').forEach((link) => {
-    const key = stylesheetKeyFrom(link, assetBaseUrl);
-    if (!key || existingStyles.has(key)) return;
-    const clone = document.importNode(link, true);
-    clone.setAttribute("href", key);
-
-    const waitPromise = new Promise((resolve) => {
-      let resolved = false;
-      const done = () => {
-        if (!resolved) {
-          resolved = true;
-          resolve();
-        }
-      };
-      clone.addEventListener("load", done, { once: true });
-      clone.addEventListener("error", done, { once: true });
-      window.setTimeout(done, 1500);
-    });
-    stylePromises.push(waitPromise);
-
-    document.head.appendChild(clone);
-    existingStyles.add(key);
-  });
-
-  if (stylePromises.length > 0) {
-    await Promise.all(stylePromises);
-  }
-}
-
-function replaceRouteDom(nextDoc) {
-  const nextMain = nextDoc.querySelector("main");
-  if (!nextMain) throw new Error("Route document has no main element");
-
-  const currentMain = document.querySelector("main");
-  const importedMain = document.importNode(nextMain, true);
-  if (currentMain) currentMain.replaceWith(importedMain);
-  else document.body.appendChild(importedMain);
-
-  const nextFooter = nextDoc.querySelector("footer.site-footer");
-  const currentFooter = document.querySelector("footer.site-footer");
-  if (nextFooter) {
-    const importedFooter = document.importNode(nextFooter, true);
-    if (currentFooter) currentFooter.replaceWith(importedFooter);
-    else document.body.appendChild(importedFooter);
-  } else if (currentFooter) {
-    currentFooter.remove();
-  }
-
-  const nextPage = String(nextDoc.body?.dataset?.page || "").trim().toLowerCase();
-  if (nextPage) document.body.dataset.page = nextPage;
-}
-
 let appRouteNavigationInFlight = null;
 const routeHtmlCache = new Map();
+const preloadedCoverImages = new Set();
 const ROUTE_CACHE_MAX_SIZE = 20;
 const ROUTE_CACHE_TTL_MS = 30000;
+const PRELOADED_COVER_MAX_SIZE = 64;
 
 function getCachedRouteHtml(urlHref) {
   const entry = routeHtmlCache.get(urlHref);
@@ -561,10 +454,42 @@ async function fetchRouteHtml(urlHref, signal) {
   return html;
 }
 
-export function prefetchRoute(href) {
+export function prefetchRoute(href, { preloadCover = false } = {}) {
   if (typeof window === "undefined") return;
   const url = safeParseUrl(href, window.location.href);
   if (!url || !isAppRouteUrl(url)) return;
+  if (isUniversityDetailPath(url.pathname)) {
+    loadRouteModule("university").catch(() => {});
+    warmUniversityCoverVideos();
+    if (hasStaticSnapshotAssets()) {
+      import("./pages/university/cover-credit.js").then((mod) => mod.loadPhotoCredits()).catch(() => {});
+    }
+    const uniId = extractUniversityIdFromLocation(url);
+    if (uniId && preloadCover && !preloadedCoverImages.has(uniId)) {
+      if (preloadedCoverImages.size >= PRELOADED_COVER_MAX_SIZE) {
+        const oldest = preloadedCoverImages.values().next().value;
+        if (oldest !== undefined) preloadedCoverImages.delete(oldest);
+      }
+      preloadedCoverImages.add(uniId);
+      void import("./pages/_shared.js")
+        .then(({ uniThumbnailSrc }) => {
+          const preloadImg = new Image();
+          preloadImg.decoding = "async";
+          preloadImg.src = uniThumbnailSrc(uniId, { forceFull: true });
+        })
+        .catch(() => {
+          preloadedCoverImages.delete(uniId);
+        });
+    }
+    if (isStaticSnapshotReady() && uniId) {
+      const lang = getCurrentLanguage();
+      void loadStaticUniversityDetail(uniId, lang).catch(() => {});
+      if (hasStaticReviewedAdmissions(uniId)) {
+        void loadStaticAdmissionsTranslations(uniId, lang).catch(() => {});
+        void loadStaticStudyOptions(uniId).catch(() => {});
+      }
+    }
+  }
   if (getCachedRouteHtml(url.href)) return;
   fetchRouteHtml(url.href).catch(() => {});
 }
@@ -581,31 +506,212 @@ function shouldPrefetchLink(link) {
   return Boolean(url && isAppRouteUrl(url));
 }
 
-function focusRouteDestination(hash = "") {
-  if (hash && hash.length > 1) {
-    try {
-      const hashTarget = document.querySelector(hash);
-      if (hashTarget instanceof HTMLElement) {
-        hashTarget.scrollIntoView({ block: "start" });
-        if (!hashTarget.hasAttribute("tabindex") && !hashTarget.matches("a[href], button, input, select, textarea, summary")) {
-          hashTarget.setAttribute("tabindex", "-1");
-        }
-        hashTarget.focus({ preventScroll: true });
-        return;
+async function guardProfileRouteLeave(currentUrl, navigationSequence, options) {
+  const profileModalOpen = document.getElementById("profileModal")?.classList.contains("is-open");
+  if (document.body.dataset.page !== "profile" && !isProfilePath(currentUrl.pathname) && !profileModalOpen) {
+    return true;
+  }
+  const profileModule = await loadRouteModule("profile");
+  const canLeave = await profileModule?.requestProfileNavigationClose?.();
+  if (navigationSequence !== appRouteNavigationSequence) return false;
+  if (canLeave !== false) return true;
+  if (options.history === false) {
+    const targetIndex = options.targetAppRouteHistoryIndex;
+    const restoreIndex = options.restoreAppRouteHistoryIndex ?? activeAppRouteHistoryIndex;
+    if (Number.isInteger(targetIndex) && Number.isInteger(restoreIndex)) {
+      const delta = restoreIndex - targetIndex;
+      if (delta) window.history.go(delta);
+    } else if (lastLoadedAppRouteUrl) {
+      const state = window.history.state && typeof window.history.state === "object" ? window.history.state : {};
+      window.history.pushState({ ...state, appRoute: true, appRouteHistoryIndex: restoreIndex }, "", lastLoadedAppRouteUrl);
+    }
+  }
+  return false;
+}
+
+function isCatalogMapCurrentlyActive() {
+  const activeMain = getActiveMain();
+  const mapStage = activeMain?.querySelector("#mapStage");
+  const mapBtn = activeMain?.querySelector("#viewMapBtn");
+  if (mapBtn?.classList.contains("active")) return true;
+  return Boolean(mapStage instanceof HTMLElement && mapStage.style.display !== "none" && mapStage.offsetParent !== null);
+}
+
+function recordDepartedHistoryAndSnapshot(url, currentUrl, leavingUniversitiesPage, options) {
+  const departedViewState = captureCurrentHistoryViewState();
+  const favBtn = getActiveMain()?.querySelector('[data-saved-filter="favorites"]');
+  const departedCatalogMeta = {
+    scrollY: departedViewState.scrollY,
+    mapState: departedViewState.mapState,
+    mode: isCatalogMapCurrentlyActive() ? "map" : "list",
+    onlySaved: Boolean(favBtn?.classList.contains("is-active")),
+  };
+  if (options.history !== false && !options.replace) {
+    const prevState = window.history.state && typeof window.history.state === "object" ? window.history.state : {};
+    window.history.replaceState(
+      {
+        ...prevState,
+        appRoute: true,
+        appRouteHistoryIndex: activeAppRouteHistoryIndex,
+        appRouteScrollY: departedViewState.scrollY,
+        appRouteMapState: departedViewState.mapState,
+      },
+      "",
+      currentUrl.href
+    );
+  }
+  if (leavingUniversitiesPage) {
+    const catalogUrl = options.history === false ? currentUrl : new URL(window.location.href);
+    captureCatalogReturnSnapshot(catalogUrl, url);
+  } else if (!isUniversitiesListPath(url.pathname)) {
+    clearCatalogReturnSnapshot();
+  }
+  return departedCatalogMeta;
+}
+
+function updateRouterHistoryState(url, options, { leavingUniversitiesPage, preserveScroll = false, savedHistoryViewState = null }) {
+  if (options.history !== false) {
+    const method = options.replace ? "replaceState" : "pushState";
+    const nextHistoryIndex = options.replace ? activeAppRouteHistoryIndex : activeAppRouteHistoryIndex + 1;
+    const state = window.history.state && typeof window.history.state === "object" ? window.history.state : {};
+    window.history[method](
+      {
+        ...state,
+        appRoute: true,
+        appRouteHistoryIndex: nextHistoryIndex,
+        appRouteSubDepth: 0,
+        appRouteScrollY: 0,
+        appRouteMapState: null,
+      },
+      "",
+      url.href
+    );
+    activeAppRouteHistoryIndex = nextHistoryIndex;
+    catalogBackHistoryIndex = (!options.replace && leavingUniversitiesPage && isUniversityDetailPath(url.pathname))
+      ? nextHistoryIndex
+      : null;
+  } else if (Number.isInteger(options.targetAppRouteHistoryIndex)) {
+    activeAppRouteHistoryIndex = options.targetAppRouteHistoryIndex;
+    if (!isUniversityDetailPath(url.pathname)) catalogBackHistoryIndex = null;
+  }
+  lastLoadedAppRouteUrl = url.href;
+
+  if (!preserveScroll) {
+    const restoreY = !isUniversitiesListPath(url.pathname) && savedHistoryViewState?.scrollY
+      ? savedHistoryViewState.scrollY
+      : 0;
+    window.scrollTo({ top: restoreY, left: 0, behavior: "auto" });
+  }
+}
+
+function resolveIncomingCatalogHistoryState(url, options) {
+  const isReturningHistory = options.history === false;
+  const isCatalogReturn = Boolean(options.preserveCatalogScroll || isReturningHistory);
+  const savedHistoryViewState = isReturningHistory
+    ? readTargetHistoryViewState(options.targetAppRouteHistoryIndex)
+    : null;
+
+  if (isUniversitiesListPath(url.pathname)) {
+    if (savedHistoryViewState) {
+      setPendingCatalogRestore(savedHistoryViewState);
+    } else if (!isCatalogReturn) {
+      clearPendingCatalogRestore();
+    }
+  } else {
+    clearPendingCatalogRestore();
+  }
+  return savedHistoryViewState;
+}
+
+async function runCoverAwareViewTransition({ supportsViewTransition, animate, coverHandoff, signal, updateCallback }) {
+  if (!supportsViewTransition) {
+    await updateCallback();
+    if (animate) getActiveMain()?.classList.add("route-enter");
+    return;
+  }
+  if (coverHandoff?.prepareSource) {
+    await coverHandoff.prepareSource(signal);
+    signal.throwIfAborted();
+  }
+  coverHandoff?.markSource();
+  let resolveCoverTransition = () => {};
+  if (coverHandoff) {
+    registerActiveCoverTransition(new Promise((resolve) => {
+      resolveCoverTransition = resolve;
+    }));
+  }
+  let transition;
+  try {
+    transition = document.startViewTransition(updateCallback);
+  } catch (transitionError) {
+    resolveCoverTransition();
+    throw transitionError;
+  }
+  if (coverHandoff) {
+    coverHandoff.startOnReady?.(transition.ready);
+  }
+  const settleCover = () => {
+    resolveCoverTransition();
+    coverHandoff?.settle();
+  };
+  void transition.finished.then(settleCover, settleCover);
+  // Initialize the new route while its snapshot is fading in.
+  await transition.updateCallbackDone;
+}
+
+async function resumeParkedCatalogRoute({ url, currentUrl, options, controller }) {
+  const isReturningHistory = options.history === false;
+  const isCatalogReturn = Boolean(options.preserveCatalogScroll || isReturningHistory);
+  const savedHistoryViewState = resolveIncomingCatalogHistoryState(url, options);
+  const disposeCallbacks = await collectRouteDisposers({
+    currentPage: String(document.body.dataset.page || "").trim().toLowerCase(),
+    currentPathPage: routePageFromPath(currentUrl.pathname),
+    leavingUniversitiesPage: false,
+  });
+  const animate = !prefersReducedMotion();
+  const supportsViewTransition = animate && typeof document.startViewTransition === "function";
+  const reverseHandoff = takeReverseCoverHandoff(currentUrl, url);
+  const activeReverseHandoff = supportsViewTransition ? reverseHandoff : null;
+  clearPendingCatalogRestore();
+
+  await runCoverAwareViewTransition({
+    supportsViewTransition,
+    animate,
+    coverHandoff: activeReverseHandoff,
+    signal: controller.signal,
+    updateCallback: async () => {
+      controller.signal.throwIfAborted();
+      disposeCallbacks.forEach((dispose) => dispose());
+      syncDocumentBase(url.pathname);
+      updateRouterHistoryState(url, options, {
+        leavingUniversitiesPage: false,
+        preserveScroll: true,
+        savedHistoryViewState,
+      });
+      if (activeReverseHandoff) {
+        await activeReverseHandoff.inject();
+      } else {
+        resumeParkedCatalog({ restoreScroll: isCatalogReturn });
       }
-    } catch {
-      // Ignore invalid hash selectors and fall back to the main destination heading.
-    }
+      if (!isCatalogReturn) {
+        window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+      }
+    },
+  });
+
+  controller.signal.throwIfAborted();
+  const ctx = currentRouteContext();
+  syncNavbarSearchVisibility(ctx);
+  syncBottomNav();
+  syncSkipLinkTarget();
+  applyRouteLinks(document);
+  if (activeReverseHandoff) {
+    await waitForCoverTransition();
   }
-  const target =
-    document.querySelector("main h1:not([hidden]), #mainContent h1:not([hidden])") ||
-    document.querySelector("main, #mainContent");
-  if (target instanceof HTMLElement) {
-    if (!target.hasAttribute("tabindex") && !target.matches("a[href], button, input, select, textarea, summary")) {
-      target.setAttribute("tabindex", "-1");
-    }
-    target.focus({ preventScroll: true });
-  }
+  window.requestAnimationFrame(() => {
+    if (!controller.signal.aborted && lastLoadedAppRouteUrl === url.href) focusRouteDestination(url.hash);
+  });
+  return true;
 }
 
 async function loadAppRoute(rawHref, options = {}) {
@@ -615,7 +721,11 @@ async function loadAppRoute(rawHref, options = {}) {
     return false;
   }
 
-  const currentUrl = new URL(lastLoadedAppRouteUrl || window.location.href);
+  const currentUrl = new URL(
+    options.history === false
+      ? (lastLoadedAppRouteUrl || window.location.href)
+      : window.location.href
+  );
   const leavingUniversitiesPage = currentRouteContext(currentUrl.pathname).isUniversitiesPage
     && !isUniversitiesListPath(url.pathname);
   if (isProfilePath(url.pathname) && !isProfilePath(currentUrl.pathname)) {
@@ -635,25 +745,8 @@ async function loadAppRoute(rawHref, options = {}) {
   if (!options.force && url.href === currentUrl.href) return true;
   const navigationSequence = ++appRouteNavigationSequence;
 
-  const profileModalOpen = document.getElementById("profileModal")?.classList.contains("is-open");
-  if (document.body.dataset.page === "profile" || isProfilePath(currentUrl.pathname) || profileModalOpen) {
-    const profileModule = await loadRouteModule("profile");
-    const canLeave = await profileModule?.requestProfileNavigationClose?.();
-    if (navigationSequence !== appRouteNavigationSequence) return false;
-    if (canLeave === false) {
-      if (options.history === false) {
-        const targetIndex = options.targetAppRouteHistoryIndex;
-        const restoreIndex = options.restoreAppRouteHistoryIndex ?? activeAppRouteHistoryIndex;
-        if (Number.isInteger(targetIndex) && Number.isInteger(restoreIndex)) {
-          const delta = restoreIndex - targetIndex;
-          if (delta) window.history.go(delta);
-        } else if (lastLoadedAppRouteUrl) {
-          const state = window.history.state && typeof window.history.state === "object" ? window.history.state : {};
-          window.history.pushState({ ...state, appRoute: true, appRouteHistoryIndex: restoreIndex }, "", lastLoadedAppRouteUrl);
-        }
-      }
-      return false;
-    }
+  if (!(await guardProfileRouteLeave(currentUrl, navigationSequence, options))) {
+    return false;
   }
 
   if (appRouteNavigationInFlight) {
@@ -671,6 +764,10 @@ async function loadAppRoute(rawHref, options = {}) {
   document.body.classList.add("route-loading");
 
   try {
+    if (!leavingUniversitiesPage && hasMatchingParkedCatalog(url)) {
+      return await resumeParkedCatalogRoute({ url, currentUrl, options, controller });
+    }
+
     const targetRoutePage = routePageFromPath(url.pathname);
     const [html] = await Promise.all([
       fetchRouteHtml(url.href, controller.signal),
@@ -688,68 +785,77 @@ async function loadAppRoute(rawHref, options = {}) {
     applyAINameConfig(nextDoc);
     hydrateHeroIcons(nextDoc);
 
-    if (leavingUniversitiesPage) {
-      const catalogUrl = options.history === false ? currentUrl : new URL(window.location.href);
-      captureCatalogReturnSnapshot(catalogUrl, url);
-    } else if (!isUniversitiesListPath(url.pathname)) {
-      clearCatalogReturnSnapshot();
-    }
+    const departedCatalogMeta = recordDepartedHistoryAndSnapshot(url, currentUrl, leavingUniversitiesPage, options);
+    const keepingAliveCatalog = leavingUniversitiesPage && isUniversityDetailPath(url.pathname);
     const disposeCallbacks = await collectRouteDisposers({
       currentPage: String(document.body.dataset.page || "").trim().toLowerCase(),
       currentPathPage: routePageFromPath(currentUrl.pathname),
-      leavingUniversitiesPage,
+      leavingUniversitiesPage: keepingAliveCatalog ? false : leavingUniversitiesPage,
     });
 
     await syncDocumentHeadFromRoute(nextDoc, url.href);
     controller.signal.throwIfAborted();
 
+    const savedHistoryViewState = resolveIncomingCatalogHistoryState(url, options);
+
     const updateDomAndState = ({ preserveScroll = false } = {}) => {
       controller.signal.throwIfAborted();
       disposeCallbacks.forEach((dispose) => dispose());
-      replaceRouteDom(nextDoc);
-
-      if (options.history !== false) {
-        const method = options.replace ? "replaceState" : "pushState";
-        const nextHistoryIndex = options.replace ? activeAppRouteHistoryIndex : activeAppRouteHistoryIndex + 1;
-        const state = window.history.state && typeof window.history.state === "object" ? window.history.state : {};
-        window.history[method]({ ...state, appRoute: true, appRouteHistoryIndex: nextHistoryIndex }, "", url.href);
-        activeAppRouteHistoryIndex = nextHistoryIndex;
-        if (!options.preserveCatalogScroll && !preserveScroll) {
-          safeSessionStorage.remove("unisearch_universities_scroll");
+      if (keepingAliveCatalog) {
+        if (parkCurrentCatalog({ currentUrl, targetUrl: url, ...departedCatalogMeta })) {
+          clearCatalogReturnSnapshot();
+        } else {
+          void routeModulePromises.get("universities")?.then((m) => m?.disposeUniversitiesPage?.()).catch(() => {});
         }
-      } else if (Number.isInteger(options.targetAppRouteHistoryIndex)) {
-        activeAppRouteHistoryIndex = options.targetAppRouteHistoryIndex;
+      } else if (!isUniversityDetailPath(url.pathname)) {
+        evictParkedCatalog();
       }
-      lastLoadedAppRouteUrl = url.href;
-
-      if (!preserveScroll) {
-        window.scrollTo({ top: 0, left: 0, behavior: "auto" });
-      }
+      replaceRouteDom(nextDoc);
+      updateRouterHistoryState(url, options, {
+        leavingUniversitiesPage,
+        preserveScroll,
+        savedHistoryViewState,
+      });
     };
 
     const animate = !prefersReducedMotion();
     const supportsViewTransition = animate && typeof document.startViewTransition === "function";
     // Always consumed so a remembered card photo never leaks into a later navigation.
     const forwardHandoff = takeCoverHandoff(url);
-    const reverseHandoff = !forwardHandoff && supportsViewTransition
+    const reverseHandoff = !forwardHandoff && !leavingUniversitiesPage && isUniversitiesListPath(url.pathname)
       ? takeReverseCoverHandoff(currentUrl, url)
       : null;
-    if (!supportsViewTransition) clearCatalogReturnSnapshot();
-    const coverHandoff = forwardHandoff || reverseHandoff;
+    const activeReverseHandoff = supportsViewTransition ? reverseHandoff : null;
+    if (!supportsViewTransition && !leavingUniversitiesPage) clearCatalogReturnSnapshot();
+    const coverHandoff = forwardHandoff || activeReverseHandoff;
+    const targetUniversityId = isUniversityDetailPath(url.pathname) ? extractUniversityIdFromLocation(url) : "";
     const canRenderUniversityInTransition = Boolean(
       forwardHandoff
-      && isUniversityDetailPath(url.pathname)
+      && targetUniversityId
       && routeModulePromises.has("university")
-      && hasInstantUniversityDetail(extractUniversityIdFromLocation(url)),
+      && hasInstantUniversityDetail(targetUniversityId),
     );
+    const seedPreviewMod = forwardHandoff && targetUniversityId
+      ? await import("./pages/university/seed-preview.js").catch(() => null)
+      : null;
+    controller.signal.throwIfAborted();
+    const seedUniversity = forwardHandoff && targetUniversityId && !canRenderUniversityInTransition
+      ? (seedPreviewMod?.peekUniversitySeed(targetUniversityId, url.href) || null)
+      : null;
+    seedPreviewMod?.clearUniversitySeed();
+    const useSeededShellInTransition = Boolean(seedUniversity);
 
     let routeInitialized = false;
-    if (supportsViewTransition) {
-      coverHandoff?.markSource();
-      const transition = document.startViewTransition(async () => {
-        updateDomAndState({ preserveScroll: Boolean(reverseHandoff?.preserveScroll) });
+    await runCoverAwareViewTransition({
+      supportsViewTransition,
+      animate,
+      coverHandoff,
+      signal: controller.signal,
+      updateCallback: async () => {
+        updateDomAndState({ preserveScroll: Boolean(activeReverseHandoff?.preserveScroll) });
+        if (!supportsViewTransition) return;
         if (forwardHandoff) {
-          forwardHandoff.inject({ useLoadingCover: !canRenderUniversityInTransition });
+          forwardHandoff.inject({ useLoadingCover: !canRenderUniversityInTransition && !useSeededShellInTransition });
         } else if (coverHandoff) {
           await coverHandoff.inject();
         }
@@ -757,24 +863,16 @@ async function loadAppRoute(rawHref, options = {}) {
           await initializeCurrentRoute({ skipLoadingSkeleton: true });
           routeInitialized = true;
           forwardHandoff.ensureMountedTarget();
+        } else if (useSeededShellInTransition) {
+          seedPreviewMod?.mountUniversitySeedShell(seedUniversity);
+          forwardHandoff.ensureMountedTarget();
         }
-      });
-      if (coverHandoff) {
-        coverHandoff.startOnReady?.(transition.ready);
-        registerActiveCoverTransition(transition.finished);
-      }
-      const settleCover = () => coverHandoff?.settle();
-      void transition.finished.then(settleCover, settleCover);
-      // Initialize the new route while its snapshot is fading in.
-      await transition.updateCallbackDone;
-    } else {
-      updateDomAndState();
-      if (animate) document.querySelector("main")?.classList.add("route-enter");
-    }
+      },
+    });
 
     controller.signal.throwIfAborted();
     if (!routeInitialized) {
-      await initializeCurrentRoute();
+      await initializeCurrentRoute({ skipLoadingSkeleton: useSeededShellInTransition });
     }
     if (coverHandoff) {
       await waitForCoverTransition();
@@ -823,19 +921,26 @@ function installClientRouter() {
   const initialState = window.history.state && typeof window.history.state === "object" ? window.history.state : {};
   if (!Number.isInteger(initialState.appRouteHistoryIndex)) {
     activeAppRouteHistoryIndex = 0;
-    window.history.replaceState({ ...initialState, appRoute: true, appRouteHistoryIndex: activeAppRouteHistoryIndex }, "", window.location.href);
+    window.history.replaceState(
+      { ...initialState, appRoute: true, appRouteHistoryIndex: activeAppRouteHistoryIndex, appRouteSubDepth: 0 },
+      "",
+      window.location.href
+    );
   } else {
     activeAppRouteHistoryIndex = initialState.appRouteHistoryIndex;
   }
   lastLoadedAppRouteUrl = window.location.href;
 
-  document.addEventListener("pointerover", (event) => {
+  const handlePrefetchPointer = (event) => {
     const target = event.target instanceof Element ? event.target : null;
     const link = target?.closest("a[href]");
     if (shouldPrefetchLink(link)) {
-      prefetchRoute(link.href);
+      const preloadCover = Boolean(link.closest(".uni-card")?.querySelector("img.uni-media-img"));
+      prefetchRoute(link.href, { preloadCover });
     }
-  }, { passive: true });
+  };
+  document.addEventListener("pointerover", handlePrefetchPointer, { passive: true });
+  document.addEventListener("pointerdown", handlePrefetchPointer, { passive: true });
 
   document.addEventListener("click", (event) => {
     const target = event.target instanceof Element ? event.target : null;
@@ -843,7 +948,21 @@ function installClientRouter() {
     if (!shouldHandleLinkClick(event, link)) return;
     event.preventDefault();
     if (link.id === "detailBackBtn") {
-      const returnHref = getCatalogReturnHref(window.location.href);
+      const returnHref = getParkedCatalogReturnHref(window.location.href) || getCatalogReturnHref(window.location.href);
+      const histState = window.history.state && typeof window.history.state === "object" ? window.history.state : null;
+      const canHistoryGoBack = Boolean(
+        returnHref
+        && catalogBackHistoryIndex !== null
+        && catalogBackHistoryIndex === activeAppRouteHistoryIndex
+        && histState?.appRouteHistoryIndex === activeAppRouteHistoryIndex
+        && Number.isInteger(histState?.appRouteSubDepth)
+        && histState.appRouteSubDepth >= 0
+        && window.history.length > 1
+      );
+      if (canHistoryGoBack) {
+        window.history.go(-(histState.appRouteSubDepth + 1));
+        return;
+      }
       const destHref = returnHref || link.href;
       loadAppRoute(destHref, returnHref ? { preserveCatalogScroll: true } : undefined).catch((error) => {
         console.warn("Client-side navigation failed:", error);
@@ -870,7 +989,19 @@ function installClientRouter() {
 
   window.addEventListener("popstate", (event) => {
     const targetHistoryIndex = Number.isInteger(event.state?.appRouteHistoryIndex) ? event.state.appRouteHistoryIndex : null;
-    if (targetHistoryIndex === activeAppRouteHistoryIndex && window.location.href === lastLoadedAppRouteUrl) return;
+    if (targetHistoryIndex === activeAppRouteHistoryIndex) {
+      if (window.location.href === lastLoadedAppRouteUrl) return;
+      const prevUrl = safeParseUrl(lastLoadedAppRouteUrl);
+      if (
+        prevUrl
+        && isUniversityDetailPath(window.location.pathname)
+        && isUniversityDetailPath(prevUrl.pathname)
+        && extractUniversityIdFromLocation(window.location) === extractUniversityIdFromLocation(prevUrl)
+      ) {
+        lastLoadedAppRouteUrl = window.location.href;
+        return;
+      }
+    }
     loadAppRoute(window.location.href, {
       history: false,
       force: true,
