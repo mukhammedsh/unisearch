@@ -13,6 +13,7 @@ import {
     loadRates,
 } from "../currency.js";
 import { isUniversitiesListPath, navigateToAppRoute } from "../routes.js";
+import { getCachedUniversityDetailSync } from "./shared/cache.js";
 import { applySavedViewLabels } from "./universities/saved-view.js";
 import { disposeUniversitiesTour } from "./universities/tour-modals.js";
 import {
@@ -30,6 +31,7 @@ import {
     applyUrlParamsToState,
     createInitialCatalogState,
     readPageParams,
+    reconcileFiltersForFocusedUniversity,
 } from "./universities/query-state.js";
 import { createLayoutSyncController } from "./universities/layout-sync.js";
 import { createUnifitBannerController } from "./universities/unifit-banner.js";
@@ -106,6 +108,12 @@ export function initUniversitiesPage() {
 
     let focusUniId = "";
     let focusUniDone = false;
+    let focusUniReconciled = false;
+    let focusUniDetail = null;
+    const clearFocusUni = () => {
+        focusUniId = "";
+        focusUniDone = false;
+    };
     const apiState = createUniversitiesApiState({ cacheTtlMs: CACHE_TTL_MS });
     __universitiesApiState = apiState;
 
@@ -145,6 +153,7 @@ export function initUniversitiesPage() {
 
     const refetch = (...args) => {
         if (filterControls.isMobileEditing()) return;
+        clearFocusUni();
         saveFilters(state);
         scheduleRefetch(...args);
     };
@@ -198,6 +207,7 @@ export function initUniversitiesPage() {
         syncSearchClearButton: viewState.syncSearchClearButton,
         syncSavedFilterButtons: viewState.syncSavedFilterButtons,
         clearSavedScrollPosition: layoutSync.clearSavedScrollPosition,
+        onFilterMutation: clearFocusUni,
         refetch,
         fetchAndRender: (options) => dataFlow.fetchAndRender(options),
         // The chips mount right after the filter controls, so the first summary update can arrive before them.
@@ -230,6 +240,16 @@ export function initUniversitiesPage() {
         logTranslationDebug,
         isCurrentCatalog,
         renderCard,
+        defaultSortMode,
+        pageParams,
+        getCurrentLimits: () => currentLimits,
+        getFocusUniId: () => focusUniId,
+        getFocusUniReconciled: () => focusUniReconciled,
+        getFocusUniDetail: () => focusUniDetail,
+        markFocusUniReconciled: (detail) => {
+            focusUniReconciled = true;
+            if (detail) focusUniDetail = detail;
+        },
     });
 
     mapController = createUniversitiesMapController({
@@ -275,6 +295,16 @@ export function initUniversitiesPage() {
     };
 
     ({ focusUniId } = applyUrlParamsToState(state, { currentCurrency, currentLimits }));
+    if (focusUniId) {
+        focusUniDetail = getCachedUniversityDetailSync(focusUniId);
+        if (focusUniDetail) {
+            reconcileFiltersForFocusedUniversity(state, focusUniDetail, {
+                defaultSortMode,
+                explicitUrlParams: pageParams,
+            });
+            focusUniReconciled = true;
+        }
+    }
     if (Object.keys(CITY_OPTIONS_BY_COUNTRY).length > 0) filterControls.initLocations();
 
     unifitBanner.applyAISortOptionLabel();

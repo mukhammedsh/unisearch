@@ -176,7 +176,10 @@ function renderCardMediaHtml({
       : "";
     return { mediaHtml: "", backdropHtml };
   }
-  const mapFallbackHtml = !hasCover && !mapVariant && costTooltipScope !== "map-popup"
+  if (!hasCover && costTooltipScope === "map-popup") {
+    return { mediaHtml: "", backdropHtml: "" };
+  }
+  const mapFallbackHtml = !hasCover && !mapVariant
     ? renderCardMapPreviewHtml(coordinates)
     : "";
   const mediaHtml = `
@@ -422,9 +425,10 @@ ${rankInnerHtml}
   const overlayHtml = mapVariant
     ? ""
     : `<a class="uni-card-link-overlay" href="${detailHref}"${linkAttrs} aria-label="${safeName}" title="${escapeHtml(overlayTitle)}"></a>`;
+  const noMedia = hideMedia || (!hasCover && options.costTooltipScope === "map-popup");
   const hasCoordsAttr = hasCardMapCoordinates(u?.coordinates) ? ' data-has-coords="1"' : "";
   return `
-    <article class="uni-card${statusClass}${isCompared ? " uni-card--compare-selected" : ""}${hideMedia ? " uni-card--no-media" : ""}${mapVariant ? " uni-card--map" : ""}${cardIsActive ? " is-active" : ""}" data-uni-id="${escapeHtmlAttr(id)}"${hasCoordsAttr} data-compare-selected="${isCompared ? "true" : "false"}">
+    <article class="uni-card${statusClass}${isCompared ? " uni-card--compare-selected" : ""}${noMedia ? " uni-card--no-media" : ""}${mapVariant ? " uni-card--map" : ""}${cardIsActive ? " is-active" : ""}" data-uni-id="${escapeHtmlAttr(id)}"${hasCoordsAttr} data-compare-selected="${isCompared ? "true" : "false"}">
       ${mediaHtml}${backdropHtml}
       ${statusHtml ? `<div class="uni-card-statuses" aria-label="${escapeHtmlAttr(t("universities.card.statuses", "University status"))}">${statusHtml}</div>` : ""}
       <div class="uni-body">

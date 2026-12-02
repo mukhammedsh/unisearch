@@ -15,7 +15,7 @@ import { isCoverTransitionActive, waitForCoverTransition } from "../../component
 import { setTextWithFade } from "../../utils/motion-reveal.js";
 import { getCurrentLanguage, t } from "../../i18n.js";
 import { updateCatalogCountLabels } from "./saved-view.js";
-import { ID_LIST_CHANGE_EVENT, RECENT_UNIVERSITIES_KEY } from "../shared/cache.js";
+import { fetchUniversityDetailCached, ID_LIST_CHANGE_EVENT, RECENT_UNIVERSITIES_KEY } from "../shared/cache.js";
 import { resolveAiSortResult } from "./compare-helpers.js";
 import {
     fetchUniversitiesAiSort,
@@ -23,7 +23,11 @@ import {
 } from "./api-client.js";
 import { renderCatalogPagination } from "./card-renderer.js";
 import { hydrateCardMapPreviews } from "./card-map-preview.js";
-import { buildFallbackListParams } from "./query-state.js";
+import {
+    buildFallbackListParams,
+    clearRemainingFocusBlockingFilters,
+    reconcileFiltersForFocusedUniversity,
+} from "./query-state.js";
 import { applyProfileLevelDefault } from "./profile-filter-defaults.js";
 import { catalogStudyLevelFromProfile } from "./unifit-explanation.js";
 import {
@@ -71,12 +75,20 @@ export function createCatalogDataFlow({
     logTranslationDebug,
     isCurrentCatalog,
     renderCard,
+    defaultSortMode = "name_asc",
+    pageParams = null,
+    getCurrentLimits = null,
+    getFocusUniId = () => "",
+    getFocusUniReconciled = () => true,
+    getFocusUniDetail = () => null,
+    markFocusUniReconciled = () => {},
 }) {
     let fetchRunSeq = 0;
     let lastRenderedItems = [];
     let lastPaginationKey = "";
     let lastFetchFailed = false;
     let showingStaleData = false;
+    let focusUniFallbackTried = false;
 
     const fetchUniversities = (apiParams, extra = {}) => fetchUniversitiesList(apiParams, { apiState, logTranslationDebug, ...extra });
     const fetchAiSort = (payload, extra = {}) => fetchUniversitiesAiSort(payload, { apiState, logTranslationDebug, ...extra });
@@ -196,7 +208,35 @@ export function createCatalogDataFlow({
         }
     };
 
-    const fetchMapResults = async ({ savedIds, animateResults, preserveVisibleResults }) => {
+    const resolveFocusedUniversityMetadata = async (uniId) => {
+        const cachedDetail = getFocusUniDetail?.() || null;
+        if (cachedDetail) {
+            markFocusUniReconciled?.(cachedDetail);
+            return cachedDetail;
+        }
+        try {
+            const detail = await fetchUniversityDetailCached(uniId);
+            markFocusUniReconciled?.(detail || null);
+            return detail || null;
+        } catch (error) {
+            console.warn("Focused university metadata lookup failed:", error);
+            markFocusUniReconciled?.(null);
+            return null;
+        }
+    };
+
+    const ensureFocusedUniversityReconciled = async (uniId) => {
+        if (!uniId || getFocusUniReconciled?.()) return false;
+        if (!(state.country || state.region || state.city || state.only_reviewed || state.q)) return false;
+        const detail = await resolveFocusedUniversityMetadata(uniId);
+        if (!detail) return false;
+        return reconcileFiltersForFocusedUniversity(state, detail, {
+            defaultSortMode,
+            explicitUrlParams: pageParams,
+        });
+    };
+
+    const fetchMapResults = async ({ savedIds, animateResults, preserveVisibleResults, runSeq }) => {
         const mapController = getMapController();
         mapController.invalidateSize({ pan: false, animate: false });
         if (state.only_saved && savedIds.size === 0) {
@@ -216,6 +256,37 @@ export function createCatalogDataFlow({
                 showToast(t("universities.map_panel.points_failed", "Map markers could not be refreshed."), "warning");
             }),
         ]);
+        if (!isCurrentCatalog() || runSeq !== fetchRunSeq) return;
+
+        const activeFocusId = getFocusUniId?.() || "";
+        if (activeFocusId && !mapController.hasFocusedUniversity(activeFocusId)) {
+            const limits = getCurrentLimits?.();
+            if (!focusUniFallbackTried && limits) {
+                focusUniFallbackTried = true;
+                const detail = await resolveFocusedUniversityMetadata(activeFocusId);
+                if (!isCurrentCatalog() || runSeq !== fetchRunSeq) return;
+                if (detail) {
+                    const locationChanged = reconcileFiltersForFocusedUniversity(state, detail, {
+                        defaultSortMode,
+                        explicitUrlParams: pageParams,
+                    });
+                    const blockingChanged = clearRemainingFocusBlockingFilters(state, {
+                        currentLimits: limits,
+                        defaultSortMode,
+                    });
+                    if (locationChanged || blockingChanged) {
+                        saveFilters(state);
+                        if (locationChanged) filterControls.refreshLocationFilterLabels();
+                        filterControls.applyToForm();
+                        setUrlParams(viewState.sectionUrlParams());
+                        await fetchMapResults({ savedIds, animateResults, preserveVisibleResults, runSeq });
+                        return;
+                    }
+                }
+            }
+            mapController.frameFallbackResults();
+        }
+
         viewState.setViewModesReady(true);
         viewState.syncViewModeControls();
         listView.renderState({
@@ -269,8 +340,18 @@ export function createCatalogDataFlow({
             lastPaginationKey = "";
         }
         const mapController = getMapController();
+        const activeFocusId = getFocusUniId?.() || "";
+        if (activeFocusId && !getFocusUniReconciled?.()) {
+            const changed = await ensureFocusedUniversityReconciled(activeFocusId);
+            if (!isCurrentCatalog() || runSeq !== fetchRunSeq) return;
+            if (changed) {
+                saveFilters(state);
+                filterControls.refreshLocationFilterLabels();
+                filterControls.applyToForm();
+            }
+        }
         if (state.viewMode === "map" && !mapController.hasMapInstance()) await mapController.initMap();
-        if (!isCurrentCatalog()) return;
+        if (!isCurrentCatalog() || runSeq !== fetchRunSeq) return;
 
         setUrlParams(viewState.sectionUrlParams());
         const apiParams = viewState.buildParams(true);
@@ -290,7 +371,7 @@ export function createCatalogDataFlow({
 
         try {
             if (state.viewMode === "map") {
-                await fetchMapResults({ savedIds, animateResults, preserveVisibleResults });
+                await fetchMapResults({ savedIds, animateResults, preserveVisibleResults, runSeq });
                 lastFetchFailed = false;
                 showingStaleData = false;
                 return;

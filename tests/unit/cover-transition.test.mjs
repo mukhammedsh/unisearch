@@ -20,9 +20,18 @@ globalThis.localStorage = globalThis.localStorage || {
   setItem() {},
 };
 
-const { computeCoveredImageBox } = await import("../../frontend/javascript/components/cover-transition.js");
+const {
+  clearPendingCatalogRestore,
+  computeCoveredImageBox,
+  consumePendingCatalogMapState,
+  consumePendingCatalogScrollY,
+  setPendingCatalogRestore,
+} = await import("../../frontend/javascript/components/cover-transition.js");
 const {
   computeMapMorphGridSize,
+  getCatalogMapTransitionBridge,
+  registerCatalogMapTransitionBridge,
+  resolveExpectedDetailCoverMode,
   shouldMorphForwardCover,
 } = await import("../../frontend/javascript/components/cover-transition-map.js");
 const { buildCardMapPreviewData, buildMapTileGrid } = await import("../../frontend/javascript/pages/universities/card-map-preview.js");
@@ -152,4 +161,70 @@ test("computeMapMorphGridSize and buildMapTileGrid scale tile grids cleanly whil
   for (const tile of cardPreview.tiles) {
     assert.ok(morphGrid.tiles.includes(tile), `expected card tile ${tile} inside 5x3 morph grid`);
   }
+});
+
+test("resolveExpectedDetailCoverMode resolves photo, map fallback, map priority, and video skip for catalog map transitions", () => {
+  assert.equal(resolveExpectedDetailCoverMode({
+    hasPhoto: true,
+    hasCoordinates: true,
+    priority: ["photo", "map", "video"],
+  }), "photo");
+
+  // Universities without a campus photo fall back to map cover on the detail page.
+  assert.equal(resolveExpectedDetailCoverMode({
+    hasPhoto: false,
+    hasCoordinates: true,
+    priority: ["photo", "map", "video"],
+  }), "map");
+
+  assert.equal(resolveExpectedDetailCoverMode({
+    hasPhoto: true,
+    hasCoordinates: true,
+    priority: ["map", "photo", "video"],
+  }), "map");
+
+  assert.equal(resolveExpectedDetailCoverMode({
+    hasPhoto: true,
+    hasCoordinates: true,
+    savedMode: "map",
+    priority: ["photo", "map", "video"],
+  }), "map");
+
+  assert.equal(resolveExpectedDetailCoverMode({
+    hasPhoto: true,
+    hasCoordinates: true,
+    priority: ["video", "photo", "map"],
+    videosLoaded: true,
+    hasVideos: true,
+  }), null);
+
+  const bridge = {
+    getMapContainer: () => null,
+    getUniversityCoordinates: () => null,
+    getUniversityHasPhoto: () => false,
+    getOpenPopupCard: () => null,
+    prepareForCoverTransition: async () => true,
+  };
+  registerCatalogMapTransitionBridge(bridge);
+  assert.equal(getCatalogMapTransitionBridge(), bridge);
+  registerCatalogMapTransitionBridge(null);
+  assert.equal(getCatalogMapTransitionBridge(), null);
+});
+
+test("pending catalog restore state is one-shot and clears cleanly on fresh forward navigation", () => {
+  setPendingCatalogRestore({
+    scrollY: 420.6,
+    mapState: { center: [42.36, -71.09], zoom: 15, activeUniId: "mit", popupOpen: true, railScrollTop: 180 },
+  });
+  assert.equal(consumePendingCatalogScrollY(), 421);
+  assert.equal(consumePendingCatalogScrollY(), null);
+
+  const restoredMap = consumePendingCatalogMapState();
+  assert.deepEqual(restoredMap, { center: [42.36, -71.09], zoom: 15, activeUniId: "mit", popupOpen: true, railScrollTop: 180 });
+  assert.equal(consumePendingCatalogMapState(), null);
+
+  setPendingCatalogRestore({ scrollY: 300, mapState: { center: [51.09, 71.4], zoom: 14, activeUniId: "nu", popupOpen: false, railScrollTop: 0 } });
+  clearPendingCatalogRestore();
+  assert.equal(consumePendingCatalogScrollY(), null);
+  assert.equal(consumePendingCatalogMapState(), null);
 });

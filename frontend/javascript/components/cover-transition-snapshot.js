@@ -1,0 +1,326 @@
+/* cover-transition-snapshot.js - Catalog snapshot capture/hydration and one-shot return restore state */
+
+import { getPreferredCurrency } from "../currency.js";
+import { getCurrentLanguage } from "../i18n.js";
+import { extractUniversityIdFromLocation, isUniversitiesListPath, isUniversityDetailPath } from "../routes.js";
+import { getCatalogMapTransitionBridge } from "./cover-transition-map.js";
+
+export const COVER_NAME_CLASS = "vt-uni-cover";
+export const COVER_HIDDEN_CLASS = "vt-uni-cover-hidden";
+export const COVER_MORPH_TARGET_CLASS = "has-cover-morph";
+
+/** @type {{ scrollY: number | null, mapState: import("./cover-transition-map.js").CatalogMapViewState | null }} */
+let pendingCatalogRestore = { scrollY: null, mapState: null };
+
+/**
+ * @typedef {{
+ *   mode: "list" | "map",
+ *   urlHref: string,
+ *   pathSearch: string,
+ *   universityId: string,
+ *   lang: string,
+ *   currency: string,
+ *   scrollY: number,
+ *   onlySaved: boolean,
+ *   listChildren: Element[],
+ *   mapResultsChildren: Element[],
+ *   mapState: import("./cover-transition-map.js").CatalogMapViewState | null,
+ *   totalText: string,
+ *   paginationHtml: string,
+ *   listStateHtml: string,
+ *   recentHidden: boolean,
+ *   recentHtml: string,
+ *   contextBarHidden: boolean,
+ *   bannerTitleText: string,
+ *   tooltipProfileHidden: boolean,
+ *   tooltipProfileText: string,
+ *   bannerEditHidden: boolean,
+ *   bannerEditText: string,
+ *   bannerEditHref: string,
+ * }} CatalogReturnSnapshot
+ */
+
+/** @type {CatalogReturnSnapshot | null} */
+let catalogReturnSnapshot = null;
+
+/**
+ * Stores one-shot scroll and/or map camera state to restore on the next catalog mount (back/return).
+ * @param {{ scrollY?: number | null, mapState?: import("./cover-transition-map.js").CatalogMapViewState | null } | null} next
+ */
+export function setPendingCatalogRestore(next) {
+  if (!next) {
+    pendingCatalogRestore = { scrollY: null, mapState: null };
+    return;
+  }
+  const scrollY = typeof next.scrollY === "number" && Number.isFinite(next.scrollY)
+    ? Math.max(0, Math.round(next.scrollY))
+    : null;
+  pendingCatalogRestore = {
+    scrollY,
+    mapState: next.mapState ? { ...next.mapState } : null,
+  };
+}
+
+/** Clears any pending catalog scroll/map restore state (used on fresh forward navigations or filter changes). */
+export function clearPendingCatalogRestore() {
+  pendingCatalogRestore = { scrollY: null, mapState: null };
+}
+
+/**
+ * Consumes and returns the pending catalog list scroll offset, or `null` when none is queued.
+ * @returns {number | null}
+ */
+export function consumePendingCatalogScrollY() {
+  const value = pendingCatalogRestore.scrollY;
+  pendingCatalogRestore.scrollY = null;
+  return value;
+}
+
+/** Clears only the pending catalog list scroll offset. */
+export function clearPendingCatalogScrollY() {
+  pendingCatalogRestore.scrollY = null;
+}
+
+/**
+ * Consumes and returns the pending catalog map camera/selection state, or `null` when none is queued.
+ * @returns {import("./cover-transition-map.js").CatalogMapViewState | null}
+ */
+export function consumePendingCatalogMapState() {
+  const value = pendingCatalogRestore.mapState;
+  pendingCatalogRestore.mapState = null;
+  return value;
+}
+
+function cloneStrippedChildren(container, clearAnimationDelay = false) {
+  if (!container) return [];
+  const clone = /** @type {HTMLElement} */ (container.cloneNode(true));
+  const selector = `.${COVER_NAME_CLASS}, .${COVER_HIDDEN_CLASS}, .${COVER_MORPH_TARGET_CLASS}, .motion-list-item-enter`;
+  clone.querySelectorAll(selector).forEach((node) => {
+    node.classList.remove(COVER_NAME_CLASS, COVER_HIDDEN_CLASS, COVER_MORPH_TARGET_CLASS, "motion-list-item-enter");
+    if (clearAnimationDelay && node instanceof HTMLElement && node.style.animationDelay) {
+      node.style.animationDelay = "";
+    }
+  });
+  return Array.from(clone.children);
+}
+
+function readSharedCatalogChrome(currentUrl, universityId) {
+  const recentEl = document.getElementById("recentlyViewedBar");
+  const contextBarEl = document.getElementById("unifitContextBar");
+  const bannerTitleEl = document.getElementById("unifitBannerTitle");
+  const tooltipProfileEl = document.getElementById("unifitTooltipProfile");
+  const bannerEditEl = document.getElementById("unifitBannerEdit");
+  const favBtn = document.querySelector('[data-saved-filter="favorites"]');
+
+  return {
+    urlHref: currentUrl.href,
+    pathSearch: `${currentUrl.pathname}${currentUrl.search}`,
+    universityId,
+    lang: getCurrentLanguage(),
+    currency: getPreferredCurrency(),
+    scrollY: Math.max(0, Math.round(window.scrollY || window.pageYOffset || 0)),
+    onlySaved: Boolean(favBtn?.classList.contains("is-active")),
+    totalText: document.getElementById("totalCount")?.textContent ?? "",
+    paginationHtml: document.getElementById("pagination")?.innerHTML ?? "",
+    listStateHtml: document.getElementById("listState")?.innerHTML ?? "",
+    recentHidden: Boolean(recentEl ? recentEl.hidden : true),
+    recentHtml: recentEl ? recentEl.innerHTML : "",
+    contextBarHidden: Boolean(contextBarEl ? contextBarEl.hidden : true),
+    bannerTitleText: bannerTitleEl ? bannerTitleEl.textContent ?? "" : "",
+    tooltipProfileHidden: Boolean(tooltipProfileEl ? tooltipProfileEl.hidden : true),
+    tooltipProfileText: tooltipProfileEl ? tooltipProfileEl.textContent ?? "" : "",
+    bannerEditHidden: Boolean(bannerEditEl ? bannerEditEl.hidden : true),
+    bannerEditText: bannerEditEl ? bannerEditEl.textContent ?? "" : "",
+    bannerEditHref: bannerEditEl ? bannerEditEl.getAttribute("href") ?? "" : "",
+  };
+}
+
+function isCatalogMapCurrentlyActive() {
+  const mapStage = document.getElementById("mapStage");
+  const mapBtn = document.getElementById("viewMapBtn");
+  if (mapBtn?.classList.contains("active")) return true;
+  return Boolean(mapStage && mapStage.style.display !== "none" && mapStage.offsetParent !== null);
+}
+
+/**
+ * Captures the active catalog view (list or map) before navigating into a university page so
+ * returning can restore scroll/map camera state and morph the cover back into the catalog.
+ * @param {URL} currentUrl
+ * @param {URL} targetUrl
+ */
+export function captureCatalogReturnSnapshot(currentUrl, targetUrl) {
+  catalogReturnSnapshot = null;
+  if (!(currentUrl instanceof URL) || !(targetUrl instanceof URL)) return;
+  if (!isUniversitiesListPath(currentUrl.pathname) || !isUniversityDetailPath(targetUrl.pathname)) return;
+  const universityId = extractUniversityIdFromLocation(targetUrl);
+  if (!universityId) return;
+
+  const shared = readSharedCatalogChrome(currentUrl, universityId);
+  if (isCatalogMapCurrentlyActive()) {
+    const mapState = getCatalogMapTransitionBridge()?.captureViewState?.() || null;
+    const mapResults = document.getElementById("mapResultsPanel");
+    catalogReturnSnapshot = {
+      ...shared,
+      mode: "map",
+      listChildren: [],
+      mapResultsChildren: cloneStrippedChildren(mapResults),
+      mapState,
+    };
+    return;
+  }
+
+  const listEl = document.getElementById("universitiesList");
+  if (!listEl || listEl.style.display === "none" || listEl.style.visibility === "hidden") return;
+  if (!listEl.querySelector(".uni-card:not(.is-skeleton)")) return;
+
+  catalogReturnSnapshot = {
+    ...shared,
+    mode: "list",
+    listChildren: cloneStrippedChildren(listEl, true),
+    mapResultsChildren: [],
+    mapState: null,
+  };
+}
+
+/**
+ * Returns the exact catalog URL (including search/filter/page params) for `#detailBackBtn`
+ * when the current university page was opened from the catalog during this session.
+ * @param {string} currentHref
+ * @returns {string | null}
+ */
+export function getCatalogReturnHref(currentHref) {
+  const snap = catalogReturnSnapshot;
+  if (!snap) return null;
+  if (snap.lang !== getCurrentLanguage() || snap.currency !== getPreferredCurrency()) return null;
+  try {
+    const currentUrl = new URL(currentHref, window.location.href);
+    if (!isUniversityDetailPath(currentUrl.pathname)) return null;
+    if (extractUniversityIdFromLocation(currentUrl) !== snap.universityId) return null;
+    return snap.urlHref;
+  } catch {
+    return null;
+  }
+}
+
+/** Clears any stored catalog return snapshot so it cannot apply to a later unrelated route. */
+export function clearCatalogReturnSnapshot() {
+  catalogReturnSnapshot = null;
+}
+
+/**
+ * Consumes and returns the stored catalog return snapshot.
+ * @returns {CatalogReturnSnapshot | null}
+ */
+export function takeCatalogReturnSnapshot() {
+  const snap = catalogReturnSnapshot;
+  catalogReturnSnapshot = null;
+  return snap;
+}
+
+function hydrateCatalogSharedChromeFromSnapshot(snap) {
+  const totalEl = document.getElementById("totalCount");
+  if (totalEl) totalEl.textContent = snap.totalText;
+
+  const recentEl = document.getElementById("recentlyViewedBar");
+  if (recentEl) {
+    recentEl.hidden = snap.recentHidden;
+    if (!snap.recentHidden && snap.recentHtml) {
+      recentEl.innerHTML = snap.recentHtml;
+    }
+  }
+
+  const contextBarEl = document.getElementById("unifitContextBar");
+  if (contextBarEl) {
+    contextBarEl.hidden = snap.contextBarHidden;
+    const titleEl = document.getElementById("unifitBannerTitle");
+    if (titleEl) titleEl.textContent = snap.bannerTitleText;
+    const tooltipProfileEl = document.getElementById("unifitTooltipProfile");
+    if (tooltipProfileEl) {
+      tooltipProfileEl.hidden = snap.tooltipProfileHidden;
+      tooltipProfileEl.textContent = snap.tooltipProfileText;
+    }
+    const editEl = document.getElementById("unifitBannerEdit");
+    if (editEl) {
+      editEl.hidden = snap.bannerEditHidden;
+      editEl.textContent = snap.bannerEditText;
+      if (snap.bannerEditHref) editEl.setAttribute("href", snap.bannerEditHref);
+    }
+  }
+}
+
+/**
+ * @param {CatalogReturnSnapshot} snap
+ * @returns {HTMLElement | null}
+ */
+export function hydrateCatalogFromSnapshot(snap) {
+  const listEl = document.getElementById("universitiesList");
+  if (!listEl) return null;
+
+  listEl.replaceChildren(...snap.listChildren);
+  listEl.dataset.hydratedFromSnapshot = "1";
+  listEl.style.display = "grid";
+  listEl.style.visibility = "visible";
+
+  const skeletonEl = document.getElementById("universitiesSkeleton");
+  if (skeletonEl) {
+    skeletonEl.style.display = "none";
+    skeletonEl.setAttribute("aria-hidden", "true");
+    skeletonEl.classList.remove("is-fading-out");
+  }
+
+  const paginationEl = document.getElementById("pagination");
+  if (paginationEl) {
+    paginationEl.innerHTML = snap.paginationHtml;
+    paginationEl.style.visibility = "visible";
+  }
+
+  const listStateEl = document.getElementById("listState");
+  if (listStateEl) listStateEl.innerHTML = snap.listStateHtml;
+
+  hydrateCatalogSharedChromeFromSnapshot(snap);
+  return listEl;
+}
+
+/**
+ * Hydrates the catalog map stage and right-hand results rail from a captured map return snapshot.
+ * @param {CatalogReturnSnapshot} snap
+ * @returns {HTMLElement | null}
+ */
+export function hydrateCatalogMapFromSnapshot(snap) {
+  const listEl = document.getElementById("universitiesList");
+  const skeletonEl = document.getElementById("universitiesSkeleton");
+  const paginationEl = document.getElementById("pagination");
+  const mapStage = document.getElementById("mapStage");
+  const mapResults = document.getElementById("mapResultsPanel");
+  const mapContainer = document.getElementById("mapContainer");
+  if (!mapStage || !mapContainer) return null;
+
+  if (listEl) {
+    listEl.style.display = "none";
+    listEl.dataset.hydratedFromSnapshot = "1";
+  }
+  if (skeletonEl) {
+    skeletonEl.style.display = "none";
+    skeletonEl.setAttribute("aria-hidden", "true");
+  }
+  if (paginationEl) paginationEl.style.display = "none";
+  mapStage.style.display = "grid";
+
+  const listBtn = document.getElementById("viewListBtn");
+  const mapBtn = document.getElementById("viewMapBtn");
+  listBtn?.classList.remove("active");
+  listBtn?.setAttribute("aria-pressed", "false");
+  mapBtn?.classList.add("active");
+  mapBtn?.setAttribute("aria-pressed", "true");
+
+  if (mapResults && snap.mapResultsChildren.length > 0) {
+    mapResults.replaceChildren(...snap.mapResultsChildren);
+    const railList = mapResults.querySelector(".u-map-results-list");
+    if (railList instanceof HTMLElement && snap.mapState?.railScrollTop) {
+      railList.scrollTop = snap.mapState.railScrollTop;
+    }
+  }
+
+  hydrateCatalogSharedChromeFromSnapshot(snap);
+  return mapContainer;
+}

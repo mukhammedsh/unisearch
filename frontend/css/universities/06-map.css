@@ -439,7 +439,7 @@
 .map-card-wrapper .uni-media {
   flex-basis: 140px;
   height: 140px;
-  border-radius: 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
 }
 
 .map-card-wrapper .uni-title {
@@ -447,15 +447,56 @@
   overflow-wrap: break-word;
 }
 
+.map-card-wrapper .uni-card:not(.uni-card--no-media) .uni-card-statuses {
+  top: var(--space-2);
+  left: var(--space-2);
+  right: auto;
+  justify-content: flex-start;
+  max-width: calc(100% - var(--space-12));
+}
+
+.map-card-wrapper .uni-card--no-media .uni-card-statuses {
+  position: static;
+  justify-content: flex-start;
+  padding: var(--space-3) var(--space-12) 0 var(--space-4);
+  max-width: none;
+}
+
+.map-card-wrapper .uni-card--no-media:not(:has(.uni-card-statuses)) .uni-title {
+  padding-right: var(--space-10);
+}
+
 .leaflet-container .custom-map-popup a.leaflet-popup-close-button {
-  background: var(--surface);
-  color: var(--text);
-  border-radius: var(--radius-circle);
-  box-shadow: var(--shadow-xs);
-  font-size: var(--text-2xl);
   top: var(--space-2);
   right: var(--space-2);
   z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-height-sm);
+  height: var(--control-height-sm);
+  padding: 0;
+  border-radius: var(--radius-circle);
+  background: var(--surface);
+  backdrop-filter: blur(8px);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+  font-size: var(--text-base);
+  line-height: 1;
+  text-decoration: none;
+  transition:
+    background-color var(--motion-fast) var(--motion-ease-standard),
+    color var(--motion-fast) var(--motion-ease-standard);
+}
+
+.leaflet-container .custom-map-popup a.leaflet-popup-close-button:active {
+  background: var(--interaction-press-surface);
+  color: var(--text);
+}
+
+.leaflet-container .custom-map-popup a.leaflet-popup-close-button:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 /* Map markers share one look: a raised surface pill, no border. A university is
@@ -613,8 +654,8 @@
     color: var(--interaction-hover-text);
   }
 
-  .leaflet-container .custom-map-popup a.leaflet-popup-close-button:hover {
-    background: var(--surface-solid);
+  .leaflet-container .custom-map-popup a.leaflet-popup-close-button:hover:not(:active) {
+    background: var(--interaction-hover-surface);
     color: var(--interaction-hover-text);
   }
 

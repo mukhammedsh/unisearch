@@ -147,6 +147,46 @@ export function isStaticSnapshotReady() {
 }
 
 /**
+ * @param {SnapshotPayload | Promise<SnapshotPayload | null> | undefined} value
+ * @returns {value is SnapshotPayload}
+ */
+function isResolvedSnapshotPayload(value) {
+  return Boolean(value && typeof value === "object" && !(value instanceof Promise) && !("then" in value && typeof value.then === "function"));
+}
+
+/**
+ * Synchronously return an already-resolved university detail or catalog card from in-memory snapshot caches.
+ * @param {string} universityId
+ * @param {string} [language="eng"]
+ * @returns {SnapshotPayload | null}
+ */
+export function getCachedStaticUniversityDetail(universityId, language = "eng") {
+  if (!isStaticSnapshotReady()) return null;
+  const id = String(universityId || "").trim();
+  if (!id || id.includes("/") || id.includes("\\") || id.includes("..")) return null;
+  const preferredLang = normalizeSnapshotLang(language);
+  const langs = [preferredLang, ...Array.from(SUPPORTED_LANGS).filter((code) => code !== preferredLang)];
+
+  for (const lang of langs) {
+    const entry = detailByKey.get(`${lang}:${id}`);
+    if (isResolvedSnapshotPayload(entry)) return entry;
+  }
+  for (const lang of langs) {
+    const catalog = catalogByLang.get(lang);
+    if (!isResolvedSnapshotPayload(catalog)) continue;
+    const items = Array.isArray(catalog.items) ? catalog.items : [];
+    for (const row of items) {
+      if (!row || typeof row !== "object") continue;
+      const card = /** @type {{ id?: unknown }} */ (/** @type {{ card?: unknown }} */ (row).card);
+      if (card && typeof card === "object" && String(card.id || "").trim() === id) {
+        return /** @type {SnapshotPayload} */ (card);
+      }
+    }
+  }
+  return null;
+}
+
+/**
  * Synchronous check: true when a university detail payload has already resolved in the snapshot cache.
  * @param {string} universityId
  * @param {string} [language="eng"]

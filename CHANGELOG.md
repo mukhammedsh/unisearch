@@ -14,12 +14,14 @@ All notable changes to UniSearch are documented here.
 
 - Replace the in-process PyTorch and `multilingual-e5-base` semantic ranking model with precomputed university vectors and Google Gemini Embeddings (`gemini-embedding-001`) for interest queries, removing heavy ML weights from the backend container to speed up cold starts and reduce memory usage.
 - Add an in-memory query embedding cache, query length truncation, per-IP cache-miss rate limiting, 429 backoff, and explicit `unavailable` reporting when the Gemini API key, precomputed vectors, or upstream embedding request is unavailable.
+- Extend catalog cover morph transitions to map mode (morphing open popup photos into photo covers, and hiding popups while zooming and morphing the catalog map into and back from map covers), preserve list scroll and map camera/selection/rail scroll per history entry on Back returns without leaking across fresh forward navigations, open an already-selected university on a second click in the map results rail, omit empty image placeholders in map popups without photos, redesign the map popup close button, and speed up catalog map zoom flights to match the university cover map.
 
 ### Fixed
 
 - Open shared filtered catalog URLs cleanly without mixing in the recipient's saved local filters or profile study level.
+- Reset conflicting saved location, search, or availability filters when jumping directly from a university page to the catalog map so a previously selected country chip no longer hides or conflicts with the target university.
 - Keep catalog cards, map markers, and open university pages steady when background responses, late exchange rates, or reconnect events arrive without changing what is already shown, patching only updated cards in place without replaying entrance animations.
-- Apply the dark-theme tile filter and surface background to the interactive catalog map so its tiles and canvas adapt to light and dark themes just like the university page map.
+- Apply the dark-theme tile filter and surface background to the interactive catalog map, and tune the dark tile filter so parks, water, and roads stay legible instead of crushing toward black.
 
 ## 10.11.3 (2026-12-02) - Campus map controls
 

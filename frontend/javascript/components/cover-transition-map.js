@@ -21,8 +21,48 @@ const DEFAULT_PRIORITY = Object.freeze(["photo", "map", "video"]);
  * }} CoverMapTransitionBridge
  */
 
+/**
+ * @typedef {{
+ *   center: [number, number],
+ *   zoom: number,
+ *   activeUniId: string,
+ *   popupOpen: boolean,
+ *   railScrollTop: number,
+ * }} CatalogMapViewState
+ */
+
+/**
+ * @typedef {{
+ *   getMapContainer: () => HTMLElement | null,
+ *   getUniversityCoordinates: (uniId: string) => { lat: number, lon: number } | null,
+ *   getUniversityHasPhoto: (uniId: string) => boolean,
+ *   getOpenPopupCard: (uniId: string) => HTMLElement | null,
+ *   captureViewState: () => CatalogMapViewState | null,
+ *   prepareForCoverTransition: (coordinates: { lat: number, lon: number }, options?: { signal?: AbortSignal }) => Promise<boolean>,
+ * }} CatalogMapTransitionBridge
+ */
+
 /** @type {WeakMap<HTMLElement, CoverMapTransitionBridge>} */
 const coverMapBridges = new WeakMap();
+
+/** @type {CatalogMapTransitionBridge | null} */
+let catalogMapBridge = null;
+
+/**
+ * Registers or clears the active catalog map transition bridge used when navigating from map mode.
+ * @param {CatalogMapTransitionBridge | null} bridge
+ */
+export function registerCatalogMapTransitionBridge(bridge) {
+  catalogMapBridge = bridge || null;
+}
+
+/**
+ * Returns the active catalog map transition bridge, if mounted.
+ * @returns {CatalogMapTransitionBridge | null}
+ */
+export function getCatalogMapTransitionBridge() {
+  return catalogMapBridge;
+}
 
 /**
  * Registers or clears the active cover map transition bridge for a university cover container.
@@ -259,6 +299,54 @@ function normalizePriority(rawPriority) {
 }
 
 /**
+ * Resolves the expected initial cover mode on the university detail page (`"photo"`, `"map"`,
+ * or `null` when video/unknown/unavailable so cover morphs should be skipped).
+ * @param {{
+ *   hasPhoto?: boolean,
+ *   hasCoordinates?: boolean,
+ *   savedMode?: "photo" | "map" | "video" | null,
+ *   priority?: unknown,
+ *   hasVideos?: boolean,
+ *   videosLoaded?: boolean,
+ * }} options
+ * @returns {"photo" | "map" | null}
+ */
+export function resolveExpectedDetailCoverMode({
+  hasPhoto = false,
+  hasCoordinates = true,
+  savedMode = null,
+  priority = DEFAULT_PRIORITY,
+  hasVideos = false,
+  videosLoaded = false,
+}) {
+  const coverAvailable = Boolean(hasPhoto);
+  const coordsAvailable = Boolean(hasCoordinates);
+
+  if (savedMode === "video") {
+    if (!videosLoaded || hasVideos) return null;
+  } else if (savedMode === "map" && coordsAvailable) {
+    return "map";
+  } else if (savedMode === "photo" && coverAvailable) {
+    return "photo";
+  }
+
+  for (const mode of normalizePriority(priority)) {
+    if (mode === "photo") {
+      if (coverAvailable) return "photo";
+      continue;
+    }
+    if (mode === "map") {
+      if (coordsAvailable) return "map";
+      continue;
+    }
+    if (mode === "video") {
+      if (!videosLoaded || hasVideos) return null;
+    }
+  }
+  return null;
+}
+
+/**
  * Decides whether a catalog card cover (`"photo"` or `"map"`) matches the initial cover mode
  * expected on the university detail page, so mismatched transitions skip the cover morph.
  * @param {{
@@ -280,31 +368,15 @@ export function shouldMorphForwardCover({
   videosLoaded = false,
 }) {
   if (cardKind !== "photo" && cardKind !== "map") return false;
-  const coverAvailable = cardKind === "photo";
-  const coordsAvailable = cardKind === "map" || Boolean(hasCoordinates);
-
-  if (savedMode === "video") {
-    if (!videosLoaded || hasVideos) return false;
-  } else if (savedMode === "map" && coordsAvailable) {
-    return cardKind === "map";
-  } else if (savedMode === "photo" && coverAvailable) {
-    return cardKind === "photo";
-  }
-
-  for (const mode of normalizePriority(priority)) {
-    if (mode === "photo") {
-      if (coverAvailable) return cardKind === "photo";
-      continue;
-    }
-    if (mode === "map") {
-      if (coordsAvailable) return cardKind === "map";
-      continue;
-    }
-    if (mode === "video") {
-      if (!videosLoaded || hasVideos) return false;
-    }
-  }
-  return false;
+  const expected = resolveExpectedDetailCoverMode({
+    hasPhoto: cardKind === "photo",
+    hasCoordinates: cardKind === "map" || Boolean(hasCoordinates),
+    savedMode,
+    priority,
+    hasVideos,
+    videosLoaded,
+  });
+  return expected === cardKind;
 }
 
 /**
@@ -372,6 +444,86 @@ export function createMapCoverStandIn(coordinates, { width, height }, handoffCla
 }
 
 /**
+ * Mounts a WAAPI viewport-level photo cover morph stage interpolating clip-path and covered image box.
+ * @param {{
+ *   fromState: NonNullable<ReturnType<typeof captureSnapshotMetrics>>,
+ *   toState: NonNullable<ReturnType<typeof readMorphTargetState>>,
+ *   cw: number,
+ *   ch: number,
+ *   duration: number,
+ *   easing: string,
+ *   stageClass: string,
+ *   nameClass: string,
+ *   clipClass: string,
+ *   imgClass: string,
+ * }} params
+ * @returns {{ stage: HTMLElement, animations: Animation[], play: () => void, dispose: () => void } | null}
+ */
+export function mountPhotoCoverMorph({
+  fromState,
+  toState,
+  cw,
+  ch,
+  duration,
+  easing,
+  stageClass,
+  nameClass,
+  clipClass,
+  imgClass,
+}) {
+  const fromImgBox = computeCoveredImageBox(fromState.rect, fromState.natW, fromState.natH, fromState.objectPosition);
+  const toImgBox = computeCoveredImageBox(toState.rect, fromState.natW, fromState.natH, toState.objectPosition);
+  const baseW = Math.max(fromImgBox.width, toImgBox.width);
+  const baseH = Math.max(fromImgBox.height, toImgBox.height);
+  if (baseW <= 0 || baseH <= 0) return null;
+
+  const fromScale = fromImgBox.width / baseW;
+  const toScale = toImgBox.width / baseW;
+
+  const stage = document.createElement("div");
+  stage.className = `${stageClass} ${nameClass}`;
+  const clip = document.createElement("div");
+  clip.className = clipClass;
+  const img = document.createElement("img");
+  img.className = imgClass;
+  img.alt = "";
+  img.decoding = "sync";
+  img.src = fromState.src;
+  img.style.width = `${baseW}px`;
+  img.style.height = `${baseH}px`;
+
+  clip.append(img);
+  stage.append(clip);
+  document.body.append(stage);
+
+  const clipAnim = clip.animate([
+    { clipPath: clipInsetValue(fromState.rect, cw, ch, fromState.radius) },
+    { clipPath: clipInsetValue(toState.rect, cw, ch, toState.radius) },
+  ], { duration, easing, fill: "both" });
+  clipAnim.pause();
+
+  const imgAnim = img.animate([
+    { transform: `translate3d(${fromImgBox.left}px, ${fromImgBox.top}px, 0) scale(${fromScale})` },
+    { transform: `translate3d(${toImgBox.left}px, ${toImgBox.top}px, 0) scale(${toScale})` },
+  ], { duration, easing, fill: "both" });
+  imgAnim.pause();
+
+  return {
+    stage,
+    animations: [clipAnim, imgAnim],
+    play() {
+      clipAnim.play();
+      imgAnim.play();
+    },
+    dispose() {
+      clipAnim.cancel();
+      imgAnim.cancel();
+      stage.remove();
+    },
+  };
+}
+
+/**
  * Mounts a WAAPI viewport-level map ↔ map morph stage interpolating clip-path, 1:1 map center,
  * and campus pin size between the catalog card and university detail cover.
  * @param {{
@@ -399,6 +551,8 @@ export function mountMapCoverMorph({
   toRadius,
   coordinates,
   direction,
+  fromPinScale: customFromPinScale,
+  toPinScale: customToPinScale,
   cw,
   ch,
   duration,
@@ -431,8 +585,8 @@ export function mountMapCoverMorph({
   const toCenterX = toRect.left + toRect.width * 0.5;
   const toCenterY = toRect.top + toRect.height * 0.5;
   const halfPin = COVER_PIN_SIZE_PX * 0.5;
-  const fromPinScale = direction === "forward" ? CARD_PIN_SIZE_PX / COVER_PIN_SIZE_PX : 1;
-  const toPinScale = direction === "forward" ? 1 : CARD_PIN_SIZE_PX / COVER_PIN_SIZE_PX;
+  const fromPinScale = customFromPinScale ?? (direction === "forward" ? CARD_PIN_SIZE_PX / COVER_PIN_SIZE_PX : 1);
+  const toPinScale = customToPinScale ?? (direction === "forward" ? 1 : CARD_PIN_SIZE_PX / COVER_PIN_SIZE_PX);
 
   const clipAnim = clip.animate([
     { clipPath: clipInsetValue(fromRect, cw, ch, fromRadius) },

@@ -3,7 +3,7 @@ import { API_BASE, createSafeStorage } from "../../utils.js";
 import { getCurrentLanguage } from "../../i18n.js";
 import { shouldOpenUniversitiesInNewTab, shouldStoreRecentUniversities } from "../../settings.js";
 import { hasLoadedUniversityTranslations } from "../../university-translations.js";
-import { hasCachedStaticUniversityDetail, loadStaticUniversityDetail } from "../../utils/static-snapshot.js";
+import { getCachedStaticUniversityDetail, hasCachedStaticUniversityDetail, loadStaticUniversityDetail } from "../../utils/static-snapshot.js";
 
 const safeLocalStorage = createSafeStorage("local");
 const safeSessionStorage = createSafeStorage("session");
@@ -152,6 +152,31 @@ export function getDetailCacheEntry(universityId, lang = getCurrentLanguage()) {
     etag: String(entry.etag || ""),
     ts: Number(entry.ts) || 0,
   };
+}
+
+/**
+ * Synchronously return an already-cached university payload from in-memory snapshot caches or localStorage.
+ * @param {string} universityId
+ * @param {string} [lang]
+ * @returns {Record<string, any> | null}
+ */
+export function getCachedUniversityDetailSync(universityId, lang = getCurrentLanguage()) {
+  const key = String(universityId || "").trim();
+  if (!key) return null;
+  const normalizedLang = String(lang || "eng").trim().toLowerCase() || "eng";
+  const staticMatch = getCachedStaticUniversityDetail(key, normalizedLang);
+  if (staticMatch) return staticMatch;
+
+  const preferred = getDetailCacheEntry(key, normalizedLang);
+  if (preferred?.data) return preferred.data;
+
+  const prefix = `${key}::`;
+  for (const [cacheKey, entry] of Object.entries(readDetailCache())) {
+    if (cacheKey.startsWith(prefix) && entry && typeof entry === "object" && entry.data && typeof entry.data === "object") {
+      return entry.data;
+    }
+  }
+  return null;
 }
 
 /**

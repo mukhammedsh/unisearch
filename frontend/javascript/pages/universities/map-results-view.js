@@ -337,14 +337,33 @@ export function updateMapResultsSelectionDom(container, activeId) {
 }
 
 /**
+ * Replaces Leaflet's default text `×` popup close button with the shared Heroicon `x-mark`
+ * and a localized accessible label.
+ * @param {any} popup
+ */
+export function enhanceMapPopupCloseButton(popup) {
+  const closeBtn = popup?._closeButton || popup?.getElement?.()?.querySelector?.(".leaflet-popup-close-button");
+  if (!(closeBtn instanceof Element)) return;
+  const closeLabel = t("common.close", "Close");
+  closeBtn.setAttribute("aria-label", closeLabel);
+  closeBtn.setAttribute("title", closeLabel);
+  if (closeBtn.dataset?.iconEnhanced === "1") return;
+  if (closeBtn.dataset) closeBtn.dataset.iconEnhanced = "1";
+  closeBtn.innerHTML = heroIcon("x-mark", "ui-icon ui-icon--16");
+}
+
+/**
  * Attaches a single delegated click handler to the map results rail for cards and the Load More button.
+ * Clicking an unselected card selects and focuses it on the map; clicking an already-selected card
+ * opens the university detail page.
  * @param {Element | null | undefined} container
  * @param {AbortSignal} signal
  * @param {{
  *   onLoadMore: () => void,
  *   isCompareSelectionMode: () => boolean,
  *   toggleCompareUniversity: (id: string) => void,
- *   openUniversityDetail: (id: string) => void,
+ *   getActiveMapUniId?: () => string,
+ *   openUniversityDetail: (id: string, options?: { triggerEl?: Element | null }) => void,
  *   focusUniversity: (id: string) => void,
  * }} handlers
  */
@@ -363,18 +382,34 @@ export function bindMapResultsPanelClicks(container, signal, handlers) {
 
     const uniId = String(card.getAttribute("data-uni-id") || "").trim();
     if (!uniId) return;
-    if (target.closest("a.uni-details")) {
+    const detailsLink = target.closest("a.uni-details");
+    if (detailsLink) {
       event.preventDefault();
       if (handlers.isCompareSelectionMode()) {
         handlers.toggleCompareUniversity(uniId);
         return;
       }
       rememberRecentUniversity(uniId);
-      handlers.openUniversityDetail(uniId);
+      if (event.metaKey || event.ctrlKey) {
+        window.open(routeUniversityDetail(uniId), "_blank", "noopener,noreferrer");
+        return;
+      }
+      handlers.openUniversityDetail(uniId, { triggerEl: detailsLink });
       return;
     }
     if (handlers.isCompareSelectionMode()) {
       handlers.toggleCompareUniversity(uniId);
+      return;
+    }
+    const activeId = String(handlers.getActiveMapUniId?.() || "").trim();
+    const isAlreadySelected = activeId !== "" ? activeId === uniId : card.classList.contains("is-active");
+    if (isAlreadySelected) {
+      rememberRecentUniversity(uniId);
+      if (event.metaKey || event.ctrlKey) {
+        window.open(routeUniversityDetail(uniId), "_blank", "noopener,noreferrer");
+        return;
+      }
+      handlers.openUniversityDetail(uniId, { triggerEl: card });
       return;
     }
     handlers.focusUniversity(uniId);

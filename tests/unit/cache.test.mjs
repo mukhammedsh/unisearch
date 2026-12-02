@@ -289,3 +289,16 @@ test("detail fetch falls back to stale data and otherwise exposes the final erro
     global.setTimeout = originalTimeout;
   }
 });
+
+test("getCachedUniversityDetailSync reads preferred or fallback language entries from local detail cache", () => {
+  assert.equal(cache.getCachedUniversityDetailSync("imperial-college-london-uk", "rus"), null);
+  const imperial = {
+    id: "imperial-college-london-uk",
+    location: { country: "UK", city: "London", state: "" },
+    admissions_catalog: legacyCatalog,
+  };
+  cache.setDetailCacheEntry("imperial-college-london-uk", imperial, "", "eng");
+  assert.deepEqual(cache.getCachedUniversityDetailSync("imperial-college-london-uk", "eng"), imperial);
+  assert.deepEqual(cache.getCachedUniversityDetailSync("imperial-college-london-uk", "rus"), imperial);
+  assert.equal(cache.getCachedUniversityDetailSync("", "eng"), null);
+});

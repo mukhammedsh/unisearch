@@ -2,9 +2,11 @@ import "./setup.mjs";
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
+  bindMapResultsPanelClicks,
   buildMapPopupOptions,
   buildMapResultsOrder,
   buildUniversityMarker,
+  enhanceMapPopupCloseButton,
   filterUniqueMapItems,
   refreshMapResultsFooterView,
   renderFullMapPopupHtml,
@@ -22,6 +24,7 @@ import {
   updateMapResultsSelectionDom,
 } from "../../frontend/javascript/pages/universities/map-results-view.js";
 import {
+  MAP_FLY_DURATION_S,
   MAP_MIN_ZOOM,
   MAP_NORTH_LATITUDE,
   MAP_OVERVIEW_CENTER,
@@ -507,5 +510,66 @@ describe("map-data-loader pure params & map-controller disposal", () => {
 
     controller.dispose();
     assert.equal(listeners.length, 0);
+  });
+
+  test("map rail selects on first click, opens detail on second click, uses fast fly duration, and enhances popup close icon", () => {
+    assert.equal(MAP_FLY_DURATION_S, 0.55);
+
+    // Test two-step click behavior on map results rail: first click focuses, second click opens detail.
+    let clickHandler = null;
+    const container = {
+      addEventListener(type, fn) {
+        if (type === "click") clickHandler = fn;
+      },
+    };
+    const focused = [];
+    const opened = [];
+    let activeId = "";
+    const abortController = new AbortController();
+    bindMapResultsPanelClicks(container, abortController.signal, {
+      onLoadMore: () => {},
+      isCompareSelectionMode: () => false,
+      toggleCompareUniversity: () => {},
+      getActiveMapUniId: () => activeId,
+      openUniversityDetail: (id) => opened.push(id),
+      focusUniversity: (id) => {
+        focused.push(id);
+        activeId = id;
+      },
+    });
+
+    class FakeElement {}
+    const origElement = global.Element;
+    global.Element = FakeElement;
+    try {
+      const card = Object.assign(new FakeElement(), {
+        getAttribute: (name) => (name === "data-uni-id" ? "mit" : null),
+        classList: { contains: () => false },
+        closest(sel) {
+          if (sel === ".u-map-results-list .uni-card[data-uni-id]") return card;
+          return null;
+        },
+      });
+      clickHandler({ target: card, preventDefault() {} });
+      assert.deepEqual(focused, ["mit"]);
+      assert.deepEqual(opened, []);
+
+      clickHandler({ target: card, preventDefault() {} });
+      assert.deepEqual(focused, ["mit"]);
+      assert.deepEqual(opened, ["mit"]);
+
+      // Popup close button enhancement replaces raw text with Heroicon SVG and localized aria-label.
+      const attrs = new Map();
+      const closeBtn = Object.assign(new FakeElement(), {
+        dataset: {},
+        innerHTML: "×",
+        setAttribute: (k, v) => attrs.set(k, v),
+      });
+      enhanceMapPopupCloseButton({ _closeButton: closeBtn });
+      assert.ok(closeBtn.innerHTML.includes("<svg"));
+      assert.ok(attrs.get("aria-label"));
+    } finally {
+      global.Element = origElement;
+    }
   });
 });

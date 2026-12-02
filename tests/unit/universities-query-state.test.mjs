@@ -14,6 +14,7 @@ import {
   buildSectionUrlParams,
   clampPercent,
   clampTuition,
+  clearRemainingFocusBlockingFilters,
   formatTuitionInput,
   parseTuitionInput,
   countActiveFilters,
@@ -24,6 +25,7 @@ import {
   normalizeCompareIdList,
   parseCompareIds,
   readPageParams,
+  reconcileFiltersForFocusedUniversity,
 } from "../../frontend/javascript/pages/universities/query-state.js";
 
 const previousFetch = global.fetch;
@@ -377,4 +379,116 @@ test("shared catalog filter URLs ignore stored local filters and skip profile le
   assert.equal(state.min_tuition, usdLimits.min);
   assert.equal(state.max_tuition, usdLimits.max);
   assert.equal(state.sort, "rank_asc");
+});
+
+test("reconcileFiltersForFocusedUniversity clears mismatched country/region/city and stale search without dropping matching filters", () => {
+  const imperial = {
+    id: "imperial-college-london-uk",
+    location: { country: "UK", city: "London", state: "" },
+    admissions_catalog: { availability: "reviewed" },
+  };
+  const stateWithMismatch = {
+    q: "Nazarbayev",
+    country: "Kazakhstan",
+    region: "",
+    city: "Astana",
+    only_reviewed: true,
+    sort: "relevance",
+    page: 3,
+  };
+  assert.equal(
+    reconcileFiltersForFocusedUniversity(stateWithMismatch, imperial, {
+      defaultSortMode: "name_asc",
+      explicitUrlParams: new URLSearchParams("?view=map&focus_uni=imperial-college-london-uk"),
+    }),
+    true,
+  );
+  assert.equal(stateWithMismatch.country, "");
+  assert.equal(stateWithMismatch.region, "");
+  assert.equal(stateWithMismatch.city, "");
+  assert.equal(stateWithMismatch.q, "");
+  assert.equal(stateWithMismatch.sort, "name_asc");
+  assert.equal(stateWithMismatch.only_reviewed, true);
+  assert.equal(stateWithMismatch.page, 1);
+
+  const stateWithMatchingCountry = {
+    q: "Imperial",
+    country: "UK",
+    region: "",
+    city: "Oxford",
+    only_reviewed: true,
+    sort: "relevance",
+    page: 2,
+  };
+  assert.equal(
+    reconcileFiltersForFocusedUniversity(stateWithMatchingCountry, imperial, {
+      defaultSortMode: "name_asc",
+      explicitUrlParams: new URLSearchParams("?q=Imperial&view=map&focus_uni=imperial-college-london-uk"),
+    }),
+    true,
+  );
+  assert.equal(stateWithMatchingCountry.country, "UK");
+  assert.equal(stateWithMatchingCountry.city, "");
+  assert.equal(stateWithMatchingCountry.q, "Imperial");
+  assert.equal(stateWithMatchingCountry.sort, "relevance");
+
+  const mit = {
+    id: "mit-usa-cambridge",
+    location: { country: "USA", city: "Cambridge", state: "Massachusetts" },
+    admissions_catalog: { availability: "reviewed" },
+  };
+  const alreadyMatching = {
+    q: "",
+    country: "USA",
+    region: "Massachusetts",
+    city: "Cambridge",
+    only_reviewed: true,
+    sort: "rank_asc",
+    page: 1,
+  };
+  assert.equal(
+    reconcileFiltersForFocusedUniversity(alreadyMatching, mit, {
+      explicitUrlParams: new URLSearchParams("?view=map&focus_uni=mit-usa-cambridge"),
+    }),
+    false,
+  );
+
+  const unreviewed = {
+    id: "oxford-uk",
+    location: { country: "UK", city: "Oxford", state: "" },
+    admissions_catalog: { availability: "legacy_unreviewed" },
+  };
+  const reviewedFilterState = { q: "", country: "UK", region: "", city: "", only_reviewed: true, sort: "name_asc", page: 1 };
+  assert.equal(reconcileFiltersForFocusedUniversity(reviewedFilterState, unreviewed), true);
+  assert.equal(reviewedFilterState.country, "UK");
+  assert.equal(reviewedFilterState.only_reviewed, false);
+});
+
+test("clearRemainingFocusBlockingFilters preserves matching country while clearing filters that hide focused university", () => {
+  const limits = getFilterLimits("USD");
+  const state = {
+    q: "NU",
+    country: "UK",
+    region: "",
+    city: "London",
+    study_level: "preparation",
+    funding_type: "grant",
+    only_reviewed: true,
+    min_tuition: limits.min + limits.step,
+    max_tuition: limits.min + limits.step * 2,
+    sort: "relevance",
+    page: 4,
+  };
+  assert.equal(clearRemainingFocusBlockingFilters(state, { currentLimits: limits, defaultSortMode: "uni_ai" }), true);
+  assert.equal(state.country, "UK");
+  assert.equal(state.city, "London");
+  assert.equal(state.q, "");
+  assert.equal(state.sort, "uni_ai");
+  assert.equal(state.study_level, "");
+  assert.equal(state.funding_type, "");
+  assert.equal(state.only_reviewed, false);
+  assert.equal(state.min_tuition, limits.min);
+  assert.equal(state.max_tuition, limits.max);
+  assert.equal(state.page, 1);
+  assert.equal(clearRemainingFocusBlockingFilters(state, { currentLimits: limits, defaultSortMode: "uni_ai" }), false);
 });

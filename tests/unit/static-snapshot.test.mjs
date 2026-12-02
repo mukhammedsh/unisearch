@@ -10,10 +10,12 @@ import {
   queryStaticStudyOptions,
 } from "../../frontend/javascript/pages/universities/snapshot-filter.js";
 import {
+  getCachedStaticUniversityDetail,
   hasStaticReviewedAdmissions,
   hasStaticSnapshotAssets,
   loadStaticCatalog,
   loadStaticSnapshotManifest,
+  loadStaticUniversityDetail,
   resetStaticSnapshotCache,
   staticSnapshotAssetUrl,
 } from "../../frontend/javascript/utils/static-snapshot.js";
@@ -312,4 +314,26 @@ test("loadStaticCatalog keeps the shared request alive when the first caller abo
   const catalog = await waiting;
   assert.equal(catalog?.items?.length, SAMPLE_CATALOG.items.length);
   assert.equal(catalogRequests, 1);
+  assert.equal(getCachedStaticUniversityDetail("mit-usa-cambridge", "rus")?.id, "mit-usa-cambridge");
+});
+
+test("getCachedStaticUniversityDetail returns resolved detail entries synchronously", async () => {
+  window.APP_STATIC_SNAPSHOT = true;
+  const imperial = { id: "imperial-college-london-uk", location: { country: "UK", city: "London", state: "" } };
+  global.fetch = async (url) => {
+    const u = String(url);
+    const respond = (payload) => ({
+      ok: true,
+      headers: new Headers({ "Content-Type": "application/json" }),
+      async json() { return payload; },
+    });
+    if (u.endsWith("/snapshot/manifest.json")) return respond({ schema_version: "static-snapshot-1.0" });
+    if (u.endsWith("/snapshot/universities/eng/imperial-college-london-uk.json")) return respond(imperial);
+    throw new Error(`Unexpected call: ${u}`);
+  };
+
+  assert.equal(getCachedStaticUniversityDetail("imperial-college-london-uk", "eng"), null);
+  await loadStaticUniversityDetail("imperial-college-london-uk", "eng");
+  assert.deepEqual(getCachedStaticUniversityDetail("imperial-college-london-uk", "eng"), imperial);
+  assert.deepEqual(getCachedStaticUniversityDetail("imperial-college-london-uk", "rus"), imperial);
 });
