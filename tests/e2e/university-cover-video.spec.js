@@ -114,29 +114,35 @@ test("video mode supports flag language dropdown, fallback (kk -> ru), sticky ca
   await expect(langSelect).toHaveValue("en");
   await expect(langTrigger).toContainText("EN");
 
-  // English has 2 videos across 2 categories -> both gallery nav and sticky category tabs appear.
+  // English has 2 videos across 2 categories -> gallery nav, sticky category tabs, and horizontal preview queue appear.
   await expect(cover.locator(".d-cover-video-nav")).toBeVisible();
   await expect(cover.locator(".d-cover-video-nav .d-gallery-count")).toHaveText("1 / 2");
   await expect(page.locator(".d-cover-video-categories")).toBeVisible();
+  await expect(page.locator(".d-cover-video-queue")).toBeVisible();
+  await expect(page.locator(".d-cover-video-queue-item")).toHaveCount(2);
+  await expect(page.locator('.d-cover-video-queue-item[data-video-index="0"]')).toHaveAttribute("aria-current", "true");
   await expect(cover.locator(".d-cover-video-iframe")).toHaveCount(0);
 
-  // Step through videos with gallery arrow button.
-  await cover.locator(".d-cover-video-nav .d-gallery-button--next").click();
+  // Clicking the second card in the preview queue selects that video and highlights it.
+  await page.locator('.d-cover-video-queue-item[data-video-index="1"]').click();
   await expect(cover.locator(".d-cover-video-nav .d-gallery-count")).toHaveText("2 / 2");
   await expect(cover.locator(".d-cover-video-title")).toHaveText("Day in the Life at MIT");
+  await expect(page.locator('.d-cover-video-queue-item[data-video-index="1"]')).toHaveAttribute("aria-current", "true");
 
-  // Filter by category tab -> gallery updates to 1 video and hides arrows.
+  // Filter by category tab -> gallery updates to 1 video and hides arrows + preview queue.
   await page.locator('.d-cover-video-categories [data-video-category="campus"]').click();
   await expect(cover.locator(".d-cover-video-title")).toHaveText("MIT Campus Tour");
   await expect(cover.locator(".d-cover-video-nav")).toBeHidden();
+  await expect(page.locator(".d-cover-video-queue")).toBeHidden();
   await page.locator('.d-cover-video-categories [data-video-category="all"]').click();
   await expect(cover.locator(".d-cover-video-nav")).toBeVisible();
+  await expect(page.locator(".d-cover-video-queue")).toBeVisible();
 
-  // Clicking Play mounts the privacy-enhanced YouTube iframe.
+  // Clicking Play mounts the privacy-enhanced YouTube iframe with native playlist queue for the remaining videos.
   await cover.locator(".d-cover-video-facade").click();
   const iframe = cover.locator(".d-cover-video-iframe");
   await expect(iframe).toHaveCount(1);
-  await expect(iframe).toHaveAttribute("src", /^https:\/\/www\.youtube-nocookie\.com\/embed\/dQw4w9WgXcQ\?/);
+  await expect(iframe).toHaveAttribute("src", /^https:\/\/www\.youtube-nocookie\.com\/embed\/dQw4w9WgXcQ\?.*playlist=M7lc1UVf-VE/);
 
   // Scroll down -> minimal scroll mini-player floats in bottom-right corner with square 28x28 buttons,
   // and sticky category bar stays pinned cleanly above .d-tabs-nav without overlapping.

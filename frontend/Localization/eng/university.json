@@ -2177,5 +2177,6 @@
   "university.video.play_aria": "Play video: {title}",
   "university.video.position": "Video {current} of {total}",
   "university.video.previous": "Previous video",
+  "university.video.queue_aria": "Videos in this category",
   "university.video.resume_at": "Continue from {time}"
 }

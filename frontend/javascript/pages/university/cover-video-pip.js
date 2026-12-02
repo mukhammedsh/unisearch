@@ -60,7 +60,7 @@ export function requestYouTubeListening(iframe, widgetId) {
  * @param {HTMLIFrameElement | null} iframe
  * @returns {Record<string, unknown> | null}
  */
-export function parseYouTubeInfoDelivery(event, iframe) {
+function parseYouTubeInfoDelivery(event, iframe) {
   if (!iframe || event.source !== iframe.contentWindow) return null;
   if (event.origin && !YOUTUBE_MESSAGE_ORIGINS.has(event.origin)) return null;
   if (typeof event.data !== "string") return null;
@@ -78,6 +78,35 @@ export function parseYouTubeInfoDelivery(event, iframe) {
 }
 
 /**
+ * Subscribes a parent window to YouTube `infoDelivery` messages from the matching inline embed iframe.
+ * @param {{
+ *   getIframe: () => HTMLIFrameElement | null,
+ *   onTimeUpdate: (seconds: number) => void,
+ *   onStateChange: (playerState: number) => void,
+ *   onVideoChange?: (videoId: string) => void,
+ *   signal: AbortSignal,
+ * }} options
+ */
+export function bindYouTubeMessageBridge({ getIframe, onTimeUpdate, onStateChange, onVideoChange, signal }) {
+  window.addEventListener("message", (event) => {
+    const info = parseYouTubeInfoDelivery(event, getIframe());
+    if (!info) return;
+    const videoData = info.videoData && typeof info.videoData === "object"
+      ? /** @type {Record<string, unknown>} */ (info.videoData)
+      : null;
+    if (typeof videoData?.video_id === "string" && videoData.video_id) {
+      onVideoChange?.(videoData.video_id);
+    }
+    if (typeof info.currentTime === "number" && Number.isFinite(info.currentTime)) {
+      onTimeUpdate(info.currentTime);
+    }
+    if (typeof info.playerState === "number") {
+      onStateChange(info.playerState);
+    }
+  }, { signal });
+}
+
+/**
  * Builds the same-origin `/embed/video-pip.html` URL so the nested YouTube embed inside an `about:blank`
  * Document PiP window receives a real HTTP `Referer` header and avoids YouTube Error 153.
  * @param {{
@@ -87,6 +116,7 @@ export function parseYouTubeInfoDelivery(event, iframe) {
  *   start?: number,
  *   title?: string,
  *   widgetId?: number,
+ *   playlistIds?: string[],
  *   baseHref?: string,
  * }} options
  * @returns {string}
@@ -98,6 +128,7 @@ export function buildDocumentPipUrl({
   start = 0,
   title = "",
   widgetId = 1,
+  playlistIds = [],
   baseHref = "",
 }) {
   const uiIso = uiLangToIso(uiLang);
@@ -113,6 +144,9 @@ export function buildDocumentPipUrl({
   const startSeconds = Math.max(0, Math.floor(Number(start) || 0));
   if (startSeconds > 0) {
     params.set("start", String(startSeconds));
+  }
+  if (Array.isArray(playlistIds) && playlistIds.length) {
+    params.set("playlist", playlistIds.join(","));
   }
   if (title) {
     params.set("title", title.slice(0, 200));
@@ -232,10 +266,11 @@ export function createScrollMiniPlayer({ slot, shell, onFloatChange }) {
  *   onOpenChange?: (open: boolean) => void,
  *   onClose?: (options: { resumeInline: boolean }) => void,
  *   onTimeUpdate?: (seconds: number) => void,
+ *   onVideoChange?: (videoId: string) => void,
  *   onEnded?: () => void,
  * }} options
  */
-export function createDocumentPipController({ onOpenChange, onClose, onTimeUpdate, onEnded } = {}) {
+export function createDocumentPipController({ onOpenChange, onClose, onTimeUpdate, onVideoChange, onEnded } = {}) {
   /** @type {Window | null} */
   let pipWindow = null;
   /** @type {HTMLIFrameElement | null} */
@@ -270,6 +305,9 @@ export function createDocumentPipController({ onOpenChange, onClose, onTimeUpdat
     if (expectedOrigin && event.origin && event.origin !== expectedOrigin) return;
     const data = /** @type {Record<string, unknown> | null} */ (event.data && typeof event.data === "object" ? event.data : null);
     if (!data || data.type !== "unisearch-pip-yt") return;
+    if (typeof data.videoId === "string" && data.videoId) {
+      onVideoChange?.(data.videoId);
+    }
     if (typeof data.currentTime === "number" && Number.isFinite(data.currentTime)) {
       onTimeUpdate?.(data.currentTime);
     }

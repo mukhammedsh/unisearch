@@ -2189,5 +2189,6 @@
   "university.video.play_aria": "Включить видео: {title}",
   "university.video.position": "Видео {current} из {total}",
   "university.video.previous": "Предыдущее видео",
+  "university.video.queue_aria": "Видео в этой категории",
   "university.video.resume_at": "Продолжить с {time}"
 }

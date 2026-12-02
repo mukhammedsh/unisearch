@@ -4,6 +4,7 @@ import { test } from "node:test";
 
 const {
   buildYouTubeEmbedUrl,
+  buildYouTubePlaylistIds,
   buildYouTubePosterUrl,
   buildYouTubeWatchUrl,
   extractYouTubeId,
@@ -126,7 +127,22 @@ test("formatVideoLanguageLabel and YouTube URL builders match locale and privacy
 
   assert.equal(buildYouTubePosterUrl("dQw4w9WgXcQ"), "https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg");
   assert.equal(buildYouTubePosterUrl("dQw4w9WgXcQ", { highRes: false }), "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg");
+  assert.equal(buildYouTubePosterUrl("dQw4w9WgXcQ", { size: "mq" }), "https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg");
   assert.equal(buildYouTubeWatchUrl("dQw4w9WgXcQ"), "https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+
+  const queue = [
+    { id: "a1234567890", title: "A", languages: ["en"], category: "campus", channel: "" },
+    { id: "b1234567890", title: "B", languages: ["en"], category: "campus", channel: "" },
+    { id: "c1234567890", title: "C", languages: ["en"], category: "campus", channel: "" },
+  ];
+  assert.deepEqual(buildYouTubePlaylistIds(queue, 1), ["c1234567890", "a1234567890"]);
+  assert.deepEqual(buildYouTubePlaylistIds([queue[0]], 0), []);
+  const queuedEmbed = buildYouTubeEmbedUrl("b1234567890", {
+    uiLang: "eng",
+    videoLanguages: ["en"],
+    playlistIds: ["c1234567890", "a1234567890"],
+  });
+  assert.match(queuedEmbed, /playlist=c1234567890%2Ca1234567890/);
 });
 
 test("Document PiP controller uses same-origin wrapper URL, tracks timecode, and closes cleanly", async () => {

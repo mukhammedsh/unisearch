@@ -2177,5 +2177,6 @@
   "university.video.play_aria": "Бейнені ойнату: {title}",
   "university.video.position": "{total} бейненің {current}-сі",
   "university.video.previous": "Алдыңғы бейне",
+  "university.video.queue_aria": "Осы санаттағы бейнелер",
   "university.video.resume_at": "{time}-тен жалғастыру"
 }

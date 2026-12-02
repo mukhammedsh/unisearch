@@ -300,13 +300,45 @@ export function filterVideos(videos, { language = null, category = null } = {}) 
 }
 
 /**
- * Builds the YouTube poster thumbnail URL (`maxresdefault` or reliable `hqdefault` fallback).
+ * Builds the YouTube poster thumbnail URL (`maxresdefault`, `hqdefault`, or lightweight 320x180 `mqdefault`).
  * @param {string} videoId
- * @param {{ highRes?: boolean }} [options]
+ * @param {{ highRes?: boolean, size?: "maxres" | "hq" | "mq" }} [options]
  * @returns {string}
  */
-export function buildYouTubePosterUrl(videoId, { highRes = true } = {}) {
-  return `https://i.ytimg.com/vi/${encodeURIComponent(videoId)}/${highRes ? "maxresdefault" : "hqdefault"}.jpg`;
+export function buildYouTubePosterUrl(videoId, { highRes = true, size } = {}) {
+  const variant = size === "mq"
+    ? "mqdefault"
+    : size === "hq"
+      ? "hqdefault"
+      : size === "maxres"
+        ? "maxresdefault"
+        : (highRes ? "maxresdefault" : "hqdefault");
+  return `https://i.ytimg.com/vi/${encodeURIComponent(videoId)}/${variant}.jpg`;
+}
+
+/**
+ * Builds the ordered list of upcoming YouTube IDs after `currentIndex` (wrapping around) for YouTube's
+ * native `playlist=` embed queue.
+ * @param {NormalizedUniversityVideo[]} videos
+ * @param {number} currentIndex
+ * @param {number} [limit]
+ * @returns {string[]}
+ */
+export function buildYouTubePlaylistIds(videos, currentIndex, limit = 25) {
+  if (!Array.isArray(videos) || videos.length <= 1) return [];
+  const total = videos.length;
+  const safeIndex = currentIndex >= 0 && currentIndex < total ? currentIndex : 0;
+  const activeId = videos[safeIndex]?.id || "";
+  /** @type {string[]} */
+  const out = [];
+  const seen = new Set(activeId ? [activeId] : []);
+  for (let offset = 1; offset < total && out.length < limit; offset += 1) {
+    const candidate = videos[(safeIndex + offset) % total]?.id || "";
+    if (!candidate || seen.has(candidate)) continue;
+    seen.add(candidate);
+    out.push(candidate);
+  }
+  return out;
 }
 
 /**
@@ -319,12 +351,13 @@ export function buildYouTubeWatchUrl(videoId) {
 }
 
 /**
- * Builds a privacy-enhanced `youtube-nocookie.com` embed URL configured for the user's locale and optional resume timecode.
+ * Builds a privacy-enhanced `youtube-nocookie.com` embed URL configured for the user's locale,
+ * optional resume timecode, and optional native YouTube playlist queue.
  * @param {string} videoId
- * @param {{ uiLang?: string, videoLanguages?: string[], origin?: string, start?: number }} [options]
+ * @param {{ uiLang?: string, videoLanguages?: string[], origin?: string, start?: number, playlistIds?: string[] }} [options]
  * @returns {string}
  */
-export function buildYouTubeEmbedUrl(videoId, { uiLang = "eng", videoLanguages = [], origin = "", start = 0 } = {}) {
+export function buildYouTubeEmbedUrl(videoId, { uiLang = "eng", videoLanguages = [], origin = "", start = 0, playlistIds = [] } = {}) {
   const uiIso = uiLangToIso(uiLang);
   const params = new URLSearchParams({
     autoplay: "1",
@@ -343,6 +376,12 @@ export function buildYouTubeEmbedUrl(videoId, { uiLang = "eng", videoLanguages =
   const startSeconds = Math.floor(Number(start) || 0);
   if (startSeconds > 0) {
     params.set("start", String(startSeconds));
+  }
+  const cleanQueue = Array.isArray(playlistIds)
+    ? playlistIds.filter((id) => YOUTUBE_ID_RE.test(String(id || "")) && id !== videoId)
+    : [];
+  if (cleanQueue.length) {
+    params.set("playlist", cleanQueue.join(","));
   }
   return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?${params.toString()}`;
 }

@@ -16,6 +16,11 @@ if (YOUTUBE_ID_RE.test(videoId)) {
   const start = Math.max(0, Math.floor(Number(search.get("start") || 0) || 0));
   const widgetId = Math.max(1, Math.floor(Number(search.get("widgetId") || 1) || 1));
   const title = String(search.get("title") || "YouTube video").slice(0, 200);
+  const rawPlaylist = String(search.get("playlist") || "")
+    .split(",")
+    .map((item) => item.trim())
+    .filter((id) => YOUTUBE_ID_RE.test(id) && id !== videoId)
+    .slice(0, 25);
 
   document.title = title;
 
@@ -35,6 +40,9 @@ if (YOUTUBE_ID_RE.test(videoId)) {
   }
   if (start > 0) {
     params.set("start", String(start));
+  }
+  if (rawPlaylist.length) {
+    params.set("playlist", rawPlaylist.join(","));
   }
 
   const iframe = document.createElement("iframe");
@@ -80,10 +88,17 @@ if (YOUTUBE_ID_RE.test(videoId)) {
       retryTimer = null;
     }
     const info = /** @type {Record<string, unknown>} */ (payload.info);
+    const videoData = info.videoData && typeof info.videoData === "object"
+      ? /** @type {Record<string, unknown>} */ (info.videoData)
+      : null;
+    const activeVideoId = typeof videoData?.video_id === "string" && YOUTUBE_ID_RE.test(videoData.video_id)
+      ? videoData.video_id
+      : null;
     if (window.parent && window.parent !== window) {
       window.parent.postMessage(
         {
           type: "unisearch-pip-yt",
+          videoId: activeVideoId,
           currentTime: typeof info.currentTime === "number" && Number.isFinite(info.currentTime) ? info.currentTime : null,
           playerState: typeof info.playerState === "number" ? info.playerState : null,
         },

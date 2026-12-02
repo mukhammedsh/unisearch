@@ -108,15 +108,20 @@ export function createVideoStage(cover, { pipSupported = false } = {}) {
   const categoryBar = document.createElement("div");
   categoryBar.className = "d-cover-video-categories";
   categoryBar.hidden = true;
+  const queueBar = document.createElement("div");
+  queueBar.className = "d-cover-video-queue";
+  queueBar.hidden = true;
   const stickyAnchor = cover.closest(".d-gallery") || cover;
   if (stickyAnchor.parentElement) {
     stickyAnchor.insertAdjacentElement("afterend", categoryBar);
+    categoryBar.insertAdjacentElement("afterend", queueBar);
   }
 
   const nav = /** @type {HTMLElement} */ (stage.querySelector(".d-cover-video-nav"));
   return {
     stage,
     categoryBar,
+    queueBar,
     card: /** @type {HTMLElement | null} */ (cover.closest(".d-card")),
     slot: /** @type {HTMLElement} */ (stage.querySelector(".d-cover-video-slot")),
     shell: /** @type {HTMLElement} */ (stage.querySelector(".d-cover-video-shell")),
@@ -277,6 +282,70 @@ export function renderCategoryBar({ categoryBar, visible, langVideos, selectedCa
   const tabsEl = /** @type {HTMLElement | null} */ (categoryBar.querySelector(".d-cover-video-tabs"));
   if (tabsEl) setupSlidingIndicator(tabsEl, ".ui-tabs__tab", "active");
   return activeCategory;
+}
+
+/**
+ * Renders a horizontal thumbnail preview strip for all videos in the active language and category.
+ * Hidden automatically when fewer than 2 videos exist in the current list.
+ * @param {{
+ *   queueBar: HTMLElement,
+ *   visible: boolean,
+ *   videos: NormalizedUniversityVideo[],
+ *   currentIndex: number,
+ *   selectedLanguage: string,
+ *   universityName: string,
+ * }} options
+ */
+export function renderVideoQueue({ queueBar, visible, videos, currentIndex, selectedLanguage, universityName }) {
+  if (!visible || !Array.isArray(videos) || videos.length <= 1) {
+    queueBar.hidden = true;
+    queueBar.innerHTML = "";
+    return;
+  }
+  const uiLang = getCurrentLanguage();
+  const queueAria = t("university.video.queue_aria", "Videos in this category");
+  const itemsHtml = videos
+    .map((video, index) => {
+      const title = displayVideoTitle(video, uiLang, selectedLanguage, universityName);
+      const isActive = index === currentIndex;
+      const savedSec = readVideoProgress(video.id);
+      const badgeText = savedSec > 0 ? formatTimecode(savedSec) : String(index + 1);
+      const thumbUrl = buildYouTubePosterUrl(video.id, { size: "mq" });
+      const channelHtml = video.channel
+        ? `<span class="d-cover-video-queue-channel">${escapeHtml(video.channel)}</span>`
+        : "";
+      return `<button type="button" class="ui-btn d-cover-video-queue-item${isActive ? " is-active" : ""}" data-video-index="${index}" aria-current="${isActive ? "true" : "false"}">
+        <span class="d-cover-video-queue-thumb">
+          <img src="${escapeHtmlAttr(thumbUrl)}" alt="" loading="lazy" decoding="async" />
+          <span class="d-cover-video-queue-badge">${escapeHtml(badgeText)}</span>
+        </span>
+        <span class="d-cover-video-queue-info">
+          <span class="d-cover-video-queue-title">${escapeHtml(title)}</span>
+          ${channelHtml}
+        </span>
+      </button>`;
+    })
+    .join("");
+  queueBar.innerHTML = `<div class="d-cover-video-queue-list" role="region" aria-label="${escapeHtmlAttr(queueAria)}">${itemsHtml}</div>`;
+  queueBar.hidden = false;
+}
+
+/**
+ * Updates the active card highlight inside `.d-cover-video-queue` without reloading thumbnails.
+ * @param {HTMLElement} queueBar
+ * @param {number} currentIndex
+ */
+export function updateVideoQueueActive(queueBar, currentIndex) {
+  if (queueBar.hidden) return;
+  for (const item of queueBar.querySelectorAll("[data-video-index]")) {
+    if (!(item instanceof HTMLElement)) continue;
+    const active = Number(item.dataset.videoIndex) === currentIndex;
+    item.classList.toggle("is-active", active);
+    item.setAttribute("aria-current", active ? "true" : "false");
+    if (active && typeof item.scrollIntoView === "function") {
+      item.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
+    }
+  }
 }
 
 /**
