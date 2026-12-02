@@ -287,7 +287,7 @@
   --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.32), 0 8px 22px rgba(0, 0, 0, 0.36);
   --shadow-card-hover: 0 4px 14px rgba(0, 0, 0, 0.42), 0 14px 32px rgba(0, 0, 0, 0.48);
   --footer-icon-filter: invert(1);
-  --cover-map-tile-filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.9) saturate(0.75);
+  --cover-map-tile-filter: invert(0.9) hue-rotate(180deg) brightness(1.04) contrast(0.92) saturate(1.35);
   --scrollbar-thumb: color-mix(in oklab, var(--text-muted) 45%, transparent);
   --scrollbar-thumb-hover: color-mix(in oklab, var(--text-muted) 65%, transparent);
   --scrollbar-track: transparent;
