@@ -16,6 +16,7 @@ All notable changes to UniSearch are documented here.
 - Replace the in-process PyTorch and `multilingual-e5-base` semantic ranking model with precomputed university vectors and Google Gemini Embeddings (`gemini-embedding-001`) for interest queries, removing heavy ML weights from the backend container to speed up cold starts and reduce memory usage.
 - Add an in-memory query embedding cache, query length truncation, per-IP cache-miss rate limiting, 429 backoff, and explicit `unavailable` reporting when the Gemini API key, precomputed vectors, or upstream embedding request is unavailable.
 - Extend catalog cover morph transitions to map mode (morphing open popup photos into and back from photo covers, and hiding popups while zooming and morphing the catalog map into and back from map covers), preserve list scroll and map camera/selection/rail scroll per history entry on Back returns without leaking across fresh forward navigations, open an already-selected university on a second click in the map results rail, omit empty image placeholders in map popups without photos, redesign the map popup close button, and speed up catalog map zoom flights to match the university cover map.
+- Show the university graduation-cap icon on grouped cluster pins on the catalog map as well as single-university markers.
 
 ### Fixed
 

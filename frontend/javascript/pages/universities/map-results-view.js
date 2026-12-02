@@ -203,13 +203,16 @@ export function renderFullMapPopupHtml(item, { userBudget, renderCard }) {
   return html`<div class="map-card-wrapper">${raw(renderCard(item, userBudget, 0, { costTooltipScope: "map-popup" }))}</div>`;
 }
 
+function renderMapMarkerSvg() {
+  return heroIcon("academic-cap", "map-university-marker__icon", { "stroke-width": 2 });
+}
+
 /**
  * Renders the icon HTML for a single university marker pin.
  * @param {string} mapLabel
  */
 export function renderMapMarkerIconHtml(mapLabel) {
-  const icon = heroIcon("academic-cap", "map-university-marker__icon", { "stroke-width": 2 });
-  return html`<span class="map-university-marker" aria-hidden="true">${raw(icon)}${mapLabel ? html`<span class="map-university-marker__label">${mapLabel}</span>` : null}</span>`;
+  return html`<span class="map-university-marker" aria-hidden="true">${raw(renderMapMarkerSvg())}${mapLabel ? html`<span class="map-university-marker__label">${mapLabel}</span>` : null}</span>`;
 }
 
 /**
@@ -218,10 +221,11 @@ export function renderMapMarkerIconHtml(mapLabel) {
  * @param {number} childCount
  */
 export function renderMapClusterIconHtml(label, childCount) {
+  const icon = renderMapMarkerSvg();
   if (label) {
-    return html`<span class="map-cluster-pill" aria-hidden="true"><span class="map-cluster-pill__place">${label.text}</span><span class="ui-counter ui-counter--accent">${label.count}</span></span>`;
+    return html`<span class="map-cluster-pill" aria-hidden="true">${raw(icon)}<span class="map-cluster-pill__place">${label.text}</span><span class="ui-counter ui-counter--accent">${label.count}</span></span>`;
   }
-  return html`<span class="map-cluster-count" aria-hidden="true">${childCount}</span>`;
+  return html`<span class="map-cluster-count" aria-hidden="true">${raw(icon)}${childCount}</span>`;
 }
 
 /**

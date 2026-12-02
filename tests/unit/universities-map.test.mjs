@@ -140,14 +140,20 @@ describe("map-results-view pure logic and HTML rendering", () => {
     assert.equal(fullPopup, '<div class="map-card-wrapper"><article data-id="mit" data-budget="30000"></article></div>');
 
     const labeledMarker = renderMapMarkerIconHtml("MIT <1>").toString();
+    assert.ok(labeledMarker.includes("map-university-marker__icon"));
     assert.ok(labeledMarker.includes("MIT &lt;1&gt;"));
-    assert.ok(!renderMapMarkerIconHtml("").toString().includes("map-university-marker__label"));
+    const unlabeledMarker = renderMapMarkerIconHtml("").toString();
+    assert.ok(unlabeledMarker.includes("map-university-marker__icon"));
+    assert.ok(!unlabeledMarker.includes("map-university-marker__label"));
 
     const pillCluster = renderMapClusterIconHtml({ text: "KazNU", count: "+3" }, 4).toString();
     assert.ok(pillCluster.includes("map-cluster-pill"));
+    assert.ok(pillCluster.includes("map-university-marker__icon"));
     assert.ok(pillCluster.includes("+3"));
     const countCluster = renderMapClusterIconHtml(null, 7).toString();
-    assert.ok(countCluster.includes("map-cluster-count") && countCluster.includes("7"));
+    assert.ok(countCluster.includes("map-cluster-count"));
+    assert.ok(countCluster.includes("map-university-marker__icon"));
+    assert.ok(countCluster.includes("7"));
 
     const attr = renderMapAttributionHtml().toString();
     const attrHref = attr.match(/href="([^"]+)"/)?.[1];
