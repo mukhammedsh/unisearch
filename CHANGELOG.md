@@ -25,6 +25,10 @@ All notable changes to UniSearch are documented here.
 - Apply the dark-theme tile filter and surface background to the interactive catalog map, and tune the dark tile filter so parks, water, and roads stay legible instead of crushing toward black.
 - Keep catalog view mode (list or map), pagination page, active filters, map camera position, map results rail scroll, and cover morph return animations intact when navigating back from a university page without refreshing, support map cover morphs on direct "Show on map" jumps, and stop non-UniFit map popups from displaying UniFit grant or budget status badges.
 
+### Maintenance
+
+- Add light and dark PNG brand exports for the mini and full UniSearch logos alongside a script to regenerate them from the source SVGs.
+
 ## 10.11.3 (2026-12-02) - Campus map controls
 
 ### Fixed
