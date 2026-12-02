@@ -19,6 +19,7 @@ const {
 } = await import("../../frontend/javascript/pages/university/cover-video-data.js");
 
 const {
+  buildDocumentPipUrl,
   createDocumentPipController,
   isDocumentPipSupported,
 } = await import("../../frontend/javascript/pages/university/cover-video-pip.js");
@@ -128,10 +129,26 @@ test("formatVideoLanguageLabel and YouTube URL builders match locale and privacy
   assert.equal(buildYouTubeWatchUrl("dQw4w9WgXcQ"), "https://www.youtube.com/watch?v=dQw4w9WgXcQ");
 });
 
-test("Document PiP controller feature-detects browser API, opens/updates iframe, tracks timecode, and closes cleanly", async () => {
+test("Document PiP controller uses same-origin wrapper URL, tracks timecode, and closes cleanly", async () => {
   const prevPip = global.window.documentPictureInPicture;
   delete global.window.documentPictureInPicture;
   assert.equal(isDocumentPipSupported(), false);
+
+  const wrapperUrl = buildDocumentPipUrl({
+    videoId: "dQw4w9WgXcQ",
+    uiLang: "rus",
+    videoLanguages: ["en"],
+    start: 42,
+    title: "MIT Campus Tour",
+    widgetId: 2,
+    baseHref: "https://unisearch.web.app/university.html?id=mit-usa-cambridge",
+  });
+  assert.match(wrapperUrl, /^https:\/\/unisearch\.web\.app\/embed\/video-pip\.html\?/);
+  assert.match(wrapperUrl, /v=dQw4w9WgXcQ/);
+  assert.match(wrapperUrl, /hl=ru/);
+  assert.match(wrapperUrl, /cc=1/);
+  assert.match(wrapperUrl, /cc_lang=ru/);
+  assert.match(wrapperUrl, /start=42/);
 
   /** @type {Record<string, Function[]>} */
   const handlers = {};
@@ -152,10 +169,10 @@ test("Document PiP controller feature-detects browser API, opens/updates iframe,
         title: "",
         allow: "",
         className: "",
-        textContent: "",
         contentWindow: fakeIframeWindow,
-        addEventListener: () => {},
+        append: () => {},
       }),
+      createTextNode: (text) => text,
     },
     addEventListener: (name, fn) => {
       handlers[name] = handlers[name] || [];
@@ -185,30 +202,33 @@ test("Document PiP controller feature-detects browser API, opens/updates iframe,
     });
 
     const opened = await pip.open({
-      src: "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1",
+      wrapperSrc: wrapperUrl,
       title: "MIT Campus Tour",
-      widgetId: 1,
     });
     assert.equal(opened, true);
     assert.equal(pip.isOpen(), true);
     assert.equal(fakePipWindow.document.title, "MIT Campus Tour");
-    assert.equal(appendedBody.at(-1).src, "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1");
+    assert.equal(appendedBody.at(-1).src, wrapperUrl);
 
     for (const fn of handlers.message || []) {
       fn({
         source: fakeIframeWindow,
-        origin: "https://www.youtube-nocookie.com",
-        data: JSON.stringify({ event: "infoDelivery", info: { currentTime: 42.5 } }),
+        origin: "",
+        data: { type: "unisearch-pip-yt", currentTime: 42.5, playerState: 1 },
       });
     }
     assert.deepEqual(times, [42.5]);
 
-    pip.update({
-      src: "https://www.youtube-nocookie.com/embed/M7lc1UVf-VE?autoplay=1",
-      title: "Day in the Life",
-      widgetId: 1,
+    const nextWrapper = buildDocumentPipUrl({
+      videoId: "M7lc1UVf-VE",
+      uiLang: "eng",
+      baseHref: "https://unisearch.web.app/university.html",
     });
-    assert.equal(appendedBody.at(-1).src, "https://www.youtube-nocookie.com/embed/M7lc1UVf-VE?autoplay=1");
+    pip.update({
+      wrapperSrc: nextWrapper,
+      title: "Day in the Life",
+    });
+    assert.equal(appendedBody.at(-1).src, nextWrapper);
 
     pip.close({ resumeInline: true });
     assert.equal(pip.isOpen(), false);

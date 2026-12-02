@@ -1,5 +1,7 @@
 // @ts-check
-/* cover-video-pip.js - Native browser Document Picture-in-Picture window for embedded YouTube playback */
+/* cover-video-pip.js - Minimal scroll mini-player inside UniSearch + native browser Document PiP via same-origin wrapper */
+
+import { uiLangToIso } from "./cover-video-data.js";
 
 const YOUTUBE_EMBED_ORIGIN = "https://www.youtube-nocookie.com";
 const YOUTUBE_MESSAGE_ORIGINS = new Set(["https://www.youtube-nocookie.com", "https://www.youtube.com"]);
@@ -76,30 +78,156 @@ export function parseYouTubeInfoDelivery(event, iframe) {
 }
 
 /**
- * Creates a YouTube embed iframe configured for full player controls and live `infoDelivery` tracking.
- * @param {Document} targetDoc
- * @param {{ src: string, title: string, widgetId: number, onLoadIframe?: (iframe: HTMLIFrameElement) => void }} options
- * @returns {HTMLIFrameElement}
+ * Builds the same-origin `/embed/video-pip.html` URL so the nested YouTube embed inside an `about:blank`
+ * Document PiP window receives a real HTTP `Referer` header and avoids YouTube Error 153.
+ * @param {{
+ *   videoId: string,
+ *   uiLang?: string,
+ *   videoLanguages?: string[],
+ *   start?: number,
+ *   title?: string,
+ *   widgetId?: number,
+ *   baseHref?: string,
+ * }} options
+ * @returns {string}
  */
-function createPipIframe(targetDoc, { src, title, widgetId, onLoadIframe }) {
-  const iframe = targetDoc.createElement("iframe");
-  iframe.className = "pip-video-iframe";
-  iframe.src = src;
-  iframe.title = title;
-  iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen";
-  iframe.referrerPolicy = "strict-origin-when-cross-origin";
-  iframe.allowFullscreen = true;
-  iframe.addEventListener("load", () => {
-    requestYouTubeListening(iframe, widgetId);
-    onLoadIframe?.(iframe);
+export function buildDocumentPipUrl({
+  videoId,
+  uiLang = "eng",
+  videoLanguages = [],
+  start = 0,
+  title = "",
+  widgetId = 1,
+  baseHref = "",
+}) {
+  const uiIso = uiLangToIso(uiLang);
+  const params = new URLSearchParams({
+    v: videoId,
+    hl: uiIso,
+    widgetId: String(Math.max(1, Math.floor(Number(widgetId) || 1))),
   });
-  return iframe;
+  if (Array.isArray(videoLanguages) && videoLanguages.length && !videoLanguages.includes(uiIso)) {
+    params.set("cc", "1");
+    params.set("cc_lang", uiIso);
+  }
+  const startSeconds = Math.max(0, Math.floor(Number(start) || 0));
+  if (startSeconds > 0) {
+    params.set("start", String(startSeconds));
+  }
+  if (title) {
+    params.set("title", title.slice(0, 200));
+  }
+  const base = baseHref || (typeof document !== "undefined" ? document.baseURI : "") || (typeof window !== "undefined" ? window.location.href : "https://unisearch.web.app/");
+  try {
+    const resolved = new URL("embed/video-pip.html", base);
+    resolved.search = params.toString();
+    return resolved.toString();
+  } catch {
+    return `/embed/video-pip.html?${params.toString()}`;
+  }
 }
 
 /**
- * Manages a native browser Document Picture-in-Picture window hosting the active YouTube embed.
- * Falls back gracefully (stays hidden) on browsers without Document PiP, where native browser PiP
- * controls remain available directly on the video.
+ * Binds a minimal scroll-triggered mini-player in the bottom-right corner of the viewport
+ * without reparenting the active iframe in the DOM.
+ * @param {{
+ *   slot: HTMLElement,
+ *   shell: HTMLElement,
+ *   onFloatChange?: (floating: boolean) => void,
+ * }} options
+ */
+export function createScrollMiniPlayer({ slot, shell, onFloatChange }) {
+  let armed = false;
+  let visible = false;
+  let dismissed = false;
+  let suspended = false;
+  let outOfView = false;
+  let floating = false;
+  const listeners = new AbortController();
+
+  function readStickyTop() {
+    const navHeight = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--nav-height")) || 64;
+    const card = slot.closest(".d-card");
+    const catOffset = card instanceof HTMLElement
+      ? (Number.parseFloat(getComputedStyle(card).getPropertyValue("--cover-video-sticky-offset")) || 0)
+      : 0;
+    return navHeight + catOffset;
+  }
+
+  function isSlotScrolledPastTop() {
+    const rect = slot.getBoundingClientRect();
+    if (rect.height <= 0) return false;
+    const ratio = outOfView ? 0.62 : 0.5;
+    return rect.top + rect.height * ratio <= readStickyTop();
+  }
+
+  function sync() {
+    const shouldFloat = armed && visible && !dismissed && !suspended && outOfView;
+    if (shouldFloat === floating) return;
+    floating = shouldFloat;
+    shell.classList.toggle("is-floating", floating);
+    onFloatChange?.(floating);
+  }
+
+  function checkScroll() {
+    if (!visible || !armed) return;
+    const nextOut = isSlotScrolledPastTop();
+    if (nextOut !== outOfView) {
+      outOfView = nextOut;
+      if (!outOfView) dismissed = false;
+      sync();
+    }
+  }
+
+  /** @type {IntersectionObserver | null} */
+  let observer = null;
+  if (typeof IntersectionObserver === "function") {
+    observer = new IntersectionObserver(() => checkScroll(), { threshold: [0, 0.25, 0.5, 1] });
+    observer.observe(slot);
+  }
+  window.addEventListener("scroll", checkScroll, { passive: true, signal: listeners.signal });
+  window.addEventListener("resize", checkScroll, { passive: true, signal: listeners.signal });
+
+  return {
+    arm() {
+      armed = true;
+      dismissed = false;
+      outOfView = isSlotScrolledPastTop();
+      sync();
+    },
+    disarm() {
+      armed = false;
+      dismissed = false;
+      sync();
+    },
+    /** @param {boolean} nextVisible */
+    setVisible(nextVisible) {
+      visible = Boolean(nextVisible);
+      outOfView = visible ? isSlotScrolledPastTop() : false;
+      sync();
+    },
+    /** @param {boolean} nextSuspended */
+    setSuspended(nextSuspended) {
+      suspended = Boolean(nextSuspended);
+      sync();
+    },
+    dismiss() {
+      dismissed = true;
+      sync();
+    },
+    isFloating: () => floating,
+    dispose() {
+      listeners.abort();
+      observer?.disconnect();
+      observer = null;
+      shell.classList.remove("is-floating");
+    },
+  };
+}
+
+/**
+ * Manages a native browser Document Picture-in-Picture window hosting the same-origin `/embed/video-pip.html`
+ * wrapper so YouTube receives a valid `Referer` (preventing Error 153) while still streaming live timecodes.
  * @param {{
  *   onOpenChange?: (open: boolean) => void,
  *   onClose?: (options: { resumeInline: boolean }) => void,
@@ -112,38 +240,24 @@ export function createDocumentPipController({ onOpenChange, onClose, onTimeUpdat
   let pipWindow = null;
   /** @type {HTMLIFrameElement | null} */
   let pipIframe = null;
-  /** @type {number | null} */
-  let retryTimer = null;
   let resumeOnClose = false;
   let suppressCloseCallback = false;
 
-  function clearRetry() {
-    if (retryTimer !== null) {
-      window.clearTimeout(retryTimer);
-      retryTimer = null;
-    }
-  }
-
   /**
-   * Mounts or replaces the YouTube iframe inside the open Document PiP window.
-   * @param {{ src: string, title: string, widgetId: number }} payload
+   * Mounts or updates the same-origin wrapper iframe inside the open Document PiP window.
+   * @param {{ wrapperSrc: string, title: string }} payload
    */
-  function mountIframeInPip({ src, title, widgetId }) {
+  function mountWrapperInPip({ wrapperSrc, title }) {
     if (!pipWindow || pipWindow.closed) return;
-    clearRetry();
     const doc = pipWindow.document;
     doc.title = title;
-    const iframe = createPipIframe(doc, {
-      src,
-      title,
-      widgetId,
-      onLoadIframe: (loaded) => {
-        retryTimer = window.setTimeout(() => {
-          if (pipIframe !== loaded || !pipWindow || pipWindow.closed) return;
-          requestYouTubeListening(loaded, widgetId);
-        }, 450);
-      },
-    });
+    const iframe = doc.createElement("iframe");
+    iframe.className = "pip-video-iframe";
+    iframe.src = wrapperSrc;
+    iframe.title = title;
+    iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen";
+    iframe.referrerPolicy = "strict-origin-when-cross-origin";
+    iframe.allowFullscreen = true;
     doc.body.innerHTML = "";
     doc.body.append(iframe);
     pipIframe = iframe;
@@ -151,19 +265,20 @@ export function createDocumentPipController({ onOpenChange, onClose, onTimeUpdat
 
   /** @param {MessageEvent} event */
   function handlePipMessage(event) {
-    const info = parseYouTubeInfoDelivery(event, pipIframe);
-    if (!info) return;
-    clearRetry();
-    if (typeof info.currentTime === "number" && Number.isFinite(info.currentTime)) {
-      onTimeUpdate?.(info.currentTime);
+    if (!pipIframe || event.source !== pipIframe.contentWindow) return;
+    const expectedOrigin = typeof window !== "undefined" ? window.location.origin : "";
+    if (expectedOrigin && event.origin && event.origin !== expectedOrigin) return;
+    const data = /** @type {Record<string, unknown> | null} */ (event.data && typeof event.data === "object" ? event.data : null);
+    if (!data || data.type !== "unisearch-pip-yt") return;
+    if (typeof data.currentTime === "number" && Number.isFinite(data.currentTime)) {
+      onTimeUpdate?.(data.currentTime);
     }
-    if (info.playerState === 0) {
+    if (data.playerState === 0) {
       onEnded?.();
     }
   }
 
   function handlePipClosed() {
-    clearRetry();
     const shouldResume = resumeOnClose;
     const silent = suppressCloseCallback;
     pipWindow = null;
@@ -179,14 +294,14 @@ export function createDocumentPipController({ onOpenChange, onClose, onTimeUpdat
     isOpen: () => Boolean(pipWindow && !pipWindow.closed),
     /**
      * Opens the native browser PiP window (must be called directly from a user click gesture).
-     * @param {{ src: string, title: string, widgetId: number }} payload
+     * @param {{ wrapperSrc: string, title: string }} payload
      * @returns {Promise<boolean>}
      */
     async open(payload) {
       const api = getDocumentPipApi();
       if (!api) return false;
       if (pipWindow && !pipWindow.closed) {
-        mountIframeInPip(payload);
+        mountWrapperInPip(payload);
         return true;
       }
       try {
@@ -205,18 +320,18 @@ export function createDocumentPipController({ onOpenChange, onClose, onTimeUpdat
         win.document.head.append(styleEl);
         win.addEventListener("message", handlePipMessage);
         win.addEventListener("pagehide", handlePipClosed, { once: true });
-        mountIframeInPip(payload);
+        mountWrapperInPip(payload);
         onOpenChange?.(true);
         return true;
       } catch {
-        // User or browser declined Document PiP; leave inline playback unaffected.
+        // User or browser declined Document PiP; keep inline playback unaffected.
         return false;
       }
     },
-    /** @param {{ src: string, title: string, widgetId: number }} payload */
+    /** @param {{ wrapperSrc: string, title: string }} payload */
     update(payload) {
       if (pipWindow && !pipWindow.closed) {
-        mountIframeInPip(payload);
+        mountWrapperInPip(payload);
       }
     },
     /** @param {{ resumeInline?: boolean, silent?: boolean }} [options] */
@@ -226,7 +341,6 @@ export function createDocumentPipController({ onOpenChange, onClose, onTimeUpdat
       suppressCloseCallback = Boolean(silent);
       const win = pipWindow;
       win.close();
-      // Mock windows in tests may not dispatch `pagehide` synchronously on `.close()`.
       if (pipWindow === win) {
         handlePipClosed();
       }

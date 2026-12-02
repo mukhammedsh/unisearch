@@ -171,13 +171,16 @@ class FrontendDevHandler(SimpleHTTPRequestHandler):
             self.wfile.write(payload)
 
     def _send_security_headers(self) -> None:
+        raw_path = urlsplit(self.path).path
+        is_pip_embed = raw_path in ("/embed/video-pip.html", "/embed/video-pip")
         self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("X-Frame-Options", "SAMEORIGIN" if is_pip_embed else "DENY")
         self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
         self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()")
+        frame_ancestors = "'self'" if is_pip_embed else "'none'"
         self.send_header(
             "Content-Security-Policy-Report-Only",
-            "default-src 'self'; connect-src 'self' http://127.0.0.1:* http://localhost:*; script-src 'self' 'sha256-CVvF3tNBc9I3R2PMh2zyrgWdsvvjzZzREOqw2vKxSEg=' https://unpkg.com; img-src 'self' data: http://127.0.0.1:* http://localhost:* https://unpkg.com https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://i.ytimg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; style-src-elem 'self' https://unpkg.com; style-src-attr 'unsafe-inline'; font-src 'self'; frame-src https://www.youtube-nocookie.com https://www.youtube.com; form-action 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'",
+            f"default-src 'self'; connect-src 'self' http://127.0.0.1:* http://localhost:*; script-src 'self' 'sha256-CVvF3tNBc9I3R2PMh2zyrgWdsvvjzZzREOqw2vKxSEg=' https://unpkg.com; img-src 'self' data: http://127.0.0.1:* http://localhost:* https://unpkg.com https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://i.ytimg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; style-src-elem 'self' https://unpkg.com; style-src-attr 'unsafe-inline'; font-src 'self'; frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com; form-action 'self'; base-uri 'self'; frame-ancestors {frame_ancestors}; object-src 'none'",
         )
 
 

@@ -138,30 +138,40 @@ test("video mode supports flag language dropdown, fallback (kk -> ru), sticky ca
   await expect(iframe).toHaveCount(1);
   await expect(iframe).toHaveAttribute("src", /^https:\/\/www\.youtube-nocookie\.com\/embed\/dQw4w9WgXcQ\?/);
 
-  // Clicking the native Mini-player button opens a real Chromium Document PiP window and shows the in-cover placeholder.
-  const pipPagePromise = page.context().waitForEvent("page");
-  await pipTrigger.click();
-  const pipPage = await pipPagePromise;
-  await expect(cover.locator(".d-cover-video")).toHaveClass(/\bhas-document-pip\b/);
-  await expect(cover.locator(".d-cover-video-pip-placeholder")).toBeVisible();
-  await expect(pipPage.locator(".pip-video-iframe")).toHaveAttribute(
-    "src",
-    /^https:\/\/www\.youtube-nocookie\.com\/embed\/dQw4w9WgXcQ\?/,
-  );
-
-  // Scroll down -> sticky category bar stays pinned cleanly above .d-tabs-nav without overlapping.
+  // Scroll down -> minimal scroll mini-player floats in bottom-right corner with square 28x28 buttons,
+  // and sticky category bar stays pinned cleanly above .d-tabs-nav without overlapping.
+  const shell = cover.locator(".d-cover-video-shell");
   await page.evaluate(() => window.scrollTo(0, 650));
+  await expect(shell).toHaveClass(/\bis-floating\b/);
+  await expect.poll(async () => Math.round((await shell.boundingBox()).width)).toBe(340);
+  const miniCloseBox = await shell.locator('[data-pip-action="close"]').boundingBox();
+  expect(Math.round(miniCloseBox.width)).toBe(28);
+  expect(Math.round(miniCloseBox.height)).toBe(28);
+
   const catBox = await page.locator(".d-cover-video-categories").boundingBox();
   const tabsNavBox = await page.locator(".d-tabs-nav").boundingBox();
   expect(catBox.y).toBeGreaterThanOrEqual(50);
   expect(tabsNavBox.y).toBeGreaterThanOrEqual(catBox.y + catBox.height - 1);
 
-  // Switching category from the sticky bar while Document PiP is open updates the PiP iframe directly.
+  // Hand off from the scroll mini-player into a real Chromium Document PiP window via same-origin wrapper (preserves Referer).
+  const pipReferers = [];
+  page.context().on("request", (req) => {
+    if (req.url().includes("youtube-nocookie.com/embed/")) {
+      pipReferers.push({ url: req.url(), referer: req.headers()["referer"] || "" });
+    }
+  });
+  const pipPagePromise = page.context().waitForEvent("page");
+  await shell.locator('[data-pip-action="popout"]').click();
+  const pipPage = await pipPagePromise;
+  await expect(shell).not.toHaveClass(/\bis-floating\b/);
+  await expect(cover.locator(".d-cover-video")).toHaveClass(/\bhas-document-pip\b/);
+  await expect(cover.locator(".d-cover-video-pip-placeholder")).toBeVisible();
+  await expect(pipPage.locator(".pip-video-iframe")).toHaveAttribute("src", /\/embed\/video-pip\.html\?.*v=dQw4w9WgXcQ/);
+  await expect.poll(() => pipReferers.some((entry) => entry.url.includes("dQw4w9WgXcQ") && /^http:\/\/127\.0\.0\.1:5510\//.test(entry.referer))).toBe(true);
+
+  // Switching category from the sticky bar while Document PiP is open updates the wrapper iframe directly.
   await page.locator('.d-cover-video-categories [data-video-category="student_life"]').click();
-  await expect(pipPage.locator(".pip-video-iframe")).toHaveAttribute(
-    "src",
-    /^https:\/\/www\.youtube-nocookie\.com\/embed\/M7lc1UVf-VE\?/,
-  );
+  await expect(pipPage.locator(".pip-video-iframe")).toHaveAttribute("src", /\/embed\/video-pip\.html\?.*v=M7lc1UVf-VE/);
 
   // Returning to the page closes Document PiP and resumes inline playback.
   await page.evaluate(() => window.scrollTo(0, 0));

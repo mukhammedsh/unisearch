@@ -67,7 +67,23 @@ export function createVideoStage(cover, { pipSupported = false } = {}) {
         <span class="d-cover-video-pip-placeholder-text">${escapeHtml(t("university.video.pip_active_notice", "Playing in mini-player"))}</span>
         <button type="button" class="ui-btn ui-btn--sm d-cover-video-pip-dock-btn" data-pip-action="dock">${escapeHtml(t("university.video.pip_dock", "Return here"))}</button>
       </div>
-      <div class="d-cover-video-frame"></div>
+      <div class="d-cover-video-shell">
+        <div class="d-cover-video-mini-bar">
+          <span class="d-cover-video-mini-title"></span>
+          <div class="d-cover-video-mini-actions">
+            <button type="button" class="ui-btn ui-btn--icon d-cover-video-mini-btn" data-pip-action="popout"${pipTriggerHidden} aria-label="${escapeHtmlAttr(t("university.video.pip_open", "Mini-player"))}" title="${escapeHtmlAttr(t("university.video.pip_open", "Mini-player"))}">
+              ${heroIcon("window", "ui-icon ui-icon--16")}
+            </button>
+            <button type="button" class="ui-btn ui-btn--icon d-cover-video-mini-btn" data-pip-action="return" aria-label="${escapeHtmlAttr(t("university.video.pip_return", "Back to video"))}" title="${escapeHtmlAttr(t("university.video.pip_return", "Back to video"))}">
+              ${heroIcon("arrow-up", "ui-icon ui-icon--16")}
+            </button>
+            <button type="button" class="ui-btn ui-btn--icon d-cover-video-mini-btn" data-pip-action="close" aria-label="${escapeHtmlAttr(t("university.video.pip_close", "Close mini-player"))}" title="${escapeHtmlAttr(t("university.video.pip_close", "Close mini-player"))}">
+              ${heroIcon("x-mark", "ui-icon ui-icon--16")}
+            </button>
+          </div>
+        </div>
+        <div class="d-cover-video-frame"></div>
+      </div>
     </div>
     <div class="d-cover-video-top-controls">
       <button type="button" class="ui-btn ui-btn--sm ui-btn--icon d-cover-video-pip-trigger" data-pip-action="toggle-pip"${pipTriggerHidden} aria-pressed="false" aria-label="${escapeHtmlAttr(t("university.video.pip_open", "Mini-player"))}" title="${escapeHtmlAttr(t("university.video.pip_open", "Mini-player"))}">
@@ -103,6 +119,11 @@ export function createVideoStage(cover, { pipSupported = false } = {}) {
     categoryBar,
     card: /** @type {HTMLElement | null} */ (cover.closest(".d-card")),
     slot: /** @type {HTMLElement} */ (stage.querySelector(".d-cover-video-slot")),
+    shell: /** @type {HTMLElement} */ (stage.querySelector(".d-cover-video-shell")),
+    miniTitle: /** @type {HTMLElement} */ (stage.querySelector(".d-cover-video-mini-title")),
+    miniPopoutBtn: /** @type {HTMLButtonElement} */ (stage.querySelector('[data-pip-action="popout"]')),
+    miniReturnBtn: /** @type {HTMLButtonElement} */ (stage.querySelector('[data-pip-action="return"]')),
+    miniCloseBtn: /** @type {HTMLButtonElement} */ (stage.querySelector('[data-pip-action="close"]')),
     pipPlaceholder: /** @type {HTMLElement} */ (stage.querySelector(".d-cover-video-pip-placeholder")),
     pipPlaceholderText: /** @type {HTMLElement} */ (stage.querySelector(".d-cover-video-pip-placeholder-text")),
     pipDockBtn: /** @type {HTMLButtonElement} */ (stage.querySelector('[data-pip-action="dock"]')),

@@ -1,5 +1,5 @@
 // @ts-check
-/* cover-video.js - Controller for university cover YouTube gallery, state persistence, live timecode, and native Document PiP */
+/* cover-video.js - Controller for university cover YouTube gallery, state memory, scroll mini-player, and Document PiP */
 
 import { getCurrentLanguage, tFormat } from "../../i18n.js";
 import {
@@ -9,7 +9,9 @@ import {
   resolveAvailableLanguages,
 } from "./cover-video-data.js";
 import {
+  buildDocumentPipUrl,
   createDocumentPipController,
+  createScrollMiniPlayer,
   isDocumentPipSupported,
   parseYouTubeInfoDelivery,
   requestYouTubeListening,
@@ -78,14 +80,16 @@ function bindYouTubeMessageBridge({ getIframe, onTimeUpdate, onStateChange, sign
 }
 
 /**
- * Encapsulates inline YouTube iframe lifecycle and throttled timecode persistence.
+ * Encapsulates inline YouTube iframe lifecycle, scroll mini-player arming, and throttled timecode persistence.
  * @param {{
  *   frame: HTMLElement,
+ *   miniTitle: HTMLElement,
+ *   scrollMini: ReturnType<typeof createScrollMiniPlayer>,
  *   widgetId: number,
  *   signal: AbortSignal,
  * }} options
  */
-function createInlinePlayback({ frame, widgetId, signal }) {
+function createInlinePlayback({ frame, miniTitle, scrollMini, widgetId, signal }) {
   let mounted = false;
   let activeVideoId = "";
   let lastKnownTime = 0;
@@ -136,6 +140,7 @@ function createInlinePlayback({ frame, widgetId, signal }) {
       if (playerState === 0) {
         if (activeVideoId) clearVideoProgress(activeVideoId);
         lastKnownTime = 0;
+        scrollMini.disarm();
       } else if (playerState === 2) {
         flushTimecode();
       }
@@ -159,6 +164,11 @@ function createInlinePlayback({ frame, widgetId, signal }) {
     clearProgress(videoId) {
       if (videoId) clearVideoProgress(videoId);
       lastKnownTime = 0;
+    },
+    pauseAndDismissMini() {
+      sendYouTubeCommand(activeIframe, "pauseVideo");
+      flushTimecode();
+      scrollMini.dismiss();
     },
     /**
      * @param {NormalizedUniversityVideo} video
@@ -187,6 +197,8 @@ function createInlinePlayback({ frame, widgetId, signal }) {
       activeVideoId = video.id;
       lastKnownTime = start;
       mounted = true;
+      miniTitle.textContent = title;
+      scrollMini.arm();
     },
     stop() {
       clearListeningRetry();
@@ -196,6 +208,7 @@ function createInlinePlayback({ frame, widgetId, signal }) {
       mounted = false;
       activeVideoId = "";
       lastKnownTime = 0;
+      scrollMini.disarm();
     },
   };
 }
@@ -223,13 +236,14 @@ function resolveInitialGalleryState(universityId, allVideos, availableLanguages)
 }
 
 /**
- * Builds the YouTube embed URL, localized title, and resume timecode for a video entry.
+ * Builds the inline YouTube URL, same-origin Document PiP wrapper URL, localized title, and resume timecode.
  * @param {NormalizedUniversityVideo} video
  * @param {{ selectedLanguage: string, universityName: string, widgetId: number }} meta
  */
 function createEmbedPayload(video, { selectedLanguage, universityName, widgetId }) {
   const uiLang = getCurrentLanguage();
   const start = readVideoProgress(video.id);
+  const title = displayVideoTitle(video, uiLang, selectedLanguage, universityName);
   return {
     src: buildYouTubeEmbedUrl(video.id, {
       uiLang,
@@ -237,10 +251,63 @@ function createEmbedPayload(video, { selectedLanguage, universityName, widgetId 
       origin: typeof window !== "undefined" ? window.location.origin : "",
       start,
     }),
-    title: displayVideoTitle(video, uiLang, selectedLanguage, universityName),
+    wrapperSrc: buildDocumentPipUrl({
+      videoId: video.id,
+      uiLang,
+      videoLanguages: video.languages,
+      start,
+      title,
+      widgetId,
+    }),
+    title,
     start,
-    widgetId,
   };
+}
+
+/**
+ * Wires stage navigation, scroll mini-player buttons, Document PiP trigger, and sticky category tabs.
+ * @param {{
+ *   cover: HTMLElement,
+ *   ui: ReturnType<typeof createVideoStage>,
+ *   signal: AbortSignal,
+ *   onStep: (direction: number) => boolean,
+ *   onToggleDocumentPip: () => void,
+ *   onDockDocumentPip: () => void,
+ *   onCloseScrollMini: () => void,
+ *   onSelectCategory: (category: string) => void,
+ *   onLanguageChanged: () => void,
+ *   isPlaybackActive: () => boolean,
+ * }} options
+ */
+function bindGalleryControls({
+  cover,
+  ui,
+  signal,
+  onStep,
+  onToggleDocumentPip,
+  onDockDocumentPip,
+  onCloseScrollMini,
+  onSelectCategory,
+  onLanguageChanged,
+  isPlaybackActive,
+}) {
+  ui.prevBtn.addEventListener("click", () => onStep(-1), { signal });
+  ui.nextBtn.addEventListener("click", () => onStep(1), { signal });
+  ui.pipTriggerBtn.addEventListener("click", onToggleDocumentPip, { signal });
+  ui.miniPopoutBtn.addEventListener("click", onToggleDocumentPip, { signal });
+  ui.pipDockBtn.addEventListener("click", onDockDocumentPip, { signal });
+  ui.miniReturnBtn.addEventListener("click", () => {
+    const behavior = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ? "auto" : "smooth";
+    cover.scrollIntoView({ behavior, block: "start" });
+  }, { signal });
+  ui.miniCloseBtn.addEventListener("click", onCloseScrollMini, { signal });
+  ui.categoryBar.addEventListener("click", (event) => {
+    const tab = event.target instanceof Element ? event.target.closest("[data-video-category]") : null;
+    if (tab instanceof HTMLElement) onSelectCategory(tab.dataset.videoCategory || "all");
+  }, { signal });
+  bindFacadeSwipe(ui.frame, isPlaybackActive, onStep, signal);
+  window.addEventListener("resize", () => syncStickyCategoryOffset(ui.card, ui.categoryBar), { passive: true, signal });
+  window.addEventListener("languageChanged", onLanguageChanged, { signal });
 }
 
 /**
@@ -259,7 +326,12 @@ export function mountCoverVideo(cover, { universityId = "", videos, universityNa
   const widgetId = ++videoSelectCounter;
   const selectId = `${VIDEO_LANG_SELECT_PREFIX}-${widgetId}`;
   const ui = createVideoStage(cover, { pipSupported: isDocumentPipSupported() });
-  const playback = createInlinePlayback({ frame: ui.frame, widgetId, signal: listeners.signal });
+  const scrollMini = createScrollMiniPlayer({
+    slot: ui.slot,
+    shell: ui.shell,
+    onFloatChange: (isFloating) => ui.stage.classList.toggle("has-floating-video", isFloating),
+  });
+  const playback = createInlinePlayback({ frame: ui.frame, miniTitle: ui.miniTitle, scrollMini, widgetId, signal: listeners.signal });
 
   const initial = resolveInitialGalleryState(universityId, allVideos, availableLanguages);
   let visible = false;
@@ -274,15 +346,17 @@ export function mountCoverVideo(cover, { universityId = "", videos, universityNa
     return list[currentIndex];
   };
 
-  const buildEmbedPayload = (/** @type {NormalizedUniversityVideo} */ video) => createEmbedPayload(video, {
+  const buildPayload = (/** @type {NormalizedUniversityVideo} */ video) => createEmbedPayload(video, {
     selectedLanguage,
     universityName,
     widgetId,
   });
 
-  let syncPipUi = () => {};
   const documentPip = createDocumentPipController({
-    onOpenChange: () => syncPipUi(),
+    onOpenChange: (isOpen) => {
+      scrollMini.setSuspended(isOpen);
+      syncPipTriggerState({ ...ui, isOpen });
+    },
     onTimeUpdate: (seconds) => {
       const video = currentVideo();
       if (video) playback.recordExternalTime(video.id, seconds);
@@ -299,14 +373,7 @@ export function mountCoverVideo(cover, { universityId = "", videos, universityNa
     },
   });
 
-  syncPipUi = () => syncPipTriggerState({
-    stage: ui.stage,
-    pipTriggerBtn: ui.pipTriggerBtn,
-    pipPlaceholder: ui.pipPlaceholder,
-    pipPlaceholderText: ui.pipPlaceholderText,
-    pipDockBtn: ui.pipDockBtn,
-    isOpen: documentPip.isOpen(),
-  });
+  const syncPipUi = () => syncPipTriggerState({ ...ui, isOpen: documentPip.isOpen() });
 
   const persistSelection = () => writeUniversityVideoState(universityId, {
     language: userPickedLanguage ? selectedLanguage : "",
@@ -317,7 +384,7 @@ export function mountCoverVideo(cover, { universityId = "", videos, universityNa
   function startPlayback() {
     const video = currentVideo();
     if (!video || disposed) return;
-    const payload = buildEmbedPayload(video);
+    const payload = buildPayload(video);
     if (documentPip.isOpen()) {
       documentPip.update(payload);
       return;
@@ -331,7 +398,7 @@ export function mountCoverVideo(cover, { universityId = "", videos, universityNa
     ui.countEl.textContent = list.length ? `${currentIndex + 1} / ${list.length}` : "";
     if (documentPip.isOpen()) {
       const video = currentVideo();
-      if (video) documentPip.update(buildEmbedPayload(video));
+      if (video) documentPip.update(buildPayload(video));
       return;
     }
     if (playback.isMounted()) {
@@ -351,6 +418,16 @@ export function mountCoverVideo(cover, { universityId = "", videos, universityNa
     syncStickyCategoryOffset(ui.card, ui.categoryBar);
   };
 
+  const switchLanguage = (/** @type {string} */ nextLang, /** @type {boolean} */ explicit) => {
+    if (!nextLang || nextLang === selectedLanguage) return;
+    if (explicit) userPickedLanguage = true;
+    selectedLanguage = nextLang;
+    selectedCategory = "all";
+    currentIndex = 0;
+    documentPip.close({ resumeInline: false, silent: true });
+    playback.stop();
+  };
+
   function renderAll() {
     renderLanguageControl({
       langHost: ui.langHost,
@@ -360,12 +437,7 @@ export function mountCoverVideo(cover, { universityId = "", videos, universityNa
       selectedLanguage,
       onSelectLanguage: (nextLang) => {
         if (nextLang === selectedLanguage) return;
-        userPickedLanguage = true;
-        selectedLanguage = nextLang;
-        selectedCategory = "all";
-        currentIndex = 0;
-        documentPip.close({ resumeInline: false, silent: true });
-        playback.stop();
+        switchLanguage(nextLang, true);
         renderAll();
         persistSelection();
       },
@@ -390,47 +462,39 @@ export function mountCoverVideo(cover, { universityId = "", videos, universityNa
     return true;
   }
 
-  ui.prevBtn.addEventListener("click", () => step(-1), { signal: listeners.signal });
-  ui.nextBtn.addEventListener("click", () => step(1), { signal: listeners.signal });
-  ui.pipDockBtn.addEventListener("click", () => documentPip.close({ resumeInline: true }), { signal: listeners.signal });
-  ui.pipTriggerBtn.addEventListener("click", async () => {
-    if (documentPip.isOpen()) {
-      documentPip.close({ resumeInline: true });
-      return;
-    }
-    const video = currentVideo();
-    if (!video || disposed) return;
-    playback.stop();
-    const opened = await documentPip.open(buildEmbedPayload(video));
-    if (!opened && !disposed) renderStageMedia();
-  }, { signal: listeners.signal });
-  ui.categoryBar.addEventListener("click", (event) => {
-    const tab = event.target instanceof Element ? event.target.closest("[data-video-category]") : null;
-    const nextCategory = tab instanceof HTMLElement ? tab.dataset.videoCategory || "all" : "";
-    if (!nextCategory || nextCategory === selectedCategory) return;
-    selectedCategory = nextCategory;
-    currentIndex = 0;
-    renderCategories();
-    renderStageMedia();
-    persistSelection();
-  }, { signal: listeners.signal });
-
-  bindFacadeSwipe(ui.frame, () => playback.isMounted() || documentPip.isOpen(), step, listeners.signal);
-  window.addEventListener("resize", () => syncStickyCategoryOffset(ui.card, ui.categoryBar), { passive: true, signal: listeners.signal });
-  window.addEventListener("languageChanged", () => {
-    if (disposed) return;
-    if (!userPickedLanguage) {
-      const nextDefault = pickDefaultVideoLanguage(availableLanguages, getCurrentLanguage());
-      if (nextDefault && nextDefault !== selectedLanguage) {
-        selectedLanguage = nextDefault;
-        selectedCategory = "all";
-        currentIndex = 0;
-        documentPip.close({ resumeInline: false, silent: true });
-        playback.stop();
+  bindGalleryControls({
+    cover,
+    ui,
+    signal: listeners.signal,
+    onStep: step,
+    onToggleDocumentPip: async () => {
+      if (documentPip.isOpen()) {
+        documentPip.close({ resumeInline: true });
+        return;
       }
-    }
-    renderAll();
-  }, { signal: listeners.signal });
+      const video = currentVideo();
+      if (!video || disposed) return;
+      playback.stop();
+      const opened = await documentPip.open(buildPayload(video));
+      if (!opened && !disposed) renderStageMedia();
+    },
+    onDockDocumentPip: () => documentPip.close({ resumeInline: true }),
+    onCloseScrollMini: playback.pauseAndDismissMini,
+    onSelectCategory: (nextCategory) => {
+      if (nextCategory === selectedCategory) return;
+      selectedCategory = nextCategory;
+      currentIndex = 0;
+      renderCategories();
+      renderStageMedia();
+      persistSelection();
+    },
+    isPlaybackActive: () => playback.isMounted() || documentPip.isOpen(),
+    onLanguageChanged: () => {
+      if (disposed) return;
+      if (!userPickedLanguage) switchLanguage(pickDefaultVideoLanguage(availableLanguages, getCurrentLanguage()) || "", false);
+      renderAll();
+    },
+  });
 
   renderAll();
 
@@ -441,12 +505,14 @@ export function mountCoverVideo(cover, { universityId = "", videos, universityNa
       ui.stage.hidden = false;
       cover.classList.add("is-cover-video");
       renderCategories();
+      scrollMini.setVisible(true);
     },
     hide() {
       if (disposed) return;
       visible = false;
       documentPip.close({ resumeInline: false, silent: true });
       playback.stop();
+      scrollMini.setVisible(false);
       ui.stage.hidden = true;
       ui.categoryBar.hidden = true;
       syncStickyCategoryOffset(ui.card, ui.categoryBar);
@@ -458,6 +524,7 @@ export function mountCoverVideo(cover, { universityId = "", videos, universityNa
       visible = false;
       documentPip.dispose();
       playback.stop();
+      scrollMini.dispose();
       listeners.abort();
       cover.classList.remove("is-cover-video");
       ui.stage.remove();
