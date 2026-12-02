@@ -25,7 +25,7 @@ flowchart TD
         Routers["API Routers\n(catalog, reviewed admissions, exams, languages, currency, health, operations)"]
         UniFit["UniFit Composite Engine\n(Personalized Ranking, Sliders)"]
         RequirementsMatch["Minimum requirements match\n(Published Requirements Fit)"]
-        ML["ML Semantic Service\n(multilingual-e5 Embeddings, Vector Cosine)"]
+        ML["ML Semantic Service\n(Precomputed Vectors + Gemini Embeddings API)"]
     end
 
     subgraph Persistence ["Data & Cache Layer"]
@@ -38,7 +38,7 @@ flowchart TD
         CDN["unpkg\n(Pinned Leaflet assets)"]
         Tiles["OpenStreetMap\n(Map tiles)"]
         Rates["ExchangeRate-API\n(Currency rates)"]
-        ModelRegistry["Hugging Face Hub\n(Model weights, when needed)"]
+        EmbeddingsAPI["Google Gemini Embeddings API\n(Short interest queries, when enabled)"]
         Telemetry["Sentry\n(Optional telemetry)"]
     end
 
@@ -54,7 +54,7 @@ flowchart TD
     UI --> CDN
     UI --> Tiles
     Routers --> Rates
-    ML --> ModelRegistry
+    ML --> EmbeddingsAPI
     Routers -.-> Telemetry
 ```
 
@@ -71,7 +71,7 @@ flowchart TD
 | Browser to unpkg and OpenStreetMap | The map loads version-pinned Leaflet assets from unpkg and map tiles from OpenStreetMap. Tile requests use catalog coordinates; applicant profile data is not sent to these providers. |
 | FastAPI to ExchangeRate-API | When currency-rate retrieval is enabled, the backend requests exchange rates from the configured `CURRENCY_RATES_API_URL`. The request contains currency-rate parameters, not applicant profile evidence. |
 | FastAPI to Redis | When configured, Redis stores bounded cache entries. Redis is not the authoritative catalog and can be disabled or unavailable without making it the source of application data. |
-| FastAPI to Hugging Face Hub | The configured sentence-transformer model (default `intfloat/multilingual-e5-base`) may be downloaded during initialization if it is not already available. Embedding inference runs in the backend; applicant profiles are not sent to the model registry. |
+| FastAPI to Google Gemini Embeddings API | When semantic interest matching is enabled and a query misses the in-memory LRU cache, the backend sends only the normalized interest query string to the configured Gemini Embeddings endpoint (default `gemini-embedding-001`) and compares it locally against precomputed university vectors (`backend/data/university_embeddings.json`). Full applicant profiles are never sent. |
 | FastAPI to Sentry | If `SENTRY_DSN` is configured, the backend sends filtered error and transaction telemetry. Default PII and local-variable capture are disabled, and sensitive fields are scrubbed before transmission. |
 | Release workflow to GitHub | GitHub Actions builds versioned ZIP assets and a backend container image, publishes them to GitHub Releases and GHCR, and creates build-provenance attestations. |
 
@@ -204,11 +204,11 @@ Minimum requirements match reports the percentage of evaluable, published academ
 
 The user-facing name has changed; internal scoring and saved-state identifiers remain supported. For reviewed institutions, `POST /universities/{university_id}/admissions-context` returns a source-backed assessment for the selected study option, application route, and applicant context. UniFit ranking evaluates requirements fit internally via `ai_scoring.py` and `scoring_requirements.py` (`estimate_uni_chance`); the standalone `/uni-chance` HTTP route is retired. Missing required evidence, unresolved numeric applicability, an unsupported numeric minimum, an unreviewed route, or a route with no measurable published minimums produces no percentage. A known unmet measurable minimum may produce zero. Published admitted-score ranges and acceptance rates remain separate context and do not generate or adjust this percentage. See the [admissions product model](admissions-product-model.md#scoring-meaning-and-unresolved-decisions) and [runtime contract](admissions-runtime-contract.md) for its evidence and response contract.
 
-### C. ML Semantic Matching (`multilingual-e5`)
-Implemented in `backend/app/services/ml_scoring.py`:
-* Uses dense multilingual sentence embeddings; the default model is `intfloat/multilingual-e5-base`, configurable through `ML_SEMANTIC_EMBEDDINGS_MODEL`.
-* Enables multilingual semantic query expansion (e.g. an applicant querying in Russian or Kazakh naturally matches English and German program descriptions).
-* **Unavailable Mode:** If the model or PyTorch is disabled or unavailable, the API reports `unavailable` mode. It does not silently substitute lexical matching for a missing semantic result.
+### C. ML Semantic Matching (Gemini Embeddings)
+Implemented in `backend/app/services/ml_scoring.py` and `backend/app/services/gemini_embeddings.py`:
+* Uses precomputed L2-normalized university vectors stored in `backend/data/university_embeddings.json` (built via `npm run build:embeddings`) and embeds short user interest queries on demand via Google Gemini Embeddings (default `gemini-embedding-001`, configurable through `ML_SEMANTIC_EMBEDDINGS_MODEL`), with an in-memory LRU query cache.
+* Enables multilingual semantic query matching (e.g. an applicant querying in Russian or Kazakh naturally matches English and German program descriptions) without loading PyTorch or transformer weights into backend memory.
+* **Unavailable Mode:** If semantic embeddings are disabled, `GEMINI_API_KEY` or `university_embeddings.json` is missing, or the upstream API request fails or times out, the API reports `unavailable` mode. It does not silently substitute lexical matching for a missing semantic result.
 
 ---
 

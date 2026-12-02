@@ -27,7 +27,7 @@
 - Keep user-facing text in the JSON namespaces under `frontend/Localization/{eng,rus,kaz}/`; keys shared by several routes go in `common.json`. Do not hardcode interface copy. Keep keys aligned. After changing locale files, run `npm run fix:i18n` and `npm run check:i18n`.
 - Use the frontend runtime configuration for API URLs and Heroicons through `frontend/javascript/icons.js`.
 - UniFit ranking lives in `backend/app/services/ai_scoring.py`. Never present a score as admission probability, and never turn missing evidence into zero; follow the scoring contract in [the admissions product model](docs/admissions-product-model.md).
-- ML ranking is in `backend/app/services/ml_scoring.py` with multilingual-e5 embeddings. If unavailable, report `unavailable`; do not silently fall back to lexical matching.
+- ML ranking is in `backend/app/services/ml_scoring.py` using precomputed university vectors (`backend/data/university_embeddings.json`) and Google Gemini Embeddings (`gemini-embedding-001`) for interest queries. If unavailable, report `unavailable`; do not silently fall back to lexical matching.
 
 ## Verification
 

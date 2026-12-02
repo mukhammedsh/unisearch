@@ -1684,6 +1684,12 @@ def main() -> None:
         max_urls_per_university=max_urls_per_uni,
     )
 
+    from build_university_embeddings import audit_embeddings_file
+
+    emb_errors, emb_warnings = audit_embeddings_file(data_path=data_path)
+    errors.extend(emb_errors)
+    warnings.extend(emb_warnings)
+
     print(f"Dataset: {data_path}")
     print(f"Errors: {len(errors)}")
     print(f"Warnings: {len(warnings)}")

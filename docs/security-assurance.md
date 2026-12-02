@@ -8,7 +8,7 @@ Following NIST IR 7608 and OpenSSF guidelines, this document articulates our thr
 
 ## 1. Context and Threat Model
 
-UniSearch is an open-source academic search and comparison application for undergraduate, master's, doctoral, and professional study. It has a static Vanilla JavaScript frontend, a Python FastAPI API, a source-controlled JSON catalog, optional Redis caching, and an optional multilingual-e5 embedding model. Visitors can browse without an account. When an applicant requests a personalized calculation, the selected profile evidence is sent to the API for that request; UniSearch does not keep a server-side account or profile database.
+UniSearch is an open-source academic search and comparison application for undergraduate, master's, doctoral, and professional study. It has a static Vanilla JavaScript frontend, a Python FastAPI API, a source-controlled JSON catalog, optional Redis caching, and optional semantic interest matching backed by precomputed vectors and the Google Gemini Embeddings API. Visitors can browse without an account. When an applicant requests a personalized calculation, the selected profile evidence is sent to the API for that request; UniSearch does not keep a server-side account or profile database.
 
 ### 1.1 Asset Inventory & Critical Claims
 * **Asset 1: Integrity of the University Catalog.** Tuition, admission requirements, and deadlines must remain tied to official sources and protected from unreviewed changes. Catalog coverage is incomplete and must not be presented as exhaustive.
@@ -53,7 +53,7 @@ flowchart LR
     subgraph AppBoundary ["Trust Boundary 2: Application Layer"]
         MW["Security Middleware\n(128 KiB Limit, Rate Limiter, Proxy Guard)"]
         Routers["FastAPI Routers & Pydantic V2\n(Strict Schema Validation)"]
-        Engine["Scoring Engines\n(UniFit, UniChance, ML multilingual-e5)"]
+        Engine["Scoring Engines\n(UniFit, UniChance, Gemini Semantic Match)"]
     end
 
     subgraph DataBoundary ["Trust Boundary 3: Storage & Persistence"]
@@ -63,7 +63,7 @@ flowchart LR
 
     subgraph ThirdParty ["Trust Boundary 4: External Providers"]
         Rates["Configured currency-rate provider"]
-        Model["Hugging Face model registry"]
+        Model["Google Gemini Embeddings API"]
         Map["unpkg and OpenStreetMap"]
         Sentry["Optional Sentry telemetry"]
     end
@@ -99,7 +99,7 @@ UniSearch applies fundamental secure design principles across every layer:
    * Multiple concentric verification layers: Edge TLS termination → Body size middleware → Sliding-window rate limiting → Pydantic V2 strict type validation → Domain engine boundary bounds checking.
 3. **Fail-Safe Defaults & Graceful Degradation:**
    * If Redis is unreachable, the system automatically falls back to in-memory computation without crashing or failing requests (`app/core/redis_store.py`).
-   * If neural embeddings or PyTorch are disabled (`ML_SEMANTIC_EMBEDDINGS_ENABLED=0`) or unavailable, the system reports `unavailable` mode without silently substituting lexical results.
+   * If semantic embeddings are disabled (`ML_SEMANTIC_EMBEDDINGS_ENABLED=0`), unconfigured, or unreachable, the system reports `unavailable` mode without silently substituting lexical results.
 4. **Stateless Privacy-First Architecture:**
    * UniSearch maintains zero server-side user sessions, zero passwords, and zero personal applicant profiles in databases.
    * Profiles and favorites persist in browser `localStorage`. Selected profile evidence is sent to the API for a requested calculation, but is not persisted as a server-side account or applicant profile.
