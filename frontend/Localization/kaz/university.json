@@ -1167,6 +1167,7 @@
   "university.cover_credit.unknown_author": "Авторы көрсетілмеген",
   "university.cover.photo": "Фото",
   "university.cover.recenter": "Кампусқа оралу",
+  "university.cover.video": "Бейне",
   "university.cover.view_switch": "Мұқаба көрінісі",
   "university.coverage.level.mba": "MBA",
   "university.coverage.level.professional": "Кәсіби бағдарламалар",
@@ -2155,5 +2156,18 @@
   "university.deadlines.applicant_category.graduate_applicant": "Осы магистратура бағдарламасына түсетін үміткерлер",
   "university.deadlines.applicant_category.doctoral_applicant": "Осы докторантура бағдарламасына түсетін үміткерлер",
   "university.deadlines.applicant_category.partner_or_affiliate_school_student_or_graduate": "MIT Sloan серіктес немесе байланысты мектептерінің қазіргі студенттері мен түлектері",
-  "university.deadlines.applicant_category.current_mit_course_18_or_18_c_undergraduate": "MIT бакалавриатында математика бойынша оқитын студенттер (Course 18 немесе 18-C)"
+  "university.deadlines.applicant_category.current_mit_course_18_or_18_c_undergraduate": "MIT бакалавриатында математика бойынша оқитын студенттер (Course 18 немесе 18-C)",
+  "university.video.categories_aria": "Бейне санаттары",
+  "university.video.category_all": "Барлығы",
+  "university.video.fallback_title": "{name} бейнесі",
+  "university.video.language_label": "Бейне тілі",
+  "university.video.multi_audio": "Бірнеше аудиожол",
+  "university.video.next": "Келесі бейне",
+  "university.video.open_youtube": "YouTube-та көру",
+  "university.video.pip_close": "Шағын плеерді жабу",
+  "university.video.pip_resize": "Шағын плеер өлшемін өзгерту",
+  "university.video.pip_return": "Бейнеге оралу",
+  "university.video.play_aria": "Бейнені ойнату: {title}",
+  "university.video.position": "{total} бейненің {current}-сі",
+  "university.video.previous": "Алдыңғы бейне"
 }

@@ -207,7 +207,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--include-assets",
         action="store_true",
-        help="Copy university_assets (campus covers, gallery, credits.json) into the snapshot.",
+        help="Copy university_assets (campus covers, gallery, credits.json, videos.json) into the snapshot.",
     )
     args = parser.parse_args(argv)
     summary = build_static_snapshot(args.output_dir, include_assets=args.include_assets)

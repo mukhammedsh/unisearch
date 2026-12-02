@@ -6,6 +6,7 @@ All notable changes to UniSearch are documented here.
 
 ### Added
 
+- Add a Video mode to university cover galleries with privacy-enhanced YouTube embeds that load only on play, per-language video galleries with automatic language fallback and multi-language audio support, optional category filtering, and a draggable, resizable floating mini-player when scrolling down the page.
 - Add a Copy link button to university comparison pages and sync selected programs, application routes, study levels, and fee statuses into the comparison URL so recipients open the same side-by-side comparison without sharing applicant profile data.
 
 ### Changed

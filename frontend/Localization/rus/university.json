@@ -1177,6 +1177,7 @@
   "university.cover_credit.unknown_author": "Автор не указан",
   "university.cover.photo": "Фото",
   "university.cover.recenter": "Вернуться к кампусу",
+  "university.cover.video": "Видео",
   "university.cover.view_switch": "Режим обложки",
   "university.coverage.level.mba": "MBA",
   "university.coverage.level.professional": "Профессиональные программы",
@@ -2167,5 +2168,18 @@
   "university.deadlines.applicant_category.graduate_applicant": "Поступающие на эту программу магистратуры",
   "university.deadlines.applicant_category.doctoral_applicant": "Поступающие на эту программу докторантуры",
   "university.deadlines.applicant_category.partner_or_affiliate_school_student_or_graduate": "Студенты и выпускники школ-партнёров и аффилированных школ MIT Sloan",
-  "university.deadlines.applicant_category.current_mit_course_18_or_18_c_undergraduate": "Студенты бакалавриата MIT по математике (Course 18 или 18-C)"
+  "university.deadlines.applicant_category.current_mit_course_18_or_18_c_undergraduate": "Студенты бакалавриата MIT по математике (Course 18 или 18-C)",
+  "university.video.categories_aria": "Категории видео",
+  "university.video.category_all": "Все",
+  "university.video.fallback_title": "Видео: {name}",
+  "university.video.language_label": "Язык видео",
+  "university.video.multi_audio": "Несколько аудиодорожек",
+  "university.video.next": "Следующее видео",
+  "university.video.open_youtube": "Смотреть на YouTube",
+  "university.video.pip_close": "Закрыть мини-плеер",
+  "university.video.pip_resize": "Изменить размер мини-плеера",
+  "university.video.pip_return": "Вернуться к видео",
+  "university.video.play_aria": "Включить видео: {title}",
+  "university.video.position": "Видео {current} из {total}",
+  "university.video.previous": "Предыдущее видео"
 }

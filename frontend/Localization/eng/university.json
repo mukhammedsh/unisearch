@@ -1167,6 +1167,7 @@
   "university.cover_credit.unknown_author": "Unknown author",
   "university.cover.photo": "Photo",
   "university.cover.recenter": "Center on campus",
+  "university.cover.video": "Video",
   "university.cover.view_switch": "Cover view",
   "university.coverage.level.mba": "MBA",
   "university.coverage.level.professional": "Professional",
@@ -2155,5 +2156,18 @@
   "university.deadlines.applicant_category.graduate_applicant": "Applicants to this graduate program",
   "university.deadlines.applicant_category.doctoral_applicant": "Applicants to this doctoral program",
   "university.deadlines.applicant_category.partner_or_affiliate_school_student_or_graduate": "Current students and graduates of MIT Sloan partner or affiliate schools",
-  "university.deadlines.applicant_category.current_mit_course_18_or_18_c_undergraduate": "Current MIT undergraduates majoring in mathematics (Course 18 or 18-C)"
+  "university.deadlines.applicant_category.current_mit_course_18_or_18_c_undergraduate": "Current MIT undergraduates majoring in mathematics (Course 18 or 18-C)",
+  "university.video.categories_aria": "Video categories",
+  "university.video.category_all": "All",
+  "university.video.fallback_title": "{name} video",
+  "university.video.language_label": "Video language",
+  "university.video.multi_audio": "Multi-language audio",
+  "university.video.next": "Next video",
+  "university.video.open_youtube": "Watch on YouTube",
+  "university.video.pip_close": "Close mini-player",
+  "university.video.pip_resize": "Resize mini-player",
+  "university.video.pip_return": "Back to video",
+  "university.video.play_aria": "Play video: {title}",
+  "university.video.position": "Video {current} of {total}",
+  "university.video.previous": "Previous video"
 }

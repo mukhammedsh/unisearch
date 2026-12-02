@@ -1,0 +1,470 @@
+/* 07-cover-video.css - University cover video gallery, language switcher, category tabs, and floating PiP */
+
+.d-cover-video:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color-scheme: dark;
+  background-color: var(--media-viewer-bg);
+  color: var(--text-inverse);
+}
+
+.d-cover-video-slot {
+  position: relative;
+  height: 100%;
+  aspect-ratio: 16 / 9;
+  max-width: 100%;
+}
+
+.d-cover-video-shell {
+  --pip-x: auto;
+  --pip-y: auto;
+
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--media-viewer-bg);
+  color: var(--text-inverse);
+}
+
+.d-cover-video-frame {
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--media-viewer-bg);
+}
+
+.d-cover-video-iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.d-cover-video-facade {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background-color: var(--media-viewer-bg);
+  color: var(--text-inverse);
+  box-shadow: none;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+.d-cover-video-poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.88;
+  transition: opacity var(--motion-fast) var(--motion-ease-standard);
+}
+
+.d-cover-video-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-circle);
+  background-color: var(--accent);
+  color: var(--text-inverse);
+  box-shadow: var(--shadow-md);
+  transform: translate(-50%, -50%);
+  transition:
+    background-color var(--motion-fast) var(--motion-ease-standard),
+    transform var(--motion-fast) var(--motion-ease-standard);
+}
+
+.d-cover-video-facade:active .d-cover-video-play {
+  background-color: var(--accent-press);
+}
+
+.d-cover-video-facade:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -3px;
+}
+
+.d-cover-video-caption {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  background-color: var(--media-caption-bg);
+  color: var(--text-inverse);
+  text-align: left;
+  pointer-events: none;
+}
+
+.d-cover-video-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1-5);
+}
+
+.d-cover-video-badges:empty {
+  display: none;
+}
+
+.d-cover-video-meta-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-0-5) var(--space-2);
+  border-radius: var(--radius-full);
+  background-color: var(--accent);
+  color: var(--text-inverse);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--leading-tight);
+}
+
+.d-cover-video-title {
+  display: -webkit-box;
+  overflow: hidden;
+  max-width: 100%;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-tight);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.d-cover-video-channel {
+  overflow: hidden;
+  max-width: 100%;
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--leading-tight);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.86;
+}
+
+.d-cover-video-external {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-full);
+  background-color: var(--media-caption-bg);
+  color: var(--text-inverse);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--leading-tight);
+  text-decoration: none;
+}
+
+.d-cover-video-lang {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  z-index: 2;
+  color-scheme: light dark;
+}
+
+.d-cover-video-lang:empty {
+  display: none;
+}
+
+.d-cover-video-lang .custom-select-trigger {
+  min-width: 120px;
+  background-color: var(--surface-solid);
+  color: var(--text);
+  box-shadow: var(--shadow-xs);
+}
+
+.d-cover-video-lang-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-full);
+  background-color: var(--surface-solid);
+  color: var(--text);
+  box-shadow: var(--shadow-xs);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--leading-tight);
+}
+
+/* Place the video counter in the bottom-right gutter so it never overlaps YouTube's bottom timeline. */
+.d-cover-video-nav .d-gallery-count {
+  place-self: end end;
+}
+
+/* Optional category filter strip right below the cover (shown only when >= 2 categories exist). */
+.d-cover-video-categories:not([hidden]) {
+  display: flex;
+  padding: var(--space-2) var(--space-4);
+  background-color: var(--surface-solid);
+  border-bottom: 1px solid var(--line-faint);
+}
+
+.d-cover-video-tabs {
+  overflow-x: auto;
+  max-width: 100%;
+  scrollbar-width: none;
+}
+
+.d-cover-video-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.d-cover-video-tab-count {
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  opacity: 0.72;
+}
+
+/* Floating PiP mini-player on scroll (keeps iframe in DOM so playback never reloads). */
+.d-cover-video-pip-bar {
+  display: none;
+}
+
+.d-cover-video-shell.is-floating {
+  position: fixed;
+  z-index: var(--z-tray);
+  width: 320px;
+  height: auto;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  color-scheme: dark;
+  background-color: var(--media-viewer-bg);
+  color: var(--text-inverse);
+  box-shadow: var(--shadow-md);
+  transition:
+    width var(--motion-fast) var(--motion-ease-standard),
+    opacity var(--motion-fast) var(--motion-ease-standard);
+}
+
+.d-cover-video-shell.is-floating[data-pip-size="md"] {
+  width: 440px;
+}
+
+.d-cover-video-shell.is-floating[data-pip-corner="bottom-right"] {
+  right: var(--space-5);
+  bottom: calc(var(--bottom-nav-space) + var(--space-5));
+}
+
+.d-cover-video-shell.is-floating[data-pip-corner="bottom-left"] {
+  bottom: calc(var(--bottom-nav-space) + var(--space-5));
+  left: var(--space-5);
+}
+
+.d-cover-video-shell.is-floating[data-pip-corner="top-right"] {
+  top: calc(var(--nav-height) + var(--space-4));
+  right: var(--space-5);
+}
+
+.d-cover-video-shell.is-floating[data-pip-corner="top-left"] {
+  top: calc(var(--nav-height) + var(--space-4));
+  left: var(--space-5);
+}
+
+.d-cover-video-shell.is-floating.is-dragging {
+  top: var(--pip-y);
+  right: auto;
+  bottom: auto;
+  left: var(--pip-x);
+  transition: none;
+  user-select: none;
+}
+
+.d-cover-video-shell.is-floating.is-dragging .d-cover-video-iframe {
+  pointer-events: none;
+}
+
+.d-cover-video-shell.is-floating .d-cover-video-frame {
+  flex: 0 0 auto;
+  height: auto;
+  aspect-ratio: 16 / 9;
+}
+
+.d-cover-video-shell.is-floating .d-cover-video-pip-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1-5) var(--space-2) var(--space-1-5) var(--space-3);
+  background-color: var(--media-viewer-bg);
+  color: var(--text-inverse);
+  cursor: grab;
+  touch-action: none;
+}
+
+.d-cover-video-shell.is-floating.is-dragging .d-cover-video-pip-bar {
+  cursor: grabbing;
+}
+
+.d-cover-video-pip-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--leading-tight);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.d-cover-video-pip-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.d-cover-video-pip-btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  color: var(--text-inverse);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.d-cover-video-pip-btn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .d-cover-video-facade:hover:not(:active) .d-cover-video-poster {
+    opacity: 1;
+  }
+
+  .d-cover-video-facade:hover:not(:active) .d-cover-video-play {
+    background-color: var(--accent-strong);
+  }
+
+  .d-cover-video-external:hover:not(:active),
+  .d-cover-video-pip-btn:hover:not(:active) {
+    background-color: var(--accent);
+  }
+}
+
+/* Tablet and mobile: stack controls cleanly above/below the 16:9 frame so no button overlaps YouTube UI. */
+@media (max-width: 768px) {
+  .d-cover.is-cover-video {
+    height: auto;
+    aspect-ratio: auto;
+    min-height: 0;
+    max-height: none;
+    overflow: visible;
+    background-color: var(--media-viewer-bg);
+  }
+
+  .d-cover-video:not([hidden]) {
+    position: relative;
+    inset: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    padding-top: calc(var(--space-3) + var(--control-height-lg) + var(--space-2));
+    padding-bottom: calc(var(--space-3) + var(--control-height-lg) + var(--space-2));
+    border-radius: inherit;
+  }
+
+  .d-cover-video-slot {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
+
+  .d-cover-video-nav:not([hidden]) {
+    inset: auto var(--space-3) var(--space-3) auto;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1-5);
+    pointer-events: auto;
+  }
+
+  .d-cover-video-nav .d-gallery-button {
+    width: 36px;
+    height: 36px;
+  }
+
+  .d-cover-video-nav .d-gallery-count {
+    order: -1;
+    place-self: center;
+  }
+
+  .d-cover-video-external-label {
+    display: none;
+  }
+
+  .d-cover-video-external {
+    padding: 0 var(--space-2);
+  }
+}
+
+@media (max-width: 640px) {
+  .d-cover-video-shell.is-floating {
+    width: 224px;
+  }
+
+  .d-cover-video-shell.is-floating[data-pip-size="md"] {
+    width: min(304px, calc(100vw - 2 * var(--space-3)));
+  }
+
+  .d-cover-video-shell.is-floating[data-pip-corner="bottom-right"] {
+    right: var(--space-3);
+    bottom: calc(var(--bottom-nav-space) + var(--space-3));
+  }
+
+  .d-cover-video-shell.is-floating[data-pip-corner="bottom-left"] {
+    bottom: calc(var(--bottom-nav-space) + var(--space-3));
+    left: var(--space-3);
+  }
+
+  .d-cover-video-shell.is-floating[data-pip-corner="top-right"] {
+    top: calc(var(--nav-height) + var(--space-3));
+    right: var(--space-3);
+  }
+
+  .d-cover-video-shell.is-floating[data-pip-corner="top-left"] {
+    top: calc(var(--nav-height) + var(--space-3));
+    left: var(--space-3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .d-cover-video-poster,
+  .d-cover-video-play,
+  .d-cover-video-shell.is-floating {
+    transition: none;
+  }
+}

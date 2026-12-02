@@ -6,6 +6,7 @@ import { adoptCoverHandoff, removeCoverHandoff } from "../../components/cover-tr
 import { staticSnapshotAssetUrl } from "../../utils/static-snapshot.js";
 import { coverCreditHtml, loadPhotoCredits } from "./cover-credit.js";
 import { mountCoverMap, parseCoverCoordinates } from "./cover-map.js";
+import { loadUniversityVideos } from "./cover-video-data.js";
 import { bindGalleryZoom, isPointInVisiblePhoto } from "./gallery-zoom.js";
 import { bindDialogDismiss, openDialog } from "../../components/dialog.js";
 
@@ -146,6 +147,48 @@ function bindTouchGalleryButtons(gallery, preview, step, signal) {
   return cancelPendingClick;
 }
 
+function syncModeSwitchState(modeSwitch, coverMode) {
+  if (!modeSwitch) return;
+  for (const button of modeSwitch.querySelectorAll("[data-cover-mode]")) {
+    const active = button.dataset.coverMode === coverMode;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", active ? "true" : "false");
+  }
+}
+
+function createLazyCoverVideo(cover, universityName, signal) {
+  let controller = null;
+  let promise = null;
+  return {
+    show(videos, isActive) {
+      if (controller) {
+        controller.show();
+        return;
+      }
+      if (!videos.length || promise) return;
+      promise = import("./cover-video.js")
+        .then(({ mountCoverVideo }) => {
+          if (signal.aborted) return;
+          controller = mountCoverVideo(cover, { videos, universityName });
+          if (isActive()) controller.show();
+        })
+        .catch((error) => {
+          promise = null;
+          console.warn("cover_video_init_failed", error);
+        });
+    },
+    hide() {
+      controller?.hide();
+    },
+    step(direction) {
+      return Boolean(controller?.step(direction));
+    },
+    dispose() {
+      controller?.dispose();
+    },
+  };
+}
+
 export function mountUniversityGallery(
   cover,
   universityId,
@@ -158,19 +201,75 @@ export function mountUniversityGallery(
 
   if (!coverAvailable) {
     removeCoverHandoff(cover);
-    if (hasCoordinates) {
-      const coverMap = mountCoverMap(cover, { coordinates, universityName, mapHref });
-      return () => coverMap.dispose();
+    const noCoverListeners = new AbortController();
+    const coverMapController = hasCoordinates ? mountCoverMap(cover, { coordinates, universityName, mapHref }) : null;
+    const coverVideo = createLazyCoverVideo(cover, universityName, noCoverListeners.signal);
+    let modeSwitch = null;
+    let empty = null;
+    let universityVideos = [];
+    let coverMode = hasCoordinates ? "map" : "empty";
+
+    if (!hasCoordinates) {
+      cover.classList.add("is-photo-missing");
+      empty = document.createElement("div");
+      empty.className = "d-cover-placeholder";
+      empty.setAttribute("aria-hidden", "true");
+      empty.innerHTML = heroIcon("building-office-2", "ui-icon ui-icon--24");
+      cover.append(empty);
     }
-    cover.classList.add("is-photo-missing");
-    const empty = document.createElement("div");
-    empty.className = "d-cover-placeholder";
-    empty.setAttribute("aria-hidden", "true");
-    empty.innerHTML = heroIcon("building-office-2", "ui-icon ui-icon--24");
-    cover.append(empty);
+
+    function applyNoCoverMode() {
+      syncModeSwitchState(modeSwitch, coverMode);
+      if (coverMode === "video") {
+        coverMapController?.hide();
+        if (empty) empty.hidden = true;
+        cover.classList.remove("is-photo-missing");
+        coverVideo.show(universityVideos, () => coverMode === "video");
+        return;
+      }
+      coverVideo.hide();
+      if (hasCoordinates) {
+        coverMapController?.show();
+      } else if (empty) {
+        empty.hidden = false;
+        cover.classList.add("is-photo-missing");
+      }
+    }
+
+    loadUniversityVideos().then((videosMap) => {
+      if (noCoverListeners.signal.aborted || !videosMap) return;
+      const entries = videosMap[universityId];
+      if (!Array.isArray(entries) || !entries.length) return;
+      universityVideos = entries;
+      if (!hasCoordinates) {
+        coverMode = "video";
+        applyNoCoverMode();
+        return;
+      }
+      const mapLabel = t("university.action.map", "Map");
+      const videoLabel = t("university.cover.video", "Video");
+      cover.insertAdjacentHTML("beforeend", `<div class="ui-segmented d-cover-mode" role="group" aria-label="${escapeHtmlAttr(t("university.cover.view_switch", "Cover view"))}">
+        <button type="button" class="ui-segmented__item active" data-cover-mode="map" title="${escapeHtmlAttr(mapLabel)}" aria-label="${escapeHtmlAttr(mapLabel)}" aria-pressed="true">${heroIcon("map", "ui-icon ui-icon--16")}</button>
+        <button type="button" class="ui-segmented__item" data-cover-mode="video" title="${escapeHtmlAttr(videoLabel)}" aria-label="${escapeHtmlAttr(videoLabel)}" aria-pressed="false">${heroIcon("video-camera", "ui-icon ui-icon--16")}</button>
+      </div>`);
+      modeSwitch = cover.querySelector(".d-cover-mode");
+      modeSwitch?.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-cover-mode]");
+        if (!button) return;
+        const nextMode = button.dataset.coverMode === "video" ? "video" : "map";
+        if (nextMode === coverMode) return;
+        coverMode = nextMode;
+        applyNoCoverMode();
+      }, { signal: noCoverListeners.signal });
+    }).catch((error) => console.warn("gallery_videos_render_failed", error));
+
     return () => {
+      noCoverListeners.abort();
+      coverMapController?.dispose();
+      coverVideo.dispose();
+      modeSwitch?.remove();
       cover.classList.remove("is-photo-missing");
-      empty.remove();
+      empty?.remove();
     };
   }
 
@@ -183,9 +282,11 @@ export function mountUniversityGallery(
   let current = 0;
   let coverMode = "photo";
   let coverMapController = null;
+  let universityVideos = [];
   let photoUnavailable = false;
   let photoPreviewHidden = false;
   const listeners = new AbortController();
+  const coverVideo = createLazyCoverVideo(cover, universityName, listeners.signal);
   adoptCoverHandoff(cover);
 
   const photoLabel = t("university.cover.photo", "Photo");
@@ -225,7 +326,7 @@ export function mountUniversityGallery(
   const previewMedia = preview.querySelector(".d-gallery-preview-media");
   const coverCredit = gallery.querySelector(".d-gallery-cover-credit");
   const coverNavigation = gallery.querySelector(".d-gallery-navigation");
-  const modeSwitch = cover.querySelector(".d-cover-mode");
+  let modeSwitch = cover.querySelector(".d-cover-mode");
   const coverStatus = gallery.querySelector(".d-gallery-status");
   const dialog = gallery.querySelector(".d-photo-viewer");
   const canvas = dialog.querySelector(".d-photo-canvas");
@@ -243,15 +344,9 @@ export function mountUniversityGallery(
   });
 
   function applyCoverMode() {
-    const isMap = coverMode === "map";
-    if (modeSwitch) {
-      for (const button of modeSwitch.querySelectorAll("[data-cover-mode]")) {
-        const active = button.dataset.coverMode === coverMode;
-        button.classList.toggle("active", active);
-        button.setAttribute("aria-pressed", active ? "true" : "false");
-      }
-    }
-    if (isMap) {
+    syncModeSwitchState(modeSwitch, coverMode);
+    if (coverMode === "map") {
+      coverVideo.hide();
       preview.hidden = true;
       placeholder.hidden = true;
       coverCredit.hidden = true;
@@ -264,7 +359,18 @@ export function mountUniversityGallery(
       }
       return;
     }
+    if (coverMode === "video") {
+      coverMapController?.hide();
+      preview.hidden = true;
+      placeholder.hidden = true;
+      coverCredit.hidden = true;
+      coverNavigation.hidden = true;
+      cover.classList.remove("is-photo-missing");
+      coverVideo.show(universityVideos, () => coverMode === "video");
+      return;
+    }
     coverMapController?.hide();
+    coverVideo.hide();
     preview.hidden = photoPreviewHidden;
     placeholder.hidden = !photoUnavailable;
     coverCredit.hidden = false;
@@ -340,24 +446,32 @@ export function mountUniversityGallery(
 
   for (const area of [gallery, dialog]) {
     area.addEventListener("keydown", (event) => {
-      if (area === gallery && coverMode !== "photo") return;
-      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.target.closest("a")) return;
+      if (area === gallery && coverMode !== "photo" && coverMode !== "video") return;
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.target.closest("a, select, input")) return;
       const direction = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
-      if (direction && step(direction)) {
+      const handled = coverMode === "video" && area === gallery
+        ? coverVideo.step(direction)
+        : Boolean(direction && step(direction));
+      if (direction && handled) {
         event.preventDefault();
         event.stopPropagation();
       }
     }, { signal: listeners.signal });
   }
 
-  modeSwitch?.addEventListener("click", (event) => {
-    const button = event.target.closest("[data-cover-mode]");
-    if (!button) return;
-    const nextMode = button.dataset.coverMode === "map" ? "map" : "photo";
-    if (nextMode === coverMode) return;
-    coverMode = nextMode;
-    applyCoverMode();
-  }, { signal: listeners.signal });
+  function bindModeSwitch(element) {
+    element?.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-cover-mode]");
+      if (!button) return;
+      const raw = button.dataset.coverMode;
+      const nextMode = raw === "map" ? "map" : raw === "video" ? "video" : "photo";
+      if (nextMode === coverMode) return;
+      coverMode = nextMode;
+      applyCoverMode();
+    }, { signal: listeners.signal });
+  }
+
+  bindModeSwitch(modeSwitch);
 
   const cancelGalleryTap = bindTouchGalleryButtons(gallery, preview, step, listeners.signal);
   // The viewer fills the viewport: a tap on the dark area around the photo and controls closes it.
@@ -394,11 +508,33 @@ export function mountUniversityGallery(
     updateLabels();
   }).catch((error) => console.warn("gallery_credits_render_failed", error));
 
+  loadUniversityVideos().then((videosMap) => {
+    if (listeners.signal.aborted || !videosMap) return;
+    const entries = videosMap[universityId];
+    if (!Array.isArray(entries) || !entries.length) return;
+    universityVideos = entries;
+    const videoLabel = t("university.cover.video", "Video");
+    const videoBtnHtml = `<button type="button" class="ui-segmented__item" data-cover-mode="video" title="${escapeHtmlAttr(videoLabel)}" aria-label="${escapeHtmlAttr(videoLabel)}" aria-pressed="false">${heroIcon("video-camera", "ui-icon ui-icon--16")}</button>`;
+    if (modeSwitch) {
+      if (!modeSwitch.querySelector('[data-cover-mode="video"]')) {
+        modeSwitch.insertAdjacentHTML("beforeend", videoBtnHtml);
+      }
+    } else {
+      cover.insertAdjacentHTML("beforeend", `<div class="ui-segmented d-cover-mode" role="group" aria-label="${escapeHtmlAttr(t("university.cover.view_switch", "Cover view"))}">
+        <button type="button" class="ui-segmented__item active" data-cover-mode="photo" title="${escapeHtmlAttr(photoLabel)}" aria-label="${escapeHtmlAttr(photoLabel)}" aria-pressed="true">${heroIcon("photo", "ui-icon ui-icon--16")}</button>
+        ${videoBtnHtml}
+      </div>`);
+      modeSwitch = cover.querySelector(".d-cover-mode");
+      bindModeSwitch(modeSwitch);
+    }
+  }).catch((error) => console.warn("gallery_videos_render_failed", error));
+
   return () => {
     listeners.abort();
     cancelGalleryTap();
     cancelBackdropDismiss();
     coverMapController?.dispose();
+    coverVideo.dispose();
     zoom.dispose();
     dialog.close();
     dialog.remove();
