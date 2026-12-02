@@ -24,6 +24,8 @@ import {
   clearVideoProgress,
   readUniversityVideoState,
   readVideoProgress,
+  recordScopedVideoSelection,
+  resolveRememberedVideoIndex,
   writeUniversityVideoState,
   writeVideoProgress,
 } from "./cover-video-storage.js";
@@ -245,14 +247,18 @@ function resolveInitialGalleryState(universityId, allVideos, availableLanguages)
   const selectedLanguage = userPickedLanguage
     ? saved.language
     : (pickDefaultVideoLanguage(availableLanguages, getCurrentLanguage()) || "");
-  const selectedCategory = saved.category || "all";
-  let currentIndex = 0;
-  if (saved.videoId) {
-    const matchIdx = filterVideos(allVideos, { language: selectedLanguage, category: selectedCategory })
-      .findIndex((item) => item.id === saved.videoId);
-    if (matchIdx >= 0) currentIndex = matchIdx;
-  }
-  return { userPickedLanguage, selectedLanguage, selectedCategory, currentIndex };
+  const langVideos = filterVideos(allVideos, { language: selectedLanguage });
+  const availableCategories = resolveAvailableCategories(langVideos);
+  const selectedCategory = saved.category && availableCategories.includes(saved.category) ? saved.category : "all";
+  const videosByScope = saved.videosByScope;
+  const activeList = filterVideos(langVideos, { category: selectedCategory });
+  const currentIndex = resolveRememberedVideoIndex(activeList, {
+    preferredVideoId: saved.videoId,
+    videosByScope,
+    language: selectedLanguage,
+    category: selectedCategory,
+  });
+  return { userPickedLanguage, selectedLanguage, selectedCategory, currentIndex, videosByScope };
 }
 
 /**
@@ -461,22 +467,28 @@ function createDocumentPipBridge({
 
 /**
  * Resolves the category and video index after switching video languages, keeping the current category
- * (and multi-audio video) whenever it exists in the target language.
+ * and restoring either a matching multi-audio video or the last video chosen for the target scope.
  * @param {NormalizedUniversityVideo[]} allVideos
  * @param {string} nextLang
  * @param {string} currentCategory
  * @param {string} currentVideoId
+ * @param {Record<string, string>} videosByScope
  * @returns {{ category: string, index: number }}
  */
-function resolveLanguageSwitchState(allVideos, nextLang, currentCategory, currentVideoId) {
+function resolveLanguageSwitchState(allVideos, nextLang, currentCategory, currentVideoId, videosByScope) {
   const nextLangVideos = filterVideos(allVideos, { language: nextLang });
   const nextCategories = resolveAvailableCategories(nextLangVideos);
   const category = currentCategory !== "all" && nextCategories.includes(currentCategory)
     ? currentCategory
     : "all";
   const nextActive = filterVideos(nextLangVideos, { category });
-  const sameVideoIdx = currentVideoId ? nextActive.findIndex((item) => item.id === currentVideoId) : -1;
-  return { category, index: sameVideoIdx >= 0 ? sameVideoIdx : 0 };
+  const index = resolveRememberedVideoIndex(nextActive, {
+    preferredVideoId: currentVideoId,
+    videosByScope,
+    language: nextLang,
+    category,
+  });
+  return { category, index };
 }
 
 /**
@@ -513,7 +525,7 @@ export function mountCoverVideo(cover, { universityId = "", videos, universityNa
   const initial = resolveInitialGalleryState(universityId, allVideos, availableLanguages);
   let visible = false;
   let disposed = false;
-  let { userPickedLanguage, selectedLanguage, selectedCategory, currentIndex } = initial;
+  let { userPickedLanguage, selectedLanguage, selectedCategory, currentIndex, videosByScope } = initial;
 
   const activeVideos = () => filterVideos(allVideos, { language: selectedLanguage, category: selectedCategory });
   const currentVideo = () => {
@@ -542,10 +554,16 @@ export function mountCoverVideo(cover, { universityId = "", videos, universityNa
   });
 
   const syncPipUi = () => syncPipTriggerState({ ...ui, isOpen: documentPip.isOpen() });
+  const rememberCurrentVideo = () => {
+    const activeId = currentVideo()?.id || "";
+    if (selectedLanguage && activeId) videosByScope = recordScopedVideoSelection(videosByScope, selectedLanguage, selectedCategory, activeId);
+    return activeId;
+  };
   const persistSelection = () => writeUniversityVideoState(universityId, {
     language: userPickedLanguage ? selectedLanguage : "",
     category: selectedCategory,
-    videoId: currentVideo()?.id || "",
+    videoId: rememberCurrentVideo(),
+    videosByScope,
   });
 
   syncExternalVideo = (videoId) => {
@@ -590,26 +608,20 @@ export function mountCoverVideo(cover, { universityId = "", videos, universityNa
 
   const renderCategoriesAndQueue = () => {
     selectedCategory = renderCategoryBar({
-      categoryBar: ui.categoryBar,
-      visible,
-      langVideos: filterVideos(allVideos, { language: selectedLanguage }),
-      selectedCategory,
+      categoryBar: ui.categoryBar, visible,
+      langVideos: filterVideos(allVideos, { language: selectedLanguage }), selectedCategory,
     });
     renderVideoQueue({
-      queueBar: ui.queueBar,
-      visible,
-      videos: activeVideos(),
-      currentIndex,
-      selectedLanguage,
-      selectedCategory,
-      universityName,
+      queueBar: ui.queueBar, visible, videos: activeVideos(),
+      currentIndex, selectedLanguage, selectedCategory, universityName,
     });
   };
 
   const switchLanguage = (/** @type {string} */ nextLang, /** @type {boolean} */ explicit) => {
     if (!nextLang || nextLang === selectedLanguage) return;
+    const prevVideoId = rememberCurrentVideo();
     if (explicit) userPickedLanguage = true;
-    const next = resolveLanguageSwitchState(allVideos, nextLang, selectedCategory, currentVideo()?.id || "");
+    const next = resolveLanguageSwitchState(allVideos, nextLang, selectedCategory, prevVideoId, videosByScope);
     selectedLanguage = nextLang;
     selectedCategory = next.category;
     currentIndex = next.index;
@@ -619,11 +631,7 @@ export function mountCoverVideo(cover, { universityId = "", videos, universityNa
 
   function renderAll() {
     renderLanguageControl({
-      langHost: ui.langHost,
-      selectId,
-      availableLanguages,
-      allVideos,
-      selectedLanguage,
+      langHost: ui.langHost, selectId, availableLanguages, allVideos, selectedLanguage,
       onSelectLanguage: (nextLang) => {
         if (nextLang === selectedLanguage) return;
         switchLanguage(nextLang, true);
@@ -658,16 +666,9 @@ export function mountCoverVideo(cover, { universityId = "", videos, universityNa
   }
 
   bindGalleryControls({
-    cover,
-    ui,
-    signal: listeners.signal,
-    onStep: step,
-    onSelectVideoIndex: selectIndex,
+    cover, ui, signal: listeners.signal, onStep: step, onSelectVideoIndex: selectIndex,
     onToggleDocumentPip: async () => {
-      if (documentPip.isOpen()) {
-        documentPip.close({ resumeInline: true });
-        return;
-      }
+      if (documentPip.isOpen()) { documentPip.close({ resumeInline: true }); return; }
       const video = currentVideo();
       if (!video || disposed) return;
       playback.stop();
@@ -678,8 +679,11 @@ export function mountCoverVideo(cover, { universityId = "", videos, universityNa
     onCloseScrollMini: playback.pauseAndDismissMini,
     onSelectCategory: (nextCategory) => {
       if (nextCategory === selectedCategory) return;
+      rememberCurrentVideo();
       selectedCategory = nextCategory;
-      currentIndex = 0;
+      currentIndex = resolveRememberedVideoIndex(activeVideos(), {
+        videosByScope, language: selectedLanguage, category: selectedCategory,
+      });
       renderCategoriesAndQueue();
       renderStageMedia();
       persistSelection();

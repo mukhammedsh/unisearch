@@ -2,6 +2,7 @@ import { applyTheme, getThemePreference, initCustomSelect, replayMotion, showToa
 import { numberLocale } from "../utils/format.js";
 import { safeDispatchEvent } from "../utils/runtime.js";
 import { bindDialogDismiss, closeDialog, openDialog } from "./dialog.js";
+import { mountReorderList } from "./reorder-list.js";
 import { formatPrice, formatRatesTimestamp, getPreferredCurrency, getRatesMetadata } from "../currency.js";
 import { getCurrentLanguage, t, tFormat } from "../i18n.js";
 import { navigateToAppRoute, routeUniversities } from "../routes.js";
@@ -263,10 +264,34 @@ export function initSettingsUI() {
   const modal = document.getElementById("settingsModal");
   const openBtn = document.getElementById("settingsBtn");
   const settingInputs = Array.from(modal?.querySelectorAll("[data-setting-input]") || []);
+  const orderLists = Array.from(modal?.querySelectorAll("[data-setting-order]") || [])
+    .filter((el) => Boolean(String(el.getAttribute?.("data-setting-order") || "").trim()));
   const themeInputs = Array.from(modal?.querySelectorAll("[data-theme-input]") || []);
-  if (!modal || !openBtn || (!settingInputs.length && !themeInputs.length)) return;
+  if (!modal || !openBtn || (!settingInputs.length && !orderLists.length && !themeInputs.length)) return;
 
   const findInModal = (id) => modal.querySelector?.(`#${id}`) || document.getElementById(id);
+
+  const orderControllers = orderLists.map((listEl) => {
+    const key = String(listEl.getAttribute("data-setting-order") || "").trim();
+    const statusEl = findInModal("settingCoverPriorityStatus");
+    const controller = mountReorderList(listEl, {
+      statusEl,
+      onChange: (nextOrder) => {
+        setSettingValue(key, nextOrder);
+      },
+      formatMoved: (label, position, total) => tFormat(
+        "settings.option.preferred_cover.moved",
+        { item: label, position, total },
+        "{item} moved to position {position} of {total}.",
+      ),
+      formatCancelled: (label) => tFormat(
+        "settings.option.preferred_cover.cancelled",
+        { item: label },
+        "Reordering {item} cancelled.",
+      ),
+    });
+    return { key, controller };
+  });
 
   const syncSettingsInputs = () => {
     settingInputs.forEach((input) => {
@@ -280,6 +305,10 @@ export function initSettingsUI() {
           ? shouldStoreRecentUniversities()
           : getSettingValue(key) === true;
       }
+    });
+    orderControllers.forEach(({ key, controller }) => {
+      const val = getSettingValue(key);
+      if (Array.isArray(val)) controller.syncOrder(val);
     });
   };
 

@@ -143,6 +143,7 @@ test("video mode supports flag language dropdown, fallback (kk -> ru), category 
   await page.locator('.d-cover-video-categories [data-video-category="all"]').click();
   await expect(cover.locator(".d-cover-video-nav")).toBeVisible();
   await expect(page.locator(".d-cover-video-queue")).toBeVisible();
+  await expect(cover.locator(".d-cover-video-title")).toHaveText("Day in the Life at MIT");
 
   // Queue cards keep a uniform 216px width regardless of channel-name length.
   const queueCard0 = await page.locator('.d-cover-video-queue-item[data-video-index="0"]').boundingBox();
@@ -150,11 +151,11 @@ test("video mode supports flag language dropdown, fallback (kk -> ru), category 
   expect(Math.round(queueCard0.width)).toBe(216);
   expect(Math.round(queueCard1.width)).toBe(216);
 
-  // Clicking Play mounts the privacy-enhanced YouTube iframe with native playlist queue.
+  // Clicking Play mounts the privacy-enhanced YouTube iframe with the remembered video and native playlist queue.
   await cover.locator(".d-cover-video-facade").click();
   const iframe = cover.locator(".d-cover-video-iframe");
   await expect(iframe).toHaveCount(1);
-  await expect(iframe).toHaveAttribute("src", /^https:\/\/www\.youtube-nocookie\.com\/embed\/dQw4w9WgXcQ\?.*playlist=M7lc1UVf-VE/);
+  await expect(iframe).toHaveAttribute("src", /^https:\/\/www\.youtube-nocookie\.com\/embed\/M7lc1UVf-VE\?.*playlist=dQw4w9WgXcQ/);
 
   // Scroll down -> minimal scroll mini-player floats in bottom-right corner with square 28x28 buttons,
   // while category bar scrolls away cleanly so .d-tabs-nav sticks directly below the site header.
@@ -185,18 +186,18 @@ test("video mode supports flag language dropdown, fallback (kk -> ru), category 
   await expect(shell).not.toHaveClass(/\bis-floating\b/);
   await expect(cover.locator(".d-cover-video")).toHaveClass(/\bhas-document-pip\b/);
   await expect(cover.locator(".d-cover-video-pip-placeholder")).toBeVisible();
-  await expect(pipPage.locator(".pip-video-iframe")).toHaveAttribute("src", /\/embed\/video-pip\.html\?.*v=dQw4w9WgXcQ/);
-  await expect.poll(() => pipReferers.some((entry) => entry.url.includes("dQw4w9WgXcQ") && /^http:\/\/127\.0\.0\.1:5510\//.test(entry.referer))).toBe(true);
+  await expect(pipPage.locator(".pip-video-iframe")).toHaveAttribute("src", /\/embed\/video-pip\.html\?.*v=M7lc1UVf-VE/);
+  await expect.poll(() => pipReferers.some((entry) => entry.url.includes("M7lc1UVf-VE") && /^http:\/\/127\.0\.0\.1:5510\//.test(entry.referer))).toBe(true);
 
   // Scroll back to cover and switch category while Document PiP is open -> updates the wrapper iframe directly.
   await page.evaluate(() => window.scrollTo(0, 0));
-  await page.locator('.d-cover-video-categories [data-video-category="student_life"]').click();
-  await expect(pipPage.locator(".pip-video-iframe")).toHaveAttribute("src", /\/embed\/video-pip\.html\?.*v=M7lc1UVf-VE/);
+  await page.locator('.d-cover-video-categories [data-video-category="campus"]').click();
+  await expect(pipPage.locator(".pip-video-iframe")).toHaveAttribute("src", /\/embed\/video-pip\.html\?.*v=dQw4w9WgXcQ/);
 
   // Returning to the page closes Document PiP and resumes inline playback.
   await cover.locator('[data-pip-action="dock"]').click();
   await expect(cover.locator(".d-cover-video")).not.toHaveClass(/\bhas-document-pip\b/);
-  await expect(cover.locator(".d-cover-video-iframe")).toHaveAttribute("src", /^https:\/\/www\.youtube-nocookie\.com\/embed\/M7lc1UVf-VE\?/);
+  await expect(cover.locator(".d-cover-video-iframe")).toHaveAttribute("src", /^https:\/\/www\.youtube-nocookie\.com\/embed\/dQw4w9WgXcQ\?/);
 });
 
 test("remembers cover mode, video language, category, active video, and saved timecode across reloads", async ({ page }) => {
@@ -244,29 +245,41 @@ test("mobile video layout stacks controls outside the 16:9 frame without horizon
   expect(hasOverflow).toBe(false);
 });
 
-test("opens universities directly in Video mode when default university cover is set to video in Settings", async ({ page }) => {
-  await page.addInitScript(() => {
-    localStorage.setItem(
-      "unisearch_settings_cache_v1",
-      JSON.stringify([{ key: "preferred_university_cover", type: "select", value: "video" }]),
-    );
-  });
+test("opens universities directly in Video mode when cover priority puts video first in Settings", async ({ page }) => {
   await openUniversity(page, "mit-usa-cambridge", { lang: "eng", mockVideos: SAMPLE_VIDEOS_PAYLOAD });
   const cover = page.locator("#detailCover");
+  await expect(cover).not.toHaveClass(/\bis-cover-video\b/);
+
+  // Open Settings and move Video to priority #1 via the reorderable priority list.
+  await page.locator("#settingsBtn").click();
+  const priorityList = page.locator("#settingCoverPriority");
+  await expect(priorityList).toBeVisible();
+  const videoRow = priorityList.locator('.settings-priority-item[data-order-value="video"]');
+  await videoRow.locator('[data-move="-1"]').click();
+  await videoRow.locator('[data-move="-1"]').click();
+  await expect(priorityList.locator(".settings-priority-item").first()).toHaveAttribute("data-order-value", "video");
+  await page.locator("#settingsCloseBtn").click();
+
   await expect(cover).toHaveClass(/\bis-cover-video\b/);
   await expect(cover.locator(".d-cover-video")).toBeVisible();
   await expect(cover.locator(".d-cover-video-title")).toHaveText("MIT Campus Tour");
+
+  // Reloading keeps Video as #1 priority and opens straight in Video mode.
+  await page.reload();
+  await expect(page.locator("#detailCard")).toBeVisible();
+  await expect(page.locator("#siteInitialLoader")).toBeHidden();
+  await expect(cover).toHaveClass(/\bis-cover-video\b/);
 });
 
-test("preserves selected video category across language switches when available in the target language", async ({ page }) => {
+test("preserves selected video and category across language switches", async ({ page }) => {
   const multiLangPayload = {
     schema_version: "university-videos-1.0",
     videos: {
       "mit-usa-cambridge": [
-        { id: "dQw4w9WgXcQ", title: "MIT Campus EN", languages: ["en"], category: "campus", channel: "MIT" },
-        { id: "M7lc1UVf-VE", title: "MIT Lecture EN", languages: ["en"], category: "lectures", channel: "MIT" },
-        { id: "aqz-KE-bpKQ", title: "MIT Campus RU", languages: ["ru"], category: "campus", channel: "MIT RU" },
-        { id: "r7R8ewU1Wqc", title: "MIT Overview RU", languages: ["ru"], category: "overview", channel: "MIT RU" },
+        { id: "dQw4w9WgXcQ", title: "MIT Campus EN 1", languages: ["en"], category: "campus", channel: "MIT" },
+        { id: "M7lc1UVf-VE", title: "MIT Lecture EN 2", languages: ["en"], category: "lectures", channel: "MIT" },
+        { id: "aqz-KE-bpKQ", title: "MIT Campus RU 1", languages: ["ru"], category: "campus", channel: "MIT RU" },
+        { id: "r7R8ewU1Wqc", title: "MIT Overview RU 2", languages: ["ru"], category: "overview", channel: "MIT RU" },
       ],
     },
   };
@@ -275,19 +288,28 @@ test("preserves selected video category across language switches when available 
   await cover.locator('.d-cover-mode [data-cover-mode="video"]').click();
   await expect(page.locator(".d-cover-video-categories")).toBeVisible();
 
-  // Pick "campus" in EN, then switch to RU (which also has "campus") -> category stays "campus".
-  await page.locator('.d-cover-video-categories [data-video-category="campus"]').click();
-  await expect(cover.locator(".d-cover-video-title")).toHaveText("MIT Campus EN");
+  // Select 2nd video in EN ("All"), switch to RU, select 2nd video in RU ("All"), then switch back to EN -> remembers 2nd EN video.
+  await page.locator('.d-cover-video-queue-item[data-video-index="1"]').click();
+  await expect(cover.locator(".d-cover-video-title")).toHaveText("MIT Lecture EN 2");
   const langTrigger = cover.locator(".d-cover-video-lang .custom-select-trigger--language");
   await langTrigger.click();
   await cover.locator('.d-cover-video-lang .custom-option[data-value="ru"]').click();
-  await expect(page.locator('.d-cover-video-categories [data-video-category="campus"]')).toHaveAttribute("aria-pressed", "true");
-  await expect(cover.locator(".d-cover-video-title")).toHaveText("MIT Campus RU");
+  await page.locator('.d-cover-video-queue-item[data-video-index="1"]').click();
+  await expect(cover.locator(".d-cover-video-title")).toHaveText("MIT Overview RU 2");
 
-  // Pick "overview" in RU, then switch to EN (no "overview") -> falls back cleanly to "all".
-  await page.locator('.d-cover-video-categories [data-video-category="overview"]').click();
-  await expect(cover.locator(".d-cover-video-title")).toHaveText("MIT Overview RU");
   await langTrigger.click();
   await cover.locator('.d-cover-video-lang .custom-option[data-value="en"]').click();
-  await expect(page.locator('.d-cover-video-categories [data-video-category="all"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(cover.locator(".d-cover-video-title")).toHaveText("MIT Lecture EN 2");
+
+  await langTrigger.click();
+  await cover.locator('.d-cover-video-lang .custom-option[data-value="ru"]').click();
+  await expect(cover.locator(".d-cover-video-title")).toHaveText("MIT Overview RU 2");
+
+  // Pick "campus" in RU, then switch to EN (which also has "campus") -> category stays "campus".
+  await page.locator('.d-cover-video-categories [data-video-category="campus"]').click();
+  await expect(cover.locator(".d-cover-video-title")).toHaveText("MIT Campus RU 1");
+  await langTrigger.click();
+  await cover.locator('.d-cover-video-lang .custom-option[data-value="en"]').click();
+  await expect(page.locator('.d-cover-video-categories [data-video-category="campus"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(cover.locator(".d-cover-video-title")).toHaveText("MIT Campus EN 1");
 });

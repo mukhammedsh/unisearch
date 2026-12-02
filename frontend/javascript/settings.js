@@ -9,6 +9,7 @@ export const SETTING_OPEN_UNIVERSITIES_NEW_TAB = "open_universities_new_tab";
 export const SETTING_PREFERRED_COVER = "preferred_university_cover";
 export const SETTING_PREFERRED_CURRENCY = "preferred_currency";
 export const SETTING_CURRENCY_DISPLAY = "currency_display_mode";
+const DEFAULT_COVER_PRIORITY = Object.freeze(["photo", "map", "video"]);
 
 export const SETTINGS_DEFINITIONS = [
   {
@@ -27,15 +28,11 @@ export const SETTINGS_DEFINITIONS = [
   },
   {
     key: SETTING_PREFERRED_COVER,
-    type: "select",
-    defaultValue: "photo",
+    type: "order",
+    get defaultValue() { return [...DEFAULT_COVER_PRIORITY]; },
     titleKey: "settings.option.preferred_cover.title",
     descriptionKey: "settings.option.preferred_cover.desc",
-    options: [
-      { value: "photo", labelKey: "settings.option.preferred_cover.photo", label: "Photo" },
-      { value: "video", labelKey: "settings.option.preferred_cover.video", label: "Video (when available)" },
-      { value: "map", labelKey: "settings.option.preferred_cover.map", label: "Campus map" },
-    ],
+    items: [...DEFAULT_COVER_PRIORITY],
   },
   {
     key: SETTING_PREFERRED_CURRENCY,
@@ -65,6 +62,23 @@ const SETTINGS_DEFINITIONS_MAP = new Map(SETTINGS_DEFINITIONS.map((d) => [d.key,
 
 function normalizeSettingValue(definition, value) {
   if (definition?.type === "bool") return value === true;
+  if (definition?.type === "order") {
+    const allowed = Array.isArray(definition.items) ? definition.items : [];
+    const allowedSet = new Set(allowed);
+    const input = Array.isArray(value) ? value : (typeof value === "string" && value.trim() ? [value] : []);
+    const out = [];
+    const seen = new Set();
+    for (const raw of input) {
+      const key = String(raw ?? "").trim();
+      if (!allowedSet.has(key) || seen.has(key)) continue;
+      seen.add(key);
+      out.push(key);
+    }
+    for (const fallback of allowed) {
+      if (!seen.has(fallback)) out.push(fallback);
+    }
+    return out;
+  }
   if (definition?.type === "select") {
     const val = String(value ?? "").trim();
     if (Array.isArray(definition.options)) {
@@ -180,8 +194,13 @@ export function shouldOpenUniversitiesInNewTab() {
   return getSettingValue(SETTING_OPEN_UNIVERSITIES_NEW_TAB) === true;
 }
 
+export function getPreferredCoverPriority() {
+  const val = getSettingValue(SETTING_PREFERRED_COVER);
+  return Array.isArray(val) && val.length ? [...val] : [...DEFAULT_COVER_PRIORITY];
+}
+
 export function getPreferredCoverSetting() {
-  return getSettingValue(SETTING_PREFERRED_COVER) || "photo";
+  return getPreferredCoverPriority()[0] || "photo";
 }
 
 export function getPreferredCurrencySetting() {

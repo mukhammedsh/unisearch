@@ -10,7 +10,7 @@ import { loadUniversityVideos } from "./cover-video-data.js";
 import { readUniversityCoverMode, resolveInitialCoverMode, writeUniversityCoverMode } from "./cover-video-storage.js";
 import { bindGalleryZoom, isPointInVisiblePhoto } from "./gallery-zoom.js";
 import { bindDialogDismiss, openDialog } from "../../components/dialog.js";
-import { SETTING_PREFERRED_COVER, getPreferredCoverSetting } from "../../settings.js";
+import { SETTING_PREFERRED_COVER, getPreferredCoverPriority } from "../../settings.js";
 
 const VIEWER_DIALOG_ID = "university-photo-viewer";
 const NON_DISMISS_SELECTOR = [
@@ -213,7 +213,7 @@ export function mountUniversityGallery(
     let universityVideos = [];
     let coverMode = resolveInitialCoverMode({
       savedMode: savedNoCoverMode,
-      defaultMode: getPreferredCoverSetting(),
+      priority: getPreferredCoverPriority(),
       coverAvailable: false,
       hasCoordinates,
       hasVideos: false,
@@ -275,7 +275,7 @@ export function mountUniversityGallery(
       }, { signal: noCoverListeners.signal });
       const resolvedWithVideos = resolveInitialCoverMode({
         savedMode: savedNoCoverMode,
-        defaultMode: getPreferredCoverSetting(),
+        priority: getPreferredCoverPriority(),
         coverAvailable: false,
         hasCoordinates,
         hasVideos: true,
@@ -291,7 +291,7 @@ export function mountUniversityGallery(
       if (changedKey !== SETTING_PREFERRED_COVER && changedKey !== "reset") return;
       const nextMode = resolveInitialCoverMode({
         savedMode: null,
-        defaultMode: getPreferredCoverSetting(),
+        priority: getPreferredCoverPriority(),
         coverAvailable: false,
         hasCoordinates,
         hasVideos: universityVideos.length > 0,
@@ -322,7 +322,7 @@ export function mountUniversityGallery(
   const savedCoverMode = readUniversityCoverMode(universityId);
   let coverMode = resolveInitialCoverMode({
     savedMode: savedCoverMode,
-    defaultMode: getPreferredCoverSetting(),
+    priority: getPreferredCoverPriority(),
     coverAvailable: true,
     hasCoordinates,
     hasVideos: false,
@@ -582,7 +582,7 @@ export function mountUniversityGallery(
     }
     const resolvedWithVideos = resolveInitialCoverMode({
       savedMode: savedCoverMode,
-      defaultMode: getPreferredCoverSetting(),
+      priority: getPreferredCoverPriority(),
       coverAvailable: true,
       hasCoordinates,
       hasVideos: true,
@@ -599,7 +599,7 @@ export function mountUniversityGallery(
     if (changedKey !== SETTING_PREFERRED_COVER && changedKey !== "reset") return;
     const nextMode = resolveInitialCoverMode({
       savedMode: null,
-      defaultMode: getPreferredCoverSetting(),
+      priority: getPreferredCoverPriority(),
       coverAvailable: true,
       hasCoordinates,
       hasVideos: universityVideos.length > 0,

@@ -164,16 +164,50 @@ const LAYOUT_HTML = `
       </article>
 
       <h3 class="settings-section-title" data-i18n="settings.section.browsing">Browsing</h3>
-      <article class="settings-row" data-setting-key="${SETTING_PREFERRED_COVER}">
+      <article class="settings-row settings-row--priority" data-setting-key="${SETTING_PREFERRED_COVER}">
         <div class="settings-copy">
-          <h3 data-i18n="settings.option.preferred_cover.title">Default university cover</h3>
-          <p data-i18n="settings.option.preferred_cover.desc">Opens first on university pages when available; falls back to photo or map otherwise.</p>
+          <h3 data-i18n="settings.option.preferred_cover.title">University cover priority</h3>
+          <p data-i18n="settings.option.preferred_cover.desc">Drag or use arrows to choose which cover opens first on university pages when available.</p>
         </div>
-        <select id="settingPreferredCover" class="ui-select ui-select--sm settings-select" data-setting-input="${SETTING_PREFERRED_COVER}" aria-label="Default university cover" data-i18n-aria-label="settings.option.preferred_cover.title">
-          <option value="photo" data-i18n="settings.option.preferred_cover.photo">Photo</option>
-          <option value="video" data-i18n="settings.option.preferred_cover.video">Video (when available)</option>
-          <option value="map" data-i18n="settings.option.preferred_cover.map">Campus map</option>
-        </select>
+        <ol id="settingCoverPriority" class="settings-priority-list" data-setting-order="${SETTING_PREFERRED_COVER}" aria-label="University cover priority" data-i18n-aria-label="settings.option.preferred_cover.title">
+          <li class="settings-priority-item is-primary" data-order-value="photo">
+            <button type="button" class="ui-btn ui-btn--icon ui-btn--ghost settings-priority-handle" data-drag-handle aria-label="Drag to reorder" data-i18n-aria-label="settings.option.preferred_cover.drag">
+              ${heroIcon("bars-3", "ui-icon ui-icon--16")}
+            </button>
+            <span class="settings-priority-rank" aria-hidden="true">1</span>
+            <span class="settings-priority-icon" aria-hidden="true">${heroIcon("photo", "ui-icon ui-icon--16")}</span>
+            <span class="settings-priority-label" data-i18n="settings.option.preferred_cover.photo">Photo</span>
+            <span class="settings-priority-moves">
+              <button type="button" class="ui-btn ui-btn--icon ui-btn--ghost settings-priority-move" data-move="-1" disabled aria-label="Move up" data-i18n-aria-label="settings.option.preferred_cover.move_up">${heroIcon("chevron-up", "ui-icon ui-icon--16")}</button>
+              <button type="button" class="ui-btn ui-btn--icon ui-btn--ghost settings-priority-move" data-move="1" aria-label="Move down" data-i18n-aria-label="settings.option.preferred_cover.move_down">${heroIcon("chevron-down", "ui-icon ui-icon--16")}</button>
+            </span>
+          </li>
+          <li class="settings-priority-item" data-order-value="map">
+            <button type="button" class="ui-btn ui-btn--icon ui-btn--ghost settings-priority-handle" data-drag-handle aria-label="Drag to reorder" data-i18n-aria-label="settings.option.preferred_cover.drag">
+              ${heroIcon("bars-3", "ui-icon ui-icon--16")}
+            </button>
+            <span class="settings-priority-rank" aria-hidden="true">2</span>
+            <span class="settings-priority-icon" aria-hidden="true">${heroIcon("map", "ui-icon ui-icon--16")}</span>
+            <span class="settings-priority-label" data-i18n="settings.option.preferred_cover.map">Campus map</span>
+            <span class="settings-priority-moves">
+              <button type="button" class="ui-btn ui-btn--icon ui-btn--ghost settings-priority-move" data-move="-1" aria-label="Move up" data-i18n-aria-label="settings.option.preferred_cover.move_up">${heroIcon("chevron-up", "ui-icon ui-icon--16")}</button>
+              <button type="button" class="ui-btn ui-btn--icon ui-btn--ghost settings-priority-move" data-move="1" aria-label="Move down" data-i18n-aria-label="settings.option.preferred_cover.move_down">${heroIcon("chevron-down", "ui-icon ui-icon--16")}</button>
+            </span>
+          </li>
+          <li class="settings-priority-item" data-order-value="video">
+            <button type="button" class="ui-btn ui-btn--icon ui-btn--ghost settings-priority-handle" data-drag-handle aria-label="Drag to reorder" data-i18n-aria-label="settings.option.preferred_cover.drag">
+              ${heroIcon("bars-3", "ui-icon ui-icon--16")}
+            </button>
+            <span class="settings-priority-rank" aria-hidden="true">3</span>
+            <span class="settings-priority-icon" aria-hidden="true">${heroIcon("video-camera", "ui-icon ui-icon--16")}</span>
+            <span class="settings-priority-label" data-i18n="settings.option.preferred_cover.video">Video</span>
+            <span class="settings-priority-moves">
+              <button type="button" class="ui-btn ui-btn--icon ui-btn--ghost settings-priority-move" data-move="-1" aria-label="Move up" data-i18n-aria-label="settings.option.preferred_cover.move_up">${heroIcon("chevron-up", "ui-icon ui-icon--16")}</button>
+              <button type="button" class="ui-btn ui-btn--icon ui-btn--ghost settings-priority-move" data-move="1" disabled aria-label="Move down" data-i18n-aria-label="settings.option.preferred_cover.move_down">${heroIcon("chevron-down", "ui-icon ui-icon--16")}</button>
+            </span>
+          </li>
+        </ol>
+        <span class="sr-only" id="settingCoverPriorityStatus" role="status" aria-live="polite"></span>
       </article>
       <article class="settings-row settings-row--switch" data-setting-key="${SETTING_OPEN_UNIVERSITIES_NEW_TAB}">
         <label class="settings-switch">

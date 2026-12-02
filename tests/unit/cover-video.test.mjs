@@ -36,7 +36,9 @@ const {
   readUniversityCoverMode,
   readUniversityVideoState,
   readVideoProgress,
+  recordScopedVideoSelection,
   resolveInitialCoverMode,
+  resolveRememberedVideoIndex,
   writeUniversityCoverMode,
   writeUniversityVideoState,
   writeVideoProgress,
@@ -49,6 +51,7 @@ const {
 
 const {
   SETTING_PREFERRED_COVER,
+  getPreferredCoverPriority,
   getPreferredCoverSetting,
   setSettingValue,
   resetSettingsToDefaults,
@@ -392,12 +395,25 @@ test("storage helpers persist per-university cover mode, video state, and timeco
       language: "ru",
       category: "campus",
       videoId: "dQw4w9WgXcQ",
+      videosByScope: recordScopedVideoSelection({}, "ru", "campus", "dQw4w9WgXcQ"),
     });
     assert.deepEqual(readUniversityVideoState("mit-usa-cambridge"), {
       language: "ru",
       category: "campus",
       videoId: "dQw4w9WgXcQ",
+      videosByScope: { "ru|campus": "dQw4w9WgXcQ", ru: "dQw4w9WgXcQ" },
     });
+
+    const scopeMap = recordScopedVideoSelection(
+      recordScopedVideoSelection({}, "en", "all", "M7lc1UVf-VE"),
+      "ru",
+      "all",
+      "aqz-KE-bpKQ",
+    );
+    const enList = [{ id: "dQw4w9WgXcQ" }, { id: "M7lc1UVf-VE" }];
+    const ruList = [{ id: "r7R8ewU1Wqc" }, { id: "aqz-KE-bpKQ" }];
+    assert.equal(resolveRememberedVideoIndex(enList, { videosByScope: scopeMap, language: "en", category: "all" }), 1);
+    assert.equal(resolveRememberedVideoIndex(ruList, { videosByScope: scopeMap, language: "ru", category: "all" }), 1);
 
     writeVideoProgress("dQw4w9WgXcQ", 2);
     assert.equal(readVideoProgress("dQw4w9WgXcQ"), 0);
@@ -414,21 +430,21 @@ test("storage helpers persist per-university cover mode, video state, and timeco
   }
 });
 
-test("resolveInitialCoverMode applies per-university override, Settings default, and availability fallbacks", () => {
+test("resolveInitialCoverMode applies per-university override, priority order, and availability fallbacks", () => {
   assert.equal(
-    resolveInitialCoverMode({ savedMode: null, defaultMode: "video", coverAvailable: true, hasCoordinates: true, hasVideos: true }),
+    resolveInitialCoverMode({ savedMode: null, priority: ["video", "photo", "map"], coverAvailable: true, hasCoordinates: true, hasVideos: true }),
     "video",
   );
   assert.equal(
-    resolveInitialCoverMode({ savedMode: null, defaultMode: "video", coverAvailable: true, hasCoordinates: true, hasVideos: false }),
-    "photo",
-  );
-  assert.equal(
-    resolveInitialCoverMode({ savedMode: null, defaultMode: "video", coverAvailable: false, hasCoordinates: true, hasVideos: false }),
+    resolveInitialCoverMode({ savedMode: null, priority: ["video", "map", "photo"], coverAvailable: true, hasCoordinates: true, hasVideos: false }),
     "map",
   );
   assert.equal(
-    resolveInitialCoverMode({ savedMode: "photo", defaultMode: "video", coverAvailable: true, hasCoordinates: true, hasVideos: true }),
+    resolveInitialCoverMode({ savedMode: null, priority: ["video", "photo", "map"], coverAvailable: false, hasCoordinates: true, hasVideos: false }),
+    "map",
+  );
+  assert.equal(
+    resolveInitialCoverMode({ savedMode: "photo", priority: ["video", "map", "photo"], coverAvailable: true, hasCoordinates: true, hasVideos: true }),
     "photo",
   );
   assert.equal(
@@ -436,7 +452,7 @@ test("resolveInitialCoverMode applies per-university override, Settings default,
     "map",
   );
   assert.equal(
-    resolveInitialCoverMode({ savedMode: null, defaultMode: "map", coverAvailable: false, hasCoordinates: false, hasVideos: false }),
+    resolveInitialCoverMode({ savedMode: null, priority: ["map", "photo", "video"], coverAvailable: false, hasCoordinates: false, hasVideos: false }),
     "empty",
   );
 
@@ -449,11 +465,16 @@ test("resolveInitialCoverMode applies per-university override, Settings default,
   };
   try {
     resetSettingsToDefaults();
+    assert.deepEqual(getPreferredCoverPriority(), ["photo", "map", "video"]);
     assert.equal(getPreferredCoverSetting(), "photo");
-    setSettingValue(SETTING_PREFERRED_COVER, "video");
+    setSettingValue(SETTING_PREFERRED_COVER, ["video", "map", "photo"]);
+    assert.deepEqual(getPreferredCoverPriority(), ["video", "map", "photo"]);
     assert.equal(getPreferredCoverSetting(), "video");
+    // Legacy single-string values normalize cleanly to a full 3-item priority order.
+    setSettingValue(SETTING_PREFERRED_COVER, "map");
+    assert.deepEqual(getPreferredCoverPriority(), ["map", "photo", "video"]);
     setSettingValue(SETTING_PREFERRED_COVER, "invalid-mode");
-    assert.equal(getPreferredCoverSetting(), "photo");
+    assert.deepEqual(getPreferredCoverPriority(), ["photo", "map", "video"]);
     resetSettingsToDefaults();
   } finally {
     global.localStorage = prevLocalStorage;

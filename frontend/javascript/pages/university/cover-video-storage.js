@@ -10,6 +10,7 @@ import { safeLocalStorage } from "../../utils/safe-storage.js";
  *   language?: string,
  *   category?: string,
  *   videoId?: string,
+ *   videosByScope?: Record<string, string>,
  *   updatedAt?: number,
  * }} UniversityCoverPrefs
  * @typedef {{ time: number, updatedAt: number }} VideoProgressEntry
@@ -19,9 +20,11 @@ const COVER_PREFS_KEY = "unisearch_uni_cover_prefs_v1";
 const VIDEO_PROGRESS_KEY = "unisearch_uni_video_progress_v1";
 const MAX_STORED_UNIVERSITIES = 50;
 const MAX_STORED_VIDEOS = 60;
+const MAX_SCOPED_VIDEOS_PER_UNI = 16;
 const MIN_RESUME_SECONDS = 3;
 
 const VALID_MODES = new Set(["photo", "map", "video"]);
+const DEFAULT_COVER_ORDER = /** @type {const} */ (["photo", "map", "video"]);
 
 /**
  * Trims a timestamped map to the most recently updated `limit` entries.
@@ -66,10 +69,33 @@ function updateUniversityCoverPrefs(universityId, patch) {
 }
 
 /**
- * Resolves the university cover mode from per-university memory, the global Settings default,
+ * Normalizes a cover-priority order array (or legacy single cover mode string) into a full 3-item priority list.
+ * @param {unknown} raw
+ * @returns {CoverMode[]}
+ */
+function normalizePriorityList(raw) {
+  /** @type {CoverMode[]} */
+  const out = [];
+  const seen = new Set();
+  const candidates = Array.isArray(raw) ? raw : (typeof raw === "string" ? [raw] : []);
+  for (const item of candidates) {
+    const mode = String(item || "").trim();
+    if (!VALID_MODES.has(mode) || seen.has(mode)) continue;
+    seen.add(mode);
+    out.push(/** @type {CoverMode} */ (mode));
+  }
+  for (const fallback of DEFAULT_COVER_ORDER) {
+    if (!seen.has(fallback)) out.push(fallback);
+  }
+  return out;
+}
+
+/**
+ * Resolves the university cover mode from per-university memory, the global Settings priority order,
  * and which media sources exist for the university.
  * @param {{
  *   savedMode?: string | null,
+ *   priority?: readonly string[] | null,
  *   defaultMode?: string | null,
  *   coverAvailable?: boolean,
  *   hasCoordinates?: boolean,
@@ -79,7 +105,8 @@ function updateUniversityCoverPrefs(universityId, patch) {
  */
 export function resolveInitialCoverMode({
   savedMode = null,
-  defaultMode = "photo",
+  priority = null,
+  defaultMode = null,
   coverAvailable = true,
   hasCoordinates = false,
   hasVideos = false,
@@ -91,10 +118,10 @@ export function resolveInitialCoverMode({
     || (mode === "video" && hasVideos)
   );
   if (savedMode && canUse(savedMode)) return /** @type {CoverMode} */ (savedMode);
-  if (defaultMode && canUse(defaultMode)) return /** @type {CoverMode} */ (defaultMode);
-  if (coverAvailable) return "photo";
-  if (hasCoordinates) return "map";
-  if (hasVideos) return "video";
+  const order = normalizePriorityList(priority ?? defaultMode);
+  for (const mode of order) {
+    if (canUse(mode)) return mode;
+  }
   return "empty";
 }
 
@@ -121,9 +148,80 @@ export function writeUniversityCoverMode(universityId, mode) {
 }
 
 /**
- * Reads saved in-video selection (`language`, `category`, `videoId`) for a university.
+ * Sanitizes a bounded map of `(language|category -> videoId)` selections.
+ * @param {unknown} raw
+ * @returns {Record<string, string>}
+ */
+function sanitizeScopedVideos(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const entries = Object.entries(/** @type {Record<string, unknown>} */ (raw))
+    .filter(([key, value]) => typeof key === "string" && key.trim() && typeof value === "string" && value.trim())
+    .slice(-MAX_SCOPED_VIDEOS_PER_UNI);
+  /** @type {Record<string, string>} */
+  const clean = {};
+  for (const [key, value] of entries) {
+    clean[key.trim()] = String(value).trim();
+  }
+  return clean;
+}
+
+/**
+ * Updates a scoped video selection map in place for both `(language|category)` and `(language)`.
+ * @param {Record<string, string>} map
+ * @param {string} language
+ * @param {string} category
+ * @param {string} videoId
+ * @returns {Record<string, string>}
+ */
+export function recordScopedVideoSelection(map, language, category, videoId) {
+  const lang = String(language || "").trim();
+  const id = String(videoId || "").trim();
+  if (!lang || !id) return sanitizeScopedVideos(map);
+  const cat = String(category || "all").trim() || "all";
+  const next = sanitizeScopedVideos(map);
+  const scopeKey = `${lang}|${cat}`;
+  delete next[scopeKey];
+  delete next[lang];
+  next[scopeKey] = id;
+  next[lang] = id;
+  return sanitizeScopedVideos(next);
+}
+
+/**
+ * Resolves the remembered index inside `videos` for a `(language, category)` scope,
+ * preferring an explicit multi-audio match, then `(language|category)`, then `(language)`, else `0`.
+ * @param {Array<{ id: string }>} videos
+ * @param {{
+ *   preferredVideoId?: string,
+ *   videosByScope?: Record<string, string>,
+ *   language?: string,
+ *   category?: string,
+ * }} [options]
+ * @returns {number}
+ */
+export function resolveRememberedVideoIndex(
+  videos,
+  { preferredVideoId = "", videosByScope = {}, language = "", category = "all" } = {},
+) {
+  if (!Array.isArray(videos) || !videos.length) return 0;
+  const lang = String(language || "").trim();
+  const cat = String(category || "all").trim() || "all";
+  const candidates = [
+    String(preferredVideoId || "").trim(),
+    lang ? String(videosByScope[`${lang}|${cat}`] || "").trim() : "",
+    lang ? String(videosByScope[lang] || "").trim() : "",
+  ].filter(Boolean);
+  for (const targetId of candidates) {
+    const idx = videos.findIndex((item) => item.id === targetId);
+    if (idx >= 0) return idx;
+  }
+  return 0;
+}
+
+/**
+ * Reads saved in-video selection (`language`, `category`, `videoId`, `videosByScope`) for a university.
  * @param {string} universityId
- * @returns {{ language: string, category: string, videoId: string }}
+ * @returns {{ language: string, category: string, videoId: string, videosByScope: Record<string, string> }}
  */
 export function readUniversityVideoState(universityId) {
   const uid = String(universityId || "").trim();
@@ -132,13 +230,14 @@ export function readUniversityVideoState(universityId) {
     language: typeof entry?.language === "string" ? entry.language : "",
     category: typeof entry?.category === "string" ? entry.category : "",
     videoId: typeof entry?.videoId === "string" ? entry.videoId : "",
+    videosByScope: sanitizeScopedVideos(entry?.videosByScope),
   };
 }
 
 /**
- * Persists the user's selected video language, category, and active video ID for a university.
+ * Persists the user's selected video language, category, active video ID, and per-scope video memory.
  * @param {string} universityId
- * @param {{ language?: string, category?: string, videoId?: string }} state
+ * @param {{ language?: string, category?: string, videoId?: string, videosByScope?: Record<string, string> }} state
  */
 export function writeUniversityVideoState(universityId, state) {
   /** @type {Partial<UniversityCoverPrefs>} */
@@ -146,6 +245,9 @@ export function writeUniversityVideoState(universityId, state) {
   if (typeof state.language === "string") patch.language = state.language;
   if (typeof state.category === "string") patch.category = state.category;
   if (typeof state.videoId === "string") patch.videoId = state.videoId;
+  if (state.videosByScope && typeof state.videosByScope === "object") {
+    patch.videosByScope = sanitizeScopedVideos(state.videosByScope);
+  }
   updateUniversityCoverPrefs(universityId, patch);
 }
 
