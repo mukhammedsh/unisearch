@@ -2,6 +2,16 @@
 
 All notable changes to UniSearch are documented here.
 
+## 10.11.3 (2026-12-02) - Campus map controls
+
+### Fixed
+
+- Keep the campus marker responsive to clicks and taps when the cover map is still panning after a drag.
+
+### Maintenance
+
+- Refresh the Windows admissions screenshots to match the current site header.
+
 ## 10.11.2 (2026-12-02) - Settings usability, currency search, and local data backup
 
 ### Added
