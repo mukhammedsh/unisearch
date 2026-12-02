@@ -323,7 +323,7 @@ async function renderCompareResults(container, { pushState = false } = {}) {
         <h2>${escapeHtml(t("universities.compare.results.title", "University comparison"))}</h2>
       </div>
       <div class="compare-results-actions">
-        ${compareShareButtonHtml({ buttonClass: "ui-btn ui-btn--ghost compare-results-action compare-results-action--ghost" })}
+        ${compareShareButtonHtml({ extraClass: "ui-btn--ghost compare-results-action compare-results-action--ghost" })}
         <button class="ui-btn ui-btn--ghost compare-results-action compare-results-action--ghost" type="button" data-action="back-to-tracks" title="${escapeHtmlAttr(t("universities.compare.back_to_tracks"))}">
           ${heroIcon("arrow-left", "ui-icon ui-icon--16")}
           <span>${escapeHtml(t("universities.compare.back_to_tracks"))}</span>

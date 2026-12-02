@@ -89,13 +89,13 @@ export function syncReviewedCompareUrl(columns) {
 
 /**
  * Render the share-link button and its separate status live region.
- * @param {{ buttonClass?: string, disabled?: boolean }} [options]
+ * @param {{ extraClass?: string, disabled?: boolean }} [options]
  * @returns {string}
  */
-export function compareShareButtonHtml({ buttonClass = "ui-btn ui-btn--sm compare-reviewed__button", disabled = false } = {}) {
+export function compareShareButtonHtml({ extraClass = "ui-btn--sm compare-reviewed__button", disabled = false } = {}) {
   const label = t("universities.compare.share.copy", "Copy link");
   return `<span class="compare-share">
-    <button type="button" class="${buttonClass}" data-compare-share${disabled ? " disabled" : ""}>
+    <button type="button" class="ui-btn ${extraClass}" data-compare-share${disabled ? " disabled" : ""}>
       <span class="compare-share__icon" data-compare-share-icon="default" aria-hidden="true">${heroIcon("link", "ui-icon ui-icon--16")}</span>
       <span class="compare-share__icon" data-compare-share-icon="copied" aria-hidden="true" hidden>${heroIcon("check", "ui-icon ui-icon--16")}</span>
       <span data-compare-share-label>${escapeHtml(label)}</span>
