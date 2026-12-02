@@ -48,12 +48,16 @@ test.describe("Settings Modal — Multi-Currency Controls", () => {
         const titlePosition = await title.boundingBox();
         const appearancePosition = await appearance.boundingBox();
         const titleInset = await appearance.evaluate(node => parseFloat(getComputedStyle(node).paddingInlineStart));
-        expect(appearancePosition.x + titleInset).toBeCloseTo(titlePosition.x);
-        const groupSpacing = await data.evaluate(node => {
-          const style = getComputedStyle(node);
-          return parseFloat(style.marginBlockStart) + parseFloat(style.paddingBlockStart);
-        });
-        expect(appearancePosition.y - titlePosition.y - titlePosition.height).toBeLessThan(groupSpacing);
+        expect(titlePosition.x - appearancePosition.x - titleInset).toBeCloseTo(4);
+        const headerPosition = await header.boundingBox();
+        expect(appearancePosition.y).toBeCloseTo(headerPosition.y + headerPosition.height);
+        await expect(appearance).toHaveCSS("padding-block-start", "16px");
+        await expect(data).toHaveCSS("padding-block-start", "16px");
+
+        const priceRow = modal.locator('[data-setting-key="currency_display_mode"]');
+        const pricePosition = await priceRow.boundingBox();
+        const ratesPosition = await modal.locator(".settings-attribution-provider").boundingBox();
+        expect(ratesPosition.y).toBeCloseTo(pricePosition.y + pricePosition.height);
 
         const clear = modal.locator("#settingsClearRecentBtn");
         await expect(clear).toHaveText("Clear history (1)");
@@ -61,7 +65,9 @@ test.describe("Settings Modal — Multi-Currency Controls", () => {
         const historyLabel = modal.locator(".settings-row--recent .settings-copy__title");
         const clearPosition = await clear.boundingBox();
         const labelPosition = await historyLabel.boundingBox();
+        const switchPosition = await modal.locator(".settings-row--recent .settings-switch").boundingBox();
         expect(clearPosition.x).toBeCloseTo(labelPosition.x);
+        expect(clearPosition.y - switchPosition.y - switchPosition.height).toBeCloseTo(8);
         if (layout === "phone") expect(clearPosition.height).toBeGreaterThanOrEqual(44);
         await clear.focus();
         await clear.press("Enter");

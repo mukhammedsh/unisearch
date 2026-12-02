@@ -14,7 +14,7 @@ All notable changes to UniSearch are documented here.
 
 ### Changed
 
-- Make settings easier to scan with larger category headings and subtle lines below the header and between groups. Clarify where mobile filters scroll and give clear and reset actions visible buttons.
+- Make settings easier to scan with clearer category headings, consistent spacing, and subtle lines below the header and between groups. Keep the exchange-rate note close to price display and give clear and reset actions visible buttons. Clarify where mobile filters scroll.
 
 - Add a little space between the profile categories on desktop so the list is easier to scan.
 - Clarify Russian and Kazakh labels for test date cutoffs and optional exam scores.
