@@ -165,6 +165,10 @@ When Cloudflare sits in front of Nginx (which in turn proxies to UniSearch):
 - For `X-Forwarded-For` chain traversal, list both Nginx and Cloudflare proxy IP ranges in `TRUSTED_PROXY_IPS`, and set `TRUST_X_FORWARDED_FOR=1`.
 - If using `TRUST_CF_CONNECTING_IP=1`, ensure Nginx is trusted and forwards `CF-Connecting-IP` without allowing untrusted direct clients to inject it.
 
+## Offline navigation
+
+On first successful installation, the service worker caches the standalone recovery page under `/offline/` and its local assets. Failed same-origin document navigations use that page and keep the original address so visitors can retry it. Regular HTTP errors come from the server.
+
 ## Deployment checklist
 
 Before publishing a hosted instance:

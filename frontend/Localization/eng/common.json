@@ -1,4 +1,8 @@
 {
+  "offline.title": "This page is unavailable",
+  "offline.message": "Check your internet connection, then try opening this page again.",
+  "offline.retry": "Try again",
+  "offline.catalog": "University catalog",
   "accessibility.skip_to_main": "Skip to main content",
   "admission.chance.missing_evidence": "Add the required exam scores or language evidence to check this route.",
   "admission.chance.need_exam_data_track": "Add the required exam data to see a fit score for this requirement profile.",
