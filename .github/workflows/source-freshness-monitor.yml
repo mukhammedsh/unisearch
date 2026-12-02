@@ -2,7 +2,7 @@ name: Official source freshness
 
 on:
   schedule:
-    - cron: '23 3 * * 1'
+    - cron: '23 3 * * *'
   workflow_dispatch:
 
 permissions:
@@ -44,8 +44,8 @@ jobs:
           marker='<!-- unisearch-source-freshness -->'
           {
             printf '%s\n\n' "$marker"
-            printf '%s official source(s) changed or failed. Review the affected facts before updating the baseline.\n\n' "$alerts"
-            jq -r '[.results[] | select(.state == "broken" or .state == "changed")][:25][] |
+            printf '%s official source(s) changed, failed, or have no baseline. Review the affected facts before updating the baseline.\n\n' "$alerts"
+            jq -r '[.results[] | select(.state == "broken" or .state == "changed" or .state == "unbaselined")][:25][] |
               "- `\(.state)` — <\(.url)>"' "$report"
             printf '\n[Full Markdown and JSON reports](%s/%s/actions/runs/%s#artifacts)\n' \
               "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID"

@@ -27,7 +27,7 @@ The API exposes projections of the snapshot. Use the paginated study-options API
 
 ### Official source monitoring
 
-The [weekly workflow](../../../.github/workflows/source-freshness-monitor.yml) also runs on demand. It checks the official URLs cited by strict price, date, minimum, and requirement records in the active catalog. It uploads Markdown and JSON reports and opens or refreshes a single GitHub issue when a page fails or its normalized text changes. HTTP 403/429 responses require a manual check. Documents such as PDFs still get an HTTP check and require manual content review.
+The [daily workflow](../../../.github/workflows/source-freshness-monitor.yml) also runs on demand. It checks the official URLs cited by strict price, date, minimum, and requirement records in the active catalog. It uploads Markdown and JSON reports and opens or refreshes a single GitHub issue when a page fails, its normalized text changes, or a readable source has no baseline yet. HTTP 403/429 responses require a manual check. Documents such as PDFs still get an HTTP check and require manual content review.
 
 Run `python backend/scripts/monitor_official_sources.py --check` from the repository root. The default report directory is `.tmp_test/data-trust/monitor/`. After reviewing official pages and any affected facts, run the same command with `--update-baseline` in place of `--check` and review the resulting `source_monitor_baseline.json` diff. Only readable responses acquire new fingerprints. The baseline belongs to the monitor and is independent of the API and the catalog's evidence review dates.
 

@@ -48,6 +48,7 @@ All notable changes to UniSearch are documented here.
 
 ### Maintenance
 
+- Check official admissions sources daily and flag readable sources that have yet to receive a monitoring baseline.
 - Reduce false positives from intentionally joined controls, the fixed mobile navigation, and multi-line links in the layout audit.
 - Add light and dark PNG brand exports for the mini and full UniSearch logos alongside a script to regenerate them from the source SVGs.
 
