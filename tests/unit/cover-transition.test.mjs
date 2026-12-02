@@ -30,12 +30,14 @@ const {
 } = await import("../../frontend/javascript/components/cover-transition.js");
 const {
   computeMapMorphGridSize,
+  createMapCoverStandIn,
   getCatalogMapTransitionBridge,
   registerCatalogMapTransitionBridge,
   resolveExpectedDetailCoverMode,
   shouldMorphForwardCover,
 } = await import("../../frontend/javascript/components/cover-transition-map.js");
 const {
+  mountMapPopupStandIn,
   queueReverseMapTransitionRestore,
 } = await import("../../frontend/javascript/components/cover-transition-snapshot.js");
 const { buildCardMapPreviewData, buildMapTileGrid } = await import("../../frontend/javascript/pages/universities/card-map-preview.js");
@@ -280,5 +282,89 @@ test("takeReverseCoverHandoff ignores non-university forward navigations without
     assert.equal(result, null);
   } finally {
     globalThis.document.body = prevBody;
+  }
+});
+
+test("createMapCoverStandIn supports custom saved camera zoom without a centered campus pin", () => {
+  const prevCreate = globalThis.document.createElement;
+  const makeNode = (tag) => {
+    const attrs = new Map();
+    const styles = new Map();
+    return {
+      tagName: tag.toUpperCase(),
+      className: "",
+      children: [],
+      style: { setProperty(k, v) { styles.set(k, v); }, getPropertyValue(k) { return styles.get(k) || ""; } },
+      setAttribute(k, v) { attrs.set(k, String(v)); },
+      getAttribute(k) { return attrs.get(k) ?? null; },
+      append(...nodes) { this.children.push(...nodes); },
+    };
+  };
+  globalThis.document.createElement = makeNode;
+  try {
+    const standIn = createMapCoverStandIn(
+      { lat: 1.2966, lon: 103.7764 },
+      { width: 640, height: 420, zoom: 12, showPin: false },
+      "d-cover-handoff",
+    );
+    assert.ok(standIn);
+    assert.equal(standIn.children.length, 1);
+    const tiles = standIn.children[0].children;
+    assert.ok(tiles.length > 0);
+    assert.ok(tiles.every((img) => String(img.src).includes("/12/")));
+  } finally {
+    globalThis.document.createElement = prevCreate;
+  }
+});
+
+test("mountMapPopupStandIn skips mounting when the map container was resized and mounts when matching", () => {
+  const prevCreate = globalThis.document.createElement;
+  const prevHTMLElement = globalThis.HTMLElement;
+  const prevHTMLImageElement = globalThis.HTMLImageElement;
+  class FakeElement {
+    constructor(tag = "div") {
+      this.tagName = tag.toUpperCase();
+      this.className = "";
+      this.children = [];
+      this.removed = false;
+    }
+    setAttribute() {}
+    append(...nodes) { this.children.push(...nodes); }
+    remove() { this.removed = true; }
+    getBoundingClientRect() { return this._rect; }
+    querySelector(sel) {
+      if (sel === "img.uni-media-img") return this._img || this.children[0]?._img || null;
+      return null;
+    }
+  }
+  class FakeImage extends FakeElement {
+    constructor() { super("img"); }
+  }
+  globalThis.HTMLElement = FakeElement;
+  globalThis.HTMLImageElement = FakeImage;
+  globalThis.document.createElement = (tag) => new FakeElement(tag);
+  try {
+    const mapContainer = new FakeElement("div");
+    mapContainer._rect = { width: 900, height: 560 };
+    const popupNode = new FakeElement("div");
+    popupNode._img = new FakeImage();
+
+    assert.equal(
+      mountMapPopupStandIn(mapContainer, { popupNode, mapWidth: 640, mapHeight: 560 }, "d-cover-handoff"),
+      null,
+    );
+    const mounted = mountMapPopupStandIn(
+      mapContainer,
+      { popupNode, mapWidth: 900, mapHeight: 560 },
+      "d-cover-handoff",
+    );
+    assert.ok(mounted);
+    assert.equal(mounted.targetImg, popupNode._img);
+    assert.match(mounted.host.className, /d-cover-handoff--map-popup/);
+    assert.match(mounted.host.className, /leaflet-container/);
+  } finally {
+    globalThis.document.createElement = prevCreate;
+    globalThis.HTMLElement = prevHTMLElement;
+    globalThis.HTMLImageElement = prevHTMLImageElement;
   }
 });

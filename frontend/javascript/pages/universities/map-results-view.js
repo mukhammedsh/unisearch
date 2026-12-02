@@ -446,6 +446,7 @@ export function buildMapPopupOptions(L, isCompactViewport) {
  *   universityLinkAttrs: () => string,
  *   ensurePopupFitsInMap: (marker: any) => void,
  *   syncCardActionState: () => void,
+ *   onHydrated?: (uniId: string) => void,
  * }} deps
  */
 export async function hydrateMapMarkerPopup(marker, point, deps) {
@@ -467,6 +468,7 @@ export async function hydrateMapMarkerPopup(marker, point, deps) {
     marker.getPopup()?.update();
     deps.ensurePopupFitsInMap(marker);
     deps.syncCardActionState();
+    deps.onHydrated?.(uniId);
     return;
   }
 
@@ -493,6 +495,8 @@ export async function hydrateMapMarkerPopup(marker, point, deps) {
     marker.setPopupContent(renderPoint("failed"));
     marker.getPopup()?.update();
     console.warn("Map university card failed to load", error);
+  } finally {
+    if (!deps.isDisposed()) deps.onHydrated?.(uniId);
   }
 }
 

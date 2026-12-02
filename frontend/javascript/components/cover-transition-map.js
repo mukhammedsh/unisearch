@@ -454,23 +454,31 @@ function createTileGridElement(grid, className) {
  * Creates a map stand-in element (`.d-cover-handoff.d-cover-handoff--map`) placed over the cover
  * until Leaflet finishes loading its tiles.
  * @param {{ lat: number, lon: number }} coordinates
- * @param {{ width: number, height: number }} size
+ * @param {{ width: number, height: number, zoom?: number, showPin?: boolean }} size
  * @param {string} handoffClass
  * @returns {HTMLDivElement | null}
  */
-export function createMapCoverStandIn(coordinates, { width, height }, handoffClass) {
+export function createMapCoverStandIn(
+  coordinates,
+  { width, height, zoom = MAP_TILE_ZOOM, showPin = true },
+  handoffClass,
+) {
   const { cols, rows } = computeMapMorphGridSize(width, height);
-  const grid = buildMapTileGrid(coordinates, { cols, rows });
+  const safeZoom = Number.isFinite(zoom) ? Math.min(18, Math.max(2, Math.round(zoom))) : MAP_TILE_ZOOM;
+  const grid = buildMapTileGrid(coordinates, { cols, rows, zoom: safeZoom });
   if (!grid) return null;
 
   const wrapper = document.createElement("div");
   wrapper.className = `${handoffClass} d-cover-handoff--map`;
   wrapper.setAttribute("aria-hidden", "true");
   const tilesEl = createTileGridElement(grid, "vt-uni-cover-map-tiles vt-uni-cover-map-tiles--centered");
-  const pinEl = document.createElement("span");
-  pinEl.className = "vt-uni-cover-map-pin vt-uni-cover-map-pin--centered";
-  pinEl.innerHTML = heroIcon("academic-cap", "ui-icon ui-icon--16");
-  wrapper.append(tilesEl, pinEl);
+  wrapper.append(tilesEl);
+  if (showPin) {
+    const pinEl = document.createElement("span");
+    pinEl.className = "vt-uni-cover-map-pin vt-uni-cover-map-pin--centered";
+    pinEl.innerHTML = heroIcon("academic-cap", "ui-icon ui-icon--16");
+    wrapper.append(pinEl);
+  }
   return wrapper;
 }
 

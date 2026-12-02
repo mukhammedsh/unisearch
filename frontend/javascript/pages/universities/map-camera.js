@@ -474,3 +474,64 @@ export function createMapCameraController(deps) {
     dispose,
   };
 }
+
+/**
+ * Tracks map tile and popup cover-transition stand-ins until Leaflet finishes loading tiles and
+ * hydrating the restored popup (or the user interacts with the map).
+ * @param {{ getMapContainer: () => Element | null | undefined, isDisposed: () => boolean, waitForCoverTransition: () => Promise<void> }} deps
+ */
+export function createMapStandInController({ getMapContainer, isDisposed, waitForCoverTransition }) {
+  let tileTimer = 0;
+  let popupTimer = 0;
+  let awaitingPopupUniId = "";
+
+  function clearTiles() {
+    if (tileTimer) {
+      window.clearTimeout(tileTimer);
+      tileTimer = 0;
+    }
+    getMapContainer()?.querySelectorAll?.(".d-cover-handoff--map").forEach((node) => node.remove());
+  }
+
+  function clearPopup() {
+    awaitingPopupUniId = "";
+    if (popupTimer) {
+      window.clearTimeout(popupTimer);
+      popupTimer = 0;
+    }
+    getMapContainer()?.querySelectorAll?.(".d-cover-handoff--map-popup").forEach((node) => node.remove());
+  }
+
+  function armFallbackTimers() {
+    const container = getMapContainer();
+    if (container?.querySelector?.(".d-cover-handoff--map")) {
+      tileTimer = window.setTimeout(clearTiles, 1500);
+    }
+    if (container?.querySelector?.(".d-cover-handoff--map-popup")) {
+      popupTimer = window.setTimeout(clearPopup, 2500);
+    }
+  }
+
+  function awaitRestoredPopup(uniId) {
+    if (!getMapContainer()?.querySelector?.(".d-cover-handoff--map-popup")) return;
+    awaitingPopupUniId = String(uniId || "").trim();
+  }
+
+  function handlePopupHydrated(uniId) {
+    if (!awaitingPopupUniId || awaitingPopupUniId !== String(uniId || "").trim()) return;
+    awaitingPopupUniId = "";
+    void waitForCoverTransition().then(() => {
+      if (isDisposed()) return;
+      window.requestAnimationFrame(() => {
+        if (!isDisposed()) clearPopup();
+      });
+    });
+  }
+
+  function dispose() {
+    clearTiles();
+    clearPopup();
+  }
+
+  return { clearTiles, clearPopup, armFallbackTimers, awaitRestoredPopup, handlePopupHydrated, dispose };
+}

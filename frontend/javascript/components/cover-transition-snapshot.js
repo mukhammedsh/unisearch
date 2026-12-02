@@ -3,7 +3,7 @@
 import { getPreferredCurrency } from "../currency.js";
 import { getCurrentLanguage } from "../i18n.js";
 import { extractUniversityIdFromLocation, isUniversitiesListPath, isUniversityDetailPath } from "../routes.js";
-import { getCatalogMapTransitionBridge } from "./cover-transition-map.js";
+import { getCatalogMapTransitionBridge, isVisibleInViewport } from "./cover-transition-map.js";
 
 export const COVER_NAME_CLASS = "vt-uni-cover";
 export const COVER_HIDDEN_CLASS = "vt-uni-cover-hidden";
@@ -11,6 +11,14 @@ export const COVER_MORPH_TARGET_CLASS = "has-cover-morph";
 
 /** @type {{ scrollY: number | null, mapState: import("./cover-transition-map.js").CatalogMapViewState | null }} */
 let pendingCatalogRestore = { scrollY: null, mapState: null };
+
+/**
+ * @typedef {{
+ *   popupNode: HTMLElement,
+ *   mapWidth: number,
+ *   mapHeight: number,
+ * }} CapturedMapPopupSnapshot
+ */
 
 /**
  * @typedef {{
@@ -26,6 +34,7 @@ let pendingCatalogRestore = { scrollY: null, mapState: null };
  *   mapResultsChildren: Element[],
  *   mapResultsSig: string,
  *   mapState: import("./cover-transition-map.js").CatalogMapViewState | null,
+ *   mapPopup: CapturedMapPopupSnapshot | null,
  *   totalText: string,
  *   paginationHtml: string,
  *   listStateHtml: string,
@@ -144,6 +153,57 @@ function isCatalogMapCurrentlyActive() {
 }
 
 /**
+ * Captures the open map popup DOM and its pixel offset inside `#mapContainer` when the popup shows
+ * a decoded, visible university photo, so returning with a photo cover can morph straight into it.
+ * @param {string} universityId
+ * @returns {CapturedMapPopupSnapshot | null}
+ */
+function captureOpenMapPopupSnapshot(universityId) {
+  const bridge = getCatalogMapTransitionBridge();
+  const mapContainer = bridge?.getMapContainer?.();
+  const popupCard = bridge?.getOpenPopupCard?.(universityId);
+  const popupEl = popupCard instanceof HTMLElement ? popupCard.closest(".leaflet-popup") : null;
+  const img = popupCard instanceof HTMLElement ? popupCard.querySelector("img.uni-media-img") : null;
+  if (
+    !(mapContainer instanceof HTMLElement)
+    || !(popupEl instanceof HTMLElement)
+    || !(img instanceof HTMLImageElement)
+    || !img.complete
+    || img.naturalWidth <= 0
+    || !isVisibleInViewport(img)
+  ) {
+    return null;
+  }
+
+  const mapRect = mapContainer.getBoundingClientRect();
+  const popupRect = popupEl.getBoundingClientRect();
+  if (mapRect.width <= 0 || mapRect.height <= 0 || popupRect.width <= 0 || popupRect.height <= 0) {
+    return null;
+  }
+
+  const popupNode = /** @type {HTMLElement} */ (popupEl.cloneNode(true));
+  const stripSelector = `.${COVER_NAME_CLASS}, .${COVER_HIDDEN_CLASS}, .${COVER_MORPH_TARGET_CLASS}, .motion-list-item-enter`;
+  popupNode.classList.remove(COVER_NAME_CLASS, COVER_HIDDEN_CLASS, COVER_MORPH_TARGET_CLASS, "motion-list-item-enter");
+  popupNode.querySelectorAll(stripSelector).forEach((node) => {
+    node.classList.remove(COVER_NAME_CLASS, COVER_HIDDEN_CLASS, COVER_MORPH_TARGET_CLASS, "motion-list-item-enter");
+  });
+  popupNode.style.left = `${popupRect.left - mapRect.left}px`;
+  popupNode.style.top = `${popupRect.top - mapRect.top}px`;
+  popupNode.style.bottom = "auto";
+  popupNode.style.right = "auto";
+  popupNode.style.margin = "0";
+  popupNode.style.transform = "none";
+  popupNode.style.opacity = "1";
+  popupNode.style.width = `${popupRect.width}px`;
+
+  return {
+    popupNode,
+    mapWidth: mapRect.width,
+    mapHeight: mapRect.height,
+  };
+}
+
+/**
  * Captures the active catalog view (list or map) before navigating into a university page so
  * returning can restore scroll/map camera state and morph the cover back into the catalog.
  * @param {URL} currentUrl
@@ -167,6 +227,7 @@ export function captureCatalogReturnSnapshot(currentUrl, targetUrl) {
       mapResultsChildren: cloneStrippedChildren(mapResults),
       mapResultsSig: mapResults?.dataset?.mapResultsSig || "",
       mapState,
+      mapPopup: captureOpenMapPopupSnapshot(universityId),
     };
     return;
   }
@@ -182,6 +243,7 @@ export function captureCatalogReturnSnapshot(currentUrl, targetUrl) {
     mapResultsChildren: [],
     mapResultsSig: "",
     mapState: null,
+    mapPopup: null,
   };
 }
 
@@ -372,4 +434,37 @@ export function hydrateCatalogMapFromSnapshot(snap) {
 
   hydrateCatalogSharedChromeFromSnapshot(snap);
   return mapContainer;
+}
+
+/**
+ * Mounts a captured open map popup stand-in inside `#mapContainer` when the container dimensions
+ * still match the snapshot, returning the stand-in host and its target photo element.
+ * @param {HTMLElement | null} mapContainer
+ * @param {CapturedMapPopupSnapshot | null | undefined} mapPopup
+ * @param {string} handoffClass
+ * @returns {{ host: HTMLDivElement, targetImg: HTMLImageElement } | null}
+ */
+export function mountMapPopupStandIn(mapContainer, mapPopup, handoffClass) {
+  if (!(mapContainer instanceof HTMLElement) || !(mapPopup?.popupNode instanceof HTMLElement)) return null;
+  const currentRect = mapContainer.getBoundingClientRect();
+  if (
+    currentRect.width <= 0
+    || currentRect.height <= 0
+    || Math.abs(currentRect.width - mapPopup.mapWidth) > 2
+    || Math.abs(currentRect.height - mapPopup.mapHeight) > 2
+  ) {
+    return null;
+  }
+  const host = document.createElement("div");
+  host.className = `${handoffClass} d-cover-handoff--map-popup leaflet-container`;
+  host.setAttribute("aria-hidden", "true");
+  host.append(mapPopup.popupNode);
+  mapContainer.append(host);
+
+  const targetImg = host.querySelector("img.uni-media-img");
+  if (!(targetImg instanceof HTMLImageElement)) {
+    host.remove();
+    return null;
+  }
+  return { host, targetImg };
 }

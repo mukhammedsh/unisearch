@@ -3,11 +3,8 @@
 // already decoded; the reverse handoff restores the last catalog list before the snapshot so the
 // return morph only runs when both ends of the photo are visible in the viewport.
 
-import { getPreferredCurrency } from "../currency.js";
-import { getCurrentLanguage } from "../i18n.js";
-import { readIdListStorage, SAVED_UNIVERSITIES_KEY } from "../pages/shared/cache.js";
 import { getLoadedUniversityVideosMap, readUniversityCoverMode } from "../pages/university/cover-video-storage.js";
-import { extractUniversityIdFromLocation, isUniversitiesListPath } from "../routes.js";
+import { extractUniversityIdFromLocation } from "../routes.js";
 import { getPreferredCoverPriority } from "../settings.js";
 import {
   captureSnapshotMetrics,
@@ -15,7 +12,6 @@ import {
   computeCoveredImageBox,
   createMapCoverStandIn,
   getCatalogMapTransitionBridge,
-  getCoverMapTransitionBridge,
   isVisibleInViewport,
   mountMapCoverMorph,
   mountPhotoCoverMorph,
@@ -25,6 +21,7 @@ import {
   resolveExpectedDetailCoverMode,
   shouldMorphForwardCover,
 } from "./cover-transition-map.js";
+import { buildReverseCoverHandoff } from "./cover-transition-reverse.js";
 import {
   captureCatalogReturnSnapshot,
   clearCatalogReturnSnapshot,
@@ -36,12 +33,7 @@ import {
   COVER_MORPH_TARGET_CLASS as MORPH_TARGET_CLASS,
   COVER_NAME_CLASS as NAME_CLASS,
   getCatalogReturnHref,
-  hydrateCatalogFromSnapshot,
-  hydrateCatalogMapFromSnapshot,
-  prepareCatalogMapStageForTransition,
-  queueReverseMapTransitionRestore,
   setPendingCatalogRestore,
-  takeCatalogReturnSnapshot,
 } from "./cover-transition-snapshot.js";
 
 export {
@@ -182,23 +174,6 @@ function clearLoadingHandoffState() {
   const loading = document.getElementById("detailLoading");
   loading?.classList.remove("has-cover-handoff");
   loading?.querySelector(".d-loading-cover")?.classList.remove("has-cover-handoff");
-}
-
-/**
- * Returns the currently visible campus cover image on a university page, or null when missing,
- * switched to map mode, or scrolled outside the viewport.
- * @returns {HTMLImageElement | null}
- */
-function findVisibleUniversityCoverImage() {
-  const cover = document.getElementById("detailCover");
-  if (!cover || cover.classList.contains("is-photo-missing")) return null;
-  const preview = cover.querySelector(".d-gallery-preview");
-  if (!(preview instanceof HTMLElement) || preview.hidden) return null;
-  const img = preview.querySelector(".d-gallery-preview-media > img:not([hidden])")
-    || cover.querySelector(`img.${HANDOFF_CLASS}`);
-  if (!(img instanceof HTMLImageElement) || !img.complete || img.naturalWidth === 0) return null;
-  if ((img.currentSrc || img.src).includes("/gallery/")) return null;
-  return isVisibleInViewport(img) ? img : null;
 }
 
 /**
@@ -482,210 +457,22 @@ export function takeCoverHandoff(url) {
 }
 
 /**
- * Returns the visible campus cover map element and coordinates on a university page, or null.
- * @returns {{ cover: HTMLElement, stage: HTMLElement, bridge: ReturnType<typeof getCoverMapTransitionBridge>, coordinates: { lat: number, lon: number } | null } | null}
- */
-function findVisibleUniversityCoverMap() {
-  const cover = document.getElementById("detailCover");
-  if (!(cover instanceof HTMLElement) || !cover.classList.contains("is-cover-map")) return null;
-  const stage = cover.querySelector(".d-cover-map");
-  if (!(stage instanceof HTMLElement) || stage.hidden || !isVisibleInViewport(cover)) return null;
-  const bridge = getCoverMapTransitionBridge(cover);
-  return { cover, stage, bridge, coordinates: bridge?.getCoordinates() || null };
-}
-
-function createReverseMapMorphHandoff({ sourceMap, mapCoords, universityId, snap }) {
-  /** @type {ReturnType<typeof readMorphTargetState>} */
-  let fromState = null;
-  let sourceSkipped = false;
-
-  return {
-    preserveScroll: true,
-    async prepareSource(signal) {
-      if (!sourceMap.bridge || sourceMap.bridge.isCenteredOnCampus()) return;
-      const centered = await sourceMap.bridge.recenterBeforeTransition({ signal });
-      if (!centered) sourceSkipped = true;
-    },
-    markSource() {
-      if (sourceSkipped) return;
-      clearAllCoverTransitionNames();
-      if (isVisibleInViewport(sourceMap.cover)) {
-        fromState = readMorphTargetState(sourceMap.cover);
-        if (fromState) sourceMap.stage.classList.add(HIDDEN_CLASS);
-      }
-    },
-    async inject() {
-      const mapContainer = snap
-        ? hydrateCatalogMapFromSnapshot(snap)
-        : prepareCatalogMapStageForTransition();
-      window.scrollTo({ top: snap ? snap.scrollY : 0, left: 0, behavior: "instant" });
-      queueReverseMapTransitionRestore({ snap, mapCoords, universityId });
-      if (!mapContainer || !fromState || !isVisibleInViewport(mapContainer)) return;
-
-      const standIn = createMapCoverStandIn(
-        mapCoords,
-        { width: mapContainer.clientWidth || 900, height: mapContainer.clientHeight || 560 },
-        HANDOFF_CLASS,
-      );
-      if (standIn) mapContainer.prepend(standIn);
-      mapContainer.classList.add(HIDDEN_CLASS);
-      const toState = readMorphTargetState(mapContainer);
-      if (!toState) {
-        mapContainer.classList.remove(HIDDEN_CLASS);
-        return;
-      }
-      mountActiveMapMorph(fromState, toState, mapCoords, "reverse", { fromPinScale: 1, toPinScale: 1 });
-    },
-    startOnReady(readyPromise) {
-      void Promise.resolve(readyPromise).then(() => activeMorph?.play(), () => {});
-    },
-    settle() {
-      clearAllCoverTransitionNames();
-    },
-  };
-}
-
-/**
- * Returns a reverse handoff from the university page cover back to the catalog (list card or
- * map stage) when returning to the same catalog view and both ends share the same cover type.
+ * Returns a reverse handoff from the university page cover back to the catalog (list card, map
+ * popup photo, or map stage) when returning to the same catalog view.
  * Also queues the snapshot's scroll/map restore state even when the cover morph is skipped.
  * @param {URL} currentUrl
  * @param {URL} targetUrl
  * @returns {{ prepareSource?: (signal?: AbortSignal) => Promise<void>, markSource: () => void, inject: () => Promise<void>, startOnReady: (readyPromise: Promise<void>) => void, settle: () => void, preserveScroll: true } | null}
  */
 export function takeReverseCoverHandoff(currentUrl, targetUrl) {
-  if (!(currentUrl instanceof URL) || !(targetUrl instanceof URL)) return null;
-  if (document.body.dataset.page !== "university" || !isUniversitiesListPath(targetUrl.pathname)) return null;
-  const snap = takeCatalogReturnSnapshot();
-
-  const universityId = extractUniversityIdFromLocation(currentUrl);
-  if (!universityId) return null;
-
-  const matchesSnapshot = Boolean(
-    snap
-    && snap.lang === getCurrentLanguage()
-    && snap.currency === getPreferredCurrency()
-    && snap.pathSearch === `${targetUrl.pathname}${targetUrl.search}`
-    && (!snap.onlySaved || readIdListStorage(SAVED_UNIVERSITIES_KEY).includes(universityId))
-  );
-
-  if (!matchesSnapshot) {
-    // Direct "Show on map" navigation from a university cover map morphs into the catalog map.
-    if (targetUrl.searchParams.get("view") === "map") {
-      const focusId = String(targetUrl.searchParams.get("focus_uni") || "").trim();
-      if (!focusId || focusId === universityId) {
-        const sourceMap = findVisibleUniversityCoverMap();
-        const mapCoords = sourceMap?.coordinates || null;
-        if (sourceMap && mapCoords) {
-          return createReverseMapMorphHandoff({ sourceMap, mapCoords, universityId, snap: null });
-        }
-      }
-    }
-    return null;
-  }
-
-  // Always queue scroll and map camera restoration for the returning catalog view even if morph is skipped.
-  setPendingCatalogRestore({ scrollY: snap.scrollY, mapState: snap.mapState });
-
-  if (snap.mode === "map") {
-    const sourceMap = findVisibleUniversityCoverMap();
-    const mapCoords = sourceMap?.coordinates || null;
-    if (!sourceMap || !mapCoords) return null;
-    return createReverseMapMorphHandoff({ sourceMap, mapCoords, universityId, snap });
-  }
-
-  const snapCard = snap.listChildren.find(
-    (node) => node instanceof HTMLElement && node.dataset.uniId === universityId,
-  );
-  const snapHasPhoto = Boolean(snapCard?.querySelector("img.uni-media-img"));
-  const snapMapEl = snapCard?.querySelector(".uni-media-map");
-  const snapHasMap = Boolean(!snapHasPhoto && snapMapEl instanceof HTMLElement && snapMapEl.querySelector(".uni-media-map-tile"));
-
-  const sourceImg = snapHasPhoto ? findVisibleUniversityCoverImage() : null;
-  const sourceMap = !sourceImg && snapHasMap ? findVisibleUniversityCoverMap() : null;
-  if (!sourceImg && !sourceMap) return null;
-
-  const mapCoords = sourceMap
-    ? sourceMap.coordinates || (() => {
-      const lat = Number(snapMapEl?.getAttribute("data-map-lat"));
-      const lon = Number(snapMapEl?.getAttribute("data-map-lon"));
-      return Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null;
-    })()
-    : null;
-  if (sourceMap && !mapCoords) return null;
-
-  /** @type {ReturnType<typeof captureSnapshotMetrics> | ReturnType<typeof readMorphTargetState>} */
-  let fromState = null;
-  let sourceSkipped = false;
-
-  return {
-    preserveScroll: true,
-    async prepareSource(signal) {
-      if (!sourceMap?.bridge || sourceMap.bridge.isCenteredOnCampus()) return;
-      const centered = await sourceMap.bridge.recenterBeforeTransition({ signal });
-      if (!centered) sourceSkipped = true;
-    },
-    markSource() {
-      if (sourceSkipped) return;
-      clearAllCoverTransitionNames();
-      if (sourceImg) {
-        fromState = captureSnapshotMetrics(sourceImg, document.getElementById("detailCover"));
-        if (fromState) sourceImg.classList.add(HIDDEN_CLASS);
-        return;
-      }
-      if (sourceMap && isVisibleInViewport(sourceMap.cover)) {
-        fromState = readMorphTargetState(sourceMap.cover);
-        if (fromState) sourceMap.stage.classList.add(HIDDEN_CLASS);
-      }
-    },
-    async inject() {
-      const listEl = hydrateCatalogFromSnapshot(snap);
-      window.scrollTo({ top: snap.scrollY, left: 0, behavior: "instant" });
-      if (!listEl || !fromState) return;
-
-      const targetCard = Array.from(listEl.querySelectorAll(".uni-card[data-uni-id]"))
-        .find((card) => card instanceof HTMLElement && card.dataset.uniId === universityId);
-      if (sourceMap) {
-        const targetMap = targetCard?.querySelector(".uni-media-map");
-        if (!(targetMap instanceof HTMLElement) || !isVisibleInViewport(targetMap)) return;
-        targetMap.classList.add(HIDDEN_CLASS);
-        const toState = readMorphTargetState(targetMap.closest(".uni-media") || targetMap);
-        if (!toState) {
-          targetMap.classList.remove(HIDDEN_CLASS);
-          return;
-        }
-        mountActiveMapMorph(fromState, toState, mapCoords, "reverse");
-        return;
-      }
-
-      const targetImg = targetCard?.querySelector("img.uni-media-img");
-      if (!(targetImg instanceof HTMLImageElement) || !isVisibleInViewport(targetImg)) return;
-
-      targetImg.loading = "eager";
-      targetImg.decoding = "sync";
-      if (typeof targetImg.decode === "function") {
-        await Promise.race([
-          targetImg.decode().catch(() => {}),
-          new Promise((resolve) => window.setTimeout(resolve, 80)),
-        ]);
-      }
-      targetImg.classList.add(HIDDEN_CLASS);
-
-      const targetMedia = targetImg.closest(".uni-media") || targetImg;
-      const toState = readMorphTargetState(targetMedia, getComputedStyle(targetImg).objectPosition || "50% 60%");
-      if (!toState) {
-        targetImg.classList.remove(HIDDEN_CLASS);
-        return;
-      }
-      mountCoverMorph(fromState, toState);
-    },
+  return buildReverseCoverHandoff(currentUrl, targetUrl, {
+    clearAllCoverTransitionNames,
+    mountCoverMorph,
+    mountActiveMapMorph,
     startOnReady(readyPromise) {
       void Promise.resolve(readyPromise).then(() => activeMorph?.play(), () => {});
     },
-    settle() {
-      clearAllCoverTransitionNames();
-    },
-  };
+  });
 }
 
 /**

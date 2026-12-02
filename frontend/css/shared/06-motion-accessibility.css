@@ -278,6 +278,15 @@
   background-color: var(--surface-soft);
 }
 
+.d-cover-handoff.d-cover-handoff--map-popup {
+  position: absolute;
+  inset: 0;
+  z-index: 650;
+  overflow: hidden;
+  background: transparent;
+  pointer-events: none;
+}
+
 ::view-transition-group(uni-cover) {
   animation: vt-cover-hold var(--motion-medium) linear both;
 }

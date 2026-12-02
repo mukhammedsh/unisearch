@@ -16,6 +16,7 @@ import {
   MAP_MIN_ZOOM,
   MAP_OVERVIEW_CENTER,
   createMapCameraController,
+  createMapStandInController,
 } from "./map-camera.js";
 import {
   bindMapResultsPanelClicks,
@@ -76,6 +77,9 @@ function mountLeafletMap(L, hooks) {
   mapInstance.on("popupopen", hooks.onPopupOpen);
   mapInstance.on("popupclose", hooks.onPopupClose);
   mapInstance.on("moveend", hooks.onMoveEnd);
+  if (typeof hooks.onUserInteract === "function") {
+    mapInstance.on("dragstart zoomstart click", hooks.onUserInteract);
+  }
   mapInstance.addLayer(markersLayer);
   return { mapInstance, markersLayer };
 }
@@ -161,13 +165,17 @@ export function createUniversitiesMapController(ctx) {
   let pendingMapFocusId = "";
   let mapResizeTimer = 0;
   let postSwitchInvalidateTimer = 0;
-  let mapStandInTimer = 0;
   let cameraRestoreTimer = 0;
   let warmupHandle = 0;
   let warmupUsesIdle = false;
   let needsInitialMapFrame = !initialMapRestore;
   const popupCloseTimers = new Set();
   const domAbortController = new AbortController();
+  const standIns = createMapStandInController({
+    getMapContainer: () => el.mapContainer,
+    isDisposed: () => disposed,
+    waitForCoverTransition,
+  });
 
   function openPendingRestoredPopup() {
     if (disposed || !pendingRestoredPopupId || !markersByUniId.has(pendingRestoredPopupId)) return;
@@ -175,16 +183,9 @@ export function createUniversitiesMapController(ctx) {
     pendingRestoredPopupId = "";
     const restoredMarker = markersByUniId.get(restoredId);
     updateMapResultsSelection(restoredId);
+    standIns.awaitRestoredPopup(restoredId);
     restoredMarker?.setZIndexOffset?.(1200);
     restoredMarker?.openPopup?.();
-  }
-
-  function clearMapStandIn() {
-    if (mapStandInTimer) {
-      window.clearTimeout(mapStandInTimer);
-      mapStandInTimer = 0;
-    }
-    el.mapContainer?.querySelectorAll?.(".d-cover-handoff--map").forEach((node) => node.remove());
   }
 
   function applyPendingRailScroll() {
@@ -384,6 +385,7 @@ export function createUniversitiesMapController(ctx) {
           universityLinkAttrs,
           ensurePopupFitsInMap: camera.ensurePopupFitsInMap,
           syncCardActionState,
+          onHydrated: standIns.handlePopupHydrated,
         }).catch((error) => console.warn("Map university card failed to load", error));
       },
       onFlyToMarker: (uniId, latLng) => camera.flyToUniversity(uniId, latLng, { openPopup: true, zoom: 16 }),
@@ -441,7 +443,8 @@ export function createUniversitiesMapController(ctx) {
       const mounted = mountLeafletMap(L, {
         initialCenter: initialMapRestore?.morphCenter || initialMapRestore?.center,
         initialZoom: initialMapRestore?.morphZoom ?? initialMapRestore?.zoom,
-        onTilesReady: clearMapStandIn,
+        onTilesReady: standIns.clearTiles,
+        onUserInteract: standIns.clearPopup,
         getOrder: resultsLoader.getOrder,
         onClusterClick,
         onPopupOpen: onMapPopupOpen,
@@ -450,9 +453,7 @@ export function createUniversitiesMapController(ctx) {
       });
       mapInstance = mounted.mapInstance;
       markersLayer = mounted.markersLayer;
-      if (el.mapContainer?.querySelector?.(".d-cover-handoff--map")) {
-        mapStandInTimer = window.setTimeout(clearMapStandIn, 1500);
-      }
+      standIns.armFallbackTimers();
       if (pendingSavedCameraRestore) {
         scheduleSavedCameraRestore({
           getMapInstance: () => mapInstance,
@@ -571,7 +572,7 @@ export function createUniversitiesMapController(ctx) {
     if (postSwitchInvalidateTimer) { window.clearTimeout(postSwitchInvalidateTimer); postSwitchInvalidateTimer = 0; }
     if (cameraRestoreTimer) { window.clearTimeout(cameraRestoreTimer); cameraRestoreTimer = 0; }
     pendingSavedCameraRestore = null;
-    clearMapStandIn();
+    standIns.dispose();
     if (warmupHandle) {
       if (warmupUsesIdle && typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(warmupHandle);
       else window.clearTimeout(warmupHandle);
@@ -584,6 +585,7 @@ export function createUniversitiesMapController(ctx) {
       mapInstance.off("popupopen", onMapPopupOpen);
       mapInstance.off("popupclose", onMapPopupClose);
       mapInstance.off("moveend", onMapMoveEnd);
+      mapInstance.off("dragstart zoomstart click", standIns.clearPopup);
       try { mapInstance.remove(); } catch { /* Ignore teardown errors if DOM node was already detached. */ }
       mapInstance = null;
     }
