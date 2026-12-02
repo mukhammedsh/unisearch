@@ -118,4 +118,94 @@ test.describe("Unified Inter typography and tabular figures", () => {
     expect(kazakhCheck.loadedFontResources.some((u) => u.includes("inter-cyrillic-wght-normal.woff2"))).toBe(true);
     expect(kazakhCheck.loadedFontResources.some((u) => u.includes("inter-cyrillic-ext-wght-normal.woff2"))).toBe(true);
   });
+
+  test("keeps centered budget inputs symmetric, trims compact primitives cleanly, and renders SVG disclosure/navigation icons", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.addInitScript(() => {
+      localStorage.setItem("unisearch_ui_language_v1", "rus");
+      localStorage.setItem("unisearch_universities_tour_seen_v1", "1");
+    });
+
+    await page.goto("/index.html");
+    await expectPageReady(page, "universities", "ru");
+    await page.waitForSelector("#universitiesList .uni-card:not(.is-skeleton)");
+
+    const catalogAlignment = await page.evaluate(() => {
+      const supportsTrim = CSS.supports("text-box: trim-both cap alphabetic") && CSS.supports("align-content: center");
+      const maxInput = document.querySelector("#maxCostInput");
+      const maxCs = maxInput ? getComputedStyle(maxInput) : null;
+      const prefsChevron = document.querySelector(".u-unifit-prefs__summary .u-unifit-prefs__chevron svg.ui-icon");
+      const prefsAfter = getComputedStyle(document.querySelector(".u-unifit-prefs__summary"), "::after").content;
+      const badge = document.querySelector(".ui-badge:not([hidden]):not(:has(> *))");
+      const badgeCs = badge ? getComputedStyle(badge) : null;
+      return {
+        supportsTrim,
+        maxPadLeft: maxCs ? parseFloat(maxCs.paddingLeft) : -1,
+        maxPadRight: maxCs ? parseFloat(maxCs.paddingRight) : -1,
+        maxTextBoxTrim: maxCs ? maxCs.getPropertyValue("text-box-trim").trim() : "",
+        hasPrefsSvg: Boolean(prefsChevron),
+        prefsAfter,
+        badgeDisplay: badgeCs?.display || "",
+        badgeTextBoxTrim: badgeCs ? badgeCs.getPropertyValue("text-box-trim").trim() : "",
+      };
+    });
+
+    expect(catalogAlignment.maxPadLeft).toBe(catalogAlignment.maxPadRight);
+    expect(catalogAlignment.hasPrefsSvg).toBe(true);
+    expect(catalogAlignment.prefsAfter).toBe("none");
+    if (catalogAlignment.supportsTrim) {
+      expect(catalogAlignment.maxTextBoxTrim).toBe("trim-both");
+      if (catalogAlignment.badgeDisplay) {
+        expect(["block", "inline-block"]).toContain(catalogAlignment.badgeDisplay);
+        expect(catalogAlignment.badgeTextBoxTrim).toBe("trim-both");
+      }
+    }
+
+    // Verify map zoom buttons render Heroicon SVGs instead of raw + / - glyphs.
+    const viewMapBtn = page.locator("#viewMapBtn");
+    await expect(viewMapBtn).toBeEnabled();
+    await viewMapBtn.click();
+    await expect(page.locator("#mapContainer .leaflet-control-zoom-in svg.ui-icon")).toBeVisible();
+    await expect(page.locator("#mapContainer .leaflet-control-zoom-out svg.ui-icon")).toBeVisible();
+
+    // Verify university counters and guide navigation/disclosure icons.
+    await page.goto("/university.html?id=mit-usa-cambridge");
+    await expectPageReady(page, "university", "ru");
+    const counterInfo = await page.evaluate(() => {
+      const supportsTrim = CSS.supports("text-box: trim-both cap alphabetic") && CSS.supports("align-content: center");
+      const counter = document.querySelector(".ui-counter:not([hidden])");
+      const cs = counter ? getComputedStyle(counter) : null;
+      return {
+        supportsTrim,
+        found: Boolean(counter),
+        display: cs?.display || "",
+        alignContent: cs?.alignContent || "",
+        textBoxTrim: cs ? cs.getPropertyValue("text-box-trim").trim() : "",
+      };
+    });
+    if (counterInfo.found && counterInfo.supportsTrim) {
+      expect(["block", "inline-block"]).toContain(counterInfo.display);
+      expect(counterInfo.alignContent).toBe("center");
+      expect(counterInfo.textBoxTrim).toBe("trim-both");
+    }
+
+    await page.goto("/guide.html");
+    await expectPageReady(page, "guide", "ru");
+    const guideIcons = await page.evaluate(() => ({
+      backSvg: Boolean(document.querySelector(".guide-back svg.ui-icon")),
+      backBefore: getComputedStyle(document.querySelector(".guide-back"), "::before").content,
+      nextSvg: Boolean(document.querySelector(".guide-section-navigation__button--next svg.ui-icon")),
+      nextAfter: getComputedStyle(document.querySelector(".guide-section-navigation__button--next"), "::after").content,
+      formulaSvg: Boolean(document.querySelector(".guide-formula-summary svg.ui-icon")),
+      formulaAfter: getComputedStyle(document.querySelector(".guide-formula-summary"), "::after").content,
+    }));
+    expect(guideIcons).toEqual({
+      backSvg: true,
+      backBefore: "none",
+      nextSvg: true,
+      nextAfter: "none",
+      formulaSvg: true,
+      formulaAfter: "none",
+    });
+  });
 });

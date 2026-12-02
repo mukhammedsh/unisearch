@@ -35,6 +35,14 @@
   text-align: center;
 }
 
+@supports (text-box: trim-both cap alphabetic) and (align-content: center) {
+  .ui-calendar__day:where(:not(:has(> *))) {
+    display: block;
+    align-content: center;
+    text-box: trim-both cap alphabetic;
+  }
+}
+
 button.ui-calendar__day {
   color: var(--text);
 }

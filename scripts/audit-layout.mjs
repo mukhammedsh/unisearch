@@ -518,6 +518,40 @@ async function runGeometryAudit(page, stepLabel, viewportWidth) {
       }
     }
 
+    // 6. Optical typography & centered input padding checks
+    let trimNoOpCount = 0;
+    for (const el of document.querySelectorAll("main *, header *")) {
+      if (trimNoOpCount >= 12 || !isTrulyVisible(el)) continue;
+      const cs = getComputedStyle(el);
+      if (cs.getPropertyValue("text-box-trim").trim() === "trim-both" && (cs.display.includes("flex") || cs.display.includes("grid"))) {
+        const hasDirectText = [...el.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim().length > 0);
+        if (hasDirectText) {
+          trimNoOpCount++;
+          pushFinding(
+            "error",
+            "text-box-trim-noop",
+            `text-box-trim is applied on ${cs.display} container with a direct text node (anonymous flex/grid item is not trimmed): ${describeEl(el)}`,
+            describeEl(el)
+          );
+        }
+      }
+    }
+
+    for (const input of document.querySelectorAll(".budget-inputs input")) {
+      if (!isTrulyVisible(input)) continue;
+      const cs = getComputedStyle(input);
+      const pl = Number.parseFloat(cs.paddingLeft) || 0;
+      const pr = Number.parseFloat(cs.paddingRight) || 0;
+      if (cs.textAlign === "center" && Math.abs(pl - pr) > 1) {
+        pushFinding(
+          "error",
+          "asymmetric-input-padding",
+          `Centered numeric input has asymmetric horizontal padding (${pl}px left vs ${pr}px right): ${describeEl(input)}`,
+          describeEl(input)
+        );
+      }
+    }
+
     return findings;
   }, { label: stepLabel, vpWidth: viewportWidth });
 }

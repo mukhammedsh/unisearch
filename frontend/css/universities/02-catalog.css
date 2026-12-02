@@ -628,10 +628,6 @@
   flex: 0 0 auto;
 }
 
-.u-recent-trigger__label {
-  text-box: trim-both cap alphabetic;
-}
-
 .u-recent-trigger.is-active,
 .u-recent-trigger[aria-expanded="true"] {
   background: var(--interaction-hover-surface);
@@ -640,10 +636,6 @@
 }
 
 /* The count steps up with the trigger's own hover and open surface. */
-.u-recent-trigger__count {
-  text-box: trim-both cap alphabetic;
-}
-
 .u-recent-trigger[aria-expanded="true"] {
   --ui-counter-bg: var(--control-badge-hover-bg);
 }
@@ -862,11 +854,16 @@
 }
 
 .page-btn__text {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: block;
   line-height: 1;
   text-align: center;
+}
+
+@supports (text-box: trim-both cap alphabetic) {
+  .page-btn__text,
+  .uni-status-overflow-trigger > span {
+    text-box: trim-both cap alphabetic;
+  }
 }
 
 .page-btn__icon {
@@ -984,6 +981,7 @@
   font-family: inherit;
   font-size: var(--text-xs);
   font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
   line-height: 1;
   cursor: pointer;
   transition:

@@ -164,13 +164,18 @@
 }
 
 .navbar-right .lang-control .custom-select-trigger--language .custom-select-trigger-content span {
-  display: inline-flex;
-  align-items: center;
+  display: block;
   flex: 0 0 auto;
   min-width: max-content;
   line-height: 1;
   overflow: visible;
   text-overflow: clip;
+}
+
+@supports (text-box: trim-both cap alphabetic) {
+  .navbar-right .lang-control .custom-select-trigger--language .custom-select-trigger-content span {
+    text-box: trim-both cap alphabetic;
+  }
 }
 
 .navbar-right .lang-control .custom-options {
@@ -798,6 +803,15 @@ p.ui-dialog__body {
   font-weight: var(--font-weight-semibold);
   font-variant-numeric: tabular-nums;
   line-height: 1;
+}
+
+@supports (text-box: trim-both cap alphabetic) and (align-content: center) {
+  .settings-priority-rank {
+    display: inline-block;
+    align-content: center;
+    text-align: center;
+    text-box: trim-both cap alphabetic;
+  }
 }
 
 .settings-priority-item.is-primary .settings-priority-rank {

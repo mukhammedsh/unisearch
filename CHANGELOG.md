@@ -28,6 +28,7 @@ All notable changes to UniSearch are documented here.
 - Remove the grey cover placeholder, shimmer, and spinner shown during and right after catalog-to-university cover morphs, suppress placeholders and overlay chrome symmetrically on return morphs as well, stop entrance animations from replaying when a cover morph settles, preload full-resolution cover photography alongside static university assets and route modules on link intent without extra API traffic, mount university headers immediately from catalog card data during transitions, and keep the live catalog list and interactive map parked in memory across university visits alongside session caches to eliminate post-morph reloads and flicker on forward and back navigation.
 - Smoothly cross-fade the catalog card bottom vignette scrim during photo cover morphs and suppress the university cover hover overlay until the morph settles so shadows no longer snap on at the end of entry or exit transitions.
 - Suppress map marker hover tooltips while that university's popup card is open on the catalog map.
+- Center catalog budget inputs symmetrically, align text and digits optically inside counters, badges, buttons, tabs, calendar days, and step indicators across supported browsers, tighten map cluster pill right padding around its count badge, and replace raw text `+`/`−`/`←`/`→`/`›` symbols on map zoom buttons, disclosures, and guide navigation with consistent Heroicon icons.
 
 ### Maintenance
 

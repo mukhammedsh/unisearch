@@ -1,5 +1,6 @@
 import { saveFilters } from "../../utils.js";
 import { t } from "../../i18n.js";
+import { heroIcon } from "../../icons.js";
 import { routeUniversityDetail } from "../../routes.js";
 import {
   consumePendingCatalogMapState,
@@ -65,6 +66,8 @@ function mountLeafletMap(L, hooks) {
 
   L.control.zoom({
     position: "topleft",
+    zoomInText: heroIcon("plus", "ui-icon ui-icon--16"),
+    zoomOutText: heroIcon("minus", "ui-icon ui-icon--16"),
     zoomInTitle: t("universities.map_controls.zoom_in", "Zoom in"),
     zoomOutTitle: t("universities.map_controls.zoom_out", "Zoom out"),
   }).addTo(mapInstance);

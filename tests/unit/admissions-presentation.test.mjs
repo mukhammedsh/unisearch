@@ -212,8 +212,8 @@ test("official sources, full records, additional references and unresolved infor
   const disclosures = html.split('<details class="admissions-reading__references admissions-reading__provenance motion-disclosure" data-all-records');
   assert.equal(disclosures.length, 2);
   // Closed, named for its official pages, with no record count; the full records are one level further in.
-  assert.match(disclosures[1], /^><summary>Sources(?: \(\d+\))?<\/summary>/);
-  assert.match(disclosures[1], /data-full-records><summary>Full records in the source language<\/summary>/);
+  assert.match(disclosures[1], /^><summary><span>Sources(?: \(\d+\))?<\/span><svg[\s\S]*?<\/svg><\/summary>/);
+  assert.match(disclosures[1], /data-full-records><summary><span>Full records in the source language<\/span><svg[\s\S]*?<\/svg><\/summary>/);
   for (const part of ["data-reading-sources", 'data-admissions-fact="tests"', "data-general-references", "Interview policy is not published.", "admissions-catalog__unknowns"]) assert.ok(disclosures[1].includes(part), part);
   assert.equal(html.split(t("university.admissions.reading.reference_scope_note")).length - 1, 1);
 });
@@ -340,7 +340,7 @@ test("yearless deadlines are localized without inventing a year and keep their s
   for (const [language, month, approximate] of [["eng", "November", "Mid-December"], ["rus", "ноября", "Середина декабря"], ["kaz", "қараша", "желтоқсан айының ортасы"]]) {
     setLanguage(language, { emit: false });
     const html = renderApplicantSection(resolved, ["deadlines"]);
-    const primary = html.split('<details class="admissions-reading__references motion-disclosure"')[0];
+    const primary = html.split('<details class="admissions-reading__references')[0];
     assert.ok(primary.includes(month), language);
     assert.ok(primary.includes(formatPublishedDate("November 30")), language);
     assert.ok(primary.toLowerCase().includes(approximate.toLowerCase()), `${language}: ${approximate}`);
@@ -405,7 +405,7 @@ test("yearless dates stay clean in primary dates while full records retain recur
     const records = rows.flatMap(row => [dateRecord(row.id, { event: "application", name: row.id, month_day: "11-01", annual: true, group: "rounds" }),
       dateRecord(row.id, { event: "reply", month_day: "05-01", group: "rounds" })]);
     const html = renderApplicantSection(context(rows, { deadlines: rows.map(row => row.id) }, records), ["deadlines"]);
-    const primary = html.split('<details class="admissions-reading__references motion-disclosure"')[0];
+    const primary = html.split('<details class="admissions-reading__references')[0];
     assert.doesNotMatch(primary, new RegExp(t("university.admissions.reading.yearless_period")));
     assert.ok(primary.includes(formatPublishedDate("November 1")));
     assert.ok(primary.includes(formatPublishedDate("May 1")));

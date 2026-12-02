@@ -557,7 +557,7 @@
 
 .map-cluster-pill {
   gap: var(--space-1-5);
-  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
+  padding: var(--space-1) var(--space-1-5) var(--space-1) var(--space-2);
 }
 
 /* A group with no label to show: the icon and a plain count. */

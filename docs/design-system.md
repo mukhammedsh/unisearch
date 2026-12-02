@@ -342,6 +342,12 @@ When cleaning up legacy or vibe-coded CSS, map values according to this standard
 
 Use tight negative letter spacing (`-0.01em` to `-0.025em`) only for large headings. Body text and compact labels must keep `letter-spacing: normal` (or `0`). `text-transform: uppercase`, positive `letter-spacing` (`> 0`), `font-style: italic`, and font sizes below `11px` (`--text-xs`) are strictly forbidden and guarded by `npm run check:design-lint`.
 
+### Optical text alignment and UI symbols
+
+- Compact single-line primitives (`.ui-counter`, `.ui-badge`, `.ui-btn`, `.ui-tabs__tab`, `.ui-calendar__day`, numeric step/rank pills, and centered numeric inputs) trim font half-leading with `text-box: trim-both cap alphabetic` inside `@supports (text-box: trim-both cap alphabetic) and (align-content: center)` so text and digits center optically inside their containers and beside Heroicon SVGs.
+- Never apply `text-box-trim` directly to a `flex`/`inline-flex`/`grid` container that holds a direct text node (anonymous flex/grid items are not trimmed): either switch pure-text containers to `block`/`inline-block` with `align-content: center` inside `@supports`, or apply `text-box` to an explicit text `<span>`. Do not apply `text-box-trim` to long-form paragraphs or elements with vertical `overflow: hidden` clipping so Cyrillic and Kazakh diacritics/descenders stay intact.
+- Never use raw text characters (`+`, `−`, `×`, `‹`, `›`, `←`, `→`) for zoom buttons, disclosures, or navigation arrows; use Heroicons via `heroIcon()` / `data-heroicon` so stroke weights and vertical centers match the rest of the interface.
+
 ### Weight hierarchy
 
 - Use `400` for paragraphs, descriptions, table content, metadata, and supporting copy.

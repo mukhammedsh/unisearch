@@ -1280,6 +1280,39 @@ a {
   display: none;
 }
 
+/* Trim font half-leading on compact single-line primitives so text and digits center
+   optically inside boxes and align cleanly alongside Heroicon SVGs. Applied only to
+   block/inline-block containers or explicit text spans because text-box-trim does not
+   trim anonymous flex items. */
+@supports (text-box: trim-both cap alphabetic) and (align-content: center) {
+  .ui-counter:where(:not([hidden], :has(> *))) {
+    display: inline-block;
+    align-content: center;
+    text-align: center;
+    text-box: trim-both cap alphabetic;
+  }
+
+  .ui-badge:where(:not([hidden], :has(> *))) {
+    display: inline-block;
+    align-content: center;
+    text-box: trim-both cap alphabetic;
+  }
+
+  .ui-btn:where(:not([hidden], .ui-btn--icon, :has(> *))),
+  .ui-tabs__tab:where(:not([hidden], :has(> *))) {
+    display: inline-block;
+    align-content: center;
+    text-align: center;
+    text-box: trim-both cap alphabetic;
+  }
+
+  .ui-badge > span:where(:not(.ui-icon, [data-heroicon], :has(> *))),
+  .ui-btn > span:where(:not(.ui-icon, .ui-counter, .ui-spinner, [data-heroicon], :has(> *))),
+  .ui-tabs__tab > span:where(:not(.ui-icon, .ui-counter, [data-heroicon], :has(> *))) {
+    text-box: trim-both cap alphabetic;
+  }
+}
+
 :where(a[href], button, input, select, textarea, summary, [role="button"], [role="tab"], [tabindex="0"], .custom-select-trigger):focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;

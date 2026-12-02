@@ -417,7 +417,7 @@ test("publication, evidence review, and applicability remain independent", () =>
   assert.match(html, /The published values differ/);
   assert.match(html, /Ask the admissions office/);
   assert.equal((html.match(/Ask the admissions office/g) || []).length, 1);
-  assert.match(html, /Conditional — applicability still needs verification<\/span><\/summary>/);
+  assert.match(html, /Conditional — applicability still needs verification<\/span><svg[\s\S]*?<\/svg><\/summary>/);
   assert.doesNotMatch(html, /UnknownUnknown|<strong>Conditions and exceptions<\/strong>/);
   resolved.facts[0] = withStatus({ ...resolved.facts[0], publication_status: "unknown", review_status: "verified", normalized_status: undefined });
   const reviewedUnknown = renderAdmissionsFacts(resolved, ["costs"]);

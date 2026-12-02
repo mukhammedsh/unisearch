@@ -57,6 +57,7 @@
 .guide-back {
   display: inline-flex;
   align-items: center;
+  gap: var(--space-1-5);
   font-size: var(--text-sm);
   font-weight: var(--font-weight-medium);
   color: var(--text-muted);
@@ -65,9 +66,11 @@
   transition: color var(--motion-fast) var(--motion-ease-standard);
 }
 
-.guide-back::before {
-  content: "←";
-  padding-right: var(--space-1);
+.guide-back__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
 }
 
 .guide-nav {
@@ -142,7 +145,7 @@
 .guide-section-navigation__button {
   display: flex;
   align-items: center;
-  gap: 0;
+  gap: var(--space-1-5);
   min-width: 0;
   min-height: var(--space-12);
   max-width: calc(50% - var(--space-2));
@@ -167,18 +170,8 @@
   text-align: right;
 }
 
-.guide-section-navigation__button--previous::before {
-  content: "←";
-  padding-right: var(--space-1);
-}
-
-.guide-section-navigation__button--next::after {
-  content: "→";
-  padding-left: var(--space-1);
-}
-
 .guide-section-navigation__icon {
-  display: none;
+  flex: none;
 }
 
 .guide-section-navigation__copy {
@@ -198,8 +191,7 @@
 }
 
 @supports (text-box: trim-both cap alphabetic) {
-  .guide-section-navigation__button--previous::before,
-  .guide-section-navigation__button--next::after,
+  .guide-back__label,
   .guide-section-navigation__title {
     text-box: trim-both cap alphabetic;
   }
@@ -340,13 +332,17 @@
   display: none;
 }
 
-.guide-formula-summary::after {
-  content: "+";
-  font-weight: var(--font-weight-semibold);
+.guide-formula-summary__chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  color: var(--text-muted);
+  transition: transform var(--motion-fast) var(--motion-ease-standard);
 }
 
-.guide-formula-details[open] > .guide-formula-summary::after {
-  content: "−";
+.guide-formula-details[open] > .guide-formula-summary > .guide-formula-summary__chevron {
+  transform: rotate(180deg);
 }
 
 .guide-formula-details .guide-formula {
@@ -752,9 +748,8 @@ body[data-page="guide"] {
     text-align: right;
   }
 
-  .guide-section-navigation__button--previous::before,
-  .guide-section-navigation__button--next::after {
-    content: none;
+  .guide-section-navigation__icon {
+    display: none;
   }
 
   .guide-section-navigation__direction {
