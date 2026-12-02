@@ -2,6 +2,13 @@
 
 All notable changes to UniSearch are documented here.
 
+## 10.11.4 (2026-12-02) - Lightweight semantic search with Gemini Embeddings
+
+### Changed
+
+- Replace the in-process PyTorch and `multilingual-e5-base` semantic ranking model with precomputed university vectors and Google Gemini Embeddings (`gemini-embedding-001`) for interest queries, removing heavy ML weights from the backend container to speed up cold starts and reduce memory usage.
+- Add an in-memory query embedding cache, query length truncation, per-IP cache-miss rate limiting, 429 backoff, and explicit `unavailable` reporting when the Gemini API key, precomputed vectors, or upstream embedding request is unavailable.
+
 ## 10.11.3 (2026-12-02) - Campus map controls
 
 ### Fixed

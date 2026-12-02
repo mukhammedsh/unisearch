@@ -252,7 +252,17 @@ def _resolve_ml_relevance(
     use_ml = bool(interest_text) and ml_available
     if use_ml:
         try:
-            ml_scores_by_id = get_ml_recommender().predict_relevance(interest_text)
+            recommender = get_ml_recommender()
+            predicted = recommender.predict_relevance(interest_text)
+            if getattr(recommender, "last_predict_failed", False) is True:
+                ml_scores_by_id = {}
+                use_ml = False
+                ml_available = False
+                ml_runtime_mode = "unavailable"
+                ml_unavailable_warning = bool(interest_text)
+                ml_warning_message = "Machine Learning unavailable"
+            else:
+                ml_scores_by_id = predicted
         except Exception:
             # Semantic embeddings are optional runtime enhancement; expose unavailable state cleanly.
             ml_scores_by_id = {}

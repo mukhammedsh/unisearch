@@ -36,6 +36,7 @@ from app.core.version import APP_VERSION
 from app.routers import admissions, currency, exams, languages, root, universities
 from app.services.admissions_catalog import AdmissionsCatalogError, InstitutionNotFoundError
 from app.services.background_tasks import warmup_runtime
+from app.services.ml_scoring import reset_semantic_client_key, set_semantic_client_key
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -367,6 +368,7 @@ async def global_unhandled_exception_handler(request: Request, exc: Exception) -
 async def request_metrics(request: Request, call_next):
     request_id = str(uuid.uuid4())
     start = time.perf_counter()
+    client_key_token = set_semantic_client_key(request_client_ip(request))
     try:
         response = _request_guard_response(request)
         rate_headers: dict[str, str] = {}
@@ -378,6 +380,8 @@ async def request_metrics(request: Request, call_next):
     except Exception:
         _log_request_failure(request, request_id, start)
         response = JSONResponse({"detail": "Internal server error"}, status_code=500)
+    finally:
+        reset_semantic_client_key(client_key_token)
 
     return _finalize_request_response(response, request, request_id, start)
 

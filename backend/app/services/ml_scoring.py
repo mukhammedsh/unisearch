@@ -1,72 +1,50 @@
+import hashlib
 import json
+import math
 import re
+import threading
+import time
+from collections import OrderedDict
+from contextvars import ContextVar, Token
 from pathlib import Path
 from typing import Any
 
-from app.core.paths import DATA_PATH
+from app.core.paths import DATA_PATH, UNIVERSITY_EMBEDDINGS_PATH
+from app.core.security import SlidingWindowRateLimiter
 from app.core.settings import (
-    ML_SEMANTIC_EMBEDDINGS_BATCH_SIZE,
-    ML_SEMANTIC_EMBEDDINGS_DEVICE,
-    ML_SEMANTIC_EMBEDDINGS_E5_PREFIX,
+    ML_SEMANTIC_EMBEDDINGS_API_BASE_URL,
+    ML_SEMANTIC_EMBEDDINGS_API_KEY,
+    ML_SEMANTIC_EMBEDDINGS_BACKOFF_SEC,
+    ML_SEMANTIC_EMBEDDINGS_DIMENSIONS,
     ML_SEMANTIC_EMBEDDINGS_ENABLED,
+    ML_SEMANTIC_EMBEDDINGS_MAX_QUERY_CHARS,
     ML_SEMANTIC_EMBEDDINGS_MODEL,
+    ML_SEMANTIC_EMBEDDINGS_QUERY_CACHE_SIZE,
+    ML_SEMANTIC_EMBEDDINGS_RATE_LIMIT_REQUESTS,
+    ML_SEMANTIC_EMBEDDINGS_RATE_LIMIT_WINDOW_SEC,
+    ML_SEMANTIC_EMBEDDINGS_SCORE_MIN,
+    ML_SEMANTIC_EMBEDDINGS_SCORE_SPAN,
+    ML_SEMANTIC_EMBEDDINGS_TIMEOUT_SEC,
 )
 from app.services import admissions_catalog
+from app.services.gemini_embeddings import (
+    GeminiEmbeddingsError,
+    embed_text,
+    l2_normalize,
+    normalize_model_name,
+)
 
-SentenceTransformer: Any = None
-_SENTENCE_TRANSFORMERS_AVAILABLE: bool | None = None
-np: Any = None
-_NUMPY_AVAILABLE: bool | None = None
-
-def _load_numpy():
-    global np, _NUMPY_AVAILABLE
-
-    if _NUMPY_AVAILABLE is not None:
-        return np if _NUMPY_AVAILABLE else None
-
-    try:
-        import numpy as numpy_module
-
-        np = numpy_module
-        _NUMPY_AVAILABLE = True
-        return np
-    except Exception:
-        np = None
-        _NUMPY_AVAILABLE = False
-        return None
+_SEMANTIC_CLIENT_KEY: ContextVar[str] = ContextVar("semantic_client_key", default="")
 
 
-def _load_sentence_transformer_class():
-    global SentenceTransformer, _SENTENCE_TRANSFORMERS_AVAILABLE
+def set_semantic_client_key(client_key: str) -> Token[str]:
+    """Bind the current request client identifier for per-IP semantic API throttling."""
+    return _SEMANTIC_CLIENT_KEY.set(str(client_key or "").strip())
 
-    if _SENTENCE_TRANSFORMERS_AVAILABLE is not None:
-        return SentenceTransformer if _SENTENCE_TRANSFORMERS_AVAILABLE else None
 
-    try:
-        from sentence_transformers import SentenceTransformer as SentenceTransformerClass
-
-        SentenceTransformer = SentenceTransformerClass
-        _SENTENCE_TRANSFORMERS_AVAILABLE = True
-        return SentenceTransformer
-    except Exception:
-        SentenceTransformer = None
-        _SENTENCE_TRANSFORMERS_AVAILABLE = False
-        return None
-
-def _load_semantic_model(
-    sentence_transformer_class: Any,
-    model_name: str,
-    device: str,
-) -> Any:
-    """Prefer cached Hugging Face weights before hitting the network on startup."""
-    try:
-        return sentence_transformer_class(
-            model_name,
-            device=device,
-            local_files_only=True,
-        )
-    except (TypeError, OSError, ValueError):
-        return sentence_transformer_class(model_name, device=device)
+def reset_semantic_client_key(token: Token[str]) -> None:
+    """Restore the previous semantic client identifier after a request finishes."""
+    _SEMANTIC_CLIENT_KEY.reset(token)
 
 
 def _safe_text(value: Any) -> str:
@@ -242,29 +220,55 @@ def _normalize_ml_text(value: Any, for_query: bool = True) -> str:
     return " ".join(expanded)
 
 
+def compute_corpus_hash(university_ids: list[str], docs: list[str]) -> str:
+    """Return a deterministic SHA-256 digest for the university feature corpus."""
+    hasher = hashlib.sha256()
+    for uid, doc in sorted(zip(university_ids, docs, strict=False)):
+        hasher.update(uid.encode("utf-8"))
+        hasher.update(b"\x00")
+        hasher.update(doc.encode("utf-8"))
+        hasher.update(b"\n")
+    return hasher.hexdigest()
+
+
 class MLRecommender:
-    """Singleton multilingual recommender powered by sentence embeddings."""
+    """Singleton multilingual recommender powered by precomputed Gemini embeddings."""
 
     _instance = None
 
-    def __new__(cls, *args, **kwargs):
+    def __new__(cls, *args: Any, **kwargs: Any):
         if cls._instance is None:
             cls._instance = super().__new__(cls)
         return cls._instance
 
-    def __init__(self, data_path: str = DATA_PATH) -> None:
+    def __init__(
+        self,
+        data_path: str = DATA_PATH,
+        embeddings_path: str = UNIVERSITY_EMBEDDINGS_PATH,
+    ) -> None:
         if getattr(self, "_initialized", False):
             return
         self._initialized = True
 
         self.data_path = Path(data_path)
+        self.embeddings_path = Path(embeddings_path)
         self._data_mtime: float = -1.0
+        self._embeddings_mtime: float = -1.0
+        self._catalog_revision: str | None = None
         self._university_ids: list[str] = []
 
-        self._semantic_model: Any = None
-        self._semantic_embeddings: Any = None
+        self._semantic_embeddings: dict[str, tuple[float, ...]] | None = None
+        self._semantic_dimensions: int = 0
         self._semantic_ready = False
         self._semantic_error = ""
+        self.last_predict_failed = False
+        self._rate_limit_backoff_until: float = 0.0
+        self._query_rate_limiter = SlidingWindowRateLimiter(
+            limit=max(1, int(ML_SEMANTIC_EMBEDDINGS_RATE_LIMIT_REQUESTS or 15)),
+            window_seconds=max(1, int(ML_SEMANTIC_EMBEDDINGS_RATE_LIMIT_WINDOW_SEC or 60)),
+        )
+        self._query_cache: OrderedDict[str, tuple[float, ...]] = OrderedDict()
+        self._query_cache_lock = threading.Lock()
 
         self._runtime_mode = "unavailable"
         self._runtime_reason = "not_ready"
@@ -273,29 +277,11 @@ class MLRecommender:
     def _read_universities(self) -> list[dict[str, Any]]:
         try:
             data = json.loads(self.data_path.read_text(encoding="utf-8"))
-        except Exception:
+        except (OSError, ValueError):
             return []
         if not isinstance(data, list):
             return []
         return [row for row in data if isinstance(row, dict)]
-
-    def _should_use_e5_prefix(self) -> bool:
-        mode = str(ML_SEMANTIC_EMBEDDINGS_E5_PREFIX or "").strip().lower()
-        if mode in ("on", "true", "yes", "1"):
-            return True
-        if mode in ("off", "false", "no", "0"):
-            return False
-        return "e5" in str(ML_SEMANTIC_EMBEDDINGS_MODEL or "").strip().lower()
-
-    def _format_semantic_passage(self, text: str) -> str:
-        if self._should_use_e5_prefix():
-            return f"passage: {text}"
-        return text
-
-    def _format_semantic_query(self, text: str) -> str:
-        if self._should_use_e5_prefix():
-            return f"query: {text}"
-        return text
 
     def prepare_text_features(self, universities: list[dict[str, Any]]) -> list[str]:
         """Build corpus text from university metadata for semantic matching."""
@@ -323,20 +309,27 @@ class MLRecommender:
             if uni.get("id") in admissions_catalog.institution_ids():
                 summary = admissions_catalog.get_institution_summary(uni["id"])
                 program_names = [option["title"] for option in (summary["study_options"] if summary else [])]
-            program_text = " ".join(program_names)
+            unique_programs: list[str] = []
+            seen_programs: set[str] = set()
+            for p_name in program_names:
+                key = re.sub(r"\s+", " ", p_name).strip().lower()
+                if key and key not in seen_programs:
+                    seen_programs.add(key)
+                    unique_programs.append(p_name)
+            program_text = ", ".join(unique_programs)
             description = _safe_text(uni.get("description"))
 
             tags_text = ""
             tags = uni.get("tags", [])
             if isinstance(tags, list):
-                tags_text = " ".join(_safe_text(tag) for tag in tags if _safe_text(tag))
+                tags_text = ", ".join(_safe_text(tag) for tag in tags if _safe_text(tag))
             elif isinstance(tags, str):
                 tags_text = _safe_text(tags)
 
             major_focus_text = ""
             major_focus = uni.get("major_focus", [])
             if isinstance(major_focus, list):
-                major_focus_text = " ".join(_safe_text(item) for item in major_focus if _safe_text(item))
+                major_focus_text = ", ".join(_safe_text(item) for item in major_focus if _safe_text(item))
             elif isinstance(major_focus, str):
                 major_focus_text = _safe_text(major_focus)
 
@@ -366,96 +359,133 @@ class MLRecommender:
 
             admission_text = " ".join(part for part in admission_bits if part)
 
-            soup = " ".join(
+            sections = [
                 part
                 for part in (
                     name,
                     location_text,
-                    program_text,
-                    major_focus_text,
-                    tags_text,
                     description,
+                    f"Focus: {major_focus_text}" if major_focus_text else "",
+                    f"Tags: {tags_text}" if tags_text else "",
+                    f"Programs: {program_text}" if program_text else "",
                     admission_text,
                 )
                 if part
-            ).strip()
-            normalized = _normalize_ml_text(soup, for_query=False)
-            docs.append(" ".join(part for part in (soup, normalized) if part).strip() or "university")
+            ]
+            docs.append(". ".join(sections).strip() or "university")
         return docs
 
-    def _fit_semantic(self, docs: list[str]) -> None:
+    def _fit_semantic(self, university_ids: list[str]) -> None:
         self._semantic_ready = False
         self._semantic_embeddings = None
+        self._semantic_dimensions = 0
         self._semantic_error = ""
 
         if not ML_SEMANTIC_EMBEDDINGS_ENABLED:
             self._semantic_error = "semantic_disabled"
             return
-        sentence_transformer_class = _load_sentence_transformer_class()
-        if sentence_transformer_class is None or _load_numpy() is None:
-            self._semantic_error = "semantic_dependency_missing"
+        if not str(ML_SEMANTIC_EMBEDDINGS_API_KEY or "").strip():
+            self._semantic_error = "semantic_api_key_missing"
             return
-        if not docs:
+        valid_ids = {uid for uid in university_ids if uid}
+        if not valid_ids:
             self._semantic_error = "empty_corpus"
+            return
+        if not self.embeddings_path.is_file():
+            self._semantic_error = "semantic_embeddings_missing"
             return
 
         try:
-            if self._semantic_model is None:
-                self._semantic_model = _load_semantic_model(
-                    sentence_transformer_class,
-                    str(ML_SEMANTIC_EMBEDDINGS_MODEL),
-                    str(ML_SEMANTIC_EMBEDDINGS_DEVICE),
-                )
+            payload = json.loads(self.embeddings_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            self._semantic_error = f"semantic_embeddings_invalid:{exc}"
+            return
 
-            passages = [self._format_semantic_passage(text) for text in docs]
-            batch_size = max(1, int(ML_SEMANTIC_EMBEDDINGS_BATCH_SIZE or 32))
-            embeddings = self._semantic_model.encode(
-                passages,
-                batch_size=batch_size,
-                show_progress_bar=False,
-                convert_to_numpy=True,
-                normalize_embeddings=True,
-            )
-            if embeddings is None or len(embeddings) == 0:
-                raise RuntimeError("empty semantic embeddings")
-            self._semantic_embeddings = embeddings
-            self._semantic_ready = True
-        except Exception as exc:
-            self._semantic_error = f"semantic_init_failed:{exc}"
-            self._semantic_ready = False
-            self._semantic_embeddings = None
+        if not isinstance(payload, dict):
+            self._semantic_error = "semantic_embeddings_invalid"
+            return
+
+        expected_model = normalize_model_name(str(ML_SEMANTIC_EMBEDDINGS_MODEL))
+        stored_model = normalize_model_name(str(payload.get("model") or ""))
+        if stored_model != expected_model:
+            self._semantic_error = "semantic_model_mismatch"
+            return
+
+        raw_vectors = payload.get("vectors")
+        if not isinstance(raw_vectors, dict) or not raw_vectors:
+            self._semantic_error = "semantic_embeddings_invalid"
+            return
+
+        configured_dims = int(ML_SEMANTIC_EMBEDDINGS_DIMENSIONS or 0)
+        stored_dims = int(payload.get("dimensions") or 0)
+        expected_dims = stored_dims or configured_dims
+        if configured_dims > 0 and stored_dims > 0 and stored_dims != configured_dims:
+            self._semantic_error = "semantic_dimensions_mismatch"
+            return
+
+        loaded: dict[str, tuple[float, ...]] = {}
+        inferred_dims = expected_dims
+        for uid in valid_ids:
+            raw_vec = raw_vectors.get(uid)
+            if not isinstance(raw_vec, list) or not raw_vec:
+                continue
+            try:
+                normalized_vec = l2_normalize(raw_vec)
+            except (GeminiEmbeddingsError, TypeError, ValueError):
+                continue
+            if inferred_dims <= 0:
+                inferred_dims = len(normalized_vec)
+            if len(normalized_vec) != inferred_dims:
+                continue
+            loaded[uid] = normalized_vec
+
+        if not loaded or inferred_dims <= 0:
+            self._semantic_error = "empty_corpus"
+            return
+
+        with self._query_cache_lock:
+            self._query_cache.clear()
+        self._semantic_embeddings = loaded
+        self._semantic_dimensions = inferred_dims
+        self._semantic_ready = True
 
     def _load_and_fit(self) -> None:
         self._catalog_revision = admissions_catalog.get_revision()
         try:
             self._data_mtime = self.data_path.stat().st_mtime
-        except Exception:
+        except OSError:
             self._data_mtime = -1.0
+        try:
+            self._embeddings_mtime = self.embeddings_path.stat().st_mtime
+        except OSError:
+            self._embeddings_mtime = -1.0
 
         universities = self._read_universities()
         self._university_ids = [str(u.get("id", "")).strip() for u in universities]
 
-        docs = self.prepare_text_features(universities)
-        self._fit_semantic(docs)
+        self._fit_semantic(self._university_ids)
 
         if self._semantic_ready:
             self._runtime_mode = "semantic"
             self._runtime_reason = "semantic_ready"
         else:
             self._runtime_mode = "unavailable"
-            if self._semantic_error:
-                self._runtime_reason = self._semantic_error
-            elif not (_SENTENCE_TRANSFORMERS_AVAILABLE and _NUMPY_AVAILABLE):
-                self._runtime_reason = "semantic_dependency_missing"
-            else:
-                self._runtime_reason = "model_not_ready"
+            self._runtime_reason = self._semantic_error or "model_not_ready"
 
     def _ensure_fresh(self) -> None:
         try:
-            mtime = self.data_path.stat().st_mtime
-        except Exception:
-            mtime = -1.0
-        if mtime != self._data_mtime or admissions_catalog.get_revision() != getattr(self, "_catalog_revision", None):
+            data_mtime = self.data_path.stat().st_mtime
+        except OSError:
+            data_mtime = -1.0
+        try:
+            embeddings_mtime = self.embeddings_path.stat().st_mtime
+        except OSError:
+            embeddings_mtime = -1.0
+        if (
+            data_mtime != self._data_mtime
+            or embeddings_mtime != self._embeddings_mtime
+            or admissions_catalog.get_revision() != getattr(self, "_catalog_revision", None)
+        ):
             self._load_and_fit()
 
     def is_ready(self) -> bool:
@@ -464,40 +494,84 @@ class MLRecommender:
         has_ids = len([uid for uid in self._university_ids if uid]) > 0
         return bool(has_ids and self._semantic_ready)
 
-    def _predict_semantic(self, query: str) -> dict[str, float] | None:
-        if (
-            not self._semantic_ready
-            or self._semantic_model is None
-            or self._semantic_embeddings is None
-            or _load_numpy() is None
-        ):
+    def _embed_query(self, query: str) -> tuple[float, ...] | None:
+        max_chars = int(ML_SEMANTIC_EMBEDDINGS_MAX_QUERY_CHARS or 0)
+        bounded_query = query[:max_chars].strip() if max_chars > 0 and len(query) > max_chars else query
+        if not bounded_query:
             return None
-        try:
-            q = self._format_semantic_query(query)
-            query_vec = self._semantic_model.encode(
-                [q],
-                show_progress_bar=False,
-                convert_to_numpy=True,
-                normalize_embeddings=True,
-            )
-            if query_vec is None or len(query_vec) == 0:
+
+        cache_limit = max(0, int(ML_SEMANTIC_EMBEDDINGS_QUERY_CACHE_SIZE or 0))
+        if cache_limit > 0:
+            with self._query_cache_lock:
+                cached = self._query_cache.get(bounded_query)
+                if cached is not None:
+                    self._query_cache.move_to_end(bounded_query)
+                    return cached
+
+        if time.monotonic() < self._rate_limit_backoff_until:
+            return None
+
+        rate_limit_requests = int(ML_SEMANTIC_EMBEDDINGS_RATE_LIMIT_REQUESTS or 0)
+        if rate_limit_requests > 0:
+            client_key = _SEMANTIC_CLIENT_KEY.get() or "default"
+            allowed, _, _ = self._query_rate_limiter.check(client_key)
+            if not allowed:
                 return None
-            sims = self._semantic_embeddings @ query_vec[0]
-            # Rescale cosine similarities to expand contrast between relevant programs and background noise.
-            sims01 = np.clip((sims - 0.55) / 0.35, 0.0, 1.0)
 
-            out: dict[str, float] = {}
-            for uid, score in zip(self._university_ids, sims01, strict=False):
-                if not uid:
-                    continue
-                out[uid] = float(score)
-            return out
-        except Exception:
+        try:
+            vector = embed_text(
+                bounded_query,
+                api_key=str(ML_SEMANTIC_EMBEDDINGS_API_KEY or ""),
+                model=str(ML_SEMANTIC_EMBEDDINGS_MODEL or "gemini-embedding-001"),
+                task_type="RETRIEVAL_QUERY",
+                output_dimensionality=self._semantic_dimensions or int(ML_SEMANTIC_EMBEDDINGS_DIMENSIONS or 768),
+                base_url=str(ML_SEMANTIC_EMBEDDINGS_API_BASE_URL),
+                timeout_sec=float(ML_SEMANTIC_EMBEDDINGS_TIMEOUT_SEC),
+            )
+        except GeminiEmbeddingsError as exc:
+            if exc.status_code == 429:
+                backoff_sec = max(1.0, float(ML_SEMANTIC_EMBEDDINGS_BACKOFF_SEC or 60.0))
+                self._rate_limit_backoff_until = time.monotonic() + backoff_sec
             return None
 
-    def predict_relevance(self, user_interests: str) -> dict[str, float]:
-        """Match interests to universities via sentence embeddings."""
+        if cache_limit > 0:
+            with self._query_cache_lock:
+                self._query_cache[bounded_query] = vector
+                self._query_cache.move_to_end(bounded_query)
+                while len(self._query_cache) > cache_limit:
+                    self._query_cache.popitem(last=False)
+        return vector
+
+    def _predict_semantic(self, query: str) -> dict[str, float] | None:
+        if not self._semantic_ready or not self._semantic_embeddings:
+            return None
+
+        query_vec = self._embed_query(query)
+        if query_vec is None or len(query_vec) != self._semantic_dimensions:
+            return None
+
+        score_min = float(ML_SEMANTIC_EMBEDDINGS_SCORE_MIN)
+        score_span = float(ML_SEMANTIC_EMBEDDINGS_SCORE_SPAN)
+        if score_span <= 0.0:
+            score_span = 0.35
+
+        out: dict[str, float] = {}
+        for uid in self._university_ids:
+            if not uid:
+                continue
+            doc_vec = self._semantic_embeddings.get(uid)
+            if doc_vec is None or len(doc_vec) != len(query_vec):
+                out[uid] = 0.0
+                continue
+            sim = math.fsum(a * b for a, b in zip(doc_vec, query_vec, strict=True))
+            scaled = (sim - score_min) / score_span
+            out[uid] = float(min(1.0, max(0.0, scaled)))
+        return out
+
+    def predict_relevance_strict(self, user_interests: str) -> dict[str, float] | None:
+        """Return relevance scores or None if semantic API inference failed."""
         self._ensure_fresh()
+        self.last_predict_failed = False
         query_raw = _safe_text(user_interests)
         query = _normalize_ml_text(query_raw, for_query=True) or query_raw
 
@@ -508,9 +582,16 @@ class MLRecommender:
             return dict.fromkeys(ids, 0.0)
 
         semantic = self._predict_semantic(query)
+        if semantic is None:
+            self.last_predict_failed = True
+        return semantic
+
+    def predict_relevance(self, user_interests: str) -> dict[str, float]:
+        """Match interests to universities via precomputed semantic embeddings."""
+        semantic = self.predict_relevance_strict(user_interests)
         if semantic is not None:
             return semantic
-
+        ids = [uid for uid in self._university_ids if uid]
         return dict.fromkeys(ids, 0.0)
 
     def runtime_status(self) -> dict[str, Any]:
@@ -518,14 +599,10 @@ class MLRecommender:
         available = self.is_ready()
         mode = "semantic" if self._semantic_ready else "unavailable"
         reason = self._runtime_reason
-
         if not available and reason in ("not_ready", ""):
-            if not (_SENTENCE_TRANSFORMERS_AVAILABLE and _NUMPY_AVAILABLE):
-                reason = "semantic_dependency_missing"
-            else:
-                reason = "model_not_ready"
+            reason = self._semantic_error or "model_not_ready"
 
-        model_name = str(ML_SEMANTIC_EMBEDDINGS_MODEL or "").strip()
+        model_name = normalize_model_name(str(ML_SEMANTIC_EMBEDDINGS_MODEL or ""))
         semantic_model = model_name if self._semantic_ready else ""
         return {
             "available": bool(available),
@@ -534,9 +611,12 @@ class MLRecommender:
             "message": "" if available else "Machine Learning unavailable",
             "semanticEnabled": bool(ML_SEMANTIC_EMBEDDINGS_ENABLED),
             "semanticReady": bool(self._semantic_ready),
+            "semanticProvider": "gemini",
             "semanticModel": semantic_model,
             "semanticModelConfigured": model_name,
-            "semanticDependencyAvailable": bool(_SENTENCE_TRANSFORMERS_AVAILABLE and _NUMPY_AVAILABLE),
+            "semanticApiKeyConfigured": bool(str(ML_SEMANTIC_EMBEDDINGS_API_KEY or "").strip()),
+            "semanticEmbeddingsLoaded": len(self._semantic_embeddings) if self._semantic_embeddings else 0,
+            "semanticDependencyAvailable": True,
             "semanticError": str(self._semantic_error or ""),
         }
 
@@ -549,7 +629,7 @@ def get_ml_runtime_status() -> dict[str, Any]:
     """Expose ML runtime availability for API/UI warnings."""
     try:
         return get_ml_recommender().runtime_status()
-    except Exception:
+    except (OSError, RuntimeError, ValueError):
         return {
             "available": False,
             "mode": "unavailable",
