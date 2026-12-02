@@ -274,6 +274,7 @@ test.describe("Settings Modal — Multi-Currency Controls", () => {
 
     const searchInput = currencyRow.locator(".custom-select-search");
     await expect(searchInput).toBeVisible();
+    await expect(searchInput).toHaveAccessibleName("Search currency...");
     await searchInput.fill("KZT");
 
     await expect(currencyRow.locator('.custom-option[data-value="KZT"]')).toBeVisible();
@@ -320,6 +321,16 @@ test.describe("Settings Modal — Multi-Currency Controls", () => {
     ]);
     expect(download.suggestedFilename()).toMatch(/^unisearch-backup-\d{4}-\d{2}-\d{2}\.json$/);
 
+    const importInput = modal.locator("#settingsImportFileInput");
+    const confirmPanel = modal.locator("#settingsImportConfirm");
+    await importInput.setInputFiles({
+      name: "invalid.json",
+      mimeType: "application/json",
+      buffer: Buffer.from("{", "utf8"),
+    });
+    await expect(page.getByText("Could not read this JSON file.")).toBeVisible();
+    await expect(confirmPanel).toBeHidden();
+
     // Import JSON previews backup and restores data on confirm.
     const backupPayload = JSON.stringify({
       app: "UniSearch",
@@ -339,12 +350,11 @@ test.describe("Settings Modal — Multi-Currency Controls", () => {
         theme: "dark",
       },
     });
-    await modal.locator("#settingsImportFileInput").setInputFiles({
+    await importInput.setInputFiles({
       name: "backup.json",
       mimeType: "application/json",
       buffer: Buffer.from(backupPayload, "utf8"),
     });
-    const confirmPanel = modal.locator("#settingsImportConfirm");
     await expect(confirmPanel).toBeVisible();
     await expect(modal.locator("#settingsImportSummary")).toContainText("saved (2)");
     await modal.locator("#settingsImportApplyBtn").click();
@@ -357,6 +367,11 @@ test.describe("Settings Modal — Multi-Currency Controls", () => {
     await modal.locator("#settingsClearAllBtn").click();
     const clearAllModal = page.locator("#settingsClearAllModal");
     await expect(clearAllModal).toHaveAttribute("open", "");
+    await expect(clearAllModal.locator("#settingsClearAllCancelBtn")).toBeFocused();
+    await clearAllModal.locator("#settingsClearAllCancelBtn").click();
+    await expect(clearAllModal).not.toHaveAttribute("open", "");
+    await expect(modal.locator('[data-setting-input="preferred_currency"]')).toHaveValue("KZT");
+    await modal.locator("#settingsClearAllBtn").click();
     await clearAllModal.locator("#settingsClearAllConfirmBtn").click();
     await expect(clearAllModal).not.toHaveAttribute("open", "");
     await expect(modal.locator('[data-setting-input="currency_display_mode"]')).toHaveValue("preferred");

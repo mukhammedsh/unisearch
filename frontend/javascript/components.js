@@ -179,7 +179,7 @@ const LAYOUT_HTML = `
           <input class="ui-switch" type="checkbox" role="switch" data-setting-input="${SETTING_STORE_RECENT_UNIVERSITIES}" />
         </label>
         <div class="settings-subaction">
-          <button id="settingsClearRecentBtn" class="ui-btn ui-btn--sm ui-btn--ghost settings-clear-recent-btn" type="button">Clear history</button>
+          <button id="settingsClearRecentBtn" class="ui-btn ui-btn--sm ui-btn--ghost settings-clear-recent-btn" type="button"></button>
         </div>
       </article>
       <article class="settings-row" data-setting-key="site_tour">
@@ -211,7 +211,6 @@ const LAYOUT_HTML = `
           class="ui-select ui-select--sm settings-select"
           data-setting-input="${SETTING_PREFERRED_CURRENCY}"
           data-searchable="true"
-          data-search-placeholder="Search currency..."
           data-search-placeholder-key="settings.option.preferred_currency.search_placeholder"
           aria-label="Preferred Currency"
           data-i18n-aria-label="settings.option.preferred_currency.title"
