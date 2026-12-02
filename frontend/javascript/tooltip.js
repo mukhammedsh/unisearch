@@ -401,7 +401,7 @@ export function bindInfoTooltips(options = {}) {
       if (!isTriggerVisibleInViewport(trigger, viewportWidth, viewportHeight)) {
         wrap.classList.remove(openClass);
         const btn = wrap.querySelector(buttonSelector);
-        if (btn) btn.setAttribute("aria-expanded", "false");
+        if (btn?.hasAttribute("aria-expanded")) btn.setAttribute("aria-expanded", "false");
         deactivateTooltip(wrap);
         continue;
       }
@@ -458,7 +458,7 @@ export function bindInfoTooltips(options = {}) {
       resetTooltipShift(wrap, bubbleSelector);
       deactivateTooltip(wrap);
       const btn = wrap.querySelector(buttonSelector);
-      if (btn) btn.setAttribute("aria-expanded", "false");
+      if (btn?.hasAttribute("aria-expanded")) btn.setAttribute("aria-expanded", "false");
     });
     for (const wrap of activeTooltipWraps) {
       if (wrap === exceptWrap) continue;
@@ -488,6 +488,10 @@ export function bindInfoTooltips(options = {}) {
     if (btn) {
       const wrap = btn.closest(wrapSelector);
       if (!wrap) return;
+      if (btn.matches("a[href]")) {
+        closeAll();
+        return;
+      }
       if (!shouldPinTooltipOnClick(evt, lastTooltipPointerType)) {
         if (evt.detail === 0) {
           evt.preventDefault();
@@ -601,7 +605,7 @@ export function bindInfoTooltips(options = {}) {
     const target = evt.target;
     if (!(target instanceof Element)) return;
     const btn = target.closest(buttonSelector);
-    if (!btn) return;
+    if (!btn || btn.matches("a[href]")) return;
     const wrap = btn.closest(wrapSelector);
     if (!wrap) return;
     const timer = window.setTimeout(() => {

@@ -289,6 +289,7 @@ Use the shared calendar stylesheet for month grids, weekday labels, day states, 
 - Tooltips use dark neutral surfaces with compact text and `cursor: help` triggers.
 - Open tooltip bubbles enter the browser top layer as `popover="manual"` (with `--z-tooltip` as the non-popover fallback) and position against the viewport, flipping above their trigger when space below is tight so scroll containers, masks, sticky headers, and open `<dialog>` modals never clip them.
 - On mouse pointers (`pointerType === "mouse"`), tooltips open transiently via `:hover` (and `:focus-within` for keyboard navigation) without pinning `.is-open` or pressing on click, and clicking a tooltip trigger on a catalog or map-list university card passes through to open or focus that university; touch and stylus taps (`pointerType === "touch" | "pen"`) toggle `.is-open` without navigating and dismiss on outside tap or `Escape`.
+- Icon links with tooltips open the hint on hover or keyboard focus. Activating the link goes directly to its destination.
 - Modals and drawers are floating layers: they may use stronger shadows and backdrop blur.
 
 ### Dialogs

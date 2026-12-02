@@ -281,6 +281,10 @@
   align-items: center;
 }
 
+a.ui-tooltip-trigger[href] {
+  cursor: pointer;
+}
+
 /* A badge that opens a tooltip keeps its own surface and type. */
 .ui-tooltip-trigger:where(:not(.ui-badge)) {
   background: none;

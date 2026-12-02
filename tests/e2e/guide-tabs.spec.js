@@ -261,12 +261,25 @@ for (const layout of [
         await openProfileTab(page, tab);
         const header = page.locator(`[data-profile-section="${tab}"] > header`);
         const link = header.getByRole("link", { name: label });
+        const tooltip = header.locator(".ui-tooltip-bubble");
+        await expect(link.locator('[data-heroicon="information-circle"] svg')).toBeVisible();
+        await expect(link).not.toHaveAttribute("title");
         await expect(link).toBeInViewport();
         if (layout.hasTouch) {
           await link.tap();
         } else {
-          await expect(header.getByRole("heading")).toBeFocused();
+          const heading = header.getByRole("heading");
+          await expect(heading).toBeFocused();
+          await link.hover();
+          await expect(tooltip).toBeVisible();
+          await expect(tooltip).toHaveText(label);
+          await heading.hover();
+          await expect(tooltip).toBeHidden();
           await page.keyboard.press("Tab");
+          await expect(link).toBeFocused();
+          await expect(tooltip).toBeVisible();
+          await page.keyboard.press("Escape");
+          await expect(tooltip).toBeHidden();
           await expect(link).toBeFocused();
           await page.keyboard.press("Enter");
         }
