@@ -165,7 +165,7 @@ function handleProgramsLoaded({ state, root, programsPanel, sharedRoutes, prepar
   }
 }
 
-function bindLifecycleAndInitialLoad({ institutionId, state, programsPanel, refreshContext, currentPage }) {
+function bindLifecycleAndInitialLoad({ institutionId, root, state, programsPanel, refreshContext, currentPage }) {
   const onProfile = () => {
     state.context = readAdmissionContext(new URL(window.location.href), loadProfileForApi(), institutionId);
     applyDefaultSharedRoute(state);
@@ -183,8 +183,13 @@ function bindLifecycleAndInitialLoad({ institutionId, state, programsPanel, refr
     if (tab) document.querySelector(`[data-tab="${tab}"]`)?.click();
     onProfile();
   };
+  const onOnlineReconnect = () => {
+    if (!currentPage() || root.dataset.state !== "error") return;
+    void refreshContext();
+  };
   window.addEventListener("profileUpdated", onProfileUpdated);
   window.addEventListener("popstate", onPopState);
+  window.addEventListener("app:online-reconnect", onOnlineReconnect);
 
   const initialLoad = async () => {
     if (state.context.study_option_id || state.context.application_route_id) {
@@ -200,6 +205,7 @@ function bindLifecycleAndInitialLoad({ institutionId, state, programsPanel, refr
   return () => {
     window.removeEventListener("profileUpdated", onProfileUpdated);
     window.removeEventListener("popstate", onPopState);
+    window.removeEventListener("app:online-reconnect", onOnlineReconnect);
   };
 }
 
@@ -276,7 +282,7 @@ export function mountAdmissionsCatalog(institutionId) {
     onRetryContext: () => void refreshContext(),
     isCurrentPage: currentPage,
   });
-  const disposeWindowListeners = bindLifecycleAndInitialLoad({ institutionId, state, programsPanel, refreshContext, currentPage });
+  const disposeWindowListeners = bindLifecycleAndInitialLoad({ institutionId, root: hosts.root, state, programsPanel, refreshContext, currentPage });
 
   return {
     dispose() {

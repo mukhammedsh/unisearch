@@ -4,6 +4,7 @@ import { heroIcon } from "../../icons.js";
 import { getCurrentLanguage, t, tFormat } from "../../i18n.js";
 import { routeUniversityDetail } from "../../routes.js";
 import { shouldConsumeCardTooltipClick } from "../../tooltip.js";
+import { hashCardMarkup } from "./catalog-list-view.js";
 import {
   fetchUniversityDetailCached,
   rememberRecentUniversity,
@@ -263,8 +264,14 @@ export function renderMapResultsPanelView(options) {
 
   const nextItems = Array.isArray(items) ? items : [];
   if (!append && !nextItems.length) {
-    setHtml(container, renderMapResultsEmptyHtml({ isSavedView, savedCount }));
-    return { activeMapUniId };
+    const emptyMarkup = renderMapResultsEmptyHtml({ isSavedView, savedCount });
+    const emptySig = hashCardMarkup(emptyMarkup.toString());
+    if (container.dataset?.mapResultsSig === emptySig) {
+      return { activeMapUniId, changed: false };
+    }
+    setHtml(container, emptyMarkup);
+    if (container.dataset) container.dataset.mapResultsSig = emptySig;
+    return { activeMapUniId, changed: true };
   }
 
   const preferredId = resolvePreferredActiveMapId(allItems, activeMapUniId, focusUniId);
@@ -279,8 +286,14 @@ export function renderMapResultsPanelView(options) {
   }));
 
   if (!append) {
-    setHtml(container, html`<div class="u-map-results-list">${cardsMarkup}${renderMapResultsFooterHtml(footerState)}</div>`);
-    return { activeMapUniId: preferredId };
+    const panelHtml = html`<div class="u-map-results-list">${cardsMarkup}${renderMapResultsFooterHtml(footerState)}</div>`;
+    const sig = hashCardMarkup(panelHtml.toString());
+    if (container.dataset?.mapResultsSig === sig && container.querySelector?.(".u-map-results-list")) {
+      return { activeMapUniId: preferredId, changed: false };
+    }
+    setHtml(container, panelHtml);
+    if (container.dataset) container.dataset.mapResultsSig = sig;
+    return { activeMapUniId: preferredId, changed: true };
   }
 
   const list = container.querySelector(".u-map-results-list");
@@ -289,11 +302,12 @@ export function renderMapResultsPanelView(options) {
     return renderMapResultsPanelView({ ...options, items: allItems, append: false });
   }
 
+  if (container.dataset) delete container.dataset.mapResultsSig;
   const template = document.createElement("template");
   setHtml(template, cardsMarkup);
   footer.before(template.content);
   setHtml(footer, renderMapResultsFooterInnerHtml(footerState));
-  return { activeMapUniId: preferredId };
+  return { activeMapUniId: preferredId, changed: true };
 }
 
 /**

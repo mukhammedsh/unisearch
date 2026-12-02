@@ -17,6 +17,7 @@ All notable changes to UniSearch are documented here.
 ### Fixed
 
 - Open shared filtered catalog URLs cleanly without mixing in the recipient's saved local filters or profile study level.
+- Keep catalog cards, map markers, and open university pages steady when background responses, late exchange rates, or reconnect events arrive without changing what is already shown, patching only updated cards in place without replaying entrance animations.
 
 ## 10.11.3 (2026-12-02) - Campus map controls
 

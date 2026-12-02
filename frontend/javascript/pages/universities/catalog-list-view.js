@@ -14,6 +14,121 @@ const SKELETON_SHOW_DELAY_MS = 120;
 const SKELETON_FADE_MS = 160;
 
 /**
+ * Compute a compact, deterministic signature for rendered card markup so unchanged cards
+ * can be kept in place without wiping DOM nodes or replaying entrance animations.
+ * @param {string} markup
+ * @returns {string}
+ */
+export function hashCardMarkup(markup) {
+    const text = String(markup || "");
+    let h1 = 0x811c9dc5;
+    let h2 = 5381;
+    for (let i = 0; i < text.length; i += 1) {
+        const code = text.charCodeAt(i);
+        h1 = Math.imul(h1 ^ code, 0x01000193) >>> 0;
+        h2 = ((h2 * 33) ^ code) >>> 0;
+    }
+    return `${h1.toString(36)}-${h2.toString(36)}-${text.length.toString(36)}`;
+}
+
+/**
+ * Parse a single rendered card string into its root element and stamp its render signature.
+ * @param {string} markup
+ * @param {string} sig
+ * @returns {Element | null}
+ */
+function parseCardElement(markup, sig) {
+    const template = document.createElement("template");
+    setHtml(template, raw(markup));
+    const node = template.content?.firstElementChild || null;
+    if (node && node.dataset) node.dataset.cardSig = sig;
+    return node;
+}
+
+/**
+ * Reconcile `#universitiesList` children against the next rendered cards.
+ * Leaves identical DOM nodes untouched, patches changed cards in place when order is unchanged,
+ * and reuses identical nodes atomically via `replaceChildren()` when order or membership changes.
+ * @param {Element | null | undefined} listEl
+ * @param {Array<{ id: string, markup: string }>} renderedCards
+ * @returns {{ changed: boolean, structureChanged: boolean, replacedCount: number }}
+ */
+export function reconcileCatalogCards(listEl, renderedCards) {
+    if (!listEl) return { changed: false, structureChanged: false, replacedCount: 0 };
+    const cards = Array.isArray(renderedCards) ? renderedCards : [];
+    const sigs = cards.map((card) => hashCardMarkup(card.markup));
+
+    const canReconcileDom = typeof document !== "undefined"
+        && typeof document.createElement === "function"
+        && typeof listEl.replaceChildren === "function"
+        && Array.isArray(listEl.children ? Array.from(listEl.children) : null);
+
+    if (!canReconcileDom) {
+        setHtml(listEl, joinHtml(cards.map((card) => raw(card.markup))));
+        return { changed: true, structureChanged: true, replacedCount: cards.length };
+    }
+
+    const existing = Array.from(listEl.children);
+    const sameOrder = existing.length === cards.length && existing.every((node, idx) => (
+        String(node.getAttribute?.("data-uni-id") || "").trim() === cards[idx].id
+        && Boolean(node.dataset?.cardSig)
+    ));
+
+    if (sameOrder) {
+        let replacedCount = 0;
+        for (let idx = 0; idx < cards.length; idx += 1) {
+            const current = existing[idx];
+            const refreshingLang = Boolean(current.classList?.contains?.("is-language-refreshing"));
+            if (current.dataset.cardSig === sigs[idx] && !refreshingLang) continue;
+            const nextNode = parseCardElement(cards[idx].markup, sigs[idx]);
+            if (nextNode && typeof current.replaceWith === "function") {
+                current.replaceWith(nextNode);
+                replacedCount += 1;
+            } else {
+                setHtml(listEl, joinHtml(cards.map((card) => raw(card.markup))));
+                return { changed: true, structureChanged: true, replacedCount: cards.length };
+            }
+        }
+        return { changed: replacedCount > 0, structureChanged: false, replacedCount };
+    }
+
+    /** @type {Map<string, Element>} */
+    const reusableById = new Map();
+    for (const node of existing) {
+        const id = String(node.getAttribute?.("data-uni-id") || "").trim();
+        const sig = node.dataset?.cardSig || "";
+        const refreshingLang = Boolean(node.classList?.contains?.("is-language-refreshing"));
+        if (id && sig && !refreshingLang && !reusableById.has(id)) {
+            reusableById.set(id, node);
+        }
+    }
+
+    /** @type {Element[]} */
+    const nextNodes = [];
+    let replacedCount = 0;
+    for (let idx = 0; idx < cards.length; idx += 1) {
+        const { id, markup } = cards[idx];
+        const sig = sigs[idx];
+        const reusable = id ? reusableById.get(id) : null;
+        if (reusable && reusable.dataset?.cardSig === sig) {
+            reusableById.delete(id);
+            nextNodes.push(reusable);
+            continue;
+        }
+        const nextNode = parseCardElement(markup, sig);
+        if (!nextNode) {
+            setHtml(listEl, joinHtml(cards.map((card) => raw(card.markup))));
+            return { changed: true, structureChanged: true, replacedCount: cards.length };
+        }
+        nextNodes.push(nextNode);
+        replacedCount += 1;
+    }
+
+    listEl.replaceChildren(...nextNodes);
+    return { changed: true, structureChanged: true, replacedCount };
+}
+
+/**
  * Collect all DOM nodes used by the universities catalog page, creating `#compareTray` if absent.
  * @returns {Record<string, any>}
  */
@@ -399,6 +514,7 @@ export function createCatalogListView({
 
     const renderMapLoadingSkeleton = () => {
         if (!el.mapResults) return;
+        if (el.mapResults.dataset) delete el.mapResults.dataset.mapResultsSig;
         const cardCount = computeMapSkeletonCardCount(window.innerWidth);
         setHtml(el.mapResults, renderMapLoadingSkeletonHtml(cardCount, t("universities.loading", "Loading universities")));
     };

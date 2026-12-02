@@ -86,6 +86,7 @@ export function createUniversitiesMapController(ctx) {
   let mapInstance = null;
   let markersLayer = null;
   let markersByUniId = new Map();
+  let lastMarkersSignature = "";
   const mapPopupLoads = new Map();
   let activeMapUniId = "";
   let mapPopupOpenCount = 0;
@@ -157,10 +158,27 @@ export function createUniversitiesMapController(ctx) {
 
   function updateMapMarkers(items, options = {}) {
     if (disposed || !mapInstance || !markersLayer || !window.L) return;
+    if (options.renderResults !== false) resultsLoader.renderPanel(items);
+    const nextSignature = items
+      .map((u) => `${u?.id ?? ""}:${u?.coordinates?.lat ?? ""}:${u?.coordinates?.lon ?? ""}:${u?.map_label ?? ""}:${u?.name ?? ""}`)
+      .join("|");
+    if (nextSignature === lastMarkersSignature && (items.length === 0 || markersByUniId.size > 0)) {
+      if (pendingMapFocusId || (getFocusUniId() && !isFocusUniDone())) {
+        camera.applyPostUpdateFocus({
+          pendingFocusId: pendingMapFocusId,
+          clearPendingFocus: () => { pendingMapFocusId = ""; },
+          focusUniId: getFocusUniId(),
+          isFocusDone: isFocusUniDone,
+          setFocusDone: setFocusUniDone,
+        });
+      }
+      return;
+    }
+
     const L = window.L;
     markersLayer.clearLayers();
     markersByUniId = new Map();
-    if (options.renderResults !== false) resultsLoader.renderPanel(items);
+    lastMarkersSignature = nextSignature;
 
     const popupOptions = buildMapPopupOptions(L, window.matchMedia("(max-width: 768px)").matches);
     const markerDeps = {
@@ -345,6 +363,7 @@ export function createUniversitiesMapController(ctx) {
     }
     markersLayer = null;
     markersByUniId = new Map();
+    lastMarkersSignature = "";
     mapInitPromise = null;
   }
 

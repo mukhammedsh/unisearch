@@ -189,7 +189,7 @@ export async function fetchUniversitiesList(apiParams, { apiState, logTranslatio
     if (err?.name === "AbortError") {
       return { items: [], total: 0, __aborted: true };
     }
-    if (snapshotPayload) return snapshotPayload;
+    if (snapshotPayload) return { ...snapshotPayload, __staleFallback: true };
     throw err;
   } finally {
     clearTimeout(staleTimer);
@@ -199,7 +199,7 @@ export async function fetchUniversitiesList(apiParams, { apiState, logTranslatio
   }
 
   if (!res.ok) {
-    if (snapshotPayload) return snapshotPayload;
+    if (snapshotPayload) return { ...snapshotPayload, __staleFallback: true };
     throw new Error("API Error");
   }
   const data = await res.json();

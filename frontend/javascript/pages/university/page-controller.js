@@ -576,6 +576,12 @@ export async function initUniversityPage(options = {}) {
         onRetry: () => initUniversityPage(),
       });
     }
+    const onDetailOnlineReconnect = async () => {
+      detailOnlineReconnectHandler = null;
+      await initUniversityPage();
+    };
+    detailOnlineReconnectHandler = onDetailOnlineReconnect;
+    window.addEventListener("app:online-reconnect", onDetailOnlineReconnect, { once: true });
   } finally {
     if (pageVersion === detailPageVersion) {
       setDetailLoading(false);
@@ -604,17 +610,10 @@ function bindDetailRefreshLifecycle() {
 
   const onDetailCurrencyChanged = async () => {
     detailCurrencyChangedHandler = null;
-    await initUniversityPage();
+    await initUniversityPage({ preserveVisibleContent: true });
   };
   detailCurrencyChangedHandler = onDetailCurrencyChanged;
   window.addEventListener("currencyChanged", onDetailCurrencyChanged, { once: true });
-
-  const onDetailOnlineReconnect = async () => {
-    detailOnlineReconnectHandler = null;
-    await initUniversityPage();
-  };
-  detailOnlineReconnectHandler = onDetailOnlineReconnect;
-  window.addEventListener("app:online-reconnect", onDetailOnlineReconnect, { once: true });
 }
 
 export function disposeUniversityPage() {

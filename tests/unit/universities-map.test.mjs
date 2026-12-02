@@ -189,7 +189,29 @@ describe("map-results-view pure logic and HTML rendering", () => {
         activeMapUniId: "", focusUniId: "mit", footerState, userBudget: 0, renderCard, isSavedView: false, savedCount: 0,
       });
       assert.equal(first.activeMapUniId, "mit");
+      assert.equal(first.changed, true);
       assert.ok(container.innerHTML.includes('data-uni-id="mit"'));
+
+      // Repeating an identical non-append panel render skips rewriting DOM when dataset signature matches.
+      const trackedContainer = {
+        ...container,
+        dataset: {},
+        writes: 0,
+        _html: "",
+        get innerHTML() { return this._html; },
+        set innerHTML(val) { this.writes += 1; this._html = val; },
+      };
+      const pass1 = renderMapResultsPanelView({
+        container: trackedContainer, items: [{ id: "mit" }], allItems: [{ id: "mit" }], append: false,
+        activeMapUniId: "", focusUniId: "mit", footerState, userBudget: 0, renderCard, isSavedView: false, savedCount: 0,
+      });
+      const pass2 = renderMapResultsPanelView({
+        container: trackedContainer, items: [{ id: "mit" }], allItems: [{ id: "mit" }], append: false,
+        activeMapUniId: "", focusUniId: "mit", footerState, userBudget: 0, renderCard, isSavedView: false, savedCount: 0,
+      });
+      assert.equal(pass1.changed, true);
+      assert.equal(pass2.changed, false);
+      assert.equal(trackedContainer.writes, 1);
 
       renderMapResultsPanelView({
         container, items: [{ id: "nu" }], allItems: [{ id: "mit" }, { id: "nu" }], append: true,

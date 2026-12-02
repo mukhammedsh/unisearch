@@ -29,6 +29,7 @@ export function createRecentlyViewedController({
 }) {
   // Without the Popover API the panel is a plain toggle; these listeners give it Escape and outside-click closing.
   let fallbackListeners = null;
+  let lastRenderedKey = "";
   const close = () => {
     if (!container) return;
     const popover = container.querySelector("#recentlyViewedPopover");
@@ -54,6 +55,7 @@ export function createRecentlyViewedController({
       if (existingPopover?.matches?.(":popover-open")) existingPopover.hidePopover?.();
       fallbackListeners?.abort();
       fallbackListeners = null;
+      lastRenderedKey = "";
       container.hidden = true;
       container.replaceChildren();
       scheduleSyncWorkspaceDepth();
@@ -66,6 +68,7 @@ export function createRecentlyViewedController({
       if (existingPopover?.matches?.(":popover-open")) existingPopover.hidePopover?.();
       fallbackListeners?.abort();
       fallbackListeners = null;
+      lastRenderedKey = "";
       container.hidden = true;
       container.replaceChildren();
       scheduleSyncWorkspaceDepth();
@@ -73,6 +76,12 @@ export function createRecentlyViewedController({
     }
     const titleText = t("universities.recent.title", "Recently viewed");
     const clearAllText = t("universities.recent.clear_all", "Clear all");
+    const linkAttrs = universityLinkAttrs();
+    const renderKey = JSON.stringify({ titleText, clearAllText, linkAttrs, rows });
+    if (!keepOpen && renderKey === lastRenderedKey && !container.hidden && container.querySelector("#recentlyViewedBtn")) {
+      return;
+    }
+    lastRenderedKey = renderKey;
     container.hidden = false;
     container.innerHTML = `
       <button
@@ -105,7 +114,7 @@ export function createRecentlyViewedController({
             );
             return `
               <span class="u-recent__chip">
-                <a class="u-recent__link" href="${routeUniversityDetail(row.id)}"${universityLinkAttrs()}>${escapeHtml(row.label)}</a>
+                <a class="u-recent__link" href="${routeUniversityDetail(row.id)}"${linkAttrs}>${escapeHtml(row.label)}</a>
                 <button
                   class="ui-btn ui-btn--icon ui-btn--ghost u-recent__remove"
                   type="button"
@@ -207,6 +216,7 @@ export function createRecentlyViewedController({
   const dispose = () => {
     close();
     fallbackListeners?.abort();
+    lastRenderedKey = "";
   };
 
   return { render, close, dispose };
