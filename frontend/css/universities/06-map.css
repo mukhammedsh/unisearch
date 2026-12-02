@@ -193,6 +193,7 @@
   flex: none;
   width: 100%;
   max-width: none;
+  border-radius: var(--radius-sm);
   min-height: 148px;
   cursor: pointer;
   background: var(--uni-card-bg);

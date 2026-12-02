@@ -1525,6 +1525,14 @@ details[open] > summary > .admissions-disclosure-icon {
   gap: var(--space-2);
 }
 
+.admissions-state__actions > .ui-btn {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding-block: var(--space-2);
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
 /* The explanation above route choices reads at body size, like the route notes beside it. */
 .admissions-entry > p {
   font-size: var(--text-base);

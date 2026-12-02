@@ -189,7 +189,7 @@ export function renderMapPointPopupHtml(item, { stateName = "loading", linkAttrs
         ${isFailed ? null : html`<span class="ui-spinner ui-spinner--xs" aria-hidden="true"></span>`}
         ${statusText}
       </span>
-      <a class="uni-details" href="${routeUniversityDetail(id)}"${raw(linkAttrs)}>${t("universities.card.view_details", "View details")}<span aria-hidden="true">→</span></a>
+      <a class="uni-details" href="${routeUniversityDetail(id)}"${raw(linkAttrs)}>${t("universities.card.view_details", "View details")}${raw(heroIcon("arrow-right", "ui-icon ui-icon--14"))}</a>
     </div>
   `;
 }

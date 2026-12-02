@@ -129,7 +129,8 @@ export function renderUniversityCardCosts(university, basis = "annual_total", sc
   }));
   const minimum = known ? money(range ? price.min : price.amount) : { primary: t("universities.cost.price_unavailable"), secondary: "" };
   const maximum = range ? money(price.max) : minimum;
-  const primary = range ? `${minimum.primary} – ${maximum.primary.replace(/^≈ /, "")}` : minimum.primary;
+  const upperPrice = range ? maximum.primary.replace(/^≈ /, "") : "";
+  const primary = range ? `${minimum.primary} – ${upperPrice}` : minimum.primary;
   const secondary = minimum.secondary
     ? range ? `(${minimum.secondary.slice(1, -1)} – ${maximum.secondary.slice(1, -1)})` : minimum.secondary
     : "";
@@ -200,6 +201,9 @@ export function renderUniversityCardCosts(university, basis = "annual_total", sc
       : t("universities.cost.unavailable");
     return `<div class="uni-price uni-price--unknown"><span class="uni-price-val">${escapeHtml(fallbackLabel)}</span>${budgetNote ? `<span class="uni-cost-context" data-budget-assessment>${escapeHtml(budgetNote)}</span>` : ""}</div>`;
   }
+  const primaryMarkup = range
+    ? `${escapeHtml(minimum.primary)} <span class="uni-price-range-end">– ${escapeHtml(upperPrice)}</span>`
+    : escapeHtml(primary);
   const tooltipId = `uni-cost-tooltip-${scope}-${university?.id || "university"}-${priceBasis}`;
   const billingPeriod = billingPeriodLabel(price.billing_period || "academic_year");
   const originalPriceNote = originalPriceDisclosure(range ? price.min : price.amount, range ? price.max : price.amount, price.currency);
@@ -213,7 +217,7 @@ export function renderUniversityCardCosts(university, basis = "annual_total", sc
     : "";
   return `<span class="ui-tooltip-wrap uni-cost-tooltip">
         <button type="button" class="ui-tooltip-trigger uni-cost-trigger uni-price" data-cost-basis="${escapeHtmlAttr(priceBasis)}" aria-label="${escapeHtmlAttr(`${t("universities.cost.tooltip_open")}: ${priceLabel}`)}" aria-expanded="false">
-            <span class="uni-price-line"><span class="uni-price-val">${escapeHtml(primary)}</span>&nbsp;<span class="uni-price-tail"><span class="uni-price-period">${escapeHtml(billingPeriod)}</span>${heroIcon("information-circle", "uni-cost-tooltip__icon", { "stroke-width": 2 })}</span></span>
+            <span class="uni-price-line"><span class="uni-price-val">${primaryMarkup}</span>&nbsp;<span class="uni-price-tail"><span class="uni-price-period">${escapeHtml(billingPeriod)}</span>${heroIcon("information-circle", "uni-cost-tooltip__icon", { "stroke-width": 2 })}</span></span>
         </button>
         <span id="${escapeHtmlAttr(tooltipId)}" class="ui-tooltip-bubble uni-cost-tooltip__content" role="tooltip">
             <strong class="ui-tooltip-title">${escapeHtml(title)}${reference ? ` · ${escapeHtml(t("universities.cost.reference_short"))}` : ""}</strong>

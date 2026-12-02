@@ -189,6 +189,14 @@ test.describe("Unified Inter typography and tabular figures", () => {
       expect(counterInfo.textBoxTrim).toBe("trim-both");
     }
 
+    await page.goto("/404.html");
+    const homeLink = page.locator(".error-btn");
+    await expect(homeLink).toBeVisible();
+    if (await page.evaluate(() => CSS.supports("text-box: trim-both cap alphabetic") && CSS.supports("align-content: center"))) {
+      await expect(homeLink).toHaveCSS("display", /^(block|inline-block)$/);
+      await expect(homeLink).toHaveCSS("text-box-trim", "trim-both");
+    }
+
     await page.goto("/guide.html");
     await expectPageReady(page, "guide", "ru");
     const guideIcons = await page.evaluate(() => ({

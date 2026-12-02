@@ -839,7 +839,6 @@ body.route-loading main {
     background-color var(--motion-fast) var(--motion-ease-standard),
     box-shadow var(--motion-fast) var(--motion-ease-standard),
     transform var(--motion-fast) var(--motion-ease-standard);
-  display: inline-flex;
   align-items: center;
   gap: var(--space-3);
 }

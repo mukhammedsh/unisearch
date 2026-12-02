@@ -60,6 +60,25 @@ for (const item of [
   });
 }
 
+for (const language of ["rus", "kaz"]) {
+  test(`Imperial's long admission actions fit at 390px in ${language}`, async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem("unisearch_profile", JSON.stringify({ _v: 2, major: "Computer Science" }));
+    });
+    await openUniversity(page, "imperial-college-london-uk", { language, width: 390 });
+    await page.locator('[data-tab="tab-admission"]').click();
+    const actions = page.locator("#tab-admission .admissions-state__actions");
+    await expect(actions.locator("[data-prompt-program]").first()).toBeVisible();
+    const layout = await actions.evaluate((row) => ({
+      buttonsFit: [...row.querySelectorAll("button")].every((button) =>
+        button.getBoundingClientRect().right <= row.getBoundingClientRect().right + 1
+          && button.scrollWidth <= button.clientWidth + 1),
+      pageFits: document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1,
+    }));
+    expect(layout).toEqual({ buttonsFit: true, pageFits: true });
+  });
+}
+
 test("Imperial reads a course with one application route directly, on selection and on a deep link without a route", async ({ page }, testInfo) => {
   await openUniversity(page, "imperial-college-london-uk", { language: "kaz", width: 390, theme: "dark" });
   await page.locator('[data-tab="tab-programs"]').click();
@@ -68,8 +87,15 @@ test("Imperial reads a course with one application route directly, on selection 
   await page.locator("#admissionsSearch").press("Enter");
   const course = page.locator('[data-study-option="imperial-option-computing-meng"]');
   await expect(course).toBeVisible();
+  await page.keyboard.press("Tab");
+  await course.focus();
+  await expect(course).toHaveCSS("outline-offset", "-2px");
   await course.click();
-  await page.locator('[data-select-study-option="imperial-option-computing-meng"]').click();
+  const admissionAction = page.locator('[data-select-study-option="imperial-option-computing-meng"]');
+  if (await page.evaluate(() => CSS.supports("text-box: trim-both cap alphabetic") && CSS.supports("align-content: center"))) {
+    await expect(admissionAction.locator("span")).toHaveCSS("text-box-trim", "trim-both");
+  }
+  await admissionAction.click();
   await expect(page.locator("#admissionsContext")).toHaveAttribute("data-state", "ready");
   // The only route is selected like a manual choice: in the URL and the selection bar, but not saved.
   await expect(page.locator("#admissionsRoute")).toHaveValue("procedure-computing-meng");

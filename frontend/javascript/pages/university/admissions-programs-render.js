@@ -95,7 +95,7 @@ export function renderProgramSelectActionHtml(option, selectedOptionId) {
   const selected = option.id === selectedOptionId;
   const buttonText = admissionsLabel(selected ? "open_admission" : "select_program");
   const ariaLabel = title ? `${buttonText}: ${title}` : buttonText;
-  const button = html`<button type="button" class="ui-btn ui-btn--sm program-card__admission-action${selected ? " is-selected-program" : ""}" data-select-study-option="${option.id}" aria-label="${ariaLabel}">${buttonText}${selected ? raw(heroIcon("chevron-right", "ui-icon ui-icon--16")) : ""}</button>`;
+  const button = html`<button type="button" class="ui-btn ui-btn--sm program-card__admission-action${selected ? " is-selected-program" : ""}" data-select-study-option="${option.id}" aria-label="${ariaLabel}"><span>${buttonText}</span>${selected ? raw(heroIcon("chevron-right", "ui-icon ui-icon--16")) : ""}</button>`;
   if (!selected) return button;
   return html`${button}<span class="ui-badge ui-badge--accent program-card__selection-state" data-selected-study-option="${option.id}" role="status">${raw(heroIcon("check", "ui-icon ui-icon--14"))}${admissionsLabel("selected_for_admission")}</span>`;
 }

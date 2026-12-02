@@ -531,20 +531,17 @@
     align-items: center;
   }
 
-  /* Keep the price line flush with the details link at the card bottom while preserving a 38px touch target. */
   .uni-cost-trigger,
-  .uni-card--map .uni-details {
-    position: relative;
+  .uni-card--map a.uni-details {
+    min-block-size: var(--control-height-lg);
   }
 
-  .uni-cost-trigger::after,
-  .uni-card--map .uni-details::after {
-    content: "";
-    position: absolute;
-    inset-inline: 0;
-    top: 50%;
-    height: max(100%, 38px);
-    transform: translateY(-50%);
+  .uni-cost-trigger {
+    justify-content: flex-end;
+  }
+
+  .uni-card--map a.uni-details {
+    align-items: flex-end;
   }
 }
 

@@ -278,6 +278,10 @@
   transition: color var(--motion-fast) var(--motion-ease-standard);
 }
 
+.program-card__toggle:focus-visible {
+  outline-offset: -2px;
+}
+
 .program-card__toggle:active {
   background-color: var(--interaction-press-surface);
 }

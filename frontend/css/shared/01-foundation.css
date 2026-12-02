@@ -988,6 +988,12 @@ a {
   min-block-size: var(--control-height-lg);
 }
 
+@media (max-width: 768px), (pointer: coarse) {
+  .ui-btn--sm {
+    --control-height-sm: var(--control-height-lg);
+  }
+}
+
 .ui-btn--primary {
   background: var(--accent);
   color: var(--text-inverse);

@@ -445,11 +445,13 @@ test("selected comparison cards keep a compact localized status at desktop and m
 
       const card = page.locator(`#universitiesList .uni-card[data-uni-id="${MIT_ID}"]`).first();
       await expect(card).toBeVisible();
-      await expect(card.locator(".uni-details")).toHaveText(`${compareLabel}→`);
+      await expect(card.locator(".uni-details")).toHaveText(compareLabel);
+      await expect(card.locator(".uni-details svg[aria-hidden=true]")).toBeVisible();
       // Activate the card action; its center can contain an interactive ranking tooltip.
       await card.locator(".uni-card-link-overlay").press("Enter");
       await expect(card).toHaveClass(/uni-card--compare-selected/);
-      await expect(card.locator(".uni-details")).toHaveText(`${selectedLabel}→`);
+      await expect(card.locator(".uni-details")).toHaveText(selectedLabel);
+      await expect(card.locator(".uni-details svg[aria-hidden=true]")).toBeVisible();
       await expect(card.locator(".uni-details")).not.toContainText("for comparison");
       await expect(card.locator(".uni-details")).not.toContainText("для сравнения");
 

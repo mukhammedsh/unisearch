@@ -127,11 +127,19 @@
   /* Reviewed comparison: narrow columns wrap long labels and shorten very long requirement prose. */
   .compare-reviewed__button {
     height: auto;
-    min-height: var(--control-height-sm);
+    min-height: var(--control-height-lg);
     padding-block: var(--space-1-5);
     white-space: normal;
     text-align: center;
     line-height: var(--leading-tight);
+  }
+
+  .compare-reviewed__head > .compare-reviewed__button,
+  .compare-reviewed__swap,
+  .compare-reviewed__inline-pick {
+    gap: var(--space-1);
+    padding-inline: var(--space-2);
+    font-size: var(--text-xs);
   }
 
   /* The full list stays one tap away through the "All requirements" link below each column. */

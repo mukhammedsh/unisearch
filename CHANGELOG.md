@@ -30,8 +30,12 @@ All notable changes to UniSearch are documented here.
 - Suppress map marker hover tooltips while that university's popup card is open on the catalog map.
 - Center catalog budget inputs symmetrically, align text and digits optically inside counters, badges, buttons, tabs, calendar days, and step indicators across supported browsers, tighten map cluster pill right padding around its count badge, and replace raw text `+`/`−`/`←`/`→`/`›` symbols on map zoom buttons, disclosures, and guide navigation with consistent Heroicon icons.
 
+- Keep long admissions actions inside the page on phones, preserve visible keyboard focus on program cards, and make compact buttons easier to tap.
+- Refine catalog prices, map card corners, comparison controls, and university gallery navigation, and use consistent arrow icons on university cards.
+
 ### Maintenance
 
+- Reduce false positives from intentionally joined controls, the fixed mobile navigation, and multi-line links in the layout audit.
 - Add light and dark PNG brand exports for the mini and full UniSearch logos alongside a script to regenerate them from the source SVGs.
 
 ## 10.11.3 (2026-12-02) - Campus map controls

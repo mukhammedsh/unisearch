@@ -291,6 +291,10 @@
 }
 
 @media (max-width: 768px) {
+  .requirement-profile-tabs > .ui-tabs__tab {
+    min-inline-size: var(--control-height-lg);
+  }
+
   .track-collapsible-summary {
     min-height: 40px;
   }

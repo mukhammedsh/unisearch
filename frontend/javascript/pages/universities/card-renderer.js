@@ -417,8 +417,8 @@ ${rankInnerHtml}
     ? `<div class="uni-head"><div class="uni-head-copy"><h3 class="uni-title" title="${safeName}">${safeName}</h3>${locHtml}</div></div>`
     : `<h3 class="uni-title" title="${safeName}">${safeName}</h3>${locHtml}`;
   const detailsHtml = mapVariant
-    ? `<a class="uni-details" href="${detailHref}"${linkAttrs}>${detailLabel}<span aria-hidden="true">→</span></a>`
-    : `<span class="uni-details">${detailLabel}<span aria-hidden="true">→</span></span>`;
+    ? `<a class="uni-details" href="${detailHref}"${linkAttrs}>${detailLabel}${renderInlineIcon("arrow-right", 14)}</a>`
+    : `<span class="uni-details">${detailLabel}${renderInlineIcon("arrow-right", 14)}</span>`;
   const overlayHtml = mapVariant
     ? ""
     : `<a class="uni-card-link-overlay" href="${detailHref}"${linkAttrs} aria-label="${safeName}" title="${escapeHtml(overlayTitle)}"></a>`;

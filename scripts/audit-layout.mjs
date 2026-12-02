@@ -273,7 +273,7 @@ async function runGeometryAudit(page, stepLabel, viewportWidth) {
       return `${tag}${id}${cls}`;
     };
 
-    const clippedVisibleRect = (el) => {
+    const clippedVisibleRect = (el, fragment) => {
       if (!el || !el.isConnected) return null;
       if (el.closest("[hidden], .sr-only, [aria-hidden='true'], .ui-tooltip-bubble, .custom-options:not(.open)")) {
         return null;
@@ -285,7 +285,7 @@ async function runGeometryAudit(page, stepLabel, viewportWidth) {
       }
       const cs = getComputedStyle(el);
       if (cs.display === "none" || cs.visibility === "hidden" || Number(cs.opacity) === 0) return null;
-      const r = el.getBoundingClientRect();
+      const r = fragment ?? el.getBoundingClientRect();
       if (r.width <= 0.5 || r.height <= 0.5) return null;
       let left = r.left;
       let top = r.top;
@@ -357,7 +357,7 @@ async function runGeometryAudit(page, stepLabel, viewportWidth) {
       || el.classList.contains("skip-link")
     );
     const stickyOrFixedLayer = (el) => {
-      const host = el.closest(".navbar, .profile-action-bar, .compare-tray, dialog");
+      const host = el.closest(".navbar, .bottom-nav, .profile-action-bar, .compare-tray, dialog");
       if (!host) return false;
       const pos = getComputedStyle(host).position;
       return pos === "fixed" || pos === "sticky";
@@ -365,7 +365,17 @@ async function runGeometryAudit(page, stepLabel, viewportWidth) {
     const interactiveEls = [...document.querySelectorAll("button, a[href], input, select, summary, [role='tab']")]
       .filter((el) => !isInteractiveExcluded(el))
       .map((el) => ({ el, rect: clippedVisibleRect(el) }))
-      .filter((item) => Boolean(item.rect));
+      .filter((item) => Boolean(item.rect))
+      .map((item) => {
+        const fragments = item.el.getClientRects();
+        return {
+          ...item,
+          rects: fragments.length > 1
+            ? [...fragments].map((fragment) => clippedVisibleRect(item.el, fragment)).filter(Boolean)
+            : [item.rect],
+          layer: stickyOrFixedLayer(item.el),
+        };
+      });
 
     let overlapCount = 0;
     for (let i = 0; i < interactiveEls.length && overlapCount < 12; i++) {
@@ -373,15 +383,25 @@ async function runGeometryAudit(page, stepLabel, viewportWidth) {
       for (let j = i + 1; j < interactiveEls.length; j++) {
         const b = interactiveEls[j];
         if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
-        if (stickyOrFixedLayer(a.el) !== stickyOrFixedLayer(b.el)) continue;
-        const ix = Math.min(a.rect.right, b.rect.right) - Math.max(a.rect.left, b.rect.left);
-        const iy = Math.min(a.rect.bottom, b.rect.bottom) - Math.max(a.rect.top, b.rect.top);
-        if (ix > 3 && iy > 3) {
+        if (a.layer !== b.layer) continue;
+        let overlap;
+        for (const first of a.rects) {
+          for (const second of b.rects) {
+            const width = Math.min(first.right, second.right) - Math.max(first.left, second.left);
+            const height = Math.min(first.bottom, second.bottom) - Math.max(first.top, second.top);
+            if (width > 3 && height > 3) {
+              overlap = { width, height };
+              break;
+            }
+          }
+          if (overlap) break;
+        }
+        if (overlap) {
           overlapCount++;
           pushFinding(
             "error",
             "overlap",
-            `Interactive elements overlap by ${Math.round(ix)}x${Math.round(iy)}px: ${describeEl(a.el)} vs ${describeEl(b.el)}`,
+            `Interactive elements overlap by ${Math.round(overlap.width)}x${Math.round(overlap.height)}px: ${describeEl(a.el)} vs ${describeEl(b.el)}`,
             describeEl(a.el)
           );
           break;
@@ -451,7 +471,7 @@ async function runGeometryAudit(page, stepLabel, viewportWidth) {
     }
 
     // 5. Spacing-stack (gap + same-axis margin) & Zero-gap touching controls
-    const JOINED_GROUPS = ".view-toggles, .u-saved-filter, .ui-input-composite, .custom-options, .d-tabs, .admissions-reading__table, .compare-table, nav ul, .footer-meta, .d-gallery-navigation, .navbar-left";
+    const JOINED_GROUPS = ".view-toggles, .u-saved-filter, .ui-segmented, .ui-input-composite, .custom-options, .d-tabs, .admissions-reading__table, .compare-table, nav ul, .footer-meta, .d-gallery-navigation, .navbar-left";
     let zeroGapCount = 0;
     let stackCount = 0;
     for (const parent of document.querySelectorAll("main *, header *")) {

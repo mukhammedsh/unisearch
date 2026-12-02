@@ -416,6 +416,10 @@
   overflow-wrap: break-word;
 }
 
+.uni-price-range-end {
+  white-space: nowrap;
+}
+
 .uni-price-period {
   color: var(--text-muted);
   font-size: var(--text-xs);
@@ -1150,7 +1154,7 @@
   display: none;
 }
 
-.uni-details span {
+.uni-details .ui-icon {
   display: inline-block;
   transition: transform var(--motion-fast) var(--motion-ease-standard);
 }
@@ -1227,13 +1231,13 @@
     background-color: var(--accent-soft);
   }
 
-  .uni-card:hover .uni-details span {
+  .uni-card:hover .uni-details .ui-icon {
     transform: translateX(4px);
     color: var(--interaction-hover-text);
   }
 
   .universities-compare-mode .uni-card:hover,
-  .universities-compare-mode .uni-card:hover .uni-details span {
+  .universities-compare-mode .uni-card:hover .uni-details .ui-icon {
     transform: none;
   }
 }

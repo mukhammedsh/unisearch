@@ -250,7 +250,7 @@ export function createCompareController({
                         ? t("universities.card.compare_selected_short", "Selected")
                         : otherGroup ? t("universities.card.compare_other_group") : t("universities.card.compare_short", "Compare"))
                     : t("universities.card.view_details", "View details");
-                details.innerHTML = otherGroup ? escapeHtml(label) : `${escapeHtml(label)}<span aria-hidden="true">→</span>`;
+                details.innerHTML = otherGroup ? escapeHtml(label) : `${escapeHtml(label)}${renderInlineIcon("arrow-right", 14)}`;
                 if (otherGroup) details.setAttribute("title", t("universities.card.compare_other_group_title"));
                 else details.removeAttribute("title");
             }

@@ -412,7 +412,7 @@ test("dark-mode nested controls inside soft cards step upward without a 1px ring
   );
 });
 
-test("university tabs align with the header on desktop and avoid an empty left gutter on mobile", async ({ page }) => {
+test("university tabs align with the header on desktop and leave room for scroll arrows at narrow widths", async ({ page }) => {
   await openDetailPage(page, {
     theme: "dark",
     width: 1280,
@@ -442,16 +442,20 @@ test("university tabs align with the header on desktop and avoid an empty left g
   await expect(nav).toHaveAttribute("data-scrollable", "");
   await expect(page.locator("[data-tabs-previous]")).toBeDisabled();
 
-  const mobileDelta = await page.evaluate(() => {
-    const titleRect = document.querySelector("#detailName").getBoundingClientRect();
-    const iconRect = document.querySelector("#tab-btn-general .icon").getBoundingClientRect();
-    return Math.abs(iconRect.left - titleRect.left);
+  const arrowSpacing = await nav.evaluate((bar) => {
+    const tabs = bar.querySelector(".d-tabs").getBoundingClientRect();
+    const previous = bar.querySelector("[data-tabs-previous]").getBoundingClientRect();
+    const next = bar.querySelector("[data-tabs-next]").getBoundingClientRect();
+    return [tabs.left - previous.right, next.left - tabs.right];
   });
-  expect(mobileDelta).toBeLessThanOrEqual(2);
+  expect(Math.min(...arrowSpacing)).toBeGreaterThanOrEqual(-1);
 
   await page.locator("[data-tabs-next]").click();
   await expect.poll(() => page.locator(".d-tabs").evaluate((node) => node.scrollLeft)).toBeGreaterThan(0);
   await expect(page.locator("[data-tabs-previous]")).toBeEnabled();
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(nav).not.toHaveAttribute("data-scrollable", "");
 });
 
 for (const viewport of [
