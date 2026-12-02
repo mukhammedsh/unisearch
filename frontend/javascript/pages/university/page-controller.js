@@ -19,7 +19,7 @@ import { mountDataReport } from "./data-report.js";
 import { mountTabsNavigation, setupUniversityTabs } from "./tabs-navigation.js";
 import { mountOverviewSummary } from "./overview-summary.js";
 import { mountUniversityGallery } from "./gallery.js";
-import { isCoverTransitionActive, waitForCoverTransition } from "../../components/cover-transition.js";
+import { isCoverTransitionActive } from "../../components/cover-transition.js";
 import { heroIcon } from "../../icons.js";
 import {
   fetchUniversityDetailCached,
@@ -551,9 +551,7 @@ export async function initUniversityPage(options = {}) {
       await loadAdmissionsTranslationsForUniversity(universityId).catch(() => null);
       if (pageVersion !== detailPageVersion) return;
     }
-    if (!skipLoadingSkeleton && isCoverTransitionActive()) {
-      await waitForCoverTransition();
-      if (pageVersion !== detailPageVersion) return;
+    if (isCoverTransitionActive() || Boolean(document.querySelector(".d-cover-handoff"))) {
       cardEl?.classList.add("has-cover-handoff");
     }
     document.body.classList.toggle("university--reviewed", reviewed);
@@ -573,6 +571,10 @@ export async function initUniversityPage(options = {}) {
   } catch (error) {
     if (pageVersion !== detailPageVersion) return;
     console.error(error);
+    if (!preserveVisibleContent && cardEl) {
+      cardEl.classList.remove("is-mounted", "has-cover-handoff");
+      cardEl.style.display = "none";
+    }
     if (stateEl) {
       const classified = classifyError(error);
       renderErrorScreen({

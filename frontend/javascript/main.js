@@ -36,6 +36,7 @@ import {
 } from "./components/cover-transition.js";
 import { getCatalogMapTransitionBridge } from "./components/cover-transition-map.js";
 import { hasInstantUniversityDetail } from "./pages/shared/cache.js";
+import { clearUniversitySeed, mountUniversitySeedShell, peekUniversitySeed } from "./pages/university/seed-preview.js";
 
 const PROFILE_RETURN_URL_KEY = "unisearch_profile_return_url";
 
@@ -866,12 +867,18 @@ async function loadAppRoute(rawHref, options = {}) {
     const activeReverseHandoff = supportsViewTransition ? reverseHandoff : null;
     if (!supportsViewTransition && !leavingUniversitiesPage) clearCatalogReturnSnapshot();
     const coverHandoff = forwardHandoff || activeReverseHandoff;
+    const targetUniversityId = isUniversityDetailPath(url.pathname) ? extractUniversityIdFromLocation(url) : "";
     const canRenderUniversityInTransition = Boolean(
       forwardHandoff
-      && isUniversityDetailPath(url.pathname)
+      && targetUniversityId
       && routeModulePromises.has("university")
-      && hasInstantUniversityDetail(extractUniversityIdFromLocation(url)),
+      && hasInstantUniversityDetail(targetUniversityId),
     );
+    const seedUniversity = forwardHandoff && targetUniversityId && !canRenderUniversityInTransition
+      ? peekUniversitySeed(targetUniversityId, url.href)
+      : null;
+    clearUniversitySeed();
+    const useSeededShellInTransition = Boolean(seedUniversity);
 
     let routeInitialized = false;
     if (supportsViewTransition) {
@@ -891,13 +898,16 @@ async function loadAppRoute(rawHref, options = {}) {
         transition = document.startViewTransition(async () => {
           updateDomAndState({ preserveScroll: Boolean(activeReverseHandoff?.preserveScroll) });
           if (forwardHandoff) {
-            forwardHandoff.inject({ useLoadingCover: !canRenderUniversityInTransition });
+            forwardHandoff.inject({ useLoadingCover: !canRenderUniversityInTransition && !useSeededShellInTransition });
           } else if (coverHandoff) {
             await coverHandoff.inject();
           }
           if (canRenderUniversityInTransition) {
             await initializeCurrentRoute({ skipLoadingSkeleton: true });
             routeInitialized = true;
+            forwardHandoff.ensureMountedTarget();
+          } else if (useSeededShellInTransition) {
+            mountUniversitySeedShell(seedUniversity);
             forwardHandoff.ensureMountedTarget();
           }
         });
@@ -922,7 +932,7 @@ async function loadAppRoute(rawHref, options = {}) {
 
     controller.signal.throwIfAborted();
     if (!routeInitialized) {
-      await initializeCurrentRoute();
+      await initializeCurrentRoute({ skipLoadingSkeleton: useSeededShellInTransition });
     }
     if (coverHandoff) {
       await waitForCoverTransition();

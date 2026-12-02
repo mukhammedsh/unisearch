@@ -406,16 +406,22 @@ export function takeCoverHandoff(url) {
      */
     ensureMountedTarget() {
       if (sourceSkipped) return;
-      clearLoadingHandoffState();
+      clearLoadingHandoffState({ force: true });
       document.getElementById("detailCard")?.classList.add("has-cover-handoff");
       const cover = document.getElementById("detailCover");
       if (!cover) {
         clearAllCoverTransitionNames();
         return;
       }
+      const isGalleryMounted = Boolean(
+        cover.querySelector(".d-gallery-preview, .d-cover-map, .d-cover-placeholder, .d-cover-video-shell")
+        || cover.classList.contains("is-photo-missing"),
+      );
       if (source.kind === "map") {
+        const hasMapStandIn = !isGalleryMounted
+          && Boolean(standIn?.isConnected && cover.contains(standIn) && standIn.classList.contains("d-cover-handoff--map"));
         const mapStage = cover.querySelector(".d-cover-map");
-        if (!cover.classList.contains("is-cover-map") || !(mapStage instanceof HTMLElement) || mapStage.hidden) {
+        if (!hasMapStandIn && (!cover.classList.contains("is-cover-map") || !(mapStage instanceof HTMLElement) || mapStage.hidden)) {
           clearAllCoverTransitionNames();
           return;
         }
@@ -429,13 +435,15 @@ export function takeCoverHandoff(url) {
         clearAllCoverTransitionNames();
         return;
       }
+      const hasPhotoStandIn = !isGalleryMounted
+        && Boolean(standIn?.isConnected && cover.contains(standIn) && standIn instanceof HTMLImageElement);
       const preview = cover.querySelector(".d-gallery-preview");
-      if (!(preview instanceof HTMLElement) || preview.hidden) {
+      if (!hasPhotoStandIn && (!(preview instanceof HTMLElement) || preview.hidden)) {
         clearAllCoverTransitionNames();
         return;
       }
       cover.classList.add(MORPH_TARGET_CLASS);
-      const coverImg = preview.querySelector(".d-gallery-preview-media > img:not([hidden])");
+      const coverImg = preview?.querySelector(".d-gallery-preview-media > img:not([hidden])");
       const targetPos = coverImg instanceof HTMLImageElement
         ? getComputedStyle(coverImg).objectPosition
         : standIn?.isConnected

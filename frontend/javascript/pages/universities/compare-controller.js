@@ -21,6 +21,7 @@ import {
 } from "./compare-helpers.js";
 import { normalizeCompareIdList } from "./query-state.js";
 import { createCompareTrayMotion } from "./compare-tray-motion.js";
+import { rememberUniversitySeed } from "../university/seed-preview.js";
 import {
     COMPARE_UNIVERSITIES_KEY,
     MAX_COMPARE_UNIVERSITIES,
@@ -385,6 +386,7 @@ export function createCompareController({
             window.open(href, "_blank", "noopener,noreferrer");
             return;
         }
+        rememberUniversitySeed(getRenderedUniversityById(cleanId), href);
         navigateToAppRoute(href);
     };
 
@@ -457,6 +459,7 @@ export function createCompareController({
         isCompareSelectionMode,
         getSavedUniversityIds: () => savedUniversityIds,
         getCompareUniversityIds: () => compareUniversityIds,
+        getRenderedUniversityById,
         getUniversityDisplayNameById,
         syncCompareModeControls,
         renderCompareTray,

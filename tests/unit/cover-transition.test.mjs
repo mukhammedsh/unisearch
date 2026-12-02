@@ -41,6 +41,24 @@ const {
   queueReverseMapTransitionRestore,
 } = await import("../../frontend/javascript/components/cover-transition-snapshot.js");
 const { buildCardMapPreviewData, buildMapTileGrid } = await import("../../frontend/javascript/pages/universities/card-map-preview.js");
+const {
+  clearUniversitySeed,
+  peekUniversitySeed,
+  rememberUniversitySeed,
+} = await import("../../frontend/javascript/pages/university/seed-preview.js");
+const { hasInstantUniversityDetail } = await import("../../frontend/javascript/pages/shared/cache.js");
+const {
+  loadStaticAdmissionsTranslations,
+  loadStaticSnapshotManifest,
+  loadStaticUniversityDetail,
+  resetStaticSnapshotCache,
+} = await import("../../frontend/javascript/utils/static-snapshot.js");
+const {
+  initUniversityTranslations,
+  loadAdmissionsTranslationsForUniversity,
+  resetAdmissionsTranslationsCache,
+} = await import("../../frontend/javascript/university-translations.js");
+const { clearAdmissionsContextCache } = await import("../../frontend/javascript/pages/university/admissions-controller.js");
 
 test("computeCoveredImageBox preserves natural aspect ratio and vertical focal offset across card and cover", () => {
   const cardBox = computeCoveredImageBox(
@@ -366,5 +384,70 @@ test("mountMapPopupStandIn skips mounting when the map container was resized and
     globalThis.document.createElement = prevCreate;
     globalThis.HTMLElement = prevHTMLElement;
     globalThis.HTMLImageElement = prevHTMLImageElement;
+  }
+});
+
+test("rememberUniversitySeed / peekUniversitySeed / clearUniversitySeed manages one-shot card seeds", () => {
+  clearUniversitySeed();
+  const sample = { id: "mit-usa-cambridge", name: "MIT" };
+  rememberUniversitySeed(sample, "http://127.0.0.1/universities/mit-usa-cambridge");
+  assert.deepEqual(peekUniversitySeed("mit-usa-cambridge", "http://127.0.0.1/universities/mit-usa-cambridge"), sample);
+  assert.equal(peekUniversitySeed("mit-usa-cambridge", "http://127.0.0.1/universities/mit-usa-cambridge?tab=programs"), null);
+  assert.equal(peekUniversitySeed("other-uni", "http://127.0.0.1/universities/other-uni"), null);
+  clearUniversitySeed();
+  assert.equal(peekUniversitySeed("mit-usa-cambridge", "http://127.0.0.1/universities/mit-usa-cambridge"), null);
+  assert.equal(typeof clearAdmissionsContextCache, "function");
+  clearAdmissionsContextCache();
+});
+
+test("hasInstantUniversityDetail returns true for preloaded static-snapshot reviewed universities", async () => {
+  const prevFetch = globalThis.fetch;
+  const prevSnapshotFlag = globalThis.window.APP_STATIC_SNAPSHOT;
+  resetStaticSnapshotCache();
+  resetAdmissionsTranslationsCache();
+  globalThis.window.APP_STATIC_SNAPSHOT = true;
+  globalThis.fetch = async (url) => {
+    const target = String(url);
+    if (target.endsWith("snapshot/manifest.json")) {
+      return new Response(JSON.stringify({
+        schema_version: "static-snapshot-1.0",
+        reviewed_ids: ["mit-usa-cambridge"],
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+    if (target.endsWith("snapshot/translations/eng.json")) {
+      return new Response(JSON.stringify({ lang: "eng", data: { university_names: {} } }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    if (target.endsWith("snapshot/universities/eng/mit-usa-cambridge.json")) {
+      return new Response(JSON.stringify({
+        id: "mit-usa-cambridge",
+        admissions_catalog: { availability: "reviewed" },
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+    if (target.endsWith("snapshot/admissions/mit-usa-cambridge/translations/eng.json")) {
+      return new Response(JSON.stringify({ lang: "eng", data: { admissions_entries: {} } }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    return new Response(null, { status: 404 });
+  };
+  try {
+    await loadStaticSnapshotManifest();
+    await initUniversityTranslations(true);
+    assert.equal(hasInstantUniversityDetail("mit-usa-cambridge", "eng"), false);
+    await loadStaticUniversityDetail("mit-usa-cambridge", "eng");
+    assert.equal(hasInstantUniversityDetail("mit-usa-cambridge", "eng"), false);
+    await loadStaticAdmissionsTranslations("mit-usa-cambridge", "eng");
+    assert.equal(hasInstantUniversityDetail("mit-usa-cambridge", "eng"), true);
+    await loadAdmissionsTranslationsForUniversity("mit-usa-cambridge", "eng");
+    assert.equal(hasInstantUniversityDetail("mit-usa-cambridge", "eng"), true);
+  } finally {
+    resetStaticSnapshotCache();
+    resetAdmissionsTranslationsCache();
+    globalThis.fetch = prevFetch;
+    globalThis.window.APP_STATIC_SNAPSHOT = prevSnapshotFlag;
   }
 });

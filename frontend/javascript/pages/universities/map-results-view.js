@@ -4,6 +4,7 @@ import { heroIcon } from "../../icons.js";
 import { getCurrentLanguage, t, tFormat } from "../../i18n.js";
 import { routeUniversityDetail } from "../../routes.js";
 import { shouldConsumeCardTooltipClick } from "../../tooltip.js";
+import { rememberUniversitySeed } from "../university/seed-preview.js";
 import { hashCardMarkup } from "./catalog-list-view.js";
 import {
   fetchUniversityDetailCached,
@@ -414,6 +415,23 @@ export function bindMapResultsPanelClicks(container, signal, handlers) {
     }
     handlers.focusUniversity(uniId);
   }, { signal });
+}
+
+/**
+ * Captures a seed university payload when clicking an open map popup link before router navigation.
+ * @param {Element | null | undefined} mapContainer
+ * @param {AbortSignal} signal
+ * @param {(uniId: string) => Record<string, any> | null} findSeedUniversity
+ */
+export function bindMapPopupSeedClicks(mapContainer, signal, findSeedUniversity) {
+  if (!mapContainer || typeof mapContainer.addEventListener !== "function") return;
+  mapContainer.addEventListener("click", (event) => {
+    const target = typeof Element !== "undefined" && event.target instanceof Element ? event.target : null;
+    const link = target?.closest(".map-card-wrapper a[href]");
+    if (!link) return;
+    const uniId = String(link.closest("[data-uni-id]")?.getAttribute("data-uni-id") || "").trim();
+    if (uniId) rememberUniversitySeed(findSeedUniversity(uniId), link.getAttribute("href") || "");
+  }, { capture: true, signal });
 }
 
 /**
