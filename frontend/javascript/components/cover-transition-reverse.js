@@ -73,6 +73,93 @@ async function decodeTargetImageBriefly(targetImg) {
   }
 }
 
+/** @param {HTMLImageElement} sourceImg */
+function captureReversePhotoSource(sourceImg) {
+  const cover = document.getElementById("detailCover");
+  const fromState = captureSnapshotMetrics(sourceImg, cover);
+  if (fromState) {
+    sourceImg.classList.add(HIDDEN_CLASS);
+    cover?.classList.add(MORPH_TARGET_CLASS);
+  }
+  return fromState;
+}
+
+/** @param {ReturnType<typeof findVisibleUniversityCoverMap>} sourceMap @param {AbortSignal} signal */
+async function recenterReverseMapSource(sourceMap, signal) {
+  if (!sourceMap?.bridge || sourceMap.bridge.isCenteredOnCampus()) return true;
+  return sourceMap.bridge.recenterBeforeTransition({ signal });
+}
+
+/** @param {NonNullable<ReturnType<typeof findVisibleUniversityCoverMap>>} sourceMap */
+function captureReverseMapSource(sourceMap) {
+  if (!isVisibleInViewport(sourceMap.cover)) return null;
+  const fromState = readMorphTargetState(sourceMap.cover);
+  if (fromState) {
+    sourceMap.stage.classList.add(HIDDEN_CLASS);
+    sourceMap.cover.classList.add(MORPH_TARGET_CLASS);
+  }
+  return fromState;
+}
+
+/** @param {HTMLImageElement | null} sourceImg @param {ReturnType<typeof findVisibleUniversityCoverMap>} sourceMap @param {Parameters<typeof buildReverseCoverHandoff>[2]} runtime */
+function captureReverseSource(sourceImg, sourceMap, runtime) {
+  runtime.clearAllCoverTransitionNames();
+  if (sourceImg) return captureReversePhotoSource(sourceImg);
+  return sourceMap ? captureReverseMapSource(sourceMap) : null;
+}
+
+/**
+ * @param {HTMLElement | null} mapContainer
+ * @param {ReturnType<typeof readMorphTargetState>} fromState
+ * @param {{ lat: number, lon: number }} mapCoords
+ * @param {Parameters<typeof buildReverseCoverHandoff>[2]} runtime
+ * @param {boolean} [addStandIn]
+ */
+function mountReverseCatalogMapMorph(mapContainer, fromState, mapCoords, runtime, addStandIn = false) {
+  if (!mapContainer || !fromState || !isVisibleInViewport(mapContainer)) return;
+  if (addStandIn) {
+    const standIn = createMapCoverStandIn(
+      mapCoords,
+      { width: mapContainer.clientWidth || 900, height: mapContainer.clientHeight || 560 },
+      HANDOFF_CLASS,
+    );
+    if (standIn) mapContainer.prepend(standIn);
+  }
+  mapContainer.classList.add(HIDDEN_CLASS);
+  const toState = readMorphTargetState(mapContainer);
+  if (!toState) {
+    mapContainer.classList.remove(HIDDEN_CLASS);
+    return;
+  }
+  runtime.mountActiveMapMorph(fromState, toState, mapCoords, "reverse", { fromPinScale: 1, toPinScale: 1 });
+}
+
+/** @param {HTMLElement | null} mapTarget @param {ReturnType<typeof readMorphTargetState>} fromState @param {{ lat: number, lon: number }} mapCoords @param {Parameters<typeof buildReverseCoverHandoff>[2]} runtime */
+function mountReverseActiveMapTarget(mapTarget, fromState, mapCoords, runtime) {
+  if (!(mapTarget instanceof HTMLElement) || !mapTarget.isConnected || !isVisibleInViewport(mapTarget)) return;
+  mapTarget.classList.add(HIDDEN_CLASS);
+  const toState = readMorphTargetState(mapTarget.closest(".uni-media") || mapTarget);
+  if (!toState) {
+    mapTarget.classList.remove(HIDDEN_CLASS);
+    return;
+  }
+  runtime.mountActiveMapMorph(fromState, toState, mapCoords, "reverse");
+}
+
+/** @param {HTMLImageElement | null} targetImg @param {ReturnType<typeof captureSnapshotMetrics> | ReturnType<typeof readMorphTargetState>} fromState @param {Parameters<typeof buildReverseCoverHandoff>[2]} runtime @param {{ decode?: boolean }} [options] */
+async function mountReversePhotoTarget(targetImg, fromState, runtime, { decode = false } = {}) {
+  if (!fromState || !(targetImg instanceof HTMLImageElement) || !targetImg.isConnected || !isVisibleInViewport(targetImg)) return;
+  if (decode) await decodeTargetImageBriefly(targetImg);
+  targetImg.classList.add(HIDDEN_CLASS);
+  const targetMedia = targetImg.closest(".uni-media") || targetImg;
+  const toState = readMorphTargetState(targetMedia, getComputedStyle(targetImg).objectPosition || "50% 60%");
+  if (!toState) {
+    targetImg.classList.remove(HIDDEN_CLASS);
+    return;
+  }
+  runtime.mountCoverMorph(fromState, toState, "reverse");
+}
+
 function createReverseMapPhotoMorphHandoff({ sourceImg, snap, runtime }) {
   /** @type {ReturnType<typeof captureSnapshotMetrics>} */
   let fromState = null;
@@ -80,13 +167,7 @@ function createReverseMapPhotoMorphHandoff({ sourceImg, snap, runtime }) {
   return {
     preserveScroll: true,
     markSource() {
-      runtime.clearAllCoverTransitionNames();
-      const cover = document.getElementById("detailCover");
-      fromState = captureSnapshotMetrics(sourceImg, cover);
-      if (fromState) {
-        sourceImg.classList.add(HIDDEN_CLASS);
-        cover?.classList.add(MORPH_TARGET_CLASS);
-      }
+      fromState = captureReverseSource(sourceImg, null, runtime);
     },
     async inject() {
       const mapContainer = hydrateCatalogMapFromSnapshot(snap);
@@ -141,20 +222,11 @@ function createReverseMapMorphHandoff({ sourceMap, mapCoords, universityId, snap
   return {
     preserveScroll: true,
     async prepareSource(signal) {
-      if (!sourceMap.bridge || sourceMap.bridge.isCenteredOnCampus()) return;
-      const centered = await sourceMap.bridge.recenterBeforeTransition({ signal });
-      if (!centered) sourceSkipped = true;
+      if (!await recenterReverseMapSource(sourceMap, signal)) sourceSkipped = true;
     },
     markSource() {
       if (sourceSkipped) return;
-      runtime.clearAllCoverTransitionNames();
-      if (isVisibleInViewport(sourceMap.cover)) {
-        fromState = readMorphTargetState(sourceMap.cover);
-        if (fromState) {
-          sourceMap.stage.classList.add(HIDDEN_CLASS);
-          sourceMap.cover.classList.add(MORPH_TARGET_CLASS);
-        }
-      }
+      fromState = captureReverseSource(null, sourceMap, runtime);
     },
     async inject() {
       const mapContainer = snap
@@ -162,21 +234,7 @@ function createReverseMapMorphHandoff({ sourceMap, mapCoords, universityId, snap
         : prepareCatalogMapStageForTransition();
       window.scrollTo({ top: snap ? snap.scrollY : 0, left: 0, behavior: "instant" });
       queueReverseMapTransitionRestore({ snap, mapCoords, universityId });
-      if (!mapContainer || !fromState || !isVisibleInViewport(mapContainer)) return;
-
-      const standIn = createMapCoverStandIn(
-        mapCoords,
-        { width: mapContainer.clientWidth || 900, height: mapContainer.clientHeight || 560 },
-        HANDOFF_CLASS,
-      );
-      if (standIn) mapContainer.prepend(standIn);
-      mapContainer.classList.add(HIDDEN_CLASS);
-      const toState = readMorphTargetState(mapContainer);
-      if (!toState) {
-        mapContainer.classList.remove(HIDDEN_CLASS);
-        return;
-      }
-      runtime.mountActiveMapMorph(fromState, toState, mapCoords, "reverse", { fromPinScale: 1, toPinScale: 1 });
+      mountReverseCatalogMapMorph(mapContainer, fromState, mapCoords, runtime, true);
     },
     startOnReady: runtime.startOnReady,
     settle: runtime.clearAllCoverTransitionNames,
@@ -199,20 +257,12 @@ function buildKeepAliveReverseHandoff({ universityId, parked, runtime }) {
         usesKeepAlive: true,
         preserveScroll: true,
         async prepareSource(signal) {
-          if (!sourceMap.bridge || sourceMap.bridge.isCenteredOnCampus()) return;
-          const centered = await sourceMap.bridge.recenterBeforeTransition({ signal });
-          if (!centered) sourceSkipped = true;
+          if (!await recenterReverseMapSource(sourceMap, signal)) sourceSkipped = true;
         },
         markSource() {
           if (sourceSkipped) return;
           runtime.clearAllCoverTransitionNames();
-          if (isVisibleInViewport(sourceMap.cover)) {
-            fromState = readMorphTargetState(sourceMap.cover);
-            if (fromState) {
-              sourceMap.stage.classList.add(HIDDEN_CLASS);
-              sourceMap.cover.classList.add(MORPH_TARGET_CLASS);
-            }
-          }
+          fromState = captureReverseMapSource(sourceMap);
         },
         async inject() {
           resumeParkedCatalog({
@@ -221,14 +271,7 @@ function buildKeepAliveReverseHandoff({ universityId, parked, runtime }) {
             snapToCoords: mapCoords,
           });
           const mapContainer = document.getElementById("mapContainer");
-          if (!(mapContainer instanceof HTMLElement) || !fromState || !isVisibleInViewport(mapContainer)) return;
-          mapContainer.classList.add(HIDDEN_CLASS);
-          const toState = readMorphTargetState(mapContainer);
-          if (!toState) {
-            mapContainer.classList.remove(HIDDEN_CLASS);
-            return;
-          }
-          runtime.mountActiveMapMorph(fromState, toState, mapCoords, "reverse", { fromPinScale: 1, toPinScale: 1 });
+          mountReverseCatalogMapMorph(mapContainer, fromState, mapCoords, runtime);
         },
         startOnReady: runtime.startOnReady,
         settle: runtime.clearAllCoverTransitionNames,
@@ -253,25 +296,12 @@ function buildKeepAliveReverseHandoff({ universityId, parked, runtime }) {
         usesKeepAlive: true,
         preserveScroll: true,
         markSource() {
-          runtime.clearAllCoverTransitionNames();
-          const cover = document.getElementById("detailCover");
-          fromState = captureSnapshotMetrics(sourceImg, cover);
-          if (fromState) {
-            sourceImg.classList.add(HIDDEN_CLASS);
-            cover?.classList.add(MORPH_TARGET_CLASS);
-          }
+          fromState = captureReverseSource(sourceImg, null, runtime);
         },
         async inject() {
           resumeParkedCatalog({ restoreScroll: true, targetUniversityId: universityId });
-          if (!fromState || !livePopupImg.isConnected || !isVisibleInViewport(livePopupImg)) return;
-          livePopupImg.classList.add(HIDDEN_CLASS);
-          const targetMedia = livePopupImg.closest(".uni-media") || livePopupImg;
-          const toState = readMorphTargetState(targetMedia, getComputedStyle(livePopupImg).objectPosition || "50% 60%");
-          if (!toState) {
-            livePopupImg.classList.remove(HIDDEN_CLASS);
-            return;
-          }
-          runtime.mountCoverMorph(fromState, toState, "reverse");
+          if (!fromState || !(livePopupImg instanceof HTMLImageElement)) return;
+          await mountReversePhotoTarget(livePopupImg, fromState, runtime);
         },
         startOnReady: runtime.startOnReady,
         settle: runtime.clearAllCoverTransitionNames,
@@ -309,53 +339,20 @@ function buildKeepAliveReverseHandoff({ universityId, parked, runtime }) {
     usesKeepAlive: true,
     preserveScroll: true,
     async prepareSource(signal) {
-      if (!sourceMap?.bridge || sourceMap.bridge.isCenteredOnCampus()) return;
-      const centered = await sourceMap.bridge.recenterBeforeTransition({ signal });
-      if (!centered) sourceSkipped = true;
+      if (!await recenterReverseMapSource(sourceMap, signal)) sourceSkipped = true;
     },
     markSource() {
       if (sourceSkipped) return;
-      runtime.clearAllCoverTransitionNames();
-      if (sourceImg) {
-        const cover = document.getElementById("detailCover");
-        fromState = captureSnapshotMetrics(sourceImg, cover);
-        if (fromState) {
-          sourceImg.classList.add(HIDDEN_CLASS);
-          cover?.classList.add(MORPH_TARGET_CLASS);
-        }
-        return;
-      }
-      if (sourceMap && isVisibleInViewport(sourceMap.cover)) {
-        fromState = readMorphTargetState(sourceMap.cover);
-        if (fromState) {
-          sourceMap.stage.classList.add(HIDDEN_CLASS);
-          sourceMap.cover.classList.add(MORPH_TARGET_CLASS);
-        }
-      }
+      fromState = captureReverseSource(sourceImg, sourceMap, runtime);
     },
     async inject() {
       resumeParkedCatalog({ restoreScroll: true, targetUniversityId: universityId });
       if (!fromState) return;
       if (sourceMap) {
-        if (!(targetMap instanceof HTMLElement) || !targetMap.isConnected || !isVisibleInViewport(targetMap)) return;
-        targetMap.classList.add(HIDDEN_CLASS);
-        const toState = readMorphTargetState(targetMap.closest(".uni-media") || targetMap);
-        if (!toState) {
-          targetMap.classList.remove(HIDDEN_CLASS);
-          return;
-        }
-        runtime.mountActiveMapMorph(fromState, toState, mapCoords, "reverse");
+        mountReverseActiveMapTarget(targetMap, fromState, mapCoords, runtime);
         return;
       }
-      if (!(targetImg instanceof HTMLImageElement) || !targetImg.isConnected || !isVisibleInViewport(targetImg)) return;
-      targetImg.classList.add(HIDDEN_CLASS);
-      const targetMedia = targetImg.closest(".uni-media") || targetImg;
-      const toState = readMorphTargetState(targetMedia, getComputedStyle(targetImg).objectPosition || "50% 60%");
-      if (!toState) {
-        targetImg.classList.remove(HIDDEN_CLASS);
-        return;
-      }
-      runtime.mountCoverMorph(fromState, toState, "reverse");
+      await mountReversePhotoTarget(targetImg, fromState, runtime);
     },
     startOnReady: runtime.startOnReady,
     settle: runtime.clearAllCoverTransitionNames,
@@ -406,29 +403,11 @@ function buildSnapshotReverseHandoff({ universityId, snap, runtime }) {
   return {
     preserveScroll: true,
     async prepareSource(signal) {
-      if (!sourceMap?.bridge || sourceMap.bridge.isCenteredOnCampus()) return;
-      const centered = await sourceMap.bridge.recenterBeforeTransition({ signal });
-      if (!centered) sourceSkipped = true;
+      if (!await recenterReverseMapSource(sourceMap, signal)) sourceSkipped = true;
     },
     markSource() {
       if (sourceSkipped) return;
-      runtime.clearAllCoverTransitionNames();
-      if (sourceImg) {
-        const cover = document.getElementById("detailCover");
-        fromState = captureSnapshotMetrics(sourceImg, cover);
-        if (fromState) {
-          sourceImg.classList.add(HIDDEN_CLASS);
-          cover?.classList.add(MORPH_TARGET_CLASS);
-        }
-        return;
-      }
-      if (sourceMap && isVisibleInViewport(sourceMap.cover)) {
-        fromState = readMorphTargetState(sourceMap.cover);
-        if (fromState) {
-          sourceMap.stage.classList.add(HIDDEN_CLASS);
-          sourceMap.cover.classList.add(MORPH_TARGET_CLASS);
-        }
-      }
+      fromState = captureReverseSource(sourceImg, sourceMap, runtime);
     },
     async inject() {
       const listEl = hydrateCatalogFromSnapshot(snap);
@@ -438,31 +417,12 @@ function buildSnapshotReverseHandoff({ universityId, snap, runtime }) {
       const targetCard = Array.from(listEl.querySelectorAll(".uni-card[data-uni-id]"))
         .find((card) => card instanceof HTMLElement && card.dataset.uniId === universityId);
       if (sourceMap) {
-        const targetMap = targetCard?.querySelector(".uni-media-map");
-        if (!(targetMap instanceof HTMLElement) || !isVisibleInViewport(targetMap)) return;
-        targetMap.classList.add(HIDDEN_CLASS);
-        const toState = readMorphTargetState(targetMap.closest(".uni-media") || targetMap);
-        if (!toState) {
-          targetMap.classList.remove(HIDDEN_CLASS);
-          return;
-        }
-        runtime.mountActiveMapMorph(fromState, toState, mapCoords, "reverse");
+        mountReverseActiveMapTarget(targetCard?.querySelector(".uni-media-map") || null, fromState, mapCoords, runtime);
         return;
       }
 
       const targetImg = targetCard?.querySelector("img.uni-media-img");
-      if (!(targetImg instanceof HTMLImageElement) || !isVisibleInViewport(targetImg)) return;
-
-      await decodeTargetImageBriefly(targetImg);
-      targetImg.classList.add(HIDDEN_CLASS);
-
-      const targetMedia = targetImg.closest(".uni-media") || targetImg;
-      const toState = readMorphTargetState(targetMedia, getComputedStyle(targetImg).objectPosition || "50% 60%");
-      if (!toState) {
-        targetImg.classList.remove(HIDDEN_CLASS);
-        return;
-      }
-      runtime.mountCoverMorph(fromState, toState, "reverse");
+      await mountReversePhotoTarget(targetImg instanceof HTMLImageElement ? targetImg : null, fromState, runtime, { decode: true });
     },
     startOnReady: runtime.startOnReady,
     settle: runtime.clearAllCoverTransitionNames,
