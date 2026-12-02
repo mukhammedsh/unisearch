@@ -262,7 +262,7 @@ for (const layout of [
         const header = page.locator(`[data-profile-section="${tab}"] > header`);
         const link = header.getByRole("link", { name: label });
         const tooltip = header.locator(".ui-tooltip-bubble");
-        await expect(link.locator('[data-heroicon="information-circle"] svg')).toBeVisible();
+        await expect(link.locator('[data-heroicon="question-mark-circle"] svg')).toBeVisible();
         await expect(link).not.toHaveAttribute("title");
         await expect(link).toBeInViewport();
         if (layout.hasTouch) {
