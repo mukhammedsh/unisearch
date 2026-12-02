@@ -13,7 +13,7 @@ All notable changes to UniSearch are documented here.
 ### Changed
 
 - Clarify Russian and Kazakh labels for test date cutoffs and optional exam scores.
-- Refresh the UniSearch QR code with the current logo and teal brand color.
+- Refresh the UniSearch QR code with a larger mini-logo and the current teal brand color.
 - Expand the recently viewed universities list from 6 visible / 12 stored entries up to 300 entries in a scrollable dropdown ordered by most recent visit, and record and display the localized visit date for each university while keeping older entries without timestamps compatible.
 - Replace the in-process PyTorch and `multilingual-e5-base` semantic ranking model with precomputed university vectors and Google Gemini Embeddings (`gemini-embedding-001`) for interest queries, removing heavy ML weights from the backend container to speed up cold starts and reduce memory usage.
 - Add an in-memory query embedding cache, query length truncation, per-IP cache-miss rate limiting, 429 backoff, and explicit `unavailable` reporting when the Gemini API key, precomputed vectors, or upstream embedding request is unavailable.
