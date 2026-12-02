@@ -235,9 +235,6 @@ export function createInitialCatalogState({ pageParams, savedState: storedState,
     if (initialMax < initialMin + minRangeGap) initialMax = Math.min(currentLimits.max, initialMin + minRangeGap);
 
     let resolvedSort = pageParamsSort || savedState.sort;
-    if (resolvedSort === "uni_ai" && !hasProfile) {
-        resolvedSort = initialQ ? "relevance" : "name_asc";
-    }
     if (initialQ && !pageParamsSort && (!resolvedSort || resolvedSort === "name_asc")) {
         resolvedSort = "relevance";
     }
@@ -502,14 +499,8 @@ export function applyUrlParamsToState(state, { currentCurrency, currentLimits })
     let focusUniId = "";
 
     if (sp.has("q")) state.q = sp.get("q");
-    if (sp.has("sort")) {
-        const nextSort = normalizeSortMode(sp.get("sort"));
-        state.sort = (nextSort === "uni_ai" && !hasProfileForRanking(loadProfile()))
-            ? (state.q ? "relevance" : "name_asc")
-            : nextSort;
-    } else if (sp.has("q") && state.sort === "name_asc") {
-        state.sort = "relevance";
-    }
+    if (sp.has("sort")) state.sort = normalizeSortMode(sp.get("sort"));
+    else if (sp.has("q") && state.sort === "name_asc") state.sort = "relevance";
     if (sp.has("country")) state.country = sp.get("country");
     if (sp.has("region")) state.region = sp.get("region");
     if (sp.has("city")) state.city = sp.get("city");

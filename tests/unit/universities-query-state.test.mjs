@@ -326,7 +326,7 @@ test("price fields show grouped digits and read them back as whole amounts", () 
   assert.equal(formatTuitionInput("not a number"), "");
 });
 
-test("shared catalog filter URLs ignore stored local filters, skip profile level seeding, and fall back from uni_ai without a profile", () => {
+test("shared catalog filter URLs ignore stored local filters and skip profile level seeding", () => {
   const usdLimits = getFilterLimits("USD");
   saveProfile({ studyLevel: "Master", exams: [], languages: [] });
 
@@ -349,7 +349,7 @@ test("shared catalog filter URLs ignore stored local filters, skip profile level
     sort: "uni_ai",
     viewMode: "list",
   };
-  const sharedSearch = "?country=United+States&sort=uni_ai";
+  const sharedSearch = "?country=United+States&sort=rank_asc";
   global.window.location = {
     protocol: "http:",
     hostname: "localhost",
@@ -376,17 +376,5 @@ test("shared catalog filter URLs ignore stored local filters, skip profile level
   assert.equal(state.only_reviewed, false);
   assert.equal(state.min_tuition, usdLimits.min);
   assert.equal(state.max_tuition, usdLimits.max);
-  assert.equal(state.sort, "uni_ai");
-
-  // Without a profile, a shared URL carrying sort=uni_ai falls back to neutral sorting.
-  saveProfile({ studyLevel: "Any", studyMode: "Any", exams: [], languages: [] });
-  const noProfile = createInitialCatalogState({
-    pageParams: new URLSearchParams(sharedSearch),
-    savedState: storedState,
-    currentCurrency: "USD",
-    currentLimits: usdLimits,
-  });
-  applyUrlParamsToState(noProfile.state, { currentCurrency: "USD", currentLimits: usdLimits });
-  assert.equal(noProfile.state.country, "United States");
-  assert.equal(noProfile.state.sort, "name_asc");
+  assert.equal(state.sort, "rank_asc");
 });

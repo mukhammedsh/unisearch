@@ -15,7 +15,7 @@ All notable changes to UniSearch are documented here.
 
 ### Fixed
 
-- Open shared filtered catalog URLs cleanly without mixing in the recipient's saved local filters or profile study level, and fall back from `uni_ai` sorting to neutral sorting when the recipient has no profile.
+- Open shared filtered catalog URLs cleanly without mixing in the recipient's saved local filters or profile study level.
 
 ## 10.11.3 (2026-12-02) - Campus map controls
 
