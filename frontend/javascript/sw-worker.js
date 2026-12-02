@@ -36,7 +36,7 @@ const API_PATH_PREFIXES = [
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(OFFLINE_CACHE);
-    await cache.addAll(OFFLINE_ASSETS);
+    await cache.addAll(OFFLINE_ASSETS.map((url) => new Request(url, { cache: "reload" })));
     await self.skipWaiting();
   })());
 });

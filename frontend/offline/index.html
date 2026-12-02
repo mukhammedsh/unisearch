@@ -12,33 +12,26 @@
 </head>
 <body>
   <main>
-    <picture>
-      <source srcset="/images/darklogo.svg" media="(prefers-color-scheme: dark)" />
-      <img src="/images/whitelogo.svg" alt="UniSearch" width="180" height="47" />
-    </picture>
+    <a href="/">
+      <picture>
+        <source srcset="/images/darklogo.svg" media="(prefers-color-scheme: dark)" />
+        <img src="/images/whitelogo.svg" alt="UniSearch" width="180" height="47" />
+      </picture>
+    </a>
     <section lang="en">
       <h1 data-i18n="offline.title">This page is unavailable</h1>
       <p data-i18n="offline.message">Check your internet connection, then try opening this page again.</p>
-      <div class="actions">
-        <a class="retry" href="" data-i18n="offline.retry">Try again</a>
-        <a class="catalog" href="/" data-i18n="offline.catalog">University catalog</a>
-      </div>
+      <a class="retry" href="" data-i18n="offline.retry">Try again</a>
     </section>
     <section lang="ru" hidden>
       <h1 data-i18n="offline.title">Не удалось открыть страницу</h1>
       <p data-i18n="offline.message">Проверьте подключение к интернету и попробуйте открыть страницу снова.</p>
-      <div class="actions">
-        <a class="retry" href="" data-i18n="offline.retry">Попробовать снова</a>
-        <a class="catalog" href="/" data-i18n="offline.catalog">Каталог университетов</a>
-      </div>
+      <a class="retry" href="" data-i18n="offline.retry">Попробовать снова</a>
     </section>
     <section lang="kk" hidden>
       <h1 data-i18n="offline.title">Бет ашылмады</h1>
       <p data-i18n="offline.message">Интернет байланысын тексеріп, бетті қайта ашып көріңіз.</p>
-      <div class="actions">
-        <a class="retry" href="" data-i18n="offline.retry">Қайталап көру</a>
-        <a class="catalog" href="/" data-i18n="offline.catalog">Университеттер каталогы</a>
-      </div>
+      <a class="retry" href="" data-i18n="offline.retry">Қайталап көру</a>
     </section>
   </main>
 </body>

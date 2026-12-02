@@ -39,8 +39,11 @@ function loadWorker(fetchImpl = async () => new TestResponse("network"), { searc
       const entries = data.get(name);
       return {
         async match(request) { return entries.get(typeof request === "string" ? request : request.url); },
-        async addAll(urls) {
-          for (const url of urls) entries.set(url, (await fetchImpl({ url })).clone());
+        async addAll(requests) {
+          for (const request of requests) {
+            assert.equal(request.cache, "reload");
+            entries.set(request.url, (await fetchImpl(request)).clone());
+          }
         },
         async put(request, response) { entries.set(request.url, response.clone()); },
         async keys() { return [...entries.keys()].map((url) => ({ url })); },
@@ -57,7 +60,7 @@ function loadWorker(fetchImpl = async () => new TestResponse("network"), { searc
     addEventListener(type, listener) { listeners.set(type, listener); },
   };
 
-  new vm.Script(workerSource, { filename: workerPath }).runInNewContext({ self, caches, fetch: fetchImpl, Response: TestResponse, URL, URLSearchParams });
+  new vm.Script(workerSource, { filename: workerPath }).runInNewContext({ self, caches, fetch: fetchImpl, Request, Response: TestResponse, URL, URLSearchParams });
   return {
     listeners,
     cacheNames: () => caches.keys(),
