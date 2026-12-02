@@ -202,10 +202,7 @@ export function mountUniversityGallery(
   const hasCoordinates = Boolean(parseCoverCoordinates(coordinates));
 
   if (!coverAvailable) {
-    removeCoverHandoff(cover);
     const noCoverListeners = new AbortController();
-    const coverMapController = hasCoordinates ? mountCoverMap(cover, { coordinates, universityName, mapHref }) : null;
-    const coverVideo = createLazyCoverVideo(cover, universityId, universityName, noCoverListeners.signal);
     const savedNoCoverMode = readUniversityCoverMode(universityId);
     let userChangedNoCoverMode = false;
     let modeSwitch = null;
@@ -218,6 +215,15 @@ export function mountUniversityGallery(
       hasCoordinates,
       hasVideos: false,
     });
+    if (hasCoordinates && coverMode === "map") {
+      adoptCoverHandoff(cover);
+    } else {
+      removeCoverHandoff(cover);
+    }
+    const coverMapController = hasCoordinates
+      ? mountCoverMap(cover, { coordinates, universityName, mapHref, onReady: () => removeCoverHandoff(cover) })
+      : null;
+    const coverVideo = createLazyCoverVideo(cover, universityId, universityName, noCoverListeners.signal);
 
     if (!hasCoordinates) {
       cover.classList.add("is-photo-missing");
@@ -231,6 +237,7 @@ export function mountUniversityGallery(
     function applyNoCoverMode() {
       syncModeSwitchState(modeSwitch, coverMode);
       if (coverMode === "video") {
+        removeCoverHandoff(cover);
         coverMapController?.hide();
         if (empty) empty.hidden = true;
         cover.classList.remove("is-photo-missing");

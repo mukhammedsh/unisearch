@@ -745,6 +745,10 @@ async function loadAppRoute(rawHref, options = {}) {
 
     let routeInitialized = false;
     if (supportsViewTransition) {
+      if (coverHandoff?.prepareSource) {
+        await coverHandoff.prepareSource(controller.signal);
+        controller.signal.throwIfAborted();
+      }
       coverHandoff?.markSource();
       const transition = document.startViewTransition(async () => {
         updateDomAndState({ preserveScroll: Boolean(reverseHandoff?.preserveScroll) });

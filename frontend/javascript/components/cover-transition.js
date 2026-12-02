@@ -6,8 +6,23 @@
 import { getPreferredCurrency } from "../currency.js";
 import { getCurrentLanguage } from "../i18n.js";
 import { readIdListStorage, SAVED_UNIVERSITIES_KEY } from "../pages/shared/cache.js";
+import { getLoadedUniversityVideosMap, readUniversityCoverMode } from "../pages/university/cover-video-storage.js";
 import { extractUniversityIdFromLocation, isUniversitiesListPath, isUniversityDetailPath } from "../routes.js";
+import { getPreferredCoverPriority } from "../settings.js";
 import { safeSessionStorage } from "../utils/safe-storage.js";
+import {
+  captureSnapshotMetrics,
+  clipInsetValue,
+  computeCoveredImageBox,
+  createMapCoverStandIn,
+  getCoverMapTransitionBridge,
+  mountMapCoverMorph,
+  readCoverMotionTiming,
+  readMorphTargetState,
+  shouldMorphForwardCover,
+} from "./cover-transition-map.js";
+
+export { computeCoveredImageBox };
 
 const NAME_CLASS = "vt-uni-cover";
 const HANDOFF_CLASS = "d-cover-handoff";
@@ -18,10 +33,8 @@ const HIDDEN_CLASS = "vt-uni-cover-hidden";
 const MORPH_TARGET_CLASS = "has-cover-morph";
 const UNIVERSITIES_SCROLL_KEY = "unisearch_universities_scroll";
 const MIN_VISIBLE_PX = 24;
-const DEFAULT_COVER_DURATION_MS = 240;
-const DEFAULT_COVER_EASING = "cubic-bezier(0.2, 0, 0, 1)";
 
-/** @type {{ image: HTMLImageElement, src: string, href: string } | null} */
+/** @type {{ kind: "photo" | "map", element: HTMLElement, src: string, href: string, hasCoordinates: boolean, coordinates: { lat: number, lon: number } | null } | null} */
 let pendingSource = null;
 
 /**
@@ -109,130 +122,10 @@ function isVisibleInViewport(element) {
   return visibleWidth >= MIN_VISIBLE_PX && visibleHeight >= MIN_VISIBLE_PX;
 }
 
-function parsePositionOffset(token, boxSize, imgSize) {
-  const raw = String(token || "").trim().toLowerCase();
-  if (!raw || raw === "center") return (boxSize - imgSize) * 0.5;
-  if (raw === "left" || raw === "top") return 0;
-  if (raw === "right" || raw === "bottom") return boxSize - imgSize;
-  if (raw.endsWith("%")) {
-    const pct = Number.parseFloat(raw);
-    return Number.isFinite(pct) ? (boxSize - imgSize) * (pct / 100) : (boxSize - imgSize) * 0.5;
-  }
-  const px = Number.parseFloat(raw);
-  return Number.isFinite(px) ? px : (boxSize - imgSize) * 0.5;
-}
-
-/**
- * Computes the rendered image box under `object-fit: cover` and `object-position` in the
- * coordinate space of `rect`.
- * @param {{ left: number, top: number, width: number, height: number }} rect
- * @param {number} natW
- * @param {number} natH
- * @param {string} [objectPositionCss]
- * @returns {{ left: number, top: number, width: number, height: number }}
- */
-export function computeCoveredImageBox(rect, natW, natH, objectPositionCss = "50% 50%") {
-  const scale = Math.max(rect.width / natW, rect.height / natH);
-  const width = natW * scale;
-  const height = natH * scale;
-  const tokens = String(objectPositionCss || "50% 50%").trim().split(/\s+/);
-  const offsetX = parsePositionOffset(tokens[0] || "50%", rect.width, width);
-  const offsetY = parsePositionOffset(tokens[1] || "50%", rect.height, height);
-  return {
-    left: rect.left + offsetX,
-    top: rect.top + offsetY,
-    width,
-    height,
-  };
-}
-
-function readCornerRadii(element) {
-  if (!(element instanceof Element)) return "0px 0px 0px 0px";
-  const style = getComputedStyle(element);
-  return [
-    style.borderTopLeftRadius,
-    style.borderTopRightRadius,
-    style.borderBottomRightRadius,
-    style.borderBottomLeftRadius,
-  ]
-    .map((val) => `${Number.parseFloat(val) || 0}px`)
-    .join(" ");
-}
-
-function readCoverMotionTiming() {
-  const rootStyle = getComputedStyle(document.documentElement);
-  const rawDuration = rootStyle.getPropertyValue("--motion-medium").trim();
-  let duration = DEFAULT_COVER_DURATION_MS;
-  if (rawDuration.endsWith("ms")) {
-    const parsed = Number.parseFloat(rawDuration);
-    if (Number.isFinite(parsed) && parsed > 0) duration = parsed;
-  } else if (rawDuration.endsWith("s")) {
-    const parsed = Number.parseFloat(rawDuration) * 1000;
-    if (Number.isFinite(parsed) && parsed > 0) duration = parsed;
-  }
-  const easing = rootStyle.getPropertyValue("--motion-ease-standard").trim() || DEFAULT_COVER_EASING;
-  return { duration, easing };
-}
-
-/**
- * Reads an element's visible viewport rect as a plain geometry object, or null when collapsed.
- * @param {Element} element
- * @returns {{ left: number, top: number, right: number, bottom: number, width: number, height: number } | null}
- */
-function readVisibleRect(element) {
-  const rect = element.getBoundingClientRect();
-  if (rect.width <= 0 || rect.height <= 0) return null;
-  return {
-    left: rect.left,
-    top: rect.top,
-    right: rect.right,
-    bottom: rect.bottom,
-    width: rect.width,
-    height: rect.height,
-  };
-}
-
-/**
- * Builds a morph target geometry state for a cover or card container, or null when collapsed.
- * @param {Element} element
- * @param {string} [objectPosition]
- * @returns {{ rect: { left: number, top: number, right: number, bottom: number, width: number, height: number }, objectPosition: string, radius: string } | null}
- */
-function readMorphTargetState(element, objectPosition = "50% 50%") {
-  const rect = readVisibleRect(element);
-  if (!rect) return null;
-  return {
-    rect,
-    objectPosition: objectPosition || "50% 50%",
-    radius: readCornerRadii(element),
-  };
-}
-
-function captureSnapshotMetrics(img, clipContainer) {
-  if (!(img instanceof HTMLImageElement) || !img.complete || img.naturalWidth <= 0 || img.naturalHeight <= 0) {
-    return null;
-  }
-  const targetBox = clipContainer instanceof Element ? clipContainer : img;
-  const rect = readVisibleRect(targetBox);
-  if (!rect) return null;
-  return {
-    rect,
-    natW: img.naturalWidth,
-    natH: img.naturalHeight,
-    objectPosition: getComputedStyle(img).objectPosition || "50% 50%",
-    radius: readCornerRadii(clipContainer || img),
-    src: img.currentSrc || img.src,
-  };
-}
-
 function disposeActiveMorph() {
   if (!activeMorph) return;
   activeMorph.dispose();
   activeMorph = null;
-}
-
-function clipInsetValue(rect, cw, ch, radius) {
-  return `inset(${rect.top}px ${cw - rect.right}px ${ch - rect.bottom}px ${rect.left}px round ${radius})`;
 }
 
 function mountCoverMorph(fromState, toState) {
@@ -293,6 +186,32 @@ function mountCoverMorph(fromState, toState) {
       stage.remove();
     },
   };
+  return activeMorph;
+}
+
+function mountActiveMapMorph(fromState, toState, coordinates, direction) {
+  disposeActiveMorph();
+  if (!fromState || !toState || !coordinates) return null;
+  const cw = document.documentElement.clientWidth || window.innerWidth || 0;
+  const ch = document.documentElement.clientHeight || window.innerHeight || 0;
+  if (cw <= 0 || ch <= 0) return null;
+  const { duration, easing } = readCoverMotionTiming();
+  activeMorph = mountMapCoverMorph({
+    fromRect: fromState.rect,
+    fromRadius: fromState.radius,
+    toRect: toState.rect,
+    toRadius: toState.radius,
+    coordinates,
+    direction,
+    cw,
+    ch,
+    duration,
+    easing,
+    stageClass: STAGE_CLASS,
+    nameClass: NAME_CLASS,
+    clipClass: CLIP_CLASS,
+    clipInsetValue,
+  });
   return activeMorph;
 }
 
@@ -397,14 +316,38 @@ function hydrateCatalogFromSnapshot(snap) {
 }
 
 /**
- * Remembers the photo of the catalog card a navigation link belongs to.
+ * Remembers the photo or campus map preview of the catalog card a navigation link belongs to.
  * @param {HTMLAnchorElement | null} link
  */
 export function rememberCoverSource(link) {
   pendingSource = null;
-  const image = link?.closest(".uni-card")?.querySelector("img.uni-media-img");
-  if (!(image instanceof HTMLImageElement) || !image.complete || image.naturalWidth === 0) return;
-  pendingSource = { image, src: image.currentSrc || image.src, href: link.href };
+  const card = link?.closest(".uni-card");
+  if (!(card instanceof HTMLElement)) return;
+  const image = card.querySelector("img.uni-media-img");
+  if (image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0) {
+    pendingSource = {
+      kind: "photo",
+      element: image,
+      src: image.currentSrc || image.src,
+      href: link.href,
+      hasCoordinates: card.dataset.hasCoords === "1",
+      coordinates: null,
+    };
+    return;
+  }
+  const mapEl = card.querySelector(".uni-media-map");
+  if (!(mapEl instanceof HTMLElement) || !mapEl.querySelector(".uni-media-map-tile")) return;
+  const lat = Number(mapEl.dataset.mapLat);
+  const lon = Number(mapEl.dataset.mapLon);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+  pendingSource = {
+    kind: "map",
+    element: mapEl,
+    src: "",
+    href: link.href,
+    hasCoordinates: true,
+    coordinates: { lat, lon },
+  };
 }
 
 /**
@@ -494,33 +437,49 @@ export function clearCatalogReturnSnapshot() {
 }
 
 /**
- * Returns the forward handoff for this navigation when it starts from a remembered card photo,
- * and forgets the source either way.
+ * Returns the forward handoff for this navigation when it starts from a remembered card photo or
+ * campus map that matches the expected university page cover mode, and forgets the source either way.
  * @param {URL} url
- * @returns {{ markSource: () => void, inject: () => void, ensureMountedTarget: () => void, settle: () => void } | null}
+ * @returns {{ markSource: () => void, inject: (options?: { useLoadingCover?: boolean }) => void, ensureMountedTarget: () => void, startOnReady: (readyPromise: Promise<void>) => void, settle: () => void } | null}
  */
 export function takeCoverHandoff(url) {
   const source = pendingSource;
   pendingSource = null;
-  if (!source || source.href !== url.href || !source.image.isConnected) return null;
-  /** @type {HTMLImageElement | null} */
+  if (!source || source.href !== url.href || !source.element.isConnected) return null;
+
+  const universityId = extractUniversityIdFromLocation(url);
+  const videosMap = getLoadedUniversityVideosMap();
+  const hasVideos = Boolean(
+    videosMap && universityId && Array.isArray(videosMap[universityId]) && videosMap[universityId].length > 0,
+  );
+  if (!shouldMorphForwardCover({
+    cardKind: source.kind,
+    savedMode: universityId ? readUniversityCoverMode(universityId) : null,
+    priority: getPreferredCoverPriority(),
+    hasCoordinates: source.hasCoordinates,
+    hasVideos,
+    videosLoaded: videosMap !== null,
+  })) {
+    return null;
+  }
+
+  /** @type {HTMLElement | null} */
   let standIn = null;
-  /** @type {ReturnType<typeof captureSnapshotMetrics>} */
+  /** @type {ReturnType<typeof captureSnapshotMetrics> | ReturnType<typeof readMorphTargetState>} */
   let fromState = null;
 
   return {
-    /** Captures source geometry and hides the card thumbnail before the outgoing snapshot. */
+    /** Captures source geometry and hides the card media before the outgoing snapshot. */
     markSource() {
       clearAllCoverTransitionNames();
-      fromState = captureSnapshotMetrics(source.image, source.image.closest(".uni-media"));
-      if (fromState) {
-        source.image.classList.add(HIDDEN_CLASS);
-      }
+      const mediaBox = source.element.closest(".uni-media") || source.element;
+      fromState = source.kind === "photo"
+        ? captureSnapshotMetrics(source.element, mediaBox)
+        : readMorphTargetState(mediaBox);
+      if (fromState) source.element.classList.add(HIDDEN_CLASS);
     },
     /**
-     * Runs inside the transition callback, after the new page DOM is in place. When the detail page
-     * cannot mount immediately, the photo lands in the loading skeleton's cover; when mounting
-     * directly from cache (`useLoadingCover: false`), it lands straight in `#detailCover`.
+     * Runs inside the transition callback, after the new page DOM is in place.
      * @param {{ useLoadingCover?: boolean }} [options]
      */
     inject({ useLoadingCover = true } = {}) {
@@ -535,28 +494,57 @@ export function takeCoverHandoff(url) {
       } else if (!useLoadingCover) {
         document.getElementById("detailCard")?.classList.add("has-cover-handoff");
       }
-      standIn = document.createElement("img");
-      standIn.className = HANDOFF_CLASS;
-      standIn.alt = "";
-      standIn.decoding = "sync";
-      standIn.src = source.src;
-      cover.prepend(standIn);
+      if (source.kind === "photo") {
+        const img = document.createElement("img");
+        img.className = HANDOFF_CLASS;
+        img.alt = "";
+        img.decoding = "sync";
+        img.src = source.src;
+        standIn = img;
+      } else if (source.coordinates) {
+        standIn = createMapCoverStandIn(
+          source.coordinates,
+          { width: cover.clientWidth || 1132, height: cover.clientHeight || 382 },
+          HANDOFF_CLASS,
+        );
+      }
+      if (standIn) cover.prepend(standIn);
 
       if (useLoadingCover && fromState) {
         cover.classList.add(MORPH_TARGET_CLASS);
-        const toState = readMorphTargetState(cover, getComputedStyle(standIn).objectPosition);
-        mountCoverMorph(fromState, toState);
+        if (source.kind === "photo") {
+          const toState = readMorphTargetState(cover, standIn ? getComputedStyle(standIn).objectPosition : "50% 50%");
+          mountCoverMorph(fromState, toState);
+        } else {
+          mountActiveMapMorph(fromState, readMorphTargetState(cover), source.coordinates, "forward");
+        }
       }
     },
     /**
      * When a cached university mounts directly inside the transition callback, mounts the live
-     * morph into `#detailCover` (or clears the handoff when the cover photo is unavailable).
+     * morph into `#detailCover` (or clears the handoff when the cover mode no longer matches).
      */
     ensureMountedTarget() {
       clearLoadingHandoffState();
       document.getElementById("detailCard")?.classList.add("has-cover-handoff");
       const cover = document.getElementById("detailCover");
-      if (!cover || cover.classList.contains("is-photo-missing")) {
+      if (!cover) {
+        clearAllCoverTransitionNames();
+        return;
+      }
+      if (source.kind === "map") {
+        const mapStage = cover.querySelector(".d-cover-map");
+        if (!cover.classList.contains("is-cover-map") || !(mapStage instanceof HTMLElement) || mapStage.hidden) {
+          clearAllCoverTransitionNames();
+          return;
+        }
+        cover.classList.add(MORPH_TARGET_CLASS);
+        if (fromState) {
+          mountActiveMapMorph(fromState, readMorphTargetState(cover), source.coordinates, "forward");
+        }
+        return;
+      }
+      if (cover.classList.contains("is-photo-missing")) {
         clearAllCoverTransitionNames();
         return;
       }
@@ -573,8 +561,7 @@ export function takeCoverHandoff(url) {
           ? getComputedStyle(standIn).objectPosition
           : "50% 50%";
       if (fromState) {
-        const toState = readMorphTargetState(cover, targetPos);
-        mountCoverMorph(fromState, toState);
+        mountCoverMorph(fromState, readMorphTargetState(cover, targetPos));
       }
     },
     /** Plays the paused WAAPI morph once `transition.ready` exposes the View Transition pseudo-tree. */
@@ -591,11 +578,25 @@ export function takeCoverHandoff(url) {
 }
 
 /**
+ * Returns the visible campus cover map element and coordinates on a university page, or null.
+ * @returns {{ cover: HTMLElement, stage: HTMLElement, bridge: ReturnType<typeof getCoverMapTransitionBridge>, coordinates: { lat: number, lon: number } | null } | null}
+ */
+function findVisibleUniversityCoverMap() {
+  const cover = document.getElementById("detailCover");
+  if (!(cover instanceof HTMLElement) || !cover.classList.contains("is-cover-map")) return null;
+  const stage = cover.querySelector(".d-cover-map");
+  if (!(stage instanceof HTMLElement) || stage.hidden || !isVisibleInViewport(cover)) return null;
+  const bridge = getCoverMapTransitionBridge(cover);
+  return { cover, stage, bridge, coordinates: bridge?.getCoordinates() || null };
+}
+
+/**
  * Returns a reverse handoff from the university page cover back to the catalog card when
- * returning to the same catalog view and both the cover and card image are visible.
+ * returning to the same catalog view and both ends share the same cover type (photo ↔ photo or
+ * map ↔ map). For maps panned/zoomed away from campus, `prepareSource` recenters on campus first.
  * @param {URL} currentUrl
  * @param {URL} targetUrl
- * @returns {{ markSource: () => void, inject: () => Promise<void>, startOnReady: (readyPromise: Promise<void>) => void, settle: () => void, preserveScroll: true } | null}
+ * @returns {{ prepareSource?: (signal?: AbortSignal) => Promise<void>, markSource: () => void, inject: () => Promise<void>, startOnReady: (readyPromise: Promise<void>) => void, settle: () => void, preserveScroll: true } | null}
  */
 export function takeReverseCoverHandoff(currentUrl, targetUrl) {
   const snap = catalogReturnSnapshot;
@@ -609,18 +610,48 @@ export function takeReverseCoverHandoff(currentUrl, targetUrl) {
   if (!universityId) return null;
   if (snap.onlySaved && !readIdListStorage(SAVED_UNIVERSITIES_KEY).includes(universityId)) return null;
 
-  const sourceImg = findVisibleUniversityCoverImage();
-  if (!sourceImg) return null;
-  /** @type {ReturnType<typeof captureSnapshotMetrics>} */
+  const snapCard = snap.listChildren.find(
+    (node) => node instanceof HTMLElement && node.dataset.uniId === universityId,
+  );
+  const snapHasPhoto = Boolean(snapCard?.querySelector("img.uni-media-img"));
+  const snapMapEl = snapCard?.querySelector(".uni-media-map");
+  const snapHasMap = Boolean(!snapHasPhoto && snapMapEl instanceof HTMLElement && snapMapEl.querySelector(".uni-media-map-tile"));
+
+  const sourceImg = snapHasPhoto ? findVisibleUniversityCoverImage() : null;
+  const sourceMap = !sourceImg && snapHasMap ? findVisibleUniversityCoverMap() : null;
+  if (!sourceImg && !sourceMap) return null;
+
+  const mapCoords = sourceMap
+    ? sourceMap.coordinates || (() => {
+      const lat = Number(snapMapEl?.getAttribute("data-map-lat"));
+      const lon = Number(snapMapEl?.getAttribute("data-map-lon"));
+      return Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null;
+    })()
+    : null;
+  if (sourceMap && !mapCoords) return null;
+
+  /** @type {ReturnType<typeof captureSnapshotMetrics> | ReturnType<typeof readMorphTargetState>} */
   let fromState = null;
+  let sourceSkipped = false;
 
   return {
     preserveScroll: true,
+    async prepareSource(signal) {
+      if (!sourceMap?.bridge || sourceMap.bridge.isCenteredOnCampus()) return;
+      const centered = await sourceMap.bridge.recenterBeforeTransition({ signal });
+      if (!centered) sourceSkipped = true;
+    },
     markSource() {
+      if (sourceSkipped) return;
       clearAllCoverTransitionNames();
-      fromState = captureSnapshotMetrics(sourceImg, document.getElementById("detailCover"));
-      if (fromState) {
-        sourceImg.classList.add(HIDDEN_CLASS);
+      if (sourceImg) {
+        fromState = captureSnapshotMetrics(sourceImg, document.getElementById("detailCover"));
+        if (fromState) sourceImg.classList.add(HIDDEN_CLASS);
+        return;
+      }
+      if (sourceMap && isVisibleInViewport(sourceMap.cover)) {
+        fromState = readMorphTargetState(sourceMap.cover);
+        if (fromState) sourceMap.stage.classList.add(HIDDEN_CLASS);
       }
     },
     async inject() {
@@ -631,6 +662,19 @@ export function takeReverseCoverHandoff(currentUrl, targetUrl) {
 
       const targetCard = Array.from(listEl.querySelectorAll(".uni-card[data-uni-id]"))
         .find((card) => card instanceof HTMLElement && card.dataset.uniId === universityId);
+      if (sourceMap) {
+        const targetMap = targetCard?.querySelector(".uni-media-map");
+        if (!(targetMap instanceof HTMLElement) || !isVisibleInViewport(targetMap)) return;
+        targetMap.classList.add(HIDDEN_CLASS);
+        const toState = readMorphTargetState(targetMap.closest(".uni-media") || targetMap);
+        if (!toState) {
+          targetMap.classList.remove(HIDDEN_CLASS);
+          return;
+        }
+        mountActiveMapMorph(fromState, toState, mapCoords, "reverse");
+        return;
+      }
+
       const targetImg = targetCard?.querySelector("img.uni-media-img");
       if (!(targetImg instanceof HTMLImageElement) || !isVisibleInViewport(targetImg)) return;
 

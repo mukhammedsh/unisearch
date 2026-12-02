@@ -313,3 +313,98 @@ test("preserves selected video and category across language switches", async ({ 
   await expect(page.locator('.d-cover-video-categories [data-video-category="campus"]')).toHaveAttribute("aria-pressed", "true");
   await expect(cover.locator(".d-cover-video-title")).toHaveText("MIT Campus EN 1");
 });
+
+test("skips mismatched cover morph and animates map-to-map transitions with recenter on return", async ({ page }) => {
+  // Stub OSM tiles cleanly with a tiny transparent PNG so map previews and Leaflet load fast and deterministically.
+  const transparentPng = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+    "base64",
+  );
+  await page.route("https://tile.openstreetmap.org/**", (route) => route.fulfill({
+    status: 200,
+    contentType: "image/png",
+    body: transparentPng,
+  }));
+
+  // 1) Photo card -> Map-priority university page: mismatched cover modes must NOT run a photo morph.
+  await page.addInitScript(() => {
+    localStorage.setItem("unisearch_lang", "eng");
+    localStorage.setItem("unisearch_settings_cache_v1", JSON.stringify([
+      { key: "preferred_university_cover", type: "order", value: ["map", "photo", "video"] },
+    ]));
+  });
+  await page.goto("/index.html?q=MIT");
+  await expect(page.locator("#siteInitialLoader")).toBeHidden();
+  const mitCard = page.locator('.uni-card[data-uni-id="mit-usa-cambridge"]');
+  await expect(mitCard.locator("img.uni-media-img")).toBeVisible();
+  await expect(mitCard).toHaveAttribute("data-has-coords", "1");
+
+  await page.evaluate(() => {
+    window.__coverMorphStageSeen = false;
+    const obs = new MutationObserver((records) => {
+      for (const r of records) {
+        for (const node of r.addedNodes) {
+          if (node instanceof HTMLElement && node.classList.contains("vt-uni-cover-stage")) {
+            window.__coverMorphStageSeen = true;
+          }
+        }
+      }
+    });
+    obs.observe(document.body, { childList: true });
+  });
+
+  await mitCard.locator("a.uni-card-link-overlay").click();
+  await expect(page.locator("#detailCard")).toBeVisible();
+  await expect(page.locator("#detailCover")).toHaveClass(/\bis-cover-map\b/);
+  expect(await page.evaluate(() => window.__coverMorphStageSeen)).toBe(false);
+
+  // 2) Map card (no campus photo) -> Map university page -> pan far away -> Back recenters and morphs map -> map.
+  await page.goto("/index.html?q=KIMEP");
+  await expect(page.locator("#siteInitialLoader")).toBeHidden();
+  const kimepCard = page.locator('.uni-card[data-uni-id="kimep-university-kaz-almaty"]');
+  await expect(kimepCard.locator(".uni-media-map")).toBeVisible();
+  await expect(kimepCard.locator(".uni-media-map")).toHaveAttribute("data-map-lat", /\d/);
+
+  await page.evaluate(() => {
+    window.__mapMorphStageCount = 0;
+    const obs = new MutationObserver((records) => {
+      for (const r of records) {
+        for (const node of r.addedNodes) {
+          if (node instanceof HTMLElement && node.classList.contains("vt-uni-cover-stage") && node.querySelector(".vt-uni-cover-map-tiles")) {
+            window.__mapMorphStageCount += 1;
+          }
+        }
+      }
+    });
+    obs.observe(document.body, { childList: true });
+  });
+
+  await kimepCard.locator("a.uni-card-link-overlay").click();
+  await expect(page.locator("#detailCard")).toBeVisible();
+  const cover = page.locator("#detailCover");
+  await expect(cover).toHaveClass(/\bis-cover-map\b/);
+  await expect(cover.locator(".d-cover-map.is-mounted")).toBeVisible();
+  expect(await page.evaluate(() => window.__mapMorphStageCount)).toBeGreaterThanOrEqual(1);
+
+  // Pan the map far enough off-campus that the edge recenter button appears (start clear of the centered campus pin).
+  await expect(cover.locator(".d-cover-handoff")).toHaveCount(0);
+  const mapBox = await cover.locator(".d-cover-map-canvas").boundingBox();
+  const startX = mapBox.x + mapBox.width * 0.72;
+  const startY = mapBox.y + mapBox.height * 0.5;
+  for (let i = 0; i < 3; i += 1) {
+    await page.mouse.move(startX, startY);
+    await page.mouse.down();
+    await page.mouse.move(startX - 420, startY - 120, { steps: 10 });
+    await page.mouse.up();
+  }
+  await expect(cover.locator(".d-cover-map-recenter")).toBeVisible();
+
+  // Click Back -> map recenters onto campus first, then runs the reverse map-to-map morph into the catalog card.
+  const morphsBeforeReturn = await page.evaluate(() => window.__mapMorphStageCount);
+  await page.locator("#detailBackBtn").click();
+  await expect(page.locator("#universitiesList")).toBeVisible();
+  await expect(page.locator('.uni-card[data-uni-id="kimep-university-kaz-almaty"] .uni-media-map')).toBeVisible();
+  expect(await page.evaluate(() => window.__mapMorphStageCount)).toBeGreaterThan(morphsBeforeReturn);
+  await expect(page.locator(".vt-uni-cover-stage")).toHaveCount(0);
+  await expect(page.locator(".vt-uni-cover-hidden")).toHaveCount(0);
+});

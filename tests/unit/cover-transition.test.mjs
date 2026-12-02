@@ -21,6 +21,11 @@ globalThis.localStorage = globalThis.localStorage || {
 };
 
 const { computeCoveredImageBox } = await import("../../frontend/javascript/components/cover-transition.js");
+const {
+  computeMapMorphGridSize,
+  shouldMorphForwardCover,
+} = await import("../../frontend/javascript/components/cover-transition-map.js");
+const { buildCardMapPreviewData, buildMapTileGrid } = await import("../../frontend/javascript/pages/universities/card-map-preview.js");
 
 test("computeCoveredImageBox preserves natural aspect ratio and vertical focal offset across card and cover", () => {
   const cardBox = computeCoveredImageBox(
@@ -68,4 +73,83 @@ test("computeCoveredImageBox handles pixel offsets and always covers the full co
   assert.ok(box.top <= rect.top);
   assert.ok(box.left + box.width >= rect.left + rect.width);
   assert.ok(box.top + box.height >= rect.top + rect.height);
+});
+
+test("shouldMorphForwardCover runs only when the catalog card cover matches the expected detail cover mode", () => {
+  assert.equal(shouldMorphForwardCover({
+    cardKind: "photo",
+    priority: ["photo", "map", "video"],
+    hasCoordinates: true,
+  }), true);
+
+  assert.equal(shouldMorphForwardCover({
+    cardKind: "map",
+    priority: ["photo", "map", "video"],
+    hasCoordinates: true,
+  }), true);
+
+  assert.equal(shouldMorphForwardCover({
+    cardKind: "photo",
+    savedMode: "map",
+    priority: ["photo", "map", "video"],
+    hasCoordinates: true,
+  }), false);
+
+  assert.equal(shouldMorphForwardCover({
+    cardKind: "photo",
+    priority: ["map", "photo", "video"],
+    hasCoordinates: true,
+  }), false);
+
+  assert.equal(shouldMorphForwardCover({
+    cardKind: "photo",
+    priority: ["map", "photo", "video"],
+    hasCoordinates: false,
+  }), true);
+
+  assert.equal(shouldMorphForwardCover({
+    cardKind: "photo",
+    priority: ["video", "photo", "map"],
+    videosLoaded: false,
+  }), false);
+
+  assert.equal(shouldMorphForwardCover({
+    cardKind: "photo",
+    priority: ["video", "photo", "map"],
+    videosLoaded: true,
+    hasVideos: false,
+  }), true);
+
+  assert.equal(shouldMorphForwardCover({
+    cardKind: "map",
+    savedMode: "video",
+    priority: ["photo", "map", "video"],
+    videosLoaded: true,
+    hasVideos: true,
+  }), false);
+
+  assert.equal(shouldMorphForwardCover({
+    cardKind: "map",
+    savedMode: "video",
+    priority: ["photo", "map", "video"],
+    videosLoaded: true,
+    hasVideos: false,
+  }), true);
+});
+
+test("computeMapMorphGridSize and buildMapTileGrid scale tile grids cleanly while preserving campus center alignment", () => {
+  const wide = computeMapMorphGridSize(1132, 382);
+  assert.equal(wide.cols % 2, 1);
+  assert.ok(wide.cols * 256 >= 1132 + 256);
+  assert.ok(wide.rows * 256 >= 382 + 256);
+
+  const coords = { lat: 43.2414, lon: 76.9554 };
+  const cardPreview = buildCardMapPreviewData(coords);
+  const morphGrid = buildMapTileGrid(coords, { cols: 5, rows: 3, zoom: 15 });
+  assert.ok(cardPreview && morphGrid);
+  assert.equal(morphGrid.tiles.length, 15);
+  // Every tile from the 3x2 card preview must appear inside the centered 5x3 morph grid.
+  for (const tile of cardPreview.tiles) {
+    assert.ok(morphGrid.tiles.includes(tile), `expected card tile ${tile} inside 5x3 morph grid`);
+  }
 });

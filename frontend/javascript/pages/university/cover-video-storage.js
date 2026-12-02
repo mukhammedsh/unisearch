@@ -293,6 +293,26 @@ export function writeVideoProgress(videoId, seconds) {
   safeLocalStorage.setJson(VIDEO_PROGRESS_KEY, pruneByUpdatedAt(map, MAX_STORED_VIDEOS));
 }
 
+/** @type {Record<string, unknown[]> | null} */
+let loadedVideosMap = null;
+
+/**
+ * Records the loaded university videos map so route transitions can check video availability
+ * without importing the async video data loader into the initial boot bundle.
+ * @param {Record<string, unknown[]> | null} map
+ */
+export function setLoadedUniversityVideosMap(map) {
+  loadedVideosMap = map;
+}
+
+/**
+ * Returns the cached university videos map if already fetched in this session, or `null`.
+ * @returns {Record<string, unknown[]> | null}
+ */
+export function getLoadedUniversityVideosMap() {
+  return loadedVideosMap;
+}
+
 /**
  * Clears saved playback progress for a finished or reset YouTube video.
  * @param {string} videoId

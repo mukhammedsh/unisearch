@@ -32,7 +32,7 @@ import {
   renderUniversityCardCosts,
   universityCardPriceInfo,
 } from "./card-tooltips.js";
-import { renderCardMapPreviewHtml } from "./card-map-preview.js";
+import { hasCardMapCoordinates, renderCardMapPreviewHtml } from "./card-map-preview.js";
 import {
   budgetTooltip,
   closePreferenceLabels,
@@ -422,8 +422,9 @@ ${rankInnerHtml}
   const overlayHtml = mapVariant
     ? ""
     : `<a class="uni-card-link-overlay" href="${detailHref}"${linkAttrs} aria-label="${safeName}" title="${escapeHtml(overlayTitle)}"></a>`;
+  const hasCoordsAttr = hasCardMapCoordinates(u?.coordinates) ? ' data-has-coords="1"' : "";
   return `
-    <article class="uni-card${statusClass}${isCompared ? " uni-card--compare-selected" : ""}${hideMedia ? " uni-card--no-media" : ""}${mapVariant ? " uni-card--map" : ""}${cardIsActive ? " is-active" : ""}" data-uni-id="${escapeHtmlAttr(id)}" data-compare-selected="${isCompared ? "true" : "false"}">
+    <article class="uni-card${statusClass}${isCompared ? " uni-card--compare-selected" : ""}${hideMedia ? " uni-card--no-media" : ""}${mapVariant ? " uni-card--map" : ""}${cardIsActive ? " is-active" : ""}" data-uni-id="${escapeHtmlAttr(id)}"${hasCoordsAttr} data-compare-selected="${isCompared ? "true" : "false"}">
       ${mediaHtml}${backdropHtml}
       ${statusHtml ? `<div class="uni-card-statuses" aria-label="${escapeHtmlAttr(t("universities.card.statuses", "University status"))}">${statusHtml}</div>` : ""}
       <div class="uni-body">

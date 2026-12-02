@@ -7,7 +7,7 @@ All notable changes to UniSearch are documented here.
 ### Added
 
 - Add a Video mode to university cover galleries with privacy-enhanced YouTube embeds that load only on play, flag-labeled video language selection with automatic language fallback and multi-language audio support, category filtering with icons, a scrollable horizontal preview queue with native YouTube playlist auto-advance and seamless in-player switching, per-university cover mode, video, and playback timecode memory, a pause-aware bottom-right scroll mini-player, and native browser Document Picture-in-Picture support.
-- Add a reorderable University cover priority setting (Photo, Campus map, Video) in Settings with drag-and-drop and arrow controls, and show a lightweight campus map preview inside catalog cards when a university has no campus photograph.
+- Add a reorderable University cover priority setting (Photo, Campus map, Video) in Settings with drag-and-drop and arrow controls, show a lightweight campus map preview inside catalog cards when a university has no campus photograph, and match cover navigation transitions to the active cover type (skipping morphs when card and page modes differ, and smoothly morphing campus map ↔ map transitions with automatic recentering on return when panned away).
 - Add a Copy link button to university comparison pages and sync selected programs, application routes, study levels, and fee statuses into the comparison URL so recipients open the same side-by-side comparison without sharing applicant profile data.
 
 ### Changed

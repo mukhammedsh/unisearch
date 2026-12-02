@@ -3,6 +3,7 @@
 
 import { loadStaticSnapshotManifest, staticSnapshotAssetUrl } from "../../utils/static-snapshot.js";
 import { buildApiUrl } from "../_shared.js";
+import { setLoadedUniversityVideosMap } from "./cover-video-storage.js";
 
 /**
  * @typedef {{
@@ -172,7 +173,11 @@ export function loadUniversityVideos() {
         if (!response.ok) throw new Error(`videos.json responded ${response.status}`);
         return response.json();
       })
-      .then((payload) => normalizeUniversityVideosMap(payload))
+      .then((payload) => {
+        const normalized = normalizeUniversityVideosMap(payload);
+        setLoadedUniversityVideosMap(normalized);
+        return normalized;
+      })
       .catch((error) => {
         console.warn("cover_videos_unavailable", error);
         videosPromise = null;
