@@ -201,6 +201,16 @@
   will-change: transform;
 }
 
+.vt-uni-cover-scrim {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  background: linear-gradient(180deg, transparent 35%, color-mix(in oklab, var(--backdrop) 50%, transparent) 100%);
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
 .vt-uni-cover-map-tiles {
   --vt-map-cols: 3;
   --vt-map-rows: 2;
@@ -295,6 +305,12 @@
 }
 
 .d-cover.has-cover-morph > :not(.d-gallery-preview, .d-cover-handoff, .d-cover-map) {
+  opacity: 0;
+}
+
+.d-cover.has-cover-morph .d-gallery-preview::after,
+.d-cover.has-cover-morph .d-gallery-preview:hover::after,
+.d-cover.has-cover-morph .d-gallery-preview:active::after {
   opacity: 0;
 }
 

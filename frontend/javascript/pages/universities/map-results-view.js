@@ -560,11 +560,21 @@ export function buildUniversityMarker(L, item, index, deps) {
     mapRank: index,
     coverAvailable: item?.cover_available !== false,
   });
+  const isMarkerPopupOpen = () => {
+    try {
+      return Boolean(marker.isPopupOpen?.() || marker.getPopup?.()?.isOpen?.());
+    } catch {
+      return false;
+    }
+  };
   marker.bindTooltip(escapeHtml(fullName), {
     direction: "top",
     offset: [0, -24],
     opacity: 1,
     className: "map-university-tooltip",
+  });
+  marker.on("tooltipopen", () => {
+    if (isMarkerPopupOpen()) marker.closeTooltip?.();
   });
   marker.on("add", () => {
     const iconEl = typeof marker.getElement === "function" ? marker.getElement() : null;
@@ -592,7 +602,10 @@ export function buildUniversityMarker(L, item, index, deps) {
     ).toString()
     : renderMapPointPopupHtml(item, { stateName: "loading", linkAttrs: deps.universityLinkAttrs() }).toString();
   marker.bindPopup(initialPopup, deps.popupOptions);
-  marker.on("popupopen", () => deps.onPopupOpen(marker, item));
+  marker.on("popupopen", () => {
+    marker.closeTooltip?.();
+    deps.onPopupOpen(marker, item);
+  });
   marker.on("click", function onMarkerClick() {
     if (uniId === deps.getActiveMapUniId()) {
       let popupOpen = false;

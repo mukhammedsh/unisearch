@@ -108,7 +108,7 @@ function disposeActiveMorph() {
   activeMorph = null;
 }
 
-function mountCoverMorph(fromState, toState) {
+function mountCoverMorph(fromState, toState, direction = "forward") {
   disposeActiveMorph();
   const viewport = readViewportSize();
   if (!fromState || !toState || !viewport) return null;
@@ -116,6 +116,7 @@ function mountCoverMorph(fromState, toState) {
   activeMorph = mountPhotoCoverMorph({
     fromState,
     toState,
+    direction,
     cw: viewport.cw,
     ch: viewport.ch,
     duration,
@@ -394,7 +395,7 @@ export function takeCoverHandoff(url) {
         cover.classList.add(MORPH_TARGET_CLASS);
         if (source.kind === "photo") {
           const toState = readMorphTargetState(cover, standIn ? getComputedStyle(standIn).objectPosition : "50% 50%");
-          mountCoverMorph(fromState, toState);
+          mountCoverMorph(fromState, toState, "forward");
         } else {
           mountActiveMapMorph(fromState, readMorphTargetState(cover), source.coordinates, "forward", mapMorphOptions);
         }
@@ -450,7 +451,7 @@ export function takeCoverHandoff(url) {
           ? getComputedStyle(standIn).objectPosition
           : "50% 50%";
       if (fromState) {
-        mountCoverMorph(fromState, readMorphTargetState(cover, targetPos));
+        mountCoverMorph(fromState, readMorphTargetState(cover, targetPos), "forward");
       }
     },
     /** Plays the paused WAAPI morph once `transition.ready` exposes the View Transition pseudo-tree. */

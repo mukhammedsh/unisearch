@@ -32,6 +32,7 @@ const {
   computeMapMorphGridSize,
   createMapCoverStandIn,
   getCatalogMapTransitionBridge,
+  mountPhotoCoverMorph,
   registerCatalogMapTransitionBridge,
   resolveExpectedDetailCoverMode,
   shouldMorphForwardCover,
@@ -693,5 +694,104 @@ test("catalog-keep-alive parks, matches, resumes exact DOM node, and enforces LR
     globalThis.document = prevDocument;
     if (prevDocument) prevDocument.title = prevTitle;
     globalThis.HTMLElement = prevHTMLElement;
+  }
+});
+
+test("mountPhotoCoverMorph interpolates the card bottom vignette scrim smoothly in both directions", () => {
+  const prevDocument = globalThis.document;
+  const animationsLog = [];
+  const createNode = (tag) => {
+    const node = {
+      tagName: tag.toUpperCase(),
+      className: "",
+      alt: "",
+      decoding: "",
+      src: "",
+      style: {},
+      attributes: new Map(),
+      children: [],
+      setAttribute(k, v) { this.attributes.set(k, v); },
+      append(...items) { this.children.push(...items); },
+      remove() { this.removed = true; },
+      animate(keyframes, options) {
+        const entry = { node, keyframes, options, played: false, paused: false, cancelled: false };
+        animationsLog.push(entry);
+        return {
+          pause() { entry.paused = true; },
+          play() { entry.played = true; },
+          cancel() { entry.cancelled = true; },
+        };
+      },
+    };
+    return node;
+  };
+  const body = createNode("body");
+  globalThis.document = {
+    body,
+    createElement: createNode,
+  };
+
+  try {
+    const fromState = {
+      rect: { left: 100, top: 200, right: 400, bottom: 360, width: 300, height: 160 },
+      natW: 1600,
+      natH: 900,
+      objectPosition: "50% 60%",
+      radius: "16px 16px 0px 0px",
+      src: "/cover.jpg",
+    };
+    const toState = {
+      rect: { left: 40, top: 80, right: 1040, bottom: 480, width: 1000, height: 400 },
+      objectPosition: "50% 50%",
+      radius: "16px 16px 0px 0px",
+    };
+
+    const forward = mountPhotoCoverMorph({
+      fromState,
+      toState,
+      direction: "forward",
+      cw: 1280,
+      ch: 800,
+      duration: 240,
+      easing: "ease",
+      stageClass: "vt-uni-cover-stage",
+      nameClass: "vt-uni-cover",
+      clipClass: "vt-uni-cover-clip",
+      imgClass: "vt-uni-cover-img",
+    });
+    assert.ok(forward);
+    assert.equal(forward.animations.length, 3);
+    const forwardScrimAnim = animationsLog.find((entry) => entry.node.className === "vt-uni-cover-scrim");
+    assert.ok(forwardScrimAnim);
+    assert.equal(forwardScrimAnim.keyframes[0].opacity, 1);
+    assert.equal(forwardScrimAnim.keyframes[1].opacity, 0);
+    assert.equal(forwardScrimAnim.paused, true);
+    forward.play();
+    assert.equal(forwardScrimAnim.played, true);
+    forward.dispose();
+    assert.equal(forwardScrimAnim.cancelled, true);
+
+    animationsLog.length = 0;
+    const reverse = mountPhotoCoverMorph({
+      fromState: { ...fromState, rect: toState.rect },
+      toState: { ...toState, rect: fromState.rect },
+      direction: "reverse",
+      cw: 1280,
+      ch: 800,
+      duration: 240,
+      easing: "ease",
+      stageClass: "vt-uni-cover-stage",
+      nameClass: "vt-uni-cover",
+      clipClass: "vt-uni-cover-clip",
+      imgClass: "vt-uni-cover-img",
+    });
+    assert.ok(reverse);
+    const reverseScrimAnim = animationsLog.find((entry) => entry.node.className === "vt-uni-cover-scrim");
+    assert.ok(reverseScrimAnim);
+    assert.equal(reverseScrimAnim.keyframes[0].opacity, 0);
+    assert.equal(reverseScrimAnim.keyframes[1].opacity, 1);
+    reverse.dispose();
+  } finally {
+    globalThis.document = prevDocument;
   }
 });

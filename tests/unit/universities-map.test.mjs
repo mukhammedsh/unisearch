@@ -302,6 +302,63 @@ describe("map-results-view pure logic and HTML rendering", () => {
     assert.equal(tooltipOpen, false);
     assert.equal(stopped, true);
   });
+
+  test("buildUniversityMarker suppresses hover tooltips while its popup card is open", () => {
+    const markerEvents = new Map();
+    let popupOpen = false;
+    let tooltipOpen = false;
+    let popupOpenCalls = 0;
+    const fakeMarker = {
+      bindTooltip() { return this; },
+      bindPopup() { return this; },
+      on(type, fn) { markerEvents.set(type, fn); return this; },
+      getElement: () => null,
+      closeTooltip: () => { tooltipOpen = false; },
+      isTooltipOpen: () => tooltipOpen,
+      isPopupOpen: () => popupOpen,
+    };
+    const fakeL = {
+      divIcon: (opts) => opts,
+      marker: () => fakeMarker,
+    };
+
+    buildUniversityMarker(
+      fakeL,
+      { id: "mit", name: "MIT", map_label: "MIT", coordinates: { lat: 42.36, lon: -71.09 } },
+      0,
+      {
+        popupOptions: {},
+        findLoadedCard: () => null,
+        renderCard: () => "",
+        universityLinkAttrs: () => "",
+        getActiveMapUniId: () => "",
+        onPopupOpen: () => { popupOpenCalls += 1; },
+        onFlyToMarker: () => {},
+      }
+    );
+
+    // When popup is closed, opening tooltip stays open.
+    tooltipOpen = true;
+    markerEvents.get("tooltipopen")();
+    assert.equal(tooltipOpen, true);
+
+    // Opening popup closes any active tooltip and forwards to onPopupOpen.
+    popupOpen = true;
+    markerEvents.get("popupopen")();
+    assert.equal(tooltipOpen, false);
+    assert.equal(popupOpenCalls, 1);
+
+    // Re-hovering marker while popup is open immediately closes tooltip.
+    tooltipOpen = true;
+    markerEvents.get("tooltipopen")();
+    assert.equal(tooltipOpen, false);
+
+    // Once popup closes, tooltip is allowed again.
+    popupOpen = false;
+    tooltipOpen = true;
+    markerEvents.get("tooltipopen")();
+    assert.equal(tooltipOpen, true);
+  });
 });
 
 describe("map-camera pure geometry and camera controller", () => {

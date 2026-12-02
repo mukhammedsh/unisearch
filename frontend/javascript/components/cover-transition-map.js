@@ -483,10 +483,12 @@ export function createMapCoverStandIn(
 }
 
 /**
- * Mounts a WAAPI viewport-level photo cover morph stage interpolating clip-path and covered image box.
+ * Mounts a WAAPI viewport-level photo cover morph stage interpolating clip-path, covered image box,
+ * and the catalog card bottom vignette scrim between card and detail cover states.
  * @param {{
  *   fromState: NonNullable<ReturnType<typeof captureSnapshotMetrics>>,
  *   toState: NonNullable<ReturnType<typeof readMorphTargetState>>,
+ *   direction?: "forward" | "reverse",
  *   cw: number,
  *   ch: number,
  *   duration: number,
@@ -501,6 +503,7 @@ export function createMapCoverStandIn(
 export function mountPhotoCoverMorph({
   fromState,
   toState,
+  direction,
   cw,
   ch,
   duration,
@@ -532,6 +535,43 @@ export function mountPhotoCoverMorph({
   img.style.height = `${baseH}px`;
 
   clip.append(img);
+
+  /** @type {Animation[]} */
+  const animations = [];
+
+  if (direction === "forward" || direction === "reverse") {
+    const scrimBaseW = Math.max(fromState.rect.width, toState.rect.width);
+    const scrimBaseH = Math.max(fromState.rect.height, toState.rect.height);
+    if (scrimBaseW > 0 && scrimBaseH > 0) {
+      const scrim = document.createElement("div");
+      scrim.className = "vt-uni-cover-scrim";
+      scrim.setAttribute("aria-hidden", "true");
+      scrim.style.width = `${scrimBaseW}px`;
+      scrim.style.height = `${scrimBaseH}px`;
+      clip.append(scrim);
+
+      const fromScrimScaleX = fromState.rect.width / scrimBaseW;
+      const fromScrimScaleY = fromState.rect.height / scrimBaseH;
+      const toScrimScaleX = toState.rect.width / scrimBaseW;
+      const toScrimScaleY = toState.rect.height / scrimBaseH;
+      const fromOpacity = direction === "forward" ? 1 : 0;
+      const toOpacity = direction === "forward" ? 0 : 1;
+
+      const scrimAnim = scrim.animate([
+        {
+          transform: `translate3d(${fromState.rect.left}px, ${fromState.rect.top}px, 0) scale(${fromScrimScaleX}, ${fromScrimScaleY})`,
+          opacity: fromOpacity,
+        },
+        {
+          transform: `translate3d(${toState.rect.left}px, ${toState.rect.top}px, 0) scale(${toScrimScaleX}, ${toScrimScaleY})`,
+          opacity: toOpacity,
+        },
+      ], { duration, easing, fill: "both" });
+      scrimAnim.pause();
+      animations.push(scrimAnim);
+    }
+  }
+
   stage.append(clip);
   document.body.append(stage);
 
@@ -547,16 +587,16 @@ export function mountPhotoCoverMorph({
   ], { duration, easing, fill: "both" });
   imgAnim.pause();
 
+  animations.unshift(clipAnim, imgAnim);
+
   return {
     stage,
-    animations: [clipAnim, imgAnim],
+    animations,
     play() {
-      clipAnim.play();
-      imgAnim.play();
+      for (const anim of animations) anim.play();
     },
     dispose() {
-      clipAnim.cancel();
-      imgAnim.cancel();
+      for (const anim of animations) anim.cancel();
       stage.remove();
     },
   };

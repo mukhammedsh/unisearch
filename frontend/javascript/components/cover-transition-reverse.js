@@ -126,7 +126,7 @@ function createReverseMapPhotoMorphHandoff({ sourceImg, snap, runtime }) {
         host.remove();
         return;
       }
-      runtime.mountCoverMorph(fromState, toState);
+      runtime.mountCoverMorph(fromState, toState, "reverse");
     },
     startOnReady: runtime.startOnReady,
     settle: runtime.clearAllCoverTransitionNames,
@@ -271,7 +271,7 @@ function buildKeepAliveReverseHandoff({ universityId, parked, runtime }) {
             livePopupImg.classList.remove(HIDDEN_CLASS);
             return;
           }
-          runtime.mountCoverMorph(fromState, toState);
+          runtime.mountCoverMorph(fromState, toState, "reverse");
         },
         startOnReady: runtime.startOnReady,
         settle: runtime.clearAllCoverTransitionNames,
@@ -355,7 +355,7 @@ function buildKeepAliveReverseHandoff({ universityId, parked, runtime }) {
         targetImg.classList.remove(HIDDEN_CLASS);
         return;
       }
-      runtime.mountCoverMorph(fromState, toState);
+      runtime.mountCoverMorph(fromState, toState, "reverse");
     },
     startOnReady: runtime.startOnReady,
     settle: runtime.clearAllCoverTransitionNames,
@@ -462,7 +462,7 @@ function buildSnapshotReverseHandoff({ universityId, snap, runtime }) {
         targetImg.classList.remove(HIDDEN_CLASS);
         return;
       }
-      runtime.mountCoverMorph(fromState, toState);
+      runtime.mountCoverMorph(fromState, toState, "reverse");
     },
     startOnReady: runtime.startOnReady,
     settle: runtime.clearAllCoverTransitionNames,
@@ -476,7 +476,7 @@ function buildSnapshotReverseHandoff({ universityId, snap, runtime }) {
  * @param {URL} targetUrl
  * @param {{
  *   clearAllCoverTransitionNames: () => void,
- *   mountCoverMorph: (fromState: any, toState: any) => any,
+ *   mountCoverMorph: (fromState: any, toState: any, direction?: "forward" | "reverse") => any,
  *   mountActiveMapMorph: (fromState: any, toState: any, coordinates: any, direction: "forward" | "reverse", options?: any) => any,
  *   startOnReady: (readyPromise: Promise<void>) => void,
  * }} runtime

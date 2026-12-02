@@ -25,6 +25,8 @@ All notable changes to UniSearch are documented here.
 - Apply the dark-theme tile filter and surface background to the interactive catalog map, and tune the dark tile filter so parks, water, and roads stay legible instead of crushing toward black.
 - Keep catalog view mode, pagination, map rail scroll, map camera position, and cover morph return animations intact when returning from a university page, support map cover morphs on direct "Show on map" jumps, and stop non-UniFit map popups from displaying UniFit grant or budget status badges.
 - Remove the grey cover placeholder, shimmer, and spinner shown during and right after catalog-to-university cover morphs, suppress placeholders and overlay chrome symmetrically on return morphs as well, stop entrance animations from replaying when a cover morph settles, preload full-resolution cover photography alongside static university assets and route modules on link intent without extra API traffic, mount university headers immediately from catalog card data during transitions, and keep the live catalog list and interactive map parked in memory across university visits alongside session caches to eliminate post-morph reloads and flicker on forward and back navigation.
+- Smoothly cross-fade the catalog card bottom vignette scrim during photo cover morphs and suppress the university cover hover overlay until the morph settles so shadows no longer snap on at the end of entry or exit transitions.
+- Suppress map marker hover tooltips while that university's popup card is open on the catalog map.
 
 ### Maintenance
 
