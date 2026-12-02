@@ -94,10 +94,9 @@ function buildPricePreviewText() {
   const preferred = getPreferredCurrency();
   const sampleAmount = preferred === "USD" ? 35000 : 50000;
   const sampleCurrency = preferred === "USD" ? "GBP" : "USD";
-  const lang = getCurrentLanguage();
   const formatted = formatPrice(sampleAmount, sampleCurrency, {
     presentation: "summary",
-    locale: numberLocale(lang),
+    locale: numberLocale(),
   });
   const perYear = t("universities.card.per_year", "/ year");
   return tFormat(
