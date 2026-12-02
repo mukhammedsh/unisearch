@@ -447,6 +447,8 @@ export function bindInfoTooltips(options = {}) {
     if (isPopoverOpen(bubble)) {
       activeTooltipWraps.add(wrap);
       syncTrackingListeners();
+      // Re-measure after the browser commits the popover to the top layer.
+      scheduleReposition();
     }
   }
 
