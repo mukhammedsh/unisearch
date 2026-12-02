@@ -4,13 +4,12 @@ import math
 import re
 import threading
 import time
-from collections import OrderedDict
+from collections import OrderedDict, deque
 from contextvars import ContextVar, Token
 from pathlib import Path
 from typing import Any
 
 from app.core.paths import DATA_PATH, UNIVERSITY_EMBEDDINGS_PATH
-from app.core.security import SlidingWindowRateLimiter
 from app.core.settings import (
     ML_SEMANTIC_EMBEDDINGS_API_BASE_URL,
     ML_SEMANTIC_EMBEDDINGS_API_KEY,
@@ -45,6 +44,28 @@ def set_semantic_client_key(client_key: str) -> Token[str]:
 def reset_semantic_client_key(token: Token[str]) -> None:
     """Restore the previous semantic client identifier after a request finishes."""
     _SEMANTIC_CLIENT_KEY.reset(token)
+
+
+class _QueryRateLimiter:
+    """Lightweight stdlib-only sliding-window limiter (keeps ml_scoring independent of FastAPI)."""
+
+    def __init__(self, *, limit: int, window_seconds: int) -> None:
+        self.limit = max(1, int(limit))
+        self.window_seconds = max(1, int(window_seconds))
+        self._hits: dict[str, deque[float]] = {}
+        self._lock = threading.Lock()
+
+    def allow(self, key: str) -> bool:
+        now = time.monotonic()
+        cutoff = now - float(self.window_seconds)
+        with self._lock:
+            bucket = self._hits.setdefault(key, deque())
+            while bucket and bucket[0] <= cutoff:
+                bucket.popleft()
+            if len(bucket) >= self.limit:
+                return False
+            bucket.append(now)
+            return True
 
 
 def _safe_text(value: Any) -> str:
@@ -263,7 +284,7 @@ class MLRecommender:
         self._semantic_error = ""
         self.last_predict_failed = False
         self._rate_limit_backoff_until: float = 0.0
-        self._query_rate_limiter = SlidingWindowRateLimiter(
+        self._query_rate_limiter = _QueryRateLimiter(
             limit=max(1, int(ML_SEMANTIC_EMBEDDINGS_RATE_LIMIT_REQUESTS or 15)),
             window_seconds=max(1, int(ML_SEMANTIC_EMBEDDINGS_RATE_LIMIT_WINDOW_SEC or 60)),
         )
@@ -514,8 +535,7 @@ class MLRecommender:
         rate_limit_requests = int(ML_SEMANTIC_EMBEDDINGS_RATE_LIMIT_REQUESTS or 0)
         if rate_limit_requests > 0:
             client_key = _SEMANTIC_CLIENT_KEY.get() or "default"
-            allowed, _, _ = self._query_rate_limiter.check(client_key)
-            if not allowed:
+            if not self._query_rate_limiter.allow(client_key):
                 return None
 
         try:

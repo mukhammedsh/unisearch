@@ -295,10 +295,8 @@ class MlRecommenderTests(unittest.TestCase):
         self.assertEqual(20, len(captured_queries[0]))
 
     def test_embed_query_throttles_cache_misses_per_client_ip(self):
-        from app.core.security import SlidingWindowRateLimiter
-
         self._write_embeddings({"u1": [1.0, 0.0]}, dimensions=2)
-        self.recommender._query_rate_limiter = SlidingWindowRateLimiter(limit=2, window_seconds=60)
+        self.recommender._query_rate_limiter = ml_scoring._QueryRateLimiter(limit=2, window_seconds=60)
         token = ml_scoring.set_semantic_client_key("203.0.113.10")
         try:
             with patch.object(ml_scoring, "ML_SEMANTIC_EMBEDDINGS_ENABLED", True), patch.object(
