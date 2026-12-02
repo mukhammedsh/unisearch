@@ -656,7 +656,7 @@ p.ui-dialog__body {
   padding: 0 var(--space-2) var(--space-5);
 }
 
-#settingsModal > .ui-dialog__header {
+.ui-dialog--settings > .ui-dialog__header {
   padding-block-end: var(--space-2);
   border-block-end: 1px solid var(--line-faint);
 }

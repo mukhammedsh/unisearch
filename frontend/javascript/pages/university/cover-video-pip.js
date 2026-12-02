@@ -91,7 +91,6 @@ export function requestYouTubeListening(iframe, widgetId) {
  */
 function parseYouTubeMessage(event, iframe) {
   if (!iframe || event.source !== iframe.contentWindow) return null;
-  if (!YOUTUBE_MESSAGE_ORIGINS.has(event.origin)) return null;
   if (typeof event.data !== "string") return null;
   /** @type {Record<string, unknown> | null} */
   let payload = null;
@@ -123,6 +122,7 @@ function parseYouTubeMessage(event, iframe) {
  */
 export function bindYouTubeMessageBridge({ getIframe, onReady, onTimeUpdate, onStateChange, onVideoChange, signal }) {
   window.addEventListener("message", (event) => {
+    if (!YOUTUBE_MESSAGE_ORIGINS.has(event.origin)) return;
     const parsed = parseYouTubeMessage(event, getIframe());
     if (!parsed) return;
     onReady?.();

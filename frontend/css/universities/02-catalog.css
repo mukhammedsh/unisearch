@@ -701,12 +701,6 @@
   border-top: 1px solid var(--line-faint);
 }
 
-[data-theme="dark"] .u-recent__footer {
-  --control-bg: var(--surface-raised);
-  --interaction-hover-surface: var(--surface-raised-hover);
-  --interaction-press-surface: var(--surface-raised-press);
-}
-
 .u-recent__items {
   width: 100%;
   min-width: 0;

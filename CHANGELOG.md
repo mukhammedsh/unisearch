@@ -44,7 +44,7 @@ All notable changes to UniSearch are documented here.
 
 ### Security
 
-- Accept YouTube player messages only from the approved YouTube and UniSearch origins.
+- Validate university IDs before storing cover preferences, and accept player messages only from approved YouTube and UniSearch origins.
 
 ### Maintenance
 

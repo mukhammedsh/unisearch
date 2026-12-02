@@ -427,6 +427,8 @@ test("storage helpers persist per-university cover mode, video state, and timeco
     writeUniversityCoverMode("mit-usa-cambridge", "video");
     assert.equal(readUniversityCoverMode("mit-usa-cambridge"), "video");
     assert.equal(readUniversityCoverMode("other-uni"), null);
+    writeUniversityCoverMode("__proto__", "video");
+    assert.equal(readUniversityCoverMode("__proto__"), null);
 
     writeUniversityVideoState("mit-usa-cambridge", {
       language: "ru",

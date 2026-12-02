@@ -871,6 +871,7 @@ a {
   .deadline-guidance-item,
   .admissions-selection,
   .profile-exam-item,
+  .u-recent__footer,
   .lang-item
 ) {
   --control-bg: var(--surface-raised);

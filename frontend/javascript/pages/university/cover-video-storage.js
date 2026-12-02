@@ -22,6 +22,7 @@ const MAX_STORED_UNIVERSITIES = 50;
 const MAX_STORED_VIDEOS = 60;
 const MAX_SCOPED_VIDEOS_PER_UNI = 16;
 const MIN_RESUME_SECONDS = 3;
+const UNIVERSITY_ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 const VALID_MODES = new Set(["photo", "map", "video"]);
 const DEFAULT_COVER_ORDER = /** @type {const} */ (["photo", "map", "video"]);
@@ -38,7 +39,7 @@ function pruneByUpdatedAt(map, limit) {
   if (entries.length <= limit) return map;
   entries.sort((a, b) => Number(b[1]?.updatedAt || 0) - Number(a[1]?.updatedAt || 0));
   /** @type {Record<string, T>} */
-  const trimmed = {};
+  const trimmed = Object.create(null);
   for (const [key, value] of entries.slice(0, limit)) {
     trimmed[key] = value;
   }
@@ -50,9 +51,14 @@ function pruneByUpdatedAt(map, limit) {
  */
 function readCoverPrefsMap() {
   const raw = safeLocalStorage.getJson(COVER_PREFS_KEY, null);
-  return raw && typeof raw === "object" && !Array.isArray(raw)
-    ? /** @type {Record<string, UniversityCoverPrefs>} */ ({ ...raw })
-    : {};
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return Object.create(null);
+  return /** @type {Record<string, UniversityCoverPrefs>} */ (Object.assign(Object.create(null), raw));
+}
+
+/** @param {string} universityId */
+function normalizeUniversityId(universityId) {
+  const uid = String(universityId || "").trim();
+  return UNIVERSITY_ID_RE.test(uid) ? uid : "";
 }
 
 /**
@@ -60,10 +66,10 @@ function readCoverPrefsMap() {
  * @param {Partial<UniversityCoverPrefs>} patch
  */
 function updateUniversityCoverPrefs(universityId, patch) {
-  const uid = String(universityId || "").trim();
+  const uid = normalizeUniversityId(universityId);
   if (!uid) return;
   const map = readCoverPrefsMap();
-  const prev = map[uid] && typeof map[uid] === "object" ? map[uid] : {};
+  const prev = Object.hasOwn(map, uid) && map[uid] && typeof map[uid] === "object" ? map[uid] : {};
   map[uid] = { ...prev, ...patch, updatedAt: Date.now() };
   safeLocalStorage.setJson(COVER_PREFS_KEY, pruneByUpdatedAt(map, MAX_STORED_UNIVERSITIES));
 }
@@ -131,7 +137,7 @@ export function resolveInitialCoverMode({
  * @returns {CoverMode | null}
  */
 export function readUniversityCoverMode(universityId) {
-  const uid = String(universityId || "").trim();
+  const uid = normalizeUniversityId(universityId);
   if (!uid) return null;
   const mode = readCoverPrefsMap()[uid]?.coverMode;
   return typeof mode === "string" && VALID_MODES.has(mode) ? /** @type {CoverMode} */ (mode) : null;
@@ -224,7 +230,7 @@ export function resolveRememberedVideoIndex(
  * @returns {{ language: string, category: string, videoId: string, videosByScope: Record<string, string> }}
  */
 export function readUniversityVideoState(universityId) {
-  const uid = String(universityId || "").trim();
+  const uid = normalizeUniversityId(universityId);
   const entry = uid ? readCoverPrefsMap()[uid] : null;
   return {
     language: typeof entry?.language === "string" ? entry.language : "",
@@ -256,9 +262,8 @@ export function writeUniversityVideoState(universityId, state) {
  */
 function readProgressMap() {
   const raw = safeLocalStorage.getJson(VIDEO_PROGRESS_KEY, null);
-  return raw && typeof raw === "object" && !Array.isArray(raw)
-    ? /** @type {Record<string, VideoProgressEntry>} */ ({ ...raw })
-    : {};
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return Object.create(null);
+  return /** @type {Record<string, VideoProgressEntry>} */ (Object.assign(Object.create(null), raw));
 }
 
 /**

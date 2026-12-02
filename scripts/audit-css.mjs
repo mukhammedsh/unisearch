@@ -218,10 +218,6 @@ export function extractSelectorIds(selectorPart) {
  */
 export const ALLOWED_ID_SELECTORS = new Map([
   [
-    "frontend/css/universities/01-shell-controls.css::.u-compare-mode-btn #compareModeLabel",
-    "Classless compare-mode label span inside .u-compare-mode-btn (frontend/index.html).",
-  ],
-  [
     "frontend/css/universities/07-responsive.css::.u-filter-card #aiSliderContainer",
     "Responsive layout override targeting the AI weight slider field container (frontend/index.html).",
   ],
