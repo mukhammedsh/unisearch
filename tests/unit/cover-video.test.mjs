@@ -19,19 +19,16 @@ const {
 } = await import("../../frontend/javascript/pages/university/cover-video-data.js");
 
 const {
-  clampFloatingPosition,
-  computeCornerCoords,
-  computeSnapCorner,
+  createDocumentPipController,
+  isDocumentPipSupported,
 } = await import("../../frontend/javascript/pages/university/cover-video-pip.js");
 
 const {
   clearVideoProgress,
   formatTimecode,
-  readPipPrefs,
   readUniversityCoverMode,
   readUniversityVideoState,
   readVideoProgress,
-  writePipPrefs,
   writeUniversityCoverMode,
   writeUniversityVideoState,
   writeVideoProgress,
@@ -131,24 +128,99 @@ test("formatVideoLanguageLabel and YouTube URL builders match locale and privacy
   assert.equal(buildYouTubeWatchUrl("dQw4w9WgXcQ"), "https://www.youtube.com/watch?v=dQw4w9WgXcQ");
 });
 
-test("PiP clampFloatingPosition and computeSnapCorner keep mini-player inside viewport and snap cleanly", () => {
-  const viewport = { width: 1200, height: 800 };
-  const insets = { top: 84, right: 20, bottom: 20, left: 20 };
-  const size = { width: 320, height: 210 };
+test("Document PiP controller feature-detects browser API, opens/updates iframe, tracks timecode, and closes cleanly", async () => {
+  const prevPip = global.window.documentPictureInPicture;
+  delete global.window.documentPictureInPicture;
+  assert.equal(isDocumentPipSupported(), false);
 
-  assert.deepEqual(clampFloatingPosition(-50, 10, size, viewport, insets), { x: 20, y: 84 });
-  assert.deepEqual(clampFloatingPosition(2000, 2000, size, viewport, insets), { x: 860, y: 570 });
+  /** @type {Record<string, Function[]>} */
+  const handlers = {};
+  const fakeIframeWindow = {};
+  const appendedBody = [];
+  const fakePipWindow = {
+    closed: false,
+    document: {
+      title: "",
+      head: { append: () => {} },
+      body: {
+        innerHTML: "",
+        append: (node) => appendedBody.push(node),
+      },
+      createElement: (tag) => ({
+        tag,
+        src: "",
+        title: "",
+        allow: "",
+        className: "",
+        textContent: "",
+        contentWindow: fakeIframeWindow,
+        addEventListener: () => {},
+      }),
+    },
+    addEventListener: (name, fn) => {
+      handlers[name] = handlers[name] || [];
+      handlers[name].push(fn);
+    },
+    close() {
+      this.closed = true;
+      for (const fn of handlers.pagehide || []) fn();
+    },
+  };
 
-  assert.equal(computeSnapCorner({ left: 30, top: 90, ...size }, viewport, insets), "top-left");
-  assert.equal(computeSnapCorner({ left: 820, top: 90, ...size }, viewport, insets), "top-right");
-  assert.equal(computeSnapCorner({ left: 30, top: 550, ...size }, viewport, insets), "bottom-left");
-  assert.equal(computeSnapCorner({ left: 820, top: 550, ...size }, viewport, insets), "bottom-right");
+  global.window.documentPictureInPicture = {
+    requestWindow: async () => fakePipWindow,
+  };
 
-  assert.deepEqual(computeCornerCoords("top-left", size, viewport, insets), { x: 20, y: 84 });
-  assert.deepEqual(computeCornerCoords("bottom-right", size, viewport, insets), { x: 860, y: 570 });
+  try {
+    assert.equal(isDocumentPipSupported(), true);
+    const states = [];
+    const times = [];
+    let closedResume = null;
+    const pip = createDocumentPipController({
+      onOpenChange: (open) => states.push(open),
+      onTimeUpdate: (sec) => times.push(sec),
+      onClose: ({ resumeInline }) => {
+        closedResume = resumeInline;
+      },
+    });
+
+    const opened = await pip.open({
+      src: "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1",
+      title: "MIT Campus Tour",
+      widgetId: 1,
+    });
+    assert.equal(opened, true);
+    assert.equal(pip.isOpen(), true);
+    assert.equal(fakePipWindow.document.title, "MIT Campus Tour");
+    assert.equal(appendedBody.at(-1).src, "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1");
+
+    for (const fn of handlers.message || []) {
+      fn({
+        source: fakeIframeWindow,
+        origin: "https://www.youtube-nocookie.com",
+        data: JSON.stringify({ event: "infoDelivery", info: { currentTime: 42.5 } }),
+      });
+    }
+    assert.deepEqual(times, [42.5]);
+
+    pip.update({
+      src: "https://www.youtube-nocookie.com/embed/M7lc1UVf-VE?autoplay=1",
+      title: "Day in the Life",
+      widgetId: 1,
+    });
+    assert.equal(appendedBody.at(-1).src, "https://www.youtube-nocookie.com/embed/M7lc1UVf-VE?autoplay=1");
+
+    pip.close({ resumeInline: true });
+    assert.equal(pip.isOpen(), false);
+    assert.equal(closedResume, true);
+    assert.deepEqual(states, [true, false]);
+  } finally {
+    if (prevPip === undefined) delete global.window.documentPictureInPicture;
+    else global.window.documentPictureInPicture = prevPip;
+  }
 });
 
-test("storage helpers persist per-university cover mode, video state, timecodes, and PiP preferences", () => {
+test("storage helpers persist per-university cover mode, video state, and timecodes", () => {
   const store = new Map();
   const prevLocalStorage = global.localStorage;
   global.localStorage = {
@@ -180,10 +252,6 @@ test("storage helpers persist per-university cover mode, video state, timecodes,
     assert.match(buildYouTubeEmbedUrl("dQw4w9WgXcQ", { uiLang: "eng", start: 95 }), /start=95/);
     clearVideoProgress("dQw4w9WgXcQ");
     assert.equal(readVideoProgress("dQw4w9WgXcQ"), 0);
-
-    assert.deepEqual(readPipPrefs(), { corner: "bottom-right", size: "sm" });
-    writePipPrefs({ corner: "top-left", size: "md" });
-    assert.deepEqual(readPipPrefs(), { corner: "top-left", size: "md" });
 
     assert.equal(formatTimecode(65), "1:05");
     assert.equal(formatTimecode(3665), "1:01:05");

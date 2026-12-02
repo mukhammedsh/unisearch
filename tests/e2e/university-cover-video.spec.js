@@ -43,7 +43,7 @@ async function openUniversity(page, id, { lang = "eng", mockVideos = null } = {}
       });
     });
     // Avoid live network requests to YouTube during deterministic E2E runs.
-    await page.route("https://www.youtube-nocookie.com/**", async (route) => {
+    await page.context().route("https://www.youtube-nocookie.com/**", async (route) => {
       await route.fulfill({
         status: 200,
         contentType: "text/html",
@@ -80,7 +80,7 @@ test("hides the Video mode button when a university has no curated videos", asyn
   await expect(modeSwitch.locator('[data-cover-mode="video"]')).toHaveCount(0);
 });
 
-test("video mode supports header-style flag language dropdown, fallback (kk -> ru), gallery, categories, and viewport-fixed draggable PiP", async ({ page }) => {
+test("video mode supports flag language dropdown, fallback (kk -> ru), sticky categories, and native browser Document PiP", async ({ page }) => {
   await openUniversity(page, "mit-usa-cambridge", { lang: "kaz", mockVideos: SAMPLE_VIDEOS_PAYLOAD });
   const cover = page.locator("#detailCover");
   const videoBtn = cover.locator('.d-cover-mode [data-cover-mode="video"]');
@@ -100,6 +100,12 @@ test("video mode supports header-style flag language dropdown, fallback (kk -> r
   await expect(cover.locator(".d-cover-video-nav")).toBeHidden();
   await expect(page.locator(".d-cover-video-categories")).toBeHidden();
 
+  // Mini-player button is a crisp square icon button matching the small control height.
+  const pipTrigger = cover.locator('[data-pip-action="toggle-pip"]');
+  await expect(pipTrigger).toBeVisible();
+  const pipBtnBox = await pipTrigger.boundingBox();
+  expect(Math.round(pipBtnBox.width)).toBe(Math.round(pipBtnBox.height));
+
   // Open dropdown -> full language names with flags; switch to English.
   await langTrigger.click();
   const enOption = cover.locator('.d-cover-video-lang .custom-option[data-value="en"]');
@@ -108,7 +114,7 @@ test("video mode supports header-style flag language dropdown, fallback (kk -> r
   await expect(langSelect).toHaveValue("en");
   await expect(langTrigger).toContainText("EN");
 
-  // English has 2 videos across 2 categories -> both gallery nav and category tabs appear.
+  // English has 2 videos across 2 categories -> both gallery nav and sticky category tabs appear.
   await expect(cover.locator(".d-cover-video-nav")).toBeVisible();
   await expect(cover.locator(".d-cover-video-nav .d-gallery-count")).toHaveText("1 / 2");
   await expect(page.locator(".d-cover-video-categories")).toBeVisible();
@@ -132,60 +138,36 @@ test("video mode supports header-style flag language dropdown, fallback (kk -> r
   await expect(iframe).toHaveCount(1);
   await expect(iframe).toHaveAttribute("src", /^https:\/\/www\.youtube-nocookie\.com\/embed\/dQw4w9WgXcQ\?/);
 
-  // Clicking the manual Mini-player button opens floating PiP even at the top of the page and shows a dock placeholder.
-  const shell = cover.locator(".d-cover-video-shell");
-  await cover.locator('[data-pip-action="toggle-float"]').click();
-  await expect(shell).toHaveClass(/\bis-floating\b/);
+  // Clicking the native Mini-player button opens a real Chromium Document PiP window and shows the in-cover placeholder.
+  const pipPagePromise = page.context().waitForEvent("page");
+  await pipTrigger.click();
+  const pipPage = await pipPagePromise;
+  await expect(cover.locator(".d-cover-video")).toHaveClass(/\bhas-document-pip\b/);
   await expect(cover.locator(".d-cover-video-pip-placeholder")).toBeVisible();
-  await cover.locator('[data-pip-action="dock"]').click();
-  await expect(shell).not.toHaveClass(/\bis-floating\b/);
+  await expect(pipPage.locator(".pip-video-iframe")).toHaveAttribute(
+    "src",
+    /^https:\/\/www\.youtube-nocookie\.com\/embed\/dQw4w9WgXcQ\?/,
+  );
 
-  // Scroll down past half the cover -> shell becomes a true viewport-fixed PiP mini-player and category bar sticks above section tabs.
+  // Scroll down -> sticky category bar stays pinned cleanly above .d-tabs-nav without overlapping.
   await page.evaluate(() => window.scrollTo(0, 650));
-  await expect(shell).toHaveClass(/\bis-floating\b/);
-  await expect(shell).toHaveAttribute("data-pip-corner", "bottom-right");
-  await expect(shell).toHaveAttribute("data-pip-size", "sm");
-
-  // Verify sticky category bar and section tabs stack cleanly under the header without overlapping.
   const catBox = await page.locator(".d-cover-video-categories").boundingBox();
   const tabsNavBox = await page.locator(".d-tabs-nav").boundingBox();
   expect(catBox.y).toBeGreaterThanOrEqual(50);
   expect(tabsNavBox.y).toBeGreaterThanOrEqual(catBox.y + catBox.height - 1);
 
-  // Clicking Pause inside PiP keeps PiP open so the user can resume anytime.
-  await shell.locator('[data-pip-action="toggle-play"]').click();
-  await expect(shell).toHaveClass(/\bis-floating\b/);
-
-  // Switching category from the sticky bar while floating keeps PiP open and loads the new category's video.
+  // Switching category from the sticky bar while Document PiP is open updates the PiP iframe directly.
   await page.locator('.d-cover-video-categories [data-video-category="student_life"]').click();
-  await expect(shell).toHaveClass(/\bis-floating\b/);
+  await expect(pipPage.locator(".pip-video-iframe")).toHaveAttribute(
+    "src",
+    /^https:\/\/www\.youtube-nocookie\.com\/embed\/M7lc1UVf-VE\?/,
+  );
+
+  // Returning to the page closes Document PiP and resumes inline playback.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await cover.locator('[data-pip-action="dock"]').click();
+  await expect(cover.locator(".d-cover-video")).not.toHaveClass(/\bhas-document-pip\b/);
   await expect(cover.locator(".d-cover-video-iframe")).toHaveAttribute("src", /^https:\/\/www\.youtube-nocookie\.com\/embed\/M7lc1UVf-VE\?/);
-  await page.locator('.d-cover-video-categories [data-video-category="all"]').click();
-
-  // Verify the floating PiP sits inside the actual viewport (not trapped inside .d-card).
-  const viewport = page.viewportSize();
-  await expect.poll(async () => Math.round((await shell.boundingBox()).width)).toBe(336);
-  const pipBox = await shell.boundingBox();
-  expect(pipBox.y).toBeGreaterThanOrEqual(0);
-  expect(pipBox.y + pipBox.height).toBeLessThanOrEqual(viewport.height + 1);
-
-  // Resize mini-player sm (336px) -> md (460px).
-  await shell.locator('[data-pip-action="resize"]').click();
-  await expect(shell).toHaveAttribute("data-pip-size", "md");
-  await expect.poll(async () => Math.round((await shell.boundingBox()).width)).toBe(460);
-
-  // Drag mini-player to the top-left quadrant and verify it snaps to top-left.
-  const barBox = await shell.locator(".d-cover-video-pip-bar").boundingBox();
-  await page.mouse.move(barBox.x + 28, barBox.y + barBox.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(140, 180, { steps: 6 });
-  await page.mouse.up();
-  await expect(shell).toHaveAttribute("data-pip-corner", "top-left");
-
-  // Close mini-player -> dismisses floating state while preserving the paused iframe.
-  await shell.locator('[data-pip-action="close"]').click();
-  await expect(shell).not.toHaveClass(/\bis-floating\b/);
-  await expect(cover.locator(".d-cover-video-iframe")).toHaveCount(1);
 });
 
 test("remembers cover mode, video language, category, active video, and saved timecode across reloads", async ({ page }) => {
@@ -216,7 +198,7 @@ test("remembers cover mode, video language, category, active video, and saved ti
   await expect(cover.locator(".d-cover-video-iframe")).toHaveAttribute("src", /start=95/);
 });
 
-test("mobile video layout stacks controls outside the 16:9 frame and keeps floating PiP inside the viewport", async ({ page }) => {
+test("mobile video layout stacks controls outside the 16:9 frame without horizontal overflow", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await openUniversity(page, "mit-usa-cambridge", { lang: "eng", mockVideos: SAMPLE_VIDEOS_PAYLOAD });
   const cover = page.locator("#detailCover");
@@ -231,15 +213,4 @@ test("mobile video layout stacks controls outside the 16:9 frame and keeps float
 
   const hasOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   expect(hasOverflow).toBe(false);
-
-  // Start playback and scroll down -> floating PiP stays completely inside the 375x812 viewport.
-  await cover.locator(".d-cover-video-facade").click();
-  await page.evaluate(() => window.scrollTo(0, 700));
-  const shell = cover.locator(".d-cover-video-shell");
-  await expect(shell).toHaveClass(/\bis-floating\b/);
-  const pipBox = await shell.boundingBox();
-  expect(pipBox.x).toBeGreaterThanOrEqual(0);
-  expect(pipBox.x + pipBox.width).toBeLessThanOrEqual(375);
-  expect(pipBox.y).toBeGreaterThanOrEqual(0);
-  expect(pipBox.y + pipBox.height).toBeLessThanOrEqual(812);
 });

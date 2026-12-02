@@ -1,12 +1,10 @@
 // @ts-check
-/* cover-video-storage.js - Bounded localStorage persistence for per-university cover mode, video state, timecodes, and PiP preferences */
+/* cover-video-storage.js - Bounded localStorage persistence for per-university cover mode, video state, and timecodes */
 
 import { safeLocalStorage } from "../../utils/safe-storage.js";
 
 /**
  * @typedef {"photo" | "map" | "video"} CoverMode
- * @typedef {"top-left" | "top-right" | "bottom-left" | "bottom-right"} PipCorner
- * @typedef {"sm" | "md"} PipSize
  * @typedef {{
  *   coverMode?: CoverMode,
  *   language?: string,
@@ -15,19 +13,15 @@ import { safeLocalStorage } from "../../utils/safe-storage.js";
  *   updatedAt?: number,
  * }} UniversityCoverPrefs
  * @typedef {{ time: number, updatedAt: number }} VideoProgressEntry
- * @typedef {{ corner: PipCorner, size: PipSize }} PipPrefs
  */
 
 const COVER_PREFS_KEY = "unisearch_uni_cover_prefs_v1";
 const VIDEO_PROGRESS_KEY = "unisearch_uni_video_progress_v1";
-const PIP_PREFS_KEY = "unisearch_uni_video_pip_v1";
 const MAX_STORED_UNIVERSITIES = 50;
 const MAX_STORED_VIDEOS = 60;
 const MIN_RESUME_SECONDS = 3;
 
 const VALID_MODES = new Set(["photo", "map", "video"]);
-const VALID_CORNERS = new Set(["top-left", "top-right", "bottom-left", "bottom-right"]);
-const VALID_SIZES = new Set(["sm", "md"]);
 
 /**
  * Trims a timestamped map to the most recently updated `limit` entries.
@@ -175,35 +169,6 @@ export function clearVideoProgress(videoId) {
   if (!(id in map)) return;
   delete map[id];
   safeLocalStorage.setJson(VIDEO_PROGRESS_KEY, map);
-}
-
-/**
- * Reads persisted floating mini-player corner and size preferences.
- * @returns {PipPrefs}
- */
-export function readPipPrefs() {
-  const raw = /** @type {Record<string, unknown> | null} */ (safeLocalStorage.getJson(PIP_PREFS_KEY, null));
-  const corner = typeof raw?.corner === "string" && VALID_CORNERS.has(raw.corner)
-    ? /** @type {PipCorner} */ (raw.corner)
-    : "bottom-right";
-  const size = typeof raw?.size === "string" && VALID_SIZES.has(raw.size)
-    ? /** @type {PipSize} */ (raw.size)
-    : "sm";
-  return { corner, size };
-}
-
-/**
- * Persists floating mini-player corner and size preferences.
- * @param {Partial<PipPrefs>} patch
- */
-export function writePipPrefs(patch) {
-  const current = readPipPrefs();
-  /** @type {PipPrefs} */
-  const next = {
-    corner: patch.corner && VALID_CORNERS.has(patch.corner) ? patch.corner : current.corner,
-    size: patch.size && VALID_SIZES.has(patch.size) ? patch.size : current.size,
-  };
-  safeLocalStorage.setJson(PIP_PREFS_KEY, next);
 }
 
 /**

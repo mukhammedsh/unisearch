@@ -51,13 +51,15 @@ export function displayVideoTitle(video, uiLang, selectedLanguage, universityNam
 }
 
 /**
- * Builds the `.d-cover-video` stage DOM inside the university cover and the optional category bar below it.
+ * Builds the `.d-cover-video` stage DOM inside the university cover and the sticky category bar in `.d-card`.
  * @param {HTMLElement} cover
+ * @param {{ pipSupported?: boolean }} [options]
  */
-export function createVideoStage(cover) {
+export function createVideoStage(cover, { pipSupported = false } = {}) {
   const stage = document.createElement("div");
   stage.className = "d-cover-video";
   stage.hidden = true;
+  const pipTriggerHidden = pipSupported ? "" : " hidden";
   stage.innerHTML = `
     <div class="d-cover-video-slot">
       <div class="d-cover-video-pip-placeholder" aria-hidden="true">
@@ -65,36 +67,10 @@ export function createVideoStage(cover) {
         <span class="d-cover-video-pip-placeholder-text">${escapeHtml(t("university.video.pip_active_notice", "Playing in mini-player"))}</span>
         <button type="button" class="ui-btn ui-btn--sm d-cover-video-pip-dock-btn" data-pip-action="dock">${escapeHtml(t("university.video.pip_dock", "Return here"))}</button>
       </div>
-      <div class="d-cover-video-shell" data-pip-corner="bottom-right" data-pip-size="sm">
-        <div class="d-cover-video-pip-bar">
-          <span class="d-cover-video-pip-grip" aria-hidden="true"></span>
-          <span class="d-cover-video-pip-title"></span>
-          <div class="d-cover-video-pip-actions">
-            <button type="button" class="ui-btn ui-btn--icon d-cover-video-pip-btn" data-pip-action="toggle-play" aria-label="${escapeHtmlAttr(t("university.video.pip_pause", "Pause video"))}" title="${escapeHtmlAttr(t("university.video.pip_pause", "Pause video"))}">
-              ${heroIcon("pause", "ui-icon ui-icon--16")}
-            </button>
-            <button type="button" class="ui-btn ui-btn--icon d-cover-video-pip-btn" data-pip-action="prev" aria-label="${escapeHtmlAttr(t("university.video.previous", "Previous video"))}" title="${escapeHtmlAttr(t("university.video.previous", "Previous video"))}">
-              ${heroIcon("chevron-left", "ui-icon ui-icon--16")}
-            </button>
-            <button type="button" class="ui-btn ui-btn--icon d-cover-video-pip-btn" data-pip-action="next" aria-label="${escapeHtmlAttr(t("university.video.next", "Next video"))}" title="${escapeHtmlAttr(t("university.video.next", "Next video"))}">
-              ${heroIcon("chevron-right", "ui-icon ui-icon--16")}
-            </button>
-            <button type="button" class="ui-btn ui-btn--icon d-cover-video-pip-btn" data-pip-action="resize" aria-label="${escapeHtmlAttr(t("university.video.pip_resize", "Resize mini-player"))}" title="${escapeHtmlAttr(t("university.video.pip_resize", "Resize mini-player"))}">
-              ${heroIcon("arrows-pointing-out", "ui-icon ui-icon--16")}
-            </button>
-            <button type="button" class="ui-btn ui-btn--icon d-cover-video-pip-btn" data-pip-action="return" aria-label="${escapeHtmlAttr(t("university.video.pip_return", "Back to video"))}" title="${escapeHtmlAttr(t("university.video.pip_return", "Back to video"))}">
-              ${heroIcon("arrow-up", "ui-icon ui-icon--16")}
-            </button>
-            <button type="button" class="ui-btn ui-btn--icon d-cover-video-pip-btn" data-pip-action="close" aria-label="${escapeHtmlAttr(t("university.video.pip_close", "Close mini-player"))}" title="${escapeHtmlAttr(t("university.video.pip_close", "Close mini-player"))}">
-              ${heroIcon("x-mark", "ui-icon ui-icon--16")}
-            </button>
-          </div>
-        </div>
-        <div class="d-cover-video-frame"></div>
-      </div>
+      <div class="d-cover-video-frame"></div>
     </div>
     <div class="d-cover-video-top-controls">
-      <button type="button" class="ui-btn ui-btn--icon d-cover-video-pip-trigger" data-pip-action="toggle-float" aria-pressed="false" aria-label="${escapeHtmlAttr(t("university.video.pip_open", "Mini-player"))}" title="${escapeHtmlAttr(t("university.video.pip_open", "Mini-player"))}">
+      <button type="button" class="ui-btn ui-btn--sm ui-btn--icon d-cover-video-pip-trigger" data-pip-action="toggle-pip"${pipTriggerHidden} aria-pressed="false" aria-label="${escapeHtmlAttr(t("university.video.pip_open", "Mini-player"))}" title="${escapeHtmlAttr(t("university.video.pip_open", "Mini-player"))}">
         ${heroIcon("window", "ui-icon ui-icon--16")}
       </button>
       <div class="d-cover-video-lang"></div>
@@ -127,19 +103,10 @@ export function createVideoStage(cover) {
     categoryBar,
     card: /** @type {HTMLElement | null} */ (cover.closest(".d-card")),
     slot: /** @type {HTMLElement} */ (stage.querySelector(".d-cover-video-slot")),
-    shell: /** @type {HTMLElement} */ (stage.querySelector(".d-cover-video-shell")),
     pipPlaceholder: /** @type {HTMLElement} */ (stage.querySelector(".d-cover-video-pip-placeholder")),
     pipPlaceholderText: /** @type {HTMLElement} */ (stage.querySelector(".d-cover-video-pip-placeholder-text")),
     pipDockBtn: /** @type {HTMLButtonElement} */ (stage.querySelector('[data-pip-action="dock"]')),
-    pipTriggerBtn: /** @type {HTMLButtonElement} */ (stage.querySelector('[data-pip-action="toggle-float"]')),
-    pipBar: /** @type {HTMLElement} */ (stage.querySelector(".d-cover-video-pip-bar")),
-    pipTitle: /** @type {HTMLElement} */ (stage.querySelector(".d-cover-video-pip-title")),
-    pipTogglePlayBtn: /** @type {HTMLButtonElement} */ (stage.querySelector('[data-pip-action="toggle-play"]')),
-    pipPrevBtn: /** @type {HTMLButtonElement} */ (stage.querySelector('[data-pip-action="prev"]')),
-    pipNextBtn: /** @type {HTMLButtonElement} */ (stage.querySelector('[data-pip-action="next"]')),
-    pipResizeBtn: /** @type {HTMLButtonElement} */ (stage.querySelector('[data-pip-action="resize"]')),
-    pipReturnBtn: /** @type {HTMLButtonElement} */ (stage.querySelector('[data-pip-action="return"]')),
-    pipCloseBtn: /** @type {HTMLButtonElement} */ (stage.querySelector('[data-pip-action="close"]')),
+    pipTriggerBtn: /** @type {HTMLButtonElement} */ (stage.querySelector('[data-pip-action="toggle-pip"]')),
     frame: /** @type {HTMLElement} */ (stage.querySelector(".d-cover-video-frame")),
     langHost: /** @type {HTMLElement} */ (stage.querySelector(".d-cover-video-lang")),
     nav,
@@ -170,49 +137,33 @@ export function syncStickyCategoryOffset(card, categoryBar) {
 }
 
 /**
- * Updates the PiP resize, Play/Pause, trigger, and placeholder copy to reflect current state and language.
+ * Updates the native Document PiP trigger button and in-cover placeholder copy.
  * @param {{
- *   pipResizeBtn: HTMLButtonElement,
- *   pipTogglePlayBtn: HTMLButtonElement,
+ *   stage: HTMLElement,
  *   pipTriggerBtn: HTMLButtonElement,
  *   pipPlaceholder: HTMLElement,
  *   pipPlaceholderText: HTMLElement,
  *   pipDockBtn: HTMLButtonElement,
- *   isLarge: boolean,
- *   isPlaying: boolean,
- *   isFloating: boolean,
+ *   isOpen: boolean,
  * }} options
  */
-export function updatePipControlIcons({
-  pipResizeBtn,
-  pipTogglePlayBtn,
+export function syncPipTriggerState({
+  stage,
   pipTriggerBtn,
   pipPlaceholder,
   pipPlaceholderText,
   pipDockBtn,
-  isLarge,
-  isPlaying,
-  isFloating,
+  isOpen,
 }) {
-  pipResizeBtn.innerHTML = isLarge
-    ? heroIcon("arrows-pointing-in", "ui-icon ui-icon--16")
-    : heroIcon("arrows-pointing-out", "ui-icon ui-icon--16");
-  const toggleLabel = isPlaying
-    ? t("university.video.pip_pause", "Pause video")
-    : t("university.video.pip_play", "Resume video");
-  pipTogglePlayBtn.setAttribute("aria-label", toggleLabel);
-  pipTogglePlayBtn.setAttribute("title", toggleLabel);
-  pipTogglePlayBtn.innerHTML = isPlaying
-    ? heroIcon("pause", "ui-icon ui-icon--16")
-    : heroIcon("play", "ui-icon ui-icon--16");
-  const pipLabel = isFloating
+  stage.classList.toggle("has-document-pip", isOpen);
+  const pipLabel = isOpen
     ? t("university.video.pip_dock", "Return here")
     : t("university.video.pip_open", "Mini-player");
   pipTriggerBtn.setAttribute("aria-label", pipLabel);
   pipTriggerBtn.setAttribute("title", pipLabel);
-  pipTriggerBtn.setAttribute("aria-pressed", isFloating ? "true" : "false");
-  pipTriggerBtn.classList.toggle("is-active", isFloating);
-  pipPlaceholder.setAttribute("aria-hidden", isFloating ? "false" : "true");
+  pipTriggerBtn.setAttribute("aria-pressed", isOpen ? "true" : "false");
+  pipTriggerBtn.classList.toggle("is-active", isOpen);
+  pipPlaceholder.setAttribute("aria-hidden", isOpen ? "false" : "true");
   pipPlaceholderText.textContent = t("university.video.pip_active_notice", "Playing in mini-player");
   pipDockBtn.textContent = t("university.video.pip_dock", "Return here");
 }
@@ -311,14 +262,13 @@ export function renderCategoryBar({ categoryBar, visible, langVideos, selectedCa
  * Renders the lite-youtube poster facade inside `.d-cover-video-frame` before playback starts.
  * @param {{
  *   frame: HTMLElement,
- *   pipTitle: HTMLElement,
  *   video: NormalizedUniversityVideo | null,
  *   selectedLanguage: string,
  *   universityName: string,
  *   onPlay: () => void,
  * }} options
  */
-export function renderVideoFacade({ frame, pipTitle, video, selectedLanguage, universityName, onPlay }) {
+export function renderVideoFacade({ frame, video, selectedLanguage, universityName, onPlay }) {
   if (!video) {
     frame.innerHTML = "";
     return;
@@ -342,7 +292,6 @@ export function renderVideoFacade({ frame, pipTitle, video, selectedLanguage, un
     ? `<span class="d-cover-video-channel">${escapeHtml(video.channel)}</span>`
     : "";
 
-  pipTitle.textContent = title;
   frame.innerHTML = `
     <button type="button" class="ui-btn d-cover-video-facade" aria-label="${escapeHtmlAttr(playLabel)}">
       <img class="d-cover-video-poster" src="${escapeHtmlAttr(buildYouTubePosterUrl(video.id, { highRes: true }))}" alt="" decoding="async" />

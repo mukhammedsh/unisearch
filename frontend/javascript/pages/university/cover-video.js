@@ -1,5 +1,5 @@
 // @ts-check
-/* cover-video.js - Controller for university cover YouTube gallery, state persistence, live timecode, and floating PiP */
+/* cover-video.js - Controller for university cover YouTube gallery, state persistence, live timecode, and native Document PiP */
 
 import { getCurrentLanguage, tFormat } from "../../i18n.js";
 import {
@@ -8,7 +8,12 @@ import {
   pickDefaultVideoLanguage,
   resolveAvailableLanguages,
 } from "./cover-video-data.js";
-import { bindFloatingVideoPlayer } from "./cover-video-pip.js";
+import {
+  createDocumentPipController,
+  isDocumentPipSupported,
+  parseYouTubeInfoDelivery,
+  requestYouTubeListening,
+} from "./cover-video-pip.js";
 import {
   clearVideoProgress,
   readUniversityVideoState,
@@ -23,14 +28,13 @@ import {
   renderCategoryBar,
   renderLanguageControl,
   renderVideoFacade,
+  syncPipTriggerState,
   syncStickyCategoryOffset,
-  updatePipControlIcons,
 } from "./cover-video-view.js";
 
 /** @typedef {import("./cover-video-data.js").NormalizedUniversityVideo} NormalizedUniversityVideo */
 
 const YOUTUBE_EMBED_ORIGIN = "https://www.youtube-nocookie.com";
-const YOUTUBE_MESSAGE_ORIGINS = new Set(["https://www.youtube-nocookie.com", "https://www.youtube.com"]);
 const VIDEO_LANG_SELECT_PREFIX = "coverVideoLangSelect";
 const TIMECODE_SAVE_INTERVAL_MS = 2000;
 let videoSelectCounter = 0;
@@ -52,22 +56,6 @@ function sendYouTubeCommand(iframe, func) {
 }
 
 /**
- * Subscribes the parent window to YouTube's `infoDelivery` stream (`playerState` + `currentTime`).
- * @param {HTMLIFrameElement | null} iframe
- * @param {number} widgetId
- */
-function requestYouTubeListening(iframe, widgetId) {
-  try {
-    iframe?.contentWindow?.postMessage(
-      JSON.stringify({ event: "listening", id: widgetId, channel: "widget" }),
-      YOUTUBE_EMBED_ORIGIN,
-    );
-  } catch {
-    // Ignore when iframe window is not yet reachable.
-  }
-}
-
-/**
  * Subscribes to YouTube `infoDelivery` messages for live playback state and timecode tracking.
  * @param {{
  *   getIframe: () => HTMLIFrameElement | null,
@@ -78,19 +66,8 @@ function requestYouTubeListening(iframe, widgetId) {
  */
 function bindYouTubeMessageBridge({ getIframe, onTimeUpdate, onStateChange, signal }) {
   window.addEventListener("message", (event) => {
-    const iframe = getIframe();
-    if (!iframe || event.source !== iframe.contentWindow) return;
-    if (event.origin && !YOUTUBE_MESSAGE_ORIGINS.has(event.origin)) return;
-    if (typeof event.data !== "string") return;
-    /** @type {Record<string, unknown> | null} */
-    let payload = null;
-    try {
-      payload = JSON.parse(event.data);
-    } catch {
-      return;
-    }
-    if (!payload || payload.event !== "infoDelivery" || !payload.info || typeof payload.info !== "object") return;
-    const info = /** @type {Record<string, unknown>} */ (payload.info);
+    const info = parseYouTubeInfoDelivery(event, getIframe());
+    if (!info) return;
     if (typeof info.currentTime === "number" && Number.isFinite(info.currentTime)) {
       onTimeUpdate(info.currentTime);
     }
@@ -101,55 +78,15 @@ function bindYouTubeMessageBridge({ getIframe, onTimeUpdate, onStateChange, sign
 }
 
 /**
- * Wires stage and PiP button click events for the video controller.
- * @param {{
- *   cover: HTMLElement,
- *   ui: ReturnType<typeof createVideoStage>,
- *   signal: AbortSignal,
- *   onStep: (direction: number) => boolean,
- *   onTogglePlay: () => void,
- *   onToggleFloat: () => void,
- *   onDockPip: () => void,
- *   onResize: () => void,
- *   onClosePip: () => void,
- *   onSelectCategory: (category: string) => void,
- * }} options
- */
-function bindVideoControls({ cover, ui, signal, onStep, onTogglePlay, onToggleFloat, onDockPip, onResize, onClosePip, onSelectCategory }) {
-  ui.prevBtn.addEventListener("click", () => onStep(-1), { signal });
-  ui.nextBtn.addEventListener("click", () => onStep(1), { signal });
-  ui.pipPrevBtn.addEventListener("click", () => onStep(-1), { signal });
-  ui.pipNextBtn.addEventListener("click", () => onStep(1), { signal });
-  ui.pipTogglePlayBtn.addEventListener("click", onTogglePlay, { signal });
-  ui.pipTriggerBtn.addEventListener("click", onToggleFloat, { signal });
-  ui.pipDockBtn.addEventListener("click", onDockPip, { signal });
-  ui.pipResizeBtn.addEventListener("click", onResize, { signal });
-  ui.pipReturnBtn.addEventListener("click", () => {
-    const behavior = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ? "auto" : "smooth";
-    onDockPip();
-    cover.scrollIntoView({ behavior, block: "start" });
-  }, { signal });
-  ui.pipCloseBtn.addEventListener("click", onClosePip, { signal });
-  ui.categoryBar.addEventListener("click", (event) => {
-    const tab = event.target instanceof Element ? event.target.closest("[data-video-category]") : null;
-    if (tab instanceof HTMLElement) onSelectCategory(tab.dataset.videoCategory || "all");
-  }, { signal });
-}
-
-/**
- * Encapsulates iframe lifecycle, YouTube `postMessage` timecode/state tracking, and PiP play/pause sync.
+ * Encapsulates inline YouTube iframe lifecycle and throttled timecode persistence.
  * @param {{
  *   frame: HTMLElement,
- *   pipTitle: HTMLElement,
  *   widgetId: number,
- *   pip: ReturnType<typeof bindFloatingVideoPlayer>,
- *   onPlaybackStateChange: () => void,
  *   signal: AbortSignal,
  * }} options
  */
-function createPlaybackSession({ frame, pipTitle, widgetId, pip, onPlaybackStateChange, signal }) {
+function createInlinePlayback({ frame, widgetId, signal }) {
   let mounted = false;
-  let playing = false;
   let activeVideoId = "";
   let lastKnownTime = 0;
   let lastTimecodeSavedAt = 0;
@@ -165,6 +102,22 @@ function createPlaybackSession({ frame, pipTitle, widgetId, pip, onPlaybackState
     }
   };
 
+  /**
+   * @param {string} videoId
+   * @param {number} seconds
+   * @param {boolean} [force]
+   */
+  const recordTime = (videoId, seconds, force = false) => {
+    if (!videoId || !Number.isFinite(seconds)) return;
+    lastKnownTime = seconds;
+    if (force || Date.now() - lastTimecodeSavedAt >= TIMECODE_SAVE_INTERVAL_MS) {
+      if (seconds >= 3) {
+        writeVideoProgress(videoId, seconds);
+        lastTimecodeSavedAt = Date.now();
+      }
+    }
+  };
+
   const flushTimecode = () => {
     if (activeVideoId && lastKnownTime >= 3) {
       writeVideoProgress(activeVideoId, lastKnownTime);
@@ -176,26 +129,16 @@ function createPlaybackSession({ frame, pipTitle, widgetId, pip, onPlaybackState
     getIframe: () => activeIframe,
     onTimeUpdate: (seconds) => {
       clearListeningRetry();
-      lastKnownTime = seconds;
-      if (activeVideoId && Date.now() - lastTimecodeSavedAt >= TIMECODE_SAVE_INTERVAL_MS) {
-        writeVideoProgress(activeVideoId, seconds);
-        lastTimecodeSavedAt = Date.now();
-      }
+      recordTime(activeVideoId, seconds);
     },
     onStateChange: (playerState) => {
       clearListeningRetry();
       if (playerState === 0) {
         if (activeVideoId) clearVideoProgress(activeVideoId);
         lastKnownTime = 0;
-        playing = false;
-        pip.disarm();
-      } else if (playerState === 1 || playerState === 3) {
-        playing = true;
       } else if (playerState === 2) {
         flushTimecode();
-        playing = false;
       }
-      onPlaybackStateChange();
     },
     signal,
   });
@@ -203,23 +146,30 @@ function createPlaybackSession({ frame, pipTitle, widgetId, pip, onPlaybackState
 
   return {
     isMounted: () => mounted,
-    isPlaying: () => playing,
+    flushTimecode,
+    /**
+     * @param {string} videoId
+     * @param {number} seconds
+     */
+    recordExternalTime(videoId, seconds) {
+      activeVideoId = videoId;
+      recordTime(videoId, seconds);
+    },
+    /** @param {string} videoId */
+    clearProgress(videoId) {
+      if (videoId) clearVideoProgress(videoId);
+      lastKnownTime = 0;
+    },
     /**
      * @param {NormalizedUniversityVideo} video
-     * @param {{ uiLang: string, title: string }} meta
+     * @param {{ src: string, title: string, start: number }} payload
      */
-    start(video, { uiLang, title }) {
+    start(video, { src, title, start }) {
       clearListeningRetry();
       flushTimecode();
-      const savedStart = readVideoProgress(video.id);
       const iframe = document.createElement("iframe");
       iframe.className = "d-cover-video-iframe";
-      iframe.src = buildYouTubeEmbedUrl(video.id, {
-        uiLang,
-        videoLanguages: video.languages,
-        origin: typeof window !== "undefined" ? window.location.origin : "",
-        start: savedStart,
-      });
+      iframe.src = src;
       iframe.title = title;
       iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen";
       iframe.referrerPolicy = "strict-origin-when-cross-origin";
@@ -235,26 +185,8 @@ function createPlaybackSession({ frame, pipTitle, widgetId, pip, onPlaybackState
       frame.append(iframe);
       activeIframe = iframe;
       activeVideoId = video.id;
-      lastKnownTime = savedStart;
+      lastKnownTime = start;
       mounted = true;
-      playing = true;
-      pipTitle.textContent = title;
-      onPlaybackStateChange();
-      pip.arm();
-    },
-    togglePlay() {
-      if (!activeIframe) return;
-      playing = !playing;
-      sendYouTubeCommand(activeIframe, playing ? "playVideo" : "pauseVideo");
-      if (!playing) flushTimecode();
-      onPlaybackStateChange();
-    },
-    pauseAndDismissPip() {
-      sendYouTubeCommand(activeIframe, "pauseVideo");
-      flushTimecode();
-      playing = false;
-      pip.dismiss();
-      onPlaybackStateChange();
     },
     stop() {
       clearListeningRetry();
@@ -262,11 +194,8 @@ function createPlaybackSession({ frame, pipTitle, widgetId, pip, onPlaybackState
       if (activeIframe) sendYouTubeCommand(activeIframe, "pauseVideo");
       activeIframe = null;
       mounted = false;
-      playing = false;
       activeVideoId = "";
       lastKnownTime = 0;
-      pip.disarm();
-      onPlaybackStateChange();
     },
   };
 }
@@ -294,6 +223,27 @@ function resolveInitialGalleryState(universityId, allVideos, availableLanguages)
 }
 
 /**
+ * Builds the YouTube embed URL, localized title, and resume timecode for a video entry.
+ * @param {NormalizedUniversityVideo} video
+ * @param {{ selectedLanguage: string, universityName: string, widgetId: number }} meta
+ */
+function createEmbedPayload(video, { selectedLanguage, universityName, widgetId }) {
+  const uiLang = getCurrentLanguage();
+  const start = readVideoProgress(video.id);
+  return {
+    src: buildYouTubeEmbedUrl(video.id, {
+      uiLang,
+      videoLanguages: video.languages,
+      origin: typeof window !== "undefined" ? window.location.origin : "",
+      start,
+    }),
+    title: displayVideoTitle(video, uiLang, selectedLanguage, universityName),
+    start,
+    widgetId,
+  };
+}
+
+/**
  * Mounts the university cover video gallery inside `.d-cover` (and optional sticky category tabs in `.d-card`).
  * @param {HTMLElement} cover
  * @param {{
@@ -308,17 +258,8 @@ export function mountCoverVideo(cover, { universityId = "", videos, universityNa
   const listeners = new AbortController();
   const widgetId = ++videoSelectCounter;
   const selectId = `${VIDEO_LANG_SELECT_PREFIX}-${widgetId}`;
-  const ui = createVideoStage(cover);
-  let syncIcons = () => {};
-  const pip = bindFloatingVideoPlayer({
-    slot: ui.slot,
-    shell: ui.shell,
-    dragHandle: ui.pipBar,
-    onFloatChange: (isFloating) => {
-      ui.stage.classList.toggle("has-floating-video", isFloating);
-      syncIcons();
-    },
-  });
+  const ui = createVideoStage(cover, { pipSupported: isDocumentPipSupported() });
+  const playback = createInlinePlayback({ frame: ui.frame, widgetId, signal: listeners.signal });
 
   const initial = resolveInitialGalleryState(universityId, allVideos, availableLanguages);
   let visible = false;
@@ -333,24 +274,38 @@ export function mountCoverVideo(cover, { universityId = "", videos, universityNa
     return list[currentIndex];
   };
 
-  const playback = createPlaybackSession({
-    frame: ui.frame,
-    pipTitle: ui.pipTitle,
+  const buildEmbedPayload = (/** @type {NormalizedUniversityVideo} */ video) => createEmbedPayload(video, {
+    selectedLanguage,
+    universityName,
     widgetId,
-    pip,
-    onPlaybackStateChange: () => syncIcons(),
-    signal: listeners.signal,
   });
-  syncIcons = () => updatePipControlIcons({
-    pipResizeBtn: ui.pipResizeBtn,
-    pipTogglePlayBtn: ui.pipTogglePlayBtn,
+
+  let syncPipUi = () => {};
+  const documentPip = createDocumentPipController({
+    onOpenChange: () => syncPipUi(),
+    onTimeUpdate: (seconds) => {
+      const video = currentVideo();
+      if (video) playback.recordExternalTime(video.id, seconds);
+    },
+    onEnded: () => {
+      const video = currentVideo();
+      if (video) playback.clearProgress(video.id);
+    },
+    onClose: ({ resumeInline }) => {
+      playback.flushTimecode();
+      if (disposed || !visible) return;
+      if (resumeInline) startPlayback();
+      else renderStageMedia();
+    },
+  });
+
+  syncPipUi = () => syncPipTriggerState({
+    stage: ui.stage,
     pipTriggerBtn: ui.pipTriggerBtn,
     pipPlaceholder: ui.pipPlaceholder,
     pipPlaceholderText: ui.pipPlaceholderText,
     pipDockBtn: ui.pipDockBtn,
-    isLarge: pip.getSize() === "md",
-    isPlaying: playback.isPlaying(),
-    isFloating: pip.isFloating(),
+    isOpen: documentPip.isOpen(),
   });
 
   const persistSelection = () => writeUniversityVideoState(universityId, {
@@ -359,26 +314,31 @@ export function mountCoverVideo(cover, { universityId = "", videos, universityNa
     videoId: currentVideo()?.id || "",
   });
 
-  const startPlayback = () => {
+  function startPlayback() {
     const video = currentVideo();
     if (!video || disposed) return;
-    const uiLang = getCurrentLanguage();
-    const title = displayVideoTitle(video, uiLang, selectedLanguage, universityName);
-    playback.start(video, { uiLang, title });
-  };
+    const payload = buildEmbedPayload(video);
+    if (documentPip.isOpen()) {
+      documentPip.update(payload);
+      return;
+    }
+    playback.start(video, payload);
+  }
 
   function renderStageMedia() {
     const list = activeVideos();
-    const hasMultiple = list.length > 1;
-    ui.nav.hidden = !hasMultiple;
-    ui.pipPrevBtn.hidden = !hasMultiple;
-    ui.pipNextBtn.hidden = !hasMultiple;
+    ui.nav.hidden = list.length <= 1;
     ui.countEl.textContent = list.length ? `${currentIndex + 1} / ${list.length}` : "";
+    if (documentPip.isOpen()) {
+      const video = currentVideo();
+      if (video) documentPip.update(buildEmbedPayload(video));
+      return;
+    }
     if (playback.isMounted()) {
       startPlayback();
       return;
     }
-    renderVideoFacade({ frame: ui.frame, pipTitle: ui.pipTitle, video: currentVideo(), selectedLanguage, universityName, onPlay: startPlayback });
+    renderVideoFacade({ frame: ui.frame, video: currentVideo(), selectedLanguage, universityName, onPlay: startPlayback });
   }
 
   const renderCategories = () => {
@@ -404,6 +364,7 @@ export function mountCoverVideo(cover, { universityId = "", videos, universityNa
         selectedLanguage = nextLang;
         selectedCategory = "all";
         currentIndex = 0;
+        documentPip.close({ resumeInline: false, silent: true });
         playback.stop();
         renderAll();
         persistSelection();
@@ -411,7 +372,7 @@ export function mountCoverVideo(cover, { universityId = "", videos, universityNa
     });
     renderCategories();
     renderStageMedia();
-    syncIcons();
+    syncPipUi();
   }
 
   /** @param {number} direction */
@@ -429,37 +390,32 @@ export function mountCoverVideo(cover, { universityId = "", videos, universityNa
     return true;
   }
 
-  bindVideoControls({
-    cover,
-    ui,
-    signal: listeners.signal,
-    onStep: step,
-    onTogglePlay: playback.togglePlay,
-    onToggleFloat: () => {
-      if (pip.isFloating()) {
-        pip.unpin();
-        return;
-      }
-      if (!playback.isMounted()) startPlayback();
-      pip.pin();
-    },
-    onDockPip: () => pip.unpin(),
-    onResize: () => {
-      pip.toggleSize();
-      syncIcons();
-    },
-    onClosePip: playback.pauseAndDismissPip,
-    onSelectCategory: (nextCategory) => {
-      if (nextCategory === selectedCategory) return;
-      selectedCategory = nextCategory;
-      currentIndex = 0;
-      renderCategories();
-      renderStageMedia();
-      persistSelection();
-    },
-  });
+  ui.prevBtn.addEventListener("click", () => step(-1), { signal: listeners.signal });
+  ui.nextBtn.addEventListener("click", () => step(1), { signal: listeners.signal });
+  ui.pipDockBtn.addEventListener("click", () => documentPip.close({ resumeInline: true }), { signal: listeners.signal });
+  ui.pipTriggerBtn.addEventListener("click", async () => {
+    if (documentPip.isOpen()) {
+      documentPip.close({ resumeInline: true });
+      return;
+    }
+    const video = currentVideo();
+    if (!video || disposed) return;
+    playback.stop();
+    const opened = await documentPip.open(buildEmbedPayload(video));
+    if (!opened && !disposed) renderStageMedia();
+  }, { signal: listeners.signal });
+  ui.categoryBar.addEventListener("click", (event) => {
+    const tab = event.target instanceof Element ? event.target.closest("[data-video-category]") : null;
+    const nextCategory = tab instanceof HTMLElement ? tab.dataset.videoCategory || "all" : "";
+    if (!nextCategory || nextCategory === selectedCategory) return;
+    selectedCategory = nextCategory;
+    currentIndex = 0;
+    renderCategories();
+    renderStageMedia();
+    persistSelection();
+  }, { signal: listeners.signal });
 
-  bindFacadeSwipe(ui.frame, playback.isMounted, step, listeners.signal);
+  bindFacadeSwipe(ui.frame, () => playback.isMounted() || documentPip.isOpen(), step, listeners.signal);
   window.addEventListener("resize", () => syncStickyCategoryOffset(ui.card, ui.categoryBar), { passive: true, signal: listeners.signal });
   window.addEventListener("languageChanged", () => {
     if (disposed) return;
@@ -469,6 +425,7 @@ export function mountCoverVideo(cover, { universityId = "", videos, universityNa
         selectedLanguage = nextDefault;
         selectedCategory = "all";
         currentIndex = 0;
+        documentPip.close({ resumeInline: false, silent: true });
         playback.stop();
       }
     }
@@ -484,13 +441,12 @@ export function mountCoverVideo(cover, { universityId = "", videos, universityNa
       ui.stage.hidden = false;
       cover.classList.add("is-cover-video");
       renderCategories();
-      pip.setVisible(true);
     },
     hide() {
       if (disposed) return;
       visible = false;
+      documentPip.close({ resumeInline: false, silent: true });
       playback.stop();
-      pip.setVisible(false);
       ui.stage.hidden = true;
       ui.categoryBar.hidden = true;
       syncStickyCategoryOffset(ui.card, ui.categoryBar);
@@ -500,8 +456,8 @@ export function mountCoverVideo(cover, { universityId = "", videos, universityNa
     dispose() {
       disposed = true;
       visible = false;
+      documentPip.dispose();
       playback.stop();
-      pip.dispose();
       listeners.abort();
       cover.classList.remove("is-cover-video");
       ui.stage.remove();
