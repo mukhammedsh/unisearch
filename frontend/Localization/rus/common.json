@@ -14,6 +14,7 @@
   "admission.requirements_fit.unavailable_method": "Показатель соответствия требованиям недоступен: способ его расчёта не подтверждён.",
   "ai.chance": "Соответствие минимальным требованиям",
   "common.close": "Закрыть",
+  "common.javascript_required": "Для работы UniSearch нужен JavaScript. Включите его в настройках браузера и обновите страницу.",
   "common.loading": "Загрузка",
   "common.na": "Недоступно",
   "common.no": "Нет",

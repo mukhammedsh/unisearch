@@ -14,6 +14,7 @@
   "admission.requirements_fit.unavailable_method": "Талаптарға сәйкестік балы қолжетімсіз: бұл көрсеткіштің мәні расталмаған.",
   "ai.chance": "Ең төменгі талаптарға сәйкестік",
   "common.close": "Жабу",
+  "common.javascript_required": "UniSearch жұмыс істеуі үшін JavaScript қажет. Оны браузер баптауларында қосып, бетті жаңартыңыз.",
   "common.loading": "Жүктелуде",
   "common.na": "Дерек жоқ",
   "common.no": "Жоқ",

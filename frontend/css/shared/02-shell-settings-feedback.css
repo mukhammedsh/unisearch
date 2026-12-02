@@ -1556,6 +1556,28 @@ html.is-reordering-drag :where(button, [data-drag-handle]) {
   box-shadow: var(--shadow-xs);
 }
 
+noscript:has(.javascript-notice) ~ :is(main, .site-initial-loader) {
+  display: none;
+}
+
+.javascript-notice {
+  box-sizing: border-box;
+  width: min(48rem, calc(100% - 2 * var(--space-4)));
+  margin: var(--space-6) auto;
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+
+.javascript-notice p {
+  margin: 0;
+}
+
+.javascript-notice p + p {
+  margin-block-start: var(--space-2);
+}
+
 /* Footer block: slim single-line footer, vertical rhythm owned by .site-footer only */
 .site-footer {
     background: var(--surface);

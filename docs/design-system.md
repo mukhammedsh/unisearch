@@ -213,6 +213,7 @@ Check this table before building a UI element. Extend the shared component with 
 | Number count | `.ui-counter`, `.ui-counter--accent` | — |
 | Loading spinner | `.ui-spinner` (`--xs`, `--lg`) | Indeterminate `<progress>` (standalone) or `aria-hidden="true"` `<span>` (beside status text) |
 | Month calendar | `shared/11-calendar.css` | — |
+| JavaScript disabled | `.javascript-notice` inside `<noscript>` | Replaces the interactive workspace with a static warning in English, Russian, and Kazakh. |
 
 ### Buttons
 

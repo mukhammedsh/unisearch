@@ -22,6 +22,7 @@ All notable changes to UniSearch are documented here.
 
 ### Fixed
 
+- Show how to enable JavaScript when the catalog, university pages, comparison, or profile cannot open without it.
 - Open shared filtered catalog URLs cleanly without mixing in the recipient's saved local filters or profile study level.
 - Reset conflicting saved location, search, or availability filters when jumping directly from a university page to the catalog map so a previously selected country chip no longer hides or conflicts with the target university.
 - Keep catalog cards, map markers, and open university pages steady when background responses, late exchange rates, or reconnect events arrive without changing what is already shown, patching only updated cards in place without replaying entrance animations.

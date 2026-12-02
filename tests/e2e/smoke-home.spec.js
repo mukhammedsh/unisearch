@@ -1,6 +1,37 @@
 const { test, expect } = require("./helpers/coverage-test.cjs");
 const { markTourAsSeen } = require("./helpers/personas");
 const { openProfileTab, selectors } = require("./helpers/selectors");
+const { "common.javascript_required": englishNotice } = require("../../frontend/Localization/eng/common.json");
+const { "common.javascript_required": kazakhNotice } = require("../../frontend/Localization/kaz/common.json");
+const { "common.javascript_required": russianNotice } = require("../../frontend/Localization/rus/common.json");
+
+test.describe("with JavaScript disabled", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("interactive pages replace the workspace with a readable warning", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    for (const url of ["/", "/compare.html", "/profile.html", "/university.html?id=mit-usa-cambridge"]) {
+      await page.goto(url);
+
+      const notice = page.getByRole("main");
+      await expect(notice.locator("p[lang=en]")).toHaveText(englishNotice);
+      await expect(notice.locator("p[lang=ru]")).toHaveText(russianNotice);
+      await expect(notice.locator("p[lang=kk]")).toHaveText(kazakhNotice);
+      await expect(notice).toBeInViewport();
+      await expect(page.locator("body > main")).toBeHidden();
+      await expect(page.locator("#siteInitialLoader")).toBeHidden();
+    }
+  });
+
+  test("informational pages stay readable", async ({ page }) => {
+    for (const url of ["/guide.html", "/about.html", "/privacy.html", "/terms.html"]) {
+      await page.goto(url);
+
+      await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeVisible();
+      await expect(page.locator(".javascript-notice")).toHaveCount(0);
+    }
+  });
+});
 
 test("root page opens the university catalog as the main workspace", async ({ page }) => {
   await markTourAsSeen(page);
@@ -8,6 +39,7 @@ test("root page opens the university catalog as the main workspace", async ({ pa
 
   await expect(page.locator("body")).toHaveAttribute("data-page", "universities");
   await expect(page.locator(".u-layout")).toBeVisible();
+  await expect(page.locator(".javascript-notice")).toHaveCount(0);
   await expect(page.locator("#universitiesList .uni-card:not(.is-skeleton)").first()).toBeVisible();
   await expect(page.locator(".navbar-center")).toHaveCount(0);
   await expect(page.locator(".navbar-logo-link")).toHaveAttribute("href", "index.html");

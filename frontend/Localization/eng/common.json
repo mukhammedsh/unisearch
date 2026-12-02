@@ -14,6 +14,7 @@
   "admission.requirements_fit.unavailable_method": "Requirements fit score is unavailable because its meaning could not be confirmed.",
   "ai.chance": "Minimum requirements match",
   "common.close": "Close",
+  "common.javascript_required": "UniSearch needs JavaScript to work. Enable it in your browser settings, then reload this page.",
   "common.loading": "Loading",
   "common.na": "N/A",
   "common.no": "No",
