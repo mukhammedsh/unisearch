@@ -139,6 +139,13 @@
   color: var(--color-danger);
 }
 
+.compare-share__fallback-field {
+  position: fixed;
+  inset-block-start: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
 /* University cards, values, and pinned names share two columns. */
 
 .compare-reviewed__heads,

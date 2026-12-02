@@ -115,7 +115,7 @@ function legacyCopy(text) {
   const field = document.createElement("textarea");
   field.value = text;
   field.setAttribute("readonly", "");
-  field.style.cssText = "position:fixed;inset-block-start:0;opacity:0;pointer-events:none;";
+  field.className = "compare-share__fallback-field";
   document.body.append(field);
   field.select();
   try {
