@@ -359,7 +359,7 @@ function hasReviewedCostDetails(resolved) {
   return (resolved?.facts || []).some(row => ids.has(row.id) && isReviewedPublished(row) && row.applicability?.status !== "mismatched");
 }
 
-export function costFact(resolved, budgetUsd, { original = false } = {}) {
+export function costFact(resolved, budgetUsd, { original = false, budgetLabel = "" } = {}) {
   const costs = resolved?.selected_costs || {};
   const basis = costs.annual_total ? "annual_total" : costs.tuition ? "tuition" : "";
   // A program, route and level that do not go together have no price; that is not an unpublished price.
@@ -427,8 +427,7 @@ export function costFact(resolved, budgetUsd, { original = false } = {}) {
   if (cycleReferenceNote) return { status: "dated_reference", tone: "", text, links, feeStatusAction: feeStatusDepends, notes: notes.filter(Boolean), referenceNote, ...parts };
   if (!quote.usd) return { status: "not_comparable", tone: "", text, links, feeStatusAction: feeStatusDepends, notes: notes.filter(Boolean), referenceNote, ...parts };
   if (!(Number.isFinite(budgetUsd) && budgetUsd > 0)) return { status: "no_budget", tone: "", text, links, feeStatusAction: feeStatusDepends, notes: [...notes, label("budget_missing")].filter(Boolean), referenceNote, ...parts };
-  // The applicant's own budget is never rounded.
-  const budget = formatPrice(budgetUsd, "USD");
+  const budget = budgetLabel || formatPrice(budgetUsd, "USD");
   const status = quote.usd.min > budgetUsd ? "over" : quote.usd.max > budgetUsd ? "partial"
     : basis === "tuition" ? "tuition_within" : "within";
   // The published amount stays neutral; only the comparison with the applicant's budget carries a status colour.
@@ -591,26 +590,26 @@ function fundingRow(resolved, shownTerms, { onCostsTab = false } = {}) {
 /**
  * @param {object|null} resolved The admissions-context response; nothing is rendered without a selected route.
  * @param {"deadlines"|"finance"} tab The tab whose answers lead it.
- * @param {{budgetUsd?: number, profileExamIds?: string[], now?: Date}} [options]
+ * @param {{budgetUsd?: number, budgetLabel?: string, profileExamIds?: string[], now?: Date}} [options]
  * @returns {string} The answers block as HTML, or "".
  */
-export function renderTabAnswers(resolved, tab, { budgetUsd, profileExamIds = [], now = new Date() } = {}) {
+export function renderTabAnswers(resolved, tab, { budgetUsd, budgetLabel, profileExamIds = [], now = new Date() } = {}) {
   if (!resolved?.selected_route) return "";
   const shownTerms = new Set(resolved.context?.study_level === "undergraduate" ? ["foundation"] : []);
   // The dates table below explains the round names, so the answer above it does not repeat those terms.
   const rows = tab === "deadlines" ? [row("deadline", { ...deadlineFact(resolved, now, { profileExamIds }), terms: [] }, "", shownTerms)]
-    : [row("cost", costFact(resolved, budgetUsd), "", shownTerms), applicationFeeRow(resolved), fundingRow(resolved, shownTerms, { onCostsTab: true })];
+    : [row("cost", costFact(resolved, budgetUsd, { budgetLabel }), "", shownTerms), applicationFeeRow(resolved), fundingRow(resolved, shownTerms, { onCostsTab: true })];
   return `<section class="admissions-key-facts admissions-key-facts--tab" data-tab-answers="${tab}" aria-label="${escapeHtmlAttr(label("title"))}">
     <dl class="admissions-key-facts__list">${rows.join("")}</dl></section>`;
 }
 
 /**
  * @param {object|null} resolved The admissions-context response; nothing is rendered without a selected route.
- * @param {{budgetUsd?: number, profileExamIds?: string[], now?: Date, applicationUrl?: string,
+ * @param {{budgetUsd?: number, budgetLabel?: string, profileExamIds?: string[], now?: Date, applicationUrl?: string,
  *   profile?: {languages?: Array<object>}}} [options] `profile` is the API profile, read for the native language and English tests.
  * @returns {string} The key-facts block as HTML, or "".
  */
-export function renderAdmissionsKeyFacts(resolved, { budgetUsd, profileExamIds = [], now = new Date(), applicationUrl = "", profile = {}, returnRoute = null } = {}) {
+export function renderAdmissionsKeyFacts(resolved, { budgetUsd, budgetLabel, profileExamIds = [], now = new Date(), applicationUrl = "", profile = {}, returnRoute = null } = {}) {
   if (!resolved?.selected_route) return "";
   // A separate grant application is read on its own, so the block says so and offers the admission path it was opened from.
   const supportNotice = resolved.selected_route.classification === "financial_support_application"
@@ -630,7 +629,7 @@ export function renderAdmissionsKeyFacts(resolved, { budgetUsd, profileExamIds =
       ${credentialRow(resolved)}
       ${applyRow(resolved, applicationUrl)}
       ${row("deadline", brief(deadlineFact(resolved, now, { profileExamIds })), open("tab-deadlines", "open_deadlines"), shownTerms)}
-      ${row("cost", costBrief(costFact(resolved, budgetUsd)), open("tab-finance", "open_finance"), shownTerms)}
+      ${row("cost", costBrief(costFact(resolved, budgetUsd, { budgetLabel })), open("tab-finance", "open_finance"), shownTerms)}
       ${applicationFeeRow(resolved)}
       ${fundingRow(resolved, shownTerms)}
     </dl>

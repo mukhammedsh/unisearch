@@ -14,6 +14,7 @@ const { sectionMinimumsText } = await import("../../frontend/javascript/pages/un
 const { glossaryTerms, termsForRoute } = await import("../../frontend/javascript/pages/university/admissions-glossary.js");
 const { costFact, deadlineFact, fundingFact, minimumChecklist, renderAdmissionsKeyFacts } = await import("../../frontend/javascript/pages/university/admissions-key-facts.js");
 const { checklistItems, costCard, deadlineCard } = await import("../../frontend/javascript/pages/university/overview-summary.js");
+const { clearProfile, formatSavedBudget, loadProfileForApi, saveProfile } = await import("../../frontend/javascript/utils/persistence.js");
 await initTestI18n(i18n);
 setLanguage("eng", { emit: false });
 
@@ -201,11 +202,20 @@ test("a price that depends on the fee status offers a button to the field, and t
   assert.deepEqual(termsForRoute(terms, null), terms);
 });
 
-test("the Russian budget comparison reads as a comparison with the reader's budget, not as an amount over it", () => {
+test("the Russian budget comparison shows the saved amount and currency while calculating in USD", () => {
   setLanguage("rus", { emit: false });
   try {
+    saveProfile({ budget: 23000, budgetCurrency: "KZT" });
+    const budgetUsd = loadProfileForApi().budget;
+    assert.ok(budgetUsd > 0 && budgetUsd < 23000);
     const quote = { min: 40000, max: 40000, currency: "USD", period: "2027", billing_period: "academic_year", annual_comparable: true,
       fee_statuses: [], fee_status_match: "not_required", usd: { min: 40000, max: 40000 } };
-    assert.match(costFact({ selected_costs: { annual_total: quote } }, 5000).flag.text, /^Дороже вашего бюджета \(/);
-  } finally { setLanguage("eng", { emit: false }); }
+    const resolved = { selected_costs: { annual_total: quote } };
+    const result = costFact(resolved, budgetUsd, { budgetLabel: formatSavedBudget() });
+    assert.equal(result.status, "over");
+    assert.match(result.flag.text, /^Дороже вашего бюджета \(23[,\s]000\s₸\)$/);
+  } finally {
+    clearProfile();
+    setLanguage("eng", { emit: false });
+  }
 });
