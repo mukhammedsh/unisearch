@@ -17,6 +17,7 @@ All notable changes to UniSearch are documented here.
 
 ### Changed
 
+- Update accessibility, support, security, and code-of-conduct contact links to unisearch.sup@gmail.com.
 - Make settings easier to scan with clearer category headings, consistent spacing, and subtle lines below the header and between groups. Keep the exchange-rate note close to price display and give clear and reset actions visible buttons. Clarify where mobile filters scroll.
 
 - Add a little space between the profile categories on desktop so the list is easier to scan.
