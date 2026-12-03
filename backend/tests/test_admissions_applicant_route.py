@@ -43,7 +43,7 @@ class ApplicantRouteImpliedByRouteTests(unittest.TestCase):
     def test_imperial_first_year_mappings_run_with_only_option_and_route_selected(self):
         records = [row for row in admissions_catalog.get_minimum_records(IMPERIAL).values()
                    if (row.get("scope") or {}).get("applicant_routes") == ["first_year"]]
-        self.assertEqual(5, len(records))
+        self.assertEqual(6, len(records))
         institution = admissions_catalog.get_institution(IMPERIAL)
         options = {option["id"]: option for option in institution["study_options"]}
         routes = {route["id"]: route for route in institution["application_routes"]}
