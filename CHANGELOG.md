@@ -9,6 +9,7 @@ All notable changes to UniSearch are documented here.
 
 ### Changed
 - Browse Settings by category on any screen. Phones and tablets show one screen at a time, and wider windows keep the category list beside the selected settings. Accessibility has a person-shaped icon.
+- Match the spacing and background of desktop settings to the profile.
 
 ### Fixed
 - Keep accessibility setting labels readable on phones when their dropdowns expand to full width.

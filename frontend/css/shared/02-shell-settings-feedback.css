@@ -669,7 +669,6 @@ dialog.ui-dialog--settings {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: var(--space-3);
-  background: var(--surface-soft);
 }
 
 .settings-menu__list {
@@ -718,6 +717,22 @@ dialog.ui-dialog--settings {
   display: none;
 }
 
+@media (min-width: 901px) {
+  .settings-layout {
+    column-gap: var(--space-4);
+  }
+
+  .settings-menu__list {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .settings-menu__item {
+    font-size: var(--text-base);
+    font-weight: var(--font-weight-medium);
+  }
+}
+
 .settings-list {
   display: flex;
   flex-direction: column;
@@ -738,7 +753,6 @@ dialog.ui-dialog--settings {
 
 .ui-dialog--settings > .ui-dialog__header {
   padding-block-end: var(--space-2);
-  border-block-end: 1px solid var(--line-faint);
 }
 
 .settings-row {
@@ -1195,6 +1209,7 @@ html.is-reordering-drag :where(button, [data-drag-handle]) {
 
   .ui-dialog--settings > .ui-dialog__header {
     padding-block-start: calc(var(--space-2) + env(safe-area-inset-top, 0px));
+    border-block-end: 1px solid var(--line-faint);
   }
 
   .ui-dialog--settings .ui-dialog__title {
@@ -1216,10 +1231,6 @@ html.is-reordering-drag :where(button, [data-drag-handle]) {
     margin-inline: auto;
     padding-inline: var(--space-4);
     padding-block-end: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
-  }
-
-  .settings-menu {
-    background: transparent;
   }
 
   .settings-menu__list > li + li {

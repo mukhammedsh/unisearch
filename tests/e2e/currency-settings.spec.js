@@ -31,6 +31,8 @@ test.describe("Settings Modal — Multi-Currency Controls", () => {
       const content = modal.getByRole("region");
       const appearance = menu.getByRole("button", { name: "Appearance" });
       const browsing = menu.getByRole("button", { name: "Browsing" });
+      await expect(menu.getByRole("list")).toHaveCSS("row-gap", "8px");
+      await expect(menu).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
       await expect(appearance).toHaveAttribute("aria-current", "true");
       await expect(content).toHaveAccessibleName("Appearance");
       const menuBox = await menu.boundingBox();
