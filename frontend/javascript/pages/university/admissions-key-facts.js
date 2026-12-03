@@ -623,7 +623,7 @@ export function renderAdmissionsKeyFacts(resolved, { budgetUsd, budgetLabel, pro
   // year does not need the Foundation term its shared route name carries.
   const shownTerms = new Set(resolved.context?.study_level === "undergraduate" ? ["foundation"] : []);
   return `<section class="admissions-key-facts" data-admissions-key-facts aria-labelledby="admissionsKeyFactsTitle">
-    <h3 id="admissionsKeyFactsTitle">${escapeHtml(label("title"))}</h3>${supportNotice}
+    <h2 id="admissionsKeyFactsTitle">${escapeHtml(label("title"))}</h2>${supportNotice}
     <dl class="admissions-key-facts__list">
       ${requirementsRow(resolved, cycleAction, shownTerms, profile)}
       ${credentialRow(resolved)}

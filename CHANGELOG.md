@@ -32,6 +32,7 @@ All notable changes to UniSearch are documented here.
 
 ### Fixed
 
+- Fix WCAG 2.2 accessibility issues found across the catalog, map, and university pages: add accessible names to map clusters, align map pin and action link labels with visible text, raise catalog rank tooltip and compare chip target sizes to 24 px, and use semantic heading levels on cards and university tabs.
 - Remove Yale’s incorrect GPA cutoff and keep unconfirmed admissions figures and costs out of applicant comparisons and personalized recommendations.
 - Clarify that the higher application fee is the total amount due.
 - Label reference prices when the selected entry year lacks a confirmed cost and omit the budget verdict for those prices.

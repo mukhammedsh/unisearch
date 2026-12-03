@@ -16,7 +16,7 @@ UniSearch is a responsive web application intended for desktop and mobile browse
 
 ## Known limitations
 
-We have not documented a comprehensive accessibility audit of the whole site, and we cannot claim that every page or workflow conforms to WCAG. Automated checks cover selected interface areas only. Accessibility issues may remain in particular pages, controls, languages, or browser and assistive-technology combinations.
+Automated WCAG 2.2 AA (`axe-core`) and keyboard-navigation checks cover the catalog (list, map, compare tray, filters, settings), university detail tabs, comparison view, applicant profile, and information pages across light, dark, and higher-contrast modes. Automated checks do not guarantee full conformance across every assistive technology or screen-reader combination; accessibility issues may remain in untested flows, languages, or browser combinations.
 
 ## Report an accessibility barrier
 

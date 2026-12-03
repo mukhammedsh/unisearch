@@ -303,6 +303,8 @@
   "universities.cost.reference_short": "ориентир",
   "universities.cost.study_years": "Годы обучения: {years}",
   "universities.cost.whole_program": "за всю программу",
+  "universities.map_cluster.count_aria": "{count} университетов",
+  "universities.map_cluster.place_aria": "{place}, {count} университетов",
   "universities.map_controls.osm_contributors": "участники OpenStreetMap",
   "universities.map_controls.osm_short": "OpenStreetMap",
   "universities.map_controls.zoom_in": "Приблизить",

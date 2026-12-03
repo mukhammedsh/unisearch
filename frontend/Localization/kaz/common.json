@@ -303,6 +303,8 @@
   "universities.cost.reference_short": "бағдар",
   "universities.cost.study_years": "Оқу жылдары: {years}",
   "universities.cost.whole_program": "толық бағдарлама үшін",
+  "universities.map_cluster.count_aria": "{count} университет",
+  "universities.map_cluster.place_aria": "{place}, {count} университет",
   "universities.map_controls.osm_contributors": "OpenStreetMap қатысушылары",
   "universities.map_controls.osm_short": "OpenStreetMap",
   "universities.map_controls.zoom_in": "Үлкейту",

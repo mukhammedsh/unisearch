@@ -303,6 +303,8 @@
   "universities.cost.reference_short": "reference",
   "universities.cost.study_years": "Years of study: {years}",
   "universities.cost.whole_program": "for the whole program",
+  "universities.map_cluster.count_aria": "{count} universities",
+  "universities.map_cluster.place_aria": "{place}, {count} universities",
   "universities.map_controls.osm_contributors": "OpenStreetMap contributors",
   "universities.map_controls.osm_short": "OpenStreetMap",
   "universities.map_controls.zoom_in": "Zoom in",

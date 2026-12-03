@@ -223,9 +223,19 @@ export function renderMapMarkerIconHtml(mapLabel) {
 export function renderMapClusterIconHtml(label, childCount) {
   const icon = renderMapMarkerSvg();
   if (label) {
-    return html`<span class="map-cluster-pill" aria-hidden="true">${raw(icon)}<span class="map-cluster-pill__place">${label.text}</span><span class="ui-counter ui-counter--accent">${label.count}</span></span>`;
+    const ariaText = tFormat(
+      "universities.map_cluster.place_aria",
+      { place: label.text, count: childCount },
+      "{place}, {count} universities",
+    );
+    return html`<span class="map-cluster-pill" aria-hidden="true">${raw(icon)}<span class="map-cluster-pill__place">${label.text}</span><span class="ui-counter ui-counter--accent">${label.count}</span></span><span class="sr-only">${ariaText}</span>`;
   }
-  return html`<span class="map-cluster-count" aria-hidden="true">${raw(icon)}${childCount}</span>`;
+  const ariaText = tFormat(
+    "universities.map_cluster.count_aria",
+    { count: childCount },
+    "{count} universities",
+  );
+  return html`<span class="map-cluster-count" aria-hidden="true">${raw(icon)}${childCount}</span><span class="sr-only">${ariaText}</span>`;
 }
 
 /**
@@ -583,7 +593,10 @@ export function buildUniversityMarker(L, item, index, deps) {
   marker.on("add", () => {
     const iconEl = typeof marker.getElement === "function" ? marker.getElement() : null;
     if (!iconEl) return;
-    if (fullName) iconEl.setAttribute("aria-label", fullName);
+    const markerAriaLabel = mapLabel && fullName && !fullName.toLowerCase().includes(mapLabel.toLowerCase())
+      ? `${mapLabel} — ${fullName}`
+      : (fullName || mapLabel);
+    if (markerAriaLabel) iconEl.setAttribute("aria-label", markerAriaLabel);
     if (iconEl.dataset?.mapTooltipBound === "1") return;
     if (iconEl.dataset) iconEl.dataset.mapTooltipBound = "1";
     iconEl.addEventListener("keydown", (event) => {
