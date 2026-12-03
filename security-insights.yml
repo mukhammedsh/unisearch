@@ -25,7 +25,7 @@ project:
     bug-bounty-available: false
     contact:
       name: UniSearch security team
-      email: info@unisearch.study
+      email: unisearch.sup@gmail.com
       primary: true
     policy: https://github.com/mukhammedsh/unisearch/security/policy
     comment: Private GitHub vulnerability reporting is preferred; email is an alternative.

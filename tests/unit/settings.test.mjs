@@ -102,6 +102,10 @@ describe('settings.js', () => {
 
   test('accessibility reset restores system defaults and preserves other settings', () => {
     setSettingValue(SETTING_OPEN_UNIVERSITIES_NEW_TAB, true);
+    setSettingValue(SETTING_REDUCED_MOTION, 'normal');
+    setSettingValue(SETTING_MORE_CONTRAST, 'normal');
+    assert.equal(getSettingValue(SETTING_REDUCED_MOTION), 'normal');
+    assert.equal(getSettingValue(SETTING_MORE_CONTRAST), 'normal');
     setSettingValue(SETTING_REDUCED_MOTION, 'reduce');
     setSettingValue(SETTING_MORE_CONTRAST, 'more');
     setSettingValue(SETTING_UNDERLINE_LINKS, true);

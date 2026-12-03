@@ -24,13 +24,13 @@ export const SETTINGS_DEFINITIONS = [
     key: SETTING_REDUCED_MOTION,
     type: "select",
     defaultValue: "system",
-    options: ["system", "reduce"],
+    options: ["system", "normal", "reduce"],
   },
   {
     key: SETTING_MORE_CONTRAST,
     type: "select",
     defaultValue: "system",
-    options: ["system", "more"],
+    options: ["system", "normal", "more"],
   },
   {
     key: SETTING_UNDERLINE_LINKS,

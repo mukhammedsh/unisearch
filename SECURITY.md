@@ -14,7 +14,7 @@ We provide security updates for the following versions of UniSearch:
 We take the security of UniSearch seriously. If you believe you have found a security vulnerability, please do NOT create a public issue. Instead, please report it through one of the following channels:
 
 1. **GitHub Private Vulnerability Reporting:** Please use the [Private Vulnerability Reporting](https://github.com/mukhammedsh/unisearch/security/advisories/new) feature on GitHub. This is the preferred method as it allows us to discuss and fix the issue privately.
-2. **Email:** You can also contact us at [info@unisearch.study](mailto:info@unisearch.study).
+2. **Email:** You can also contact us at [unisearch.sup@gmail.com](mailto:unisearch.sup@gmail.com).
 
 ### Response Timeline SLAs
 * **Initial Acknowledgment:** Within **48 hours** of report receipt.

@@ -1072,14 +1072,12 @@ body[data-page="university"],
   color: var(--interaction-active-text);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  :where(html:not([data-reduced-motion])) .d-gallery-preview::after {
-    transition: opacity var(--motion-fast) var(--motion-ease-standard);
-  }
+:where(html:not([data-reduced-motion])) .d-gallery-preview::after {
+  transition: opacity var(--motion-fast) var(--motion-ease-standard);
+}
 
-  :where(html:not([data-reduced-motion])) :is(.d-gallery-button, .d-cover-back, .d-cover-map-link, .d-cover-map-recenter, .d-cover-map-pin) {
-    transition: background-color var(--motion-fast) var(--motion-ease-standard);
-  }
+:where(html:not([data-reduced-motion])) :is(.d-gallery-button, .d-cover-back, .d-cover-map-link, .d-cover-map-recenter, .d-cover-map-pin) {
+  transition: background-color var(--motion-fast) var(--motion-ease-standard);
 }
 
 :where(html[data-reduced-motion]) .d-loading.is-visible {

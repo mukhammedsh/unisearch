@@ -15,8 +15,17 @@
     const rows = Array.isArray(saved) ? saved : [];
     const settings = new Map(rows.filter((row) => row?.key).map((row) => [row.key, row.value]));
     const root = document.documentElement;
-    root.toggleAttribute("data-reduced-motion", reducedMotion?.matches || settings.get("reduced_motion") === "reduce");
-    root.toggleAttribute("data-more-contrast", moreContrast?.matches || settings.get("more_contrast") === "more");
+    const motionPref = settings.get("reduced_motion");
+    const contrastPref = settings.get("more_contrast");
+    const isReducedMotion = motionPref === "reduce"
+      ? true
+      : (motionPref === "normal" ? false : Boolean(reducedMotion?.matches));
+    const isMoreContrast = contrastPref === "more"
+      ? true
+      : (contrastPref === "normal" ? false : Boolean(moreContrast?.matches));
+    root.toggleAttribute("data-reduced-motion", isReducedMotion);
+    root.toggleAttribute("data-motion-allow", motionPref === "normal");
+    root.toggleAttribute("data-more-contrast", isMoreContrast);
     root.toggleAttribute("data-underline-links", settings.get("underline_links") === true);
   }
 

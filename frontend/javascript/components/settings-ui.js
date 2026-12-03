@@ -17,6 +17,9 @@ import {
   SETTING_STORE_RECENT_UNIVERSITIES,
   SETTING_PREFERRED_CURRENCY,
   SETTING_CURRENCY_DISPLAY,
+  SETTING_REDUCED_MOTION,
+  SETTING_MORE_CONTRAST,
+  SETTING_UNDERLINE_LINKS,
   getSettingValue,
   readSettingsArray,
   resetSettingsToDefaults,
@@ -361,6 +364,16 @@ export function initSettingsUI() {
       : t("settings.option.store_recent.clear", "Clear history");
   };
 
+  const syncResetAccessibilityBtn = () => {
+    const btn = findInModal("resetAccessibilitySettings");
+    if (!btn || !(btn instanceof HTMLButtonElement)) return;
+    const isDefault =
+      getSettingValue(SETTING_REDUCED_MOTION) === "system" &&
+      getSettingValue(SETTING_MORE_CONTRAST) === "system" &&
+      getSettingValue(SETTING_UNDERLINE_LINKS) !== true;
+    btn.disabled = isDefault;
+  };
+
   let importController = null;
   const syncAll = () => {
     syncSettingsInputs();
@@ -368,12 +381,17 @@ export function initSettingsUI() {
     syncRatesAttribution();
     syncPricePreview();
     syncClearRecentBtn();
+    syncResetAccessibilityBtn();
     importController?.syncSummary();
   };
 
   importController = createImportController({ findInModal, onApplied: syncAll });
   bindSettingsActionButtons({ modal, findInModal, syncAll, syncClearRecentBtn });
-  findInModal("resetAccessibilitySettings")?.addEventListener("click", resetAccessibilitySettings);
+  findInModal("resetAccessibilitySettings")?.addEventListener("click", () => {
+    resetAccessibilitySettings();
+    syncResetAccessibilityBtn();
+    showToast(t("settings.accessibility.reset_success", "Accessibility settings restored to defaults."), "success");
+  });
 
   writeSettingsArray(readSettingsArray());
   syncAll();
@@ -414,7 +432,11 @@ export function initSettingsUI() {
     });
   });
 
-  window.addEventListener("settingsChanged", () => { syncSettingsInputs(); syncPricePreview(); });
+  window.addEventListener("settingsChanged", () => {
+    syncSettingsInputs();
+    syncPricePreview();
+    syncResetAccessibilityBtn();
+  });
   window.addEventListener("themeChanged", syncThemeInputs);
   window.addEventListener("currencyChanged", syncPricePreview);
   window.addEventListener("currencyRatesStatusUpdated", () => { syncRatesAttribution(); syncPricePreview(); });

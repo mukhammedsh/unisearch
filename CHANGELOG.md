@@ -5,7 +5,7 @@ All notable changes to UniSearch are documented here.
 ## 10.11.4 (2026-12-02) - University discovery, video galleries, and interface improvements
 
 ### Added
-- Add accessibility settings for reduced motion, higher contrast, and underlined text links, plus a footer link to accessibility help.
+- Add accessibility settings for motion (follow device, standard, or reduced), contrast (follow device, standard, or higher contrast with stronger text and control outlines), and underlined text links, plus a footer link to accessibility help.
 - Show sourced enrolment figures for six Kazakhstan universities, with clear labels for approximate totals and lower bounds.
 - Show the test, English requirement and UCAS application in the Computing BEng checklist at Imperial College London.
 

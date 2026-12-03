@@ -656,8 +656,9 @@ p.ui-dialog__body {
   padding: 0 var(--space-2) var(--space-5);
 }
 
-.settings-group-title {
-  margin-block: var(--space-3);
+.settings-group {
+  display: flex;
+  flex-direction: column;
 }
 
 .ui-dialog--settings > .ui-dialog__header {
@@ -938,6 +939,7 @@ html.is-reordering-drag :where(button, [data-drag-handle]) {
 
 .settings-row:last-of-type,
 .settings-row:has(+ .settings-section-title),
+.settings-row:has(+ .settings-group),
 .settings-row:has(+ .settings-attribution) {
   border-bottom: none;
 }
@@ -996,7 +998,8 @@ html.is-reordering-drag :where(button, [data-drag-handle]) {
   line-height: var(--leading-tight);
 }
 
-.settings-section-title:not(:first-child) {
+.settings-section-title:not(:first-child),
+.settings-group:not(:first-child) > .settings-section-title {
   margin-block-start: var(--space-2);
   border-block-start: 1px solid var(--line-faint);
 }

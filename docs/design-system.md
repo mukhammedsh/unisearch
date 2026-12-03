@@ -394,9 +394,9 @@ Raw numeric z-indices outside `[-1, 0, 1, 2]` are strictly forbidden and guarded
 
 ## Color and Theme Rules
 
-Accessibility preferences are stored with the other local settings and applied before first paint. Use the existing semantic color tokens for higher contrast and preserve the system palette in forced-colors mode. Underline links in running text and include standalone reading links in the shared link preference.
+Accessibility preferences are stored with the other local settings and applied before first paint. Motion and contrast each support three choices (follow device, standard, or reduced motion / higher contrast). Higher contrast strengthens secondary text without flattening heading hierarchy, adds visible outlines to inputs, buttons, switches, chips, and cards, and preserves the system palette in forced-colors mode. Underline links in running text and include standalone reading links (without underlining button-styled pills) in the shared link preference.
 
-For new motion, keep a usable static state and let CSS use the effective `data-reduced-motion` attribute. Use `prefersReducedMotion()` for motion controlled by JavaScript. The effective mode combines the reader's site and device preferences.
+For new motion, keep a usable static state and let CSS use the effective `data-reduced-motion` attribute. Use `prefersReducedMotion()` for motion controlled by JavaScript. The effective mode resolves the reader's site choice before falling back to the device preference.
 
 - Light theme should be bright but not pure-white everywhere: `var(--bg)` and `var(--bg-soft)` create the page base.
 - Dark theme should use true dark neutral surfaces, not inverted light styles.

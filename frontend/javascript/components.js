@@ -167,29 +167,39 @@ const LAYOUT_HTML = `
         </select>
       </article>
 
-      <section aria-labelledby="settingsAccessibilityTitle">
-        <h3 id="settingsAccessibilityTitle" class="settings-group-title" data-i18n="settings.accessibility.title">Accessibility</h3>
-        <div class="settings-row">
-          <label id="settingReducedMotionLabel" for="settingReducedMotion" data-i18n="settings.accessibility.motion">Motion</label>
+      <section class="settings-group" aria-labelledby="settingsAccessibilityTitle">
+        <h3 id="settingsAccessibilityTitle" class="settings-section-title" data-i18n="settings.accessibility.title">Accessibility</h3>
+        <article class="settings-row" data-setting-key="${SETTING_REDUCED_MOTION}">
+          <div class="settings-copy">
+            <label id="settingReducedMotionLabel" class="settings-copy__title" for="settingReducedMotion" data-i18n="settings.accessibility.motion">Motion</label>
+          </div>
           <select id="settingReducedMotion" class="ui-select ui-select--sm settings-select" data-setting-input="${SETTING_REDUCED_MOTION}" aria-labelledby="settingReducedMotionLabel">
             <option value="system" data-i18n="settings.accessibility.system">Follow device</option>
+            <option value="normal" data-i18n="settings.accessibility.motion_standard">Standard</option>
             <option value="reduce" data-i18n="settings.accessibility.reduce">Reduce motion</option>
           </select>
-        </div>
-        <div class="settings-row">
-          <label id="settingMoreContrastLabel" for="settingMoreContrast" data-i18n="settings.accessibility.contrast">Contrast</label>
+        </article>
+        <article class="settings-row" data-setting-key="${SETTING_MORE_CONTRAST}">
+          <div class="settings-copy">
+            <label id="settingMoreContrastLabel" class="settings-copy__title" for="settingMoreContrast" data-i18n="settings.accessibility.contrast">Contrast</label>
+          </div>
           <select id="settingMoreContrast" class="ui-select ui-select--sm settings-select" data-setting-input="${SETTING_MORE_CONTRAST}" aria-labelledby="settingMoreContrastLabel">
             <option value="system" data-i18n="settings.accessibility.system">Follow device</option>
+            <option value="normal" data-i18n="settings.accessibility.contrast_standard">Standard</option>
             <option value="more" data-i18n="settings.accessibility.more">Higher contrast</option>
           </select>
-        </div>
-        <div class="settings-row settings-row--switch">
+        </article>
+        <article class="settings-row settings-row--switch settings-row--recent" data-setting-key="${SETTING_UNDERLINE_LINKS}">
           <label class="settings-switch" for="settingUnderlineLinks">
-            <span class="settings-copy__title" data-i18n="settings.accessibility.underline">Underline text links</span>
+            <span class="settings-copy">
+              <span class="settings-copy__title" data-i18n="settings.accessibility.underline">Underline text links</span>
+            </span>
             <input id="settingUnderlineLinks" class="ui-switch" type="checkbox" role="switch" data-setting-input="${SETTING_UNDERLINE_LINKS}" />
           </label>
-        </div>
-        <button class="ui-btn ui-btn--sm" id="resetAccessibilitySettings" type="button" data-i18n="settings.accessibility.reset">Reset accessibility settings</button>
+          <div class="settings-subaction">
+            <button class="ui-btn ui-btn--sm ui-btn--subtle" id="resetAccessibilitySettings" type="button" data-i18n="settings.accessibility.reset">Reset accessibility settings</button>
+          </div>
+        </article>
       </section>
 
       <h3 class="settings-section-title" data-i18n="settings.section.browsing">Browsing</h3>

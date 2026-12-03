@@ -640,11 +640,9 @@ main {
   width: 100%;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  /* Use backwards-only fill so .d-card releases its transform after entering and never traps position: fixed descendants. */
-  :where(html:not([data-reduced-motion])) .d-card.is-mounted:not(.is-cover-entered) {
-    animation: detail-enter var(--motion-slow) var(--motion-ease-enter) backwards;
-  }
+/* Use backwards-only fill so .d-card releases its transform after entering and never traps position: fixed descendants. */
+:where(html:not([data-reduced-motion])) .d-card.is-mounted:not(.is-cover-entered) {
+  animation: detail-enter var(--motion-slow) var(--motion-ease-enter) backwards;
 }
 
 a {
@@ -653,23 +651,88 @@ a {
 }
 
 :root[data-more-contrast] {
-  --text-muted: var(--text);
-  --line: var(--text);
-  --line-strong: var(--text);
+  --text-muted: #2D3440;
+  --accent: #084452;
+  --accent-text: #073A47;
+  --line: #4A5260;
+  --line-strong: #1F2630;
+  --line-faint: #636B78;
   --focus-ring: var(--text);
 }
 
-[data-more-contrast] :is(.ui-input:not(.ui-input-composite > .ui-input), .ui-select, .ui-input-composite, .custom-select-trigger) {
+:root[data-theme="dark"][data-more-contrast] {
+  --text-muted: #CDD5DF;
+  --accent: #258DA1;
+  --accent-text: #8BE0F0;
+  --line: #94A0AE;
+  --line-strong: #DCE3EC;
+  --line-faint: #6B7685;
+  --focus-ring: var(--text);
+}
+
+[data-more-contrast] :is(
+  .uni-card,
+  .u-filter-card,
+  .ui-dialog,
+  .custom-options,
+  .d-card,
+  .compare-uni-card,
+  .compare-analysis-block,
+  .u-state-card,
+  .settings-priority-item,
+  .ui-badge
+) {
+  outline: 1px solid var(--line);
+}
+
+[data-more-contrast] :is(
+  .ui-input:not(.ui-input-composite > .ui-input),
+  .ui-select,
+  .ui-input-composite,
+  .custom-select-trigger,
+  .ui-btn:not(.ui-btn--ghost, .ui-btn--primary),
+  .ui-segmented,
+  .profile-trigger-btn,
+  .d-site-link,
+  .social-links a
+) {
   outline: 1px solid var(--line-strong);
 }
 
-[data-more-contrast] :is(.ui-input:not(.ui-input-composite > .ui-input), .ui-select, .custom-select-trigger):focus-visible,
+[data-more-contrast] .ui-switch:not(:checked) {
+  background: var(--surface-soft);
+  outline: 1px solid var(--line-strong);
+}
+
+[data-more-contrast] .ui-switch:not(:checked)::before {
+  background: var(--text);
+}
+
+[data-more-contrast] :is(
+  .ui-input:not(.ui-input-composite > .ui-input),
+  .ui-select,
+  .custom-select-trigger,
+  .ui-btn:not(.ui-btn--ghost, .ui-btn--primary),
+  .ui-switch,
+  .profile-trigger-btn,
+  .d-site-link,
+  .social-links a
+):focus-visible,
 [data-more-contrast] .ui-input-composite:focus-within {
   outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 :is(.guide-doc, .about-accessibility) :is(p, li) a,
-[data-underline-links] :is(a.d-site-link, a.overview-summary__link, .about-contact-item a, .footer-legal-links a, .d-facts-sources a) {
+[data-underline-links] :is(
+  a.overview-summary__link,
+  a.u-unifit-context__link,
+  .about-contact-item a,
+  .footer-legal-links a,
+  .footer-attribution a,
+  .settings-attribution a,
+  .d-facts-sources a
+) {
   text-decoration: underline;
   text-underline-offset: 0.16em;
 }
@@ -1509,7 +1572,9 @@ dialog::backdrop {
 }
 
 @media (forced-colors: active) {
-  :root {
+  :root,
+  :root[data-more-contrast],
+  :root[data-theme="dark"][data-more-contrast] {
     --line: CanvasText;
     --line-faint: CanvasText;
     --line-strong: CanvasText;
