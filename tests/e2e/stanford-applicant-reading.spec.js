@@ -400,6 +400,7 @@ test("Stanford catalog and map retain the chosen cost basis, currency and study 
   await expect(card).toBeVisible();
   await page.locator("#settingsBtn").click();
   await expect(page.locator("#settingsModal")).toHaveAttribute("open", "");
+  await page.locator('[data-settings-section="regional"]').click();
   await select(page, "settingPreferredCurrency", "KZT");
   await select(page, "settingCurrencyDisplay", "preferred");
   await page.locator("#settingsCloseBtn").click();

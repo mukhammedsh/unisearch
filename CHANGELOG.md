@@ -2,13 +2,13 @@
 
 All notable changes to UniSearch are documented here.
 
-## 10.11.5 (2026-12-04) - Mobile settings layout
+## 10.11.5 (2026-12-04) - Settings navigation
 
 ### Added
 - Highlight UniFit preferences with a one-step tour when someone first selects UniFit sorting. The question mark in the Preferences row can reopen it anytime.
 
 ### Changed
-- Open Settings on phones to a list of categories, each with its own screen and a way back to the list.
+- Browse Settings by category on any screen. Phones and tablets show one screen at a time, and wider windows keep the category list beside the selected settings. Accessibility has a person-shaped icon.
 
 ### Fixed
 - Keep accessibility setting labels readable on phones when their dropdowns expand to full width.

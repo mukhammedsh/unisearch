@@ -2,14 +2,15 @@ import { bindDialogDismiss, closeDialog, openDialog } from "./dialog.js";
 import { t } from "../i18n.js";
 
 const historyKey = "unisearchSettings";
+const defaultSection = "appearance";
 
 /**
- * Use the same settings controls in a flat desktop dialog and a phone menu.
+ * Use the same sections in a two-pane dialog and a compact menu.
  * @param {HTMLDialogElement} modal
  * @param {() => void} prepareOpen
  */
 export function bindSettingsNavigation(modal, prepareOpen) {
-  const phone = window.matchMedia("(max-width: 640px)");
+  const compact = window.matchMedia("(max-width: 900px)");
   const list = modal.querySelector("#settingsList");
   const menu = modal.querySelector("#settingsMenu");
   const title = modal.querySelector("#settingsTitle");
@@ -29,23 +30,33 @@ export function bindSettingsNavigation(modal, prepareOpen) {
   const render = (nextSection, focus = false) => {
     const previous = section;
     section = nextSection;
-    const panel = phone.matches && panels.find((item) => item.id === `settings-section-${section}`);
-    const heading = panel ? panel.querySelector(".settings-section-title") : null;
-    const labelKey = heading?.getAttribute("data-i18n") || "settings.title";
+    const activeSection = section || (compact.matches ? "" : defaultSection);
+    const panel = panels.find((item) => item.id === `settings-section-${activeSection}`);
+    const heading = panel?.querySelector(".settings-section-title");
+    const compactDetail = compact.matches && Boolean(panel);
+    const labelKey = (compactDetail && heading?.getAttribute("data-i18n")) || "settings.title";
     title.setAttribute("data-i18n", labelKey);
-    title.textContent = t(labelKey, heading?.textContent || "Settings");
-    back.hidden = !panel;
-    menu.hidden = !phone.matches || Boolean(panel);
-    panels.forEach((item) => { item.hidden = phone.matches && item !== panel; });
+    title.textContent = t(labelKey, (compactDetail && heading?.textContent) || "Settings");
+    back.hidden = !compactDetail;
+    menu.hidden = compactDetail;
+    list.hidden = !panel && compact.matches;
+    panels.forEach((item) => { item.hidden = item !== panel; });
+    buttons.forEach((button) => {
+      if (!compact.matches && button.getAttribute("data-settings-section") === activeSection) {
+        button.setAttribute("aria-current", "true");
+      } else {
+        button.removeAttribute("aria-current");
+      }
+    });
     list.scrollTop = 0;
     if (!focus) return;
-    const previousButton = !menu.hidden && buttons.find((button) => button.getAttribute("data-settings-section") === previous);
-    (previousButton || title).focus({ preventScroll: true });
+    const previousButton = !activeSection && buttons.find((button) => button.getAttribute("data-settings-section") === previous);
+    (previousButton || (!compact.matches && heading) || title).focus({ preventScroll: true });
   };
 
-  const pushView = (nextSection) => {
+  const writeView = (nextSection, replace = false) => {
     const state = window.history.state;
-    window.history.pushState({
+    window.history[replace ? "replaceState" : "pushState"]({
       ...state,
       [historyKey]: { section: nextSection, routeIndex: state?.appRouteHistoryIndex },
     }, "");
@@ -54,10 +65,10 @@ export function bindSettingsNavigation(modal, prepareOpen) {
   const open = () => {
     if (modal.open) return;
     prepareOpen();
-    if (phone.matches && !currentEntry()) pushView("");
+    if (compact.matches && !currentEntry()) writeView("");
     render(currentEntry()?.section || "");
     openDialog(modal);
-    if (phone.matches) title.focus({ preventScroll: true });
+    if (compact.matches) title.focus({ preventScroll: true });
   };
 
   const dismiss = () => {
@@ -78,9 +89,10 @@ export function bindSettingsNavigation(modal, prepareOpen) {
   };
 
   buttons.forEach((button) => button.addEventListener("click", () => {
-    if (!phone.matches || !modal.open || dismissing) return;
-    pushView(button.getAttribute("data-settings-section"));
-    render(currentEntry().section, true);
+    if (!modal.open || dismissing) return;
+    const nextSection = button.getAttribute("data-settings-section");
+    if (compact.matches) writeView(nextSection);
+    render(nextSection, true);
   }));
   back.addEventListener("click", () => window.history.back());
   bindDialogDismiss(modal, { onDismiss: () => { void dismiss(); } });
@@ -93,16 +105,18 @@ export function bindSettingsNavigation(modal, prepareOpen) {
       return;
     }
     if (modal.open) render(entry.section, true);
-    else if (phone.matches) open();
+    else if (compact.matches) open();
   });
 
-  phone.addEventListener("change", () => {
-    if (phone.matches && modal.open && !currentEntry()) pushView("");
-    if (modal.open && modal.contains(document.activeElement) && document.activeElement !== close) {
-      render(currentEntry()?.section || "", true);
-    } else {
-      render(currentEntry()?.section || "");
+  compact.addEventListener("change", () => {
+    if (!modal.open) return;
+    if (compact.matches) {
+      const entry = currentEntry();
+      if (!entry) writeView("");
+      if (section && section !== entry?.section) writeView(section, Boolean(entry?.section));
     }
+    const focus = modal.contains(document.activeElement) && document.activeElement !== close;
+    render(section, focus);
   });
 
   render("");

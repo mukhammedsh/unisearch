@@ -15,7 +15,7 @@ for (const [layout, viewport, colorScheme] of [
     const footerLink = page.locator(".site-footer").getByRole("link", { name: "Accessibility", exact: true });
     await expect(footerLink).toHaveCSS("text-decoration-line", "none");
     await page.locator("#settingsBtn").click();
-    if (layout === "phone") await page.getByRole("button", { name: "Accessibility", exact: true }).click();
+    await page.getByRole("button", { name: "Accessibility", exact: true }).click();
 
     const group = page.getByRole("region", { name: "Accessibility", exact: true });
     const resetBtn = group.getByRole("button", { name: "Reset accessibility settings" });
@@ -65,7 +65,7 @@ for (const [layout, viewport, colorScheme] of [
     await expect(root).toHaveAttribute("data-reduced-motion", "");
 
     await page.locator("#settingsBtn").click();
-    if (layout === "phone") await page.getByRole("button", { name: "Accessibility", exact: true }).click();
+    await page.getByRole("button", { name: "Accessibility", exact: true }).click();
     await resetBtn.click();
     await expect(resetBtn).toBeDisabled();
     await expect(root).not.toHaveAttribute("data-reduced-motion", "");

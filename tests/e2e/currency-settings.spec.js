@@ -15,70 +15,69 @@ test.describe("Settings Modal — Multi-Currency Controls", () => {
     await markTourAsSeen(page);
   });
 
-  for (const [layout, width, height] of [["desktop", 1280, 900]]) {
-    for (const colorScheme of ["light", "dark"]) {
-      test(`Settings groups and clear-history action are easy to locate on ${layout} in ${colorScheme} theme`, async ({ page }) => {
-        await page.setViewportSize({ width, height });
-        await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
-        await page.addInitScript(() => {
-          localStorage.setItem("unisearch_recent_university_ids_v1", JSON.stringify(["mit-usa-cambridge"]));
-        });
-        await page.goto("/index.html?lang=eng");
-        await expect(page.locator("#siteInitialLoader")).toBeHidden();
-        await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
-        await page.locator("#settingsBtn").click();
-
-        const modal = page.locator("#settingsModal");
-        const header = modal.locator(".ui-dialog__header");
-        const settingsList = modal.locator("#settingsList");
-        const title = modal.getByRole("heading", { level: 2 });
-        const appearance = modal.getByRole("heading", { level: 3, name: "Appearance" });
-        const data = modal.getByRole("heading", { level: 3, name: "Data on this device" });
-        const backup = modal.getByRole("heading", { level: 4, name: "Backup and transfer" });
-        await expect(title).toBeVisible();
-        expect(await settingsList.evaluate(node => node.scrollTop)).toBe(0);
-        await expect(header).toHaveCSS("border-block-end-width", "1px");
-        await expect(header).toHaveCSS("border-block-end-style", "solid");
-        await expect(appearance).toHaveCSS("font-weight", "600");
-        await expect(appearance).toHaveCSS("border-block-start-width", "0px");
-        await expect(data).toHaveCSS("border-block-start-width", "1px");
-        const fontSize = heading => heading.evaluate(node => parseFloat(getComputedStyle(node).fontSize));
-        expect(await fontSize(data)).toBeGreaterThan(await fontSize(backup));
-        expect(await fontSize(title)).toBeGreaterThan(await fontSize(data));
-        const titlePosition = await title.boundingBox();
-        const appearancePosition = await appearance.boundingBox();
-        const titleInset = await appearance.evaluate(node => parseFloat(getComputedStyle(node).paddingInlineStart));
-        expect(titlePosition.x - appearancePosition.x - titleInset).toBeCloseTo(4);
-        const headerPosition = await header.boundingBox();
-        expect(appearancePosition.y).toBeCloseTo(headerPosition.y + headerPosition.height);
-        await expect(appearance).toHaveCSS("padding-block-start", "16px");
-        await expect(data).toHaveCSS("padding-block-start", "16px");
-
-        const priceRow = modal.locator('[data-setting-key="currency_display_mode"]');
-        const pricePosition = await priceRow.boundingBox();
-        const ratesPosition = await modal.locator(".settings-attribution-provider").boundingBox();
-        expect(ratesPosition.y).toBeCloseTo(pricePosition.y + pricePosition.height);
-
-        const clear = modal.locator("#settingsClearRecentBtn");
-        await expect(clear).toHaveText("Clear history (1)");
-        await expect(clear).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-        const recentRow = modal.locator('[data-setting-key="disable_recent_universities"]');
-        const historyLabel = recentRow.locator(".settings-copy__title");
-        const clearPosition = await clear.boundingBox();
-        const labelPosition = await historyLabel.boundingBox();
-        const switchPosition = await recentRow.locator(".settings-switch").boundingBox();
-        expect(clearPosition.x).toBeCloseTo(labelPosition.x);
-        expect(clearPosition.y - switchPosition.y - switchPosition.height).toBeCloseTo(8);
-        await clear.focus();
-        await clear.press("Enter");
-        await expect(clear).toBeDisabled();
-        await settingsList.evaluate(node => { node.scrollTop = node.scrollHeight; });
-        expect(await settingsList.evaluate(node => node.scrollTop)).toBeGreaterThan(0);
-        await expect(title).toBeInViewport();
-        await expect(header).toHaveCSS("border-block-end-width", "1px");
+  for (const colorScheme of ["light", "dark"]) {
+    test(`Desktop settings show one active section beside the menu in ${colorScheme} mode`, async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+      await page.addInitScript(() => {
+        localStorage.setItem("unisearch_recent_university_ids_v1", JSON.stringify(["mit-usa-cambridge"]));
       });
-    }
+      await page.goto("/index.html?lang=eng");
+      await expect(page.locator("#siteInitialLoader")).toBeHidden();
+      await page.locator("#settingsBtn").click();
+
+      const modal = page.getByRole("dialog", { name: "Settings" });
+      const menu = modal.getByRole("navigation", { name: "Settings" });
+      const content = modal.getByRole("region");
+      const appearance = menu.getByRole("button", { name: "Appearance" });
+      const browsing = menu.getByRole("button", { name: "Browsing" });
+      await expect(appearance).toHaveAttribute("aria-current", "true");
+      await expect(content).toHaveAccessibleName("Appearance");
+      const menuBox = await menu.boundingBox();
+      const contentBox = await content.boundingBox();
+      expect(menuBox.x + menuBox.width).toBeLessThanOrEqual(contentBox.x);
+      const historyLength = await page.evaluate(() => history.length);
+
+      await browsing.press("Enter");
+      await expect(content).toHaveAccessibleName("Browsing");
+      await expect(content.getByRole("heading", { name: "Browsing", exact: true })).toBeFocused();
+      await expect(browsing).toHaveAttribute("aria-current", "true");
+      await expect(appearance).not.toHaveAttribute("aria-current");
+      await expect(menu).toBeVisible();
+      expect(await page.evaluate(() => history.length)).toBe(historyLength);
+
+      const clear = content.getByRole("button", { name: /^Clear history/ });
+      await expect(clear).toHaveText("Clear history (1)");
+      await expect(clear).toBeEnabled();
+      await clear.press("Enter");
+      await expect(clear).toBeDisabled();
+      await expect(modal.getByRole("heading", { name: "Settings", exact: true })).toBeInViewport();
+    });
   }
+
+  test("Settings keep the selected section when resized to a tablet", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/index.html?lang=eng");
+    await page.locator("#settingsBtn").click();
+    const modal = page.locator("#settingsModal");
+    const menu = modal.locator("#settingsMenu");
+    const regional = menu.getByRole("button", { name: "Language & region" });
+    await regional.click();
+    await expect(modal.getByRole("region")).toHaveAccessibleName("Language & region");
+
+    await page.setViewportSize({ width: 768, height: 900 });
+    await expect(menu).toBeHidden();
+    await expect(modal.getByRole("heading", { level: 2 })).toHaveText("Language & region");
+    await page.goBack();
+    await expect(menu).toBeVisible();
+    await expect(regional).toBeFocused();
+
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await expect(menu).toBeVisible();
+    await expect(modal.getByRole("region")).toHaveAccessibleName("Appearance");
+    await modal.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(modal).toBeHidden();
+  });
 
   test("Pricing section renders with default options and handles light/dark themes and en/ru localization", async ({ page }) => {
     await page.goto("/index.html");
@@ -90,6 +89,7 @@ test.describe("Settings Modal — Multi-Currency Controls", () => {
 
     const modal = page.locator("#settingsModal");
     await expect(modal).toHaveAttribute("open", "");
+    await modal.locator('[data-settings-section="regional"]').click();
     const ratesStatus = modal.locator("#currencyRatesStatus");
     await expect(ratesStatus).toBeVisible();
     await expect(ratesStatus).toHaveText(/^(Updated: |Offline rates from ).+\d{4}/);
@@ -144,6 +144,7 @@ test.describe("Settings Modal — Multi-Currency Controls", () => {
     await expect(uzsOptionEn).toHaveText("Uzbekistani Som (UZS, soʻm)");
 
     // --- THEME VERIFICATION (SYSTEM / LIGHT / DARK via Settings → Appearance) ---
+    await modal.locator('[data-settings-section="appearance"]').click();
     const themeSelect = modal.locator('[data-theme-input="theme_preference"]');
     await expect(themeSelect).toBeAttached();
 
@@ -187,17 +188,18 @@ test.describe("Settings Modal — Multi-Currency Controls", () => {
     // Switch to Russian
     await switchLanguage(page, "rus");
 
+    await modal.locator('[data-settings-section="regional"]').click();
     const currencyTitleRu = modal.locator('[data-setting-key="preferred_currency"]').getByRole("heading", { level: 4 });
     await expect(currencyTitleRu).toHaveText("Предпочитаемая валюта");
 
     const displayTitleRu = modal.locator('[data-setting-key="currency_display_mode"]').getByRole("heading", { level: 4 });
     await expect(displayTitleRu).toHaveText("Отображение цен");
 
-    const appearanceSectionRu = modal.getByRole("heading", { level: 3, name: "Оформление" });
+    const appearanceSectionRu = modal.getByRole("button", { name: "Оформление", exact: true });
     await expect(appearanceSectionRu).toHaveText("Оформление");
     await expect(modal.getByRole("heading", { level: 3, name: "Язык и регион" })).toBeVisible();
 
-    const themeTitleRu = modal.locator('[data-setting-key="theme_preference"]').getByRole("heading", { level: 4 });
+    const themeTitleRu = modal.locator('[data-setting-key="theme_preference"] h4');
     await expect(themeTitleRu).toHaveText("Тема");
     await expect(modal.locator("#currencyRatesStatus")).toHaveText(/^(Обновлено: |Офлайн-курсы · на ).+\d{4}/);
 
@@ -242,6 +244,7 @@ test.describe("Settings Modal — Multi-Currency Controls", () => {
     await bothOption.click();
 
     // Select dark theme so persistence is verified across reload as well.
+    await modal.locator('[data-settings-section="appearance"]').click();
     await themeTrigger.click();
     const themeDarkOption = modal.locator('[data-setting-key="theme_preference"] .custom-option[data-value="dark"]');
     await expect(themeDarkOption).toBeVisible();
@@ -335,6 +338,7 @@ test.describe("Settings Modal — Multi-Currency Controls", () => {
     await page.click("#settingsBtn");
     const modal = page.locator("#settingsModal");
     await expect(modal).toHaveAttribute("open", "");
+    await modal.locator('[data-settings-section="regional"]').click();
     const ratesStatus = modal.locator("#currencyRatesStatus");
     await expect(ratesStatus).toBeVisible();
     await expect(ratesStatus).toHaveText(/^(Updated: |Offline rates from ).+\d{4}/);
@@ -365,6 +369,7 @@ test.describe("Settings Modal — Multi-Currency Controls", () => {
     const modal = page.locator("#settingsModal");
     await expect(modal).toHaveAttribute("open", "");
 
+    await modal.locator('[data-settings-section="regional"]').click();
     const currencyRow = modal.locator('[data-setting-key="preferred_currency"]');
     await currencyRow.locator(".custom-select-trigger").click();
 
@@ -395,6 +400,7 @@ test.describe("Settings Modal — Multi-Currency Controls", () => {
     await expect(modal).toHaveAttribute("open", "");
 
     // Live price preview responds to display mode changes.
+    await modal.locator('[data-settings-section="regional"]').click();
     const preview = modal.locator("#settingsPricePreview");
     await expect(preview).toContainText("≈");
     await modal.locator('[data-setting-key="currency_display_mode"] .custom-select-trigger').click();
@@ -402,6 +408,7 @@ test.describe("Settings Modal — Multi-Currency Controls", () => {
     await expect(preview).not.toContainText("≈");
 
     // Clear history button shows count and clears recent history.
+    await modal.locator('[data-settings-section="browsing"]').click();
     const clearRecentBtn = modal.locator("#settingsClearRecentBtn");
     await expect(clearRecentBtn).toBeEnabled();
     await expect(clearRecentBtn).toContainText("2");
@@ -411,6 +418,7 @@ test.describe("Settings Modal — Multi-Currency Controls", () => {
     expect(recentAfterClear).toEqual([]);
 
     // Export JSON produces a valid UniSearch backup download.
+    await modal.locator('[data-settings-section="data"]').click();
     const [download] = await Promise.all([
       page.waitForEvent("download"),
       modal.locator("#settingsExportDataBtn").click(),
@@ -476,6 +484,7 @@ test.describe("Settings Modal — Multi-Currency Controls", () => {
     expect(savedAfterErase).toEqual([]);
 
     // Start tour closes Settings and launches the interactive catalog tour.
+    await modal.locator('[data-settings-section="browsing"]').click();
     await modal.locator("#settingsStartTourBtn").click();
     await expect(modal).not.toHaveAttribute("open", "");
     await expect(page.locator("#uTourModal")).toHaveAttribute("open", "");
