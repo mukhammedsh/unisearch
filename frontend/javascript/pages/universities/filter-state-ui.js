@@ -240,9 +240,7 @@ export function createFilterStateUi({
     };
 
     const updateSliderVisibility = () => {
-        if (el.unifitPrefsPanel) {
-            reveal(el.unifitPrefsPanel, state.sort === "uni_ai");
-        }
+        reveal(el.unifitPreferences, state.sort === "uni_ai");
         updateUnifitPrefsCount();
         if (!el.sliderContainer) return;
         if (state.sort === "uni_ai") {

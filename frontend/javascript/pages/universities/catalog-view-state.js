@@ -17,6 +17,7 @@ import {
 } from "../_shared.js";
 import { bindSavedViewSwitch } from "./saved-view.js";
 import { showUniversitiesTour } from "./tour-modals.js";
+import { bindUnifitPreferencesTip } from "./unifit-preferences-tip.js";
 import {
     buildCatalogAiSortPayload,
     buildCatalogParams,
@@ -358,6 +359,7 @@ export function createCatalogViewState({
         listenersController = new AbortController();
         const { signal } = listenersController;
         const opts = { signal };
+        const onPreferencesSortChange = bindUnifitPreferencesTip(el.unifitPreferences, signal);
 
         el.qInput?.addEventListener("input", () => {
             if (!isCurrentCatalog()) return;
@@ -402,6 +404,7 @@ export function createCatalogViewState({
             const filterControls = getFilterControls();
             filterControls.updateSliderVisibility();
             filterControls.updateMobileFilterUi();
+            onPreferencesSortChange(nextSort === "uni_ai");
             refetch();
         }, opts);
 

@@ -251,6 +251,7 @@
             </select>
           </div>
 
+          <div id="unifitPreferences" class="u-unifit-preferences" hidden>
           <details id="unifitPreferencesPanel" class="u-unifit-prefs motion-disclosure">
             <summary class="u-unifit-prefs__summary">
               <span class="u-unifit-prefs__label">
@@ -346,6 +347,18 @@
             </div>
             </div>
           </details>
+          <button id="unifitPreferencesHelp" class="ui-tooltip-trigger ui-tooltip-trigger--info u-unifit-preferences__help"
+                  type="button" aria-controls="unifitPreferencesTip" aria-expanded="false"
+                  aria-label="How to use UniFit preferences" data-i18n-aria-label="universities.unifit.prefs_help">
+            <span data-heroicon="question-mark-circle" data-icon-size="16" aria-hidden="true"></span>
+          </button>
+          <section id="unifitPreferencesTip" class="u-unifit-tip" aria-labelledby="unifitPreferencesTipTitle" hidden>
+            <h3 id="unifitPreferencesTipTitle" data-i18n="universities.unifit.prefs_tip_title">Personalize your UniFit results</h3>
+            <p data-i18n="universities.unifit.prefs_tip_body">Open Preferences to change how UniFit ranks universities. For example, choose whether hands-on learning or research matters more to you.</p>
+            <button class="ui-btn ui-btn--sm" type="button"
+                    data-i18n="universities.unifit.prefs_tip_dismiss">Got it</button>
+          </section>
+          </div>
 
           <div class="u-filter-footer" role="group" aria-label="Filter actions" data-i18n-aria-label="universities.filter.actions">
             <button id="mobileResetFilters" class="ui-btn ui-btn--lg u-filter-footer__reset" type="button" data-i18n="universities.reset">Reset</button>
