@@ -114,7 +114,7 @@ class TestIntlScoringCalibration(unittest.TestCase):
         self.assertIsNone(provided["minimum"])
         self.assertIsNone(with_tmua["overallChance"])
 
-    def test_melbourne_ib_diploma_route_reports_published_requirements_fit(self):
+    def test_melbourne_ib_diploma_route_omits_unconfirmed_requirements_fit(self):
         profile = {
             "locale": "eng",
             "budget": 60000,
@@ -124,13 +124,10 @@ class TestIntlScoringCalibration(unittest.TestCase):
             "selectedAdmissionChoices": {},
         }
         res = estimate_uni_chance(self.melbourne, profile)
-        chance = res.get("overallChance")
-        self.assertIsNotNone(chance)
-        self.assertEqual(100, chance)
-        self.assertEqual("published_requirements_met_percent", res.get("scoreMeaning"))
-        self.assertEqual(res.get("bestChoiceLabel"), "IB Diploma")
+        self.assertIsNone(res.get("overallChance"))
+        self.assertEqual("requirements_not_reviewed", res.get("reason"))
 
-    def test_tokyo_peak_a_level_route_reports_published_requirements_fit(self):
+    def test_tokyo_peak_a_level_route_omits_unconfirmed_requirements_fit(self):
         profile = {
             "locale": "eng",
             "budget": 40000,
@@ -140,13 +137,10 @@ class TestIntlScoringCalibration(unittest.TestCase):
             "selectedAdmissionChoices": {},
         }
         res = estimate_uni_chance(self.tokyo, profile)
-        chance = res.get("overallChance")
-        self.assertIsNotNone(chance)
-        self.assertEqual(100, chance)
-        self.assertEqual("published_requirements_met_percent", res.get("scoreMeaning"))
-        self.assertEqual(res.get("bestChoiceLabel"), "A-Level")
+        self.assertIsNone(res.get("overallChance"))
+        self.assertEqual("requirements_not_reviewed", res.get("reason"))
 
-    def test_toronto_a_level_route_reports_published_requirements_fit(self):
+    def test_toronto_a_level_route_omits_unconfirmed_requirements_fit(self):
         profile = {
             "locale": "eng",
             "budget": 60000,
@@ -156,11 +150,8 @@ class TestIntlScoringCalibration(unittest.TestCase):
             "selectedAdmissionChoices": {},
         }
         res = estimate_uni_chance(self.toronto, profile)
-        chance = res.get("overallChance")
-        self.assertIsNotNone(chance)
-        self.assertEqual(100, chance)
-        self.assertEqual("published_requirements_met_percent", res.get("scoreMeaning"))
-        self.assertEqual(res.get("bestChoiceLabel"), "A-Level")
+        self.assertIsNone(res.get("overallChance"))
+        self.assertEqual("requirements_not_reviewed", res.get("reason"))
 
 
 if __name__ == "__main__":

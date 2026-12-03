@@ -15592,6 +15592,9 @@
             "id": "cuhk_hkdse",
             "label": "HKDSE",
             "description": "Local undergraduate route for applicants presenting HKDSE results through the JUPAS admissions scheme.",
+            "application_cycle": "2027",
+            "verified_at": "2026-12-03",
+            "requirements_source_url": "https://admission.cuhk.edu.hk/application/jupas/minimum-university-requirements/",
             "requirements": {
               "HKDSE_CHINESE_LANGUAGE": 3,
               "HKDSE_ENGLISH_LANGUAGE": 3,
@@ -21968,9 +21971,8 @@
             "id": "yale-university-usa-new-haven_first_year",
             "label": "SAT",
             "description": "Standard first-year undergraduate route for domestic and international applicants, with review of academics, school context, essays, activities, and recommendations where required by the institution.",
-            "requirements": {
-              "GPA": 3.84
-            },
+            "requirements_note": "Yale does not set a minimum GPA for first-year applicants.",
+            "requirements_source_url": "https://admissions.yale.edu/posts/2026-09-01-what-yale-looks-for-part-1-academic-strength",
             "stats_avg": {
               "SAT": 1534,
               "ACT": 34
@@ -21980,9 +21982,6 @@
               {
                 "id": "yale-university-usa-new-haven_first_year",
                 "label": "First-Year Admission",
-                "requirements": {
-                  "GPA": 3.84
-                },
                 "funding_type": "paid",
                 "track_badge": "Paid",
                 "description": "Self-funded first-year route using the university's standard undergraduate admissions review.",
@@ -21994,9 +21993,6 @@
               {
                 "id": "yale-university-usa-new-haven_first_year_need_based",
                 "label": "First-Year Admission - Need-based Aid (Grant)",
-                "requirements": {
-                  "GPA": 3.84
-                },
                 "funding_type": "grant",
                 "track_badge": "Grant",
                 "funding_program": "Need-based Aid",

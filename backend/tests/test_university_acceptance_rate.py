@@ -12,7 +12,7 @@ class UniversityAcceptanceRateTests(unittest.TestCase):
         university = {"academics": {"acceptance_rate_percent": "20.0"}}
         self.assertEqual(_get_university_acceptance_rate(university), 20.0)
 
-    def test_averages_program_acceptance_rates(self):
+    def test_program_acceptance_rates_do_not_supply_an_institution_rate(self):
         university = {
             "academics": {
                 "programs": [
@@ -21,19 +21,7 @@ class UniversityAcceptanceRateTests(unittest.TestCase):
                 ]
             }
         }
-        self.assertEqual(_get_university_acceptance_rate(university), 20.0)
-
-    def test_ignores_programs_without_acceptance_rates(self):
-        university = {
-            "academics": {
-                "programs": [
-                    {"acceptance_rate_percent": 15.0},
-                    {},
-                    {"acceptance_rate_percent": 25.0},
-                ]
-            }
-        }
-        self.assertEqual(_get_university_acceptance_rate(university), 20.0)
+        self.assertIsNone(_get_university_acceptance_rate(university))
 
     def test_returns_none_when_acceptance_rate_is_missing(self):
         cases = [

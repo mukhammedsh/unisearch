@@ -78,6 +78,38 @@ class AdmissionsCutoverTests(unittest.TestCase):
         self.assertIn("finance", oxford)
         self.assertEqual(self.client.get(f"/universities/{OXFORD}/study-options").status_code, 404)
 
+    def test_yale_does_not_use_a_typical_gpa_as_an_admissions_minimum(self):
+        uid = "yale-university-usa-new-haven"
+        detail = self.client.get(f"/universities/{uid}").json()
+        requirement_profile = detail["admission_categories"][0]["requirement_profiles"][0]
+        self.assertNotIn("GPA", requirement_profile.get("requirements", {}))
+        self.assertIn("does not set a minimum GPA", requirement_profile["requirements_note"])
+        self.assertAlmostEqual(detail["academics"]["acceptance_rate_percent"], 3.87)
+        for gpa in (3.7, 3.9):
+            with self.subTest(gpa=gpa):
+                profile = {
+                    "gpa": gpa, "gpa_scale": 4, "studyLevel": "bachelor",
+                    "exams": [{"exam": "SAT", "score": 1520}],
+                    "languages": [{"code": "en", "kind": "native"}],
+                }
+                result = ai_scoring.estimate_uni_chance(detail, profile)
+                self.assertIsNone(result["overallChance"])
+                self.assertEqual(result["reason"], "requirements_not_reviewed")
+
+    def test_unconfirmed_legacy_figures_are_removed_from_public_calculations(self):
+        uid = "astana-medical-university-kaz-astana"
+        detail = universities.get_university_by_id(uid)
+        card = universities.to_university_card(detail)
+        self.assertTrue(card["name"])
+        self.assertNotIn("acceptance_rate_percent", detail["academics"])
+        self.assertIsNone(card["academics"]["acceptance_rate_percent"])
+        self.assertIsNone(card["finance"]["total_cost_year_usd"])
+        self.assertIsNone(detail["factors"]["social_vs_hardcore"])
+        match = ai_scoring.sort_universities_ai([detail], {"budget": 10000})[0]["matchData"]
+        self.assertIsNone(match["finalPriceUSD"])
+        self.assertIsNone(match["affordabilityGap"])
+        self.assertEqual(match["budgetStatus"], "unknown_cost")
+
     def test_guest_and_retained_legacy_selections_cannot_restore_accepted_score_or_price(self):
         for uid in admissions_catalog.institution_ids():
             row = universities.get_university_by_id(uid)

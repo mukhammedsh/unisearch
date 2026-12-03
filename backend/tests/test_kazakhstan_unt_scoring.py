@@ -62,7 +62,7 @@ class KazakhstanUntScoringTests(unittest.TestCase):
                 self.assertNotEqual("official_score_profile", result.get("chanceModel"))
                 fit = result.get("overallChance")
                 if fit is None:
-                    self.assertEqual("missing_evidence", result.get("reason"))
+                    self.assertIn(result.get("reason"), {"missing_evidence", "requirements_not_reviewed"})
                 else:
                     self.assertGreaterEqual(fit, 0)
                     self.assertLessEqual(fit, 100)
@@ -91,7 +91,6 @@ class KazakhstanUntScoringTests(unittest.TestCase):
         kaznmu = uni_service.get_university_by_id("asfendiyarov-kazakh-national-medical-university-kaz-almaty")
         abai = uni_service.get_university_by_id("abai-kazakh-national-pedagogical-university-kaz-almaty")
         
-        # Both published UNT minimums are met; historical score distributions are separate facts.
         profile_115 = {
             "exams": [self._unt_report(115)],
             "languages": [{"code": "ru", "kind": "native"}],
@@ -99,8 +98,9 @@ class KazakhstanUntScoringTests(unittest.TestCase):
         res_med = ai_scoring.estimate_uni_chance(kaznmu, profile_115)
         res_ped = ai_scoring.estimate_uni_chance(abai, profile_115)
         
-        self.assertEqual(100, res_med.get("overallChance"))
-        self.assertEqual(100, res_ped.get("overallChance"))
+        for result in (res_med, res_ped):
+            self.assertIsNone(result.get("overallChance"))
+            self.assertEqual("requirements_not_reviewed", result.get("reason"))
         self.assertGreater(
             kaznmu["admission_categories"][0]["requirement_profiles"][0]["score_profile"]["p25_raw"],
             abai["admission_categories"][0]["requirement_profiles"][0]["score_profile"]["p25_raw"],

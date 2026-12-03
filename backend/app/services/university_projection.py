@@ -10,11 +10,14 @@ from app.core.utils import (
 from app.core.utils import (
     safe_lower as _safe_lower,
 )
-from app.core.utils import (
-    to_float as _num_or_none,
-)
-from app.services import admissions_catalog
+from app.services import admissions_catalog, preference_factors
 from app.services.finance_modes import normalize_study_mode as _normalize_study_mode
+from app.services.legacy_admissions_evidence import (
+    retain_dated_tuition,
+    retain_scoped_finance,
+    retain_scoped_requirements,
+    retain_supported_acceptance,
+)
 from app.services.university_costs import (
     _catalog_costs,
     _effective_university_cost,
@@ -85,13 +88,23 @@ def _sanitize_public_source_urls(data: Any) -> Any:
     return data
 
 
+def _filter_legacy_choice_evidence(choice: dict[str, Any]) -> None:
+    retain_dated_tuition(choice)
+    if isinstance(choice.get("finance_override"), dict):
+        retain_scoped_finance(choice["finance_override"])
+    for funding in choice.get("funding_options") or []:
+        if isinstance(funding, dict):
+            retain_scoped_requirements(funding)
+            if isinstance(funding.get("finance_override"), dict):
+                retain_scoped_finance(funding["finance_override"])
+
+
 def _normalize_university_schema(u: dict[str, Any]) -> dict[str, Any]:
     """
     Adds backward-compatible academics fields for the new DB structure:
     - academics.programs[].name -> academics.majors
     - academics.programs[].study_levels -> academics.study_levels
     - academics.programs[].study_mode -> academics.formats
-    - average(programs[].acceptance_rate_percent) -> academics.acceptance_rate_percent
     """
     if not isinstance(u, dict):
         return {}
@@ -163,15 +176,23 @@ def _normalize_university_schema(u: dict[str, Any]) -> dict[str, Any]:
                 fmts.append(mode)
         academics["formats"] = _uniq_non_empty(fmts)
 
-    acc = _num_or_none(academics.get("acceptance_rate_percent"))
-    if acc is None:
-        vals = []
-        for p in programs:
-            v = _num_or_none(p.get("acceptance_rate_percent"))
-            if v is not None:
-                vals.append(v)
-        if vals:
-            academics["acceptance_rate_percent"] = round(sum(vals) / len(vals), 2)
+    acceptance_supported = retain_supported_acceptance(academics)
+    for program in programs:
+        program.pop("acceptance_rate_percent", None)
+        retain_dated_tuition(program)
+    if not acceptance_supported:
+        provenance = u.get("fact_provenance")
+        if isinstance(provenance, dict) and isinstance(provenance.get("facts"), dict):
+            provenance["facts"].pop("acceptance_rate_percent", None)
+    finance = u.get("finance")
+    if isinstance(finance, dict):
+        retain_scoped_finance(finance)
+    factors = u.get("factors")
+    if isinstance(factors, dict):
+        if not acceptance_supported:
+            factors["social_vs_hardcore"] = None
+        # Recompute from the filtered record instead of using the old price.
+        factors["budget_vs_prestige"] = preference_factors.cost_vs_prestige(u)
 
     categories = u.get("admission_categories")
     if isinstance(categories, list):
@@ -181,6 +202,8 @@ def _normalize_university_schema(u: dict[str, Any]) -> dict[str, Any]:
                 continue
 
             category = copy.deepcopy(raw_category)
+            category_supported = retain_scoped_requirements(category)
+            _filter_legacy_choice_evidence(category)
             derived_majors = _derive_track_applicable_majors(u, category)
             has_explicit_program_mapping = any(
                 isinstance(category.get(key), (list, str))
@@ -194,6 +217,12 @@ def _normalize_university_schema(u: dict[str, Any]) -> dict[str, Any]:
             normalized_profiles: list[dict[str, Any]] = []
             for raw_profile in profiles:
                 profile = copy.deepcopy(raw_profile)
+                profile_supported = retain_scoped_requirements(
+                    profile, cycle=category.get("cycle"), verified_at=category.get("verified_at"),
+                )
+                if not category_supported or not profile_supported:
+                    profile["requirements_review_status"] = "not_reviewed"
+                _filter_legacy_choice_evidence(profile)
                 context = copy.deepcopy(category)
                 context.update(profile)
                 profile_majors = profile.get("applicable_majors") or category.get("applicable_majors")

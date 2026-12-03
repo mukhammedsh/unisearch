@@ -21,7 +21,9 @@ class TestPersonaScoringCalibration(unittest.TestCase):
         score = result.get("overallChance")
         if score is None:
             self.assertFalse(result.get("chanceAvailable"))
-            self.assertIn(result.get("reason"), {"missing_evidence", "no_published_requirements", "no_choices"})
+            self.assertIn(result.get("reason"), {
+                "missing_evidence", "no_published_requirements", "no_choices", "requirements_not_reviewed",
+            })
         else:
             self.assertTrue(result.get("chanceAvailable"))
             self.assertTrue(0 <= float(score) <= 100)

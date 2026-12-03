@@ -18,6 +18,11 @@ class UniversityListProjectionTests(unittest.TestCase):
                 "coordinates": {"lat": 42.3601, "lon": -71.0589},
                 "description": "Long description should not be returned in card mode.",
                 "finance": {
+                    "currency": "USD",
+                    "academic_year": "2026-27",
+                    "scope": "undergraduate",
+                    "verified_at": "2026-09-01",
+                    "source_url": "https://example.edu/tuition",
                     "total_cost_year_usd": 28000,
                     "total_cost_year_usd_by_mode": {
                         "online": 17000,

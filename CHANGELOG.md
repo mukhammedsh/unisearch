@@ -29,6 +29,8 @@ All notable changes to UniSearch are documented here.
 
 ### Fixed
 
+- Remove Yale’s incorrect GPA cutoff and keep unconfirmed admissions figures and costs out of applicant comparisons and personalized recommendations.
+
 - Show how to enable JavaScript when the catalog, university pages, comparison, or profile cannot open without it.
 - Keep mobile filter tooltips anchored inside the viewport when opened from the filter dialog.
 - Open shared filtered catalog URLs cleanly without mixing in the recipient's saved local filters or profile study level.

@@ -127,7 +127,7 @@ def list_universities(
         "fields": fields,
         "search_lang": search_lang,
     }
-    redis_cache_key = _cache_key("api:universities:list", cache_payload)
+    redis_cache_key = _cache_key("api:universities:list:v2", cache_payload)
 
     cached = cache_get_json(redis_cache_key)
     if isinstance(cached, dict):
@@ -179,7 +179,7 @@ def list_university_map_points(
         **filter_kwargs,
         "search_lang": search_lang,
     }
-    redis_cache_key = _cache_key("api:universities:map-points", cache_payload)
+    redis_cache_key = _cache_key("api:universities:map-points:v2", cache_payload)
     cached = cache_get_json(redis_cache_key)
     if isinstance(cached, dict):
         response.headers["Cache-Control"] = "public, max-age=60"
