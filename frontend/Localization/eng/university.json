@@ -2180,5 +2180,7 @@
   "university.video.queue_aria": "Videos in this category",
   "university.video.queue_next": "Next videos in queue",
   "university.video.queue_previous": "Previous videos in queue",
-  "university.video.resume_at": "Continue from {time}"
+  "university.video.resume_at": "Continue from {time}",
+  "university.student_count.approximate": "About {count}",
+  "university.student_count.more_than": "More than {count}"
 }

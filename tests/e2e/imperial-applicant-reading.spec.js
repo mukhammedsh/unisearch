@@ -218,8 +218,14 @@ for (const [index, entry] of contrasts.entries()) for (const [position, language
     await expect(page.locator("#admissionsReferenceSummary")).toContainText(entry.award);
     await route(page, entry.route);
     const requirements = page.locator('[data-source-summary="requirements"]');
-    if (entry.award === "BEng") await expect(requirements).toContainText("TMUA");
-    else {
+    if (entry.award === "BEng") {
+      await expect(requirements).toContainText("TMUA");
+      await tab(page, "general");
+      const checklist = page.locator('[data-summary-card="needs"]');
+      await expect(checklist.getByRole("listitem").filter({ hasText: "TMUA" })).toHaveCount(1);
+      await expect(checklist.getByRole("listitem").filter({ hasText: "IELTS" })).toHaveCount(1);
+      await expect(checklist.getByRole("listitem").filter({ hasText: /UCAS.*(reference|рекомендаци|ұсыным)/i })).toHaveCount(1);
+    } else {
       await expect(requirements).not.toContainText("TMUA");
       await expect(requirements).toContainText(/First-Class|first-class/);
     }

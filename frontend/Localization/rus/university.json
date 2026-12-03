@@ -2192,5 +2192,7 @@
   "university.video.queue_aria": "Видео в этой категории",
   "university.video.queue_next": "Следующие видео в ленте",
   "university.video.queue_previous": "Предыдущие видео в ленте",
-  "university.video.resume_at": "Продолжить с {time}"
+  "university.video.resume_at": "Продолжить с {time}",
+  "university.student_count.approximate": "Около {count}",
+  "university.student_count.more_than": "Более {count}"
 }

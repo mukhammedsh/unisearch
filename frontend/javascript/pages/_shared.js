@@ -483,6 +483,15 @@ export function formatUiNumber(value, options = {}) {
   }
 }
 
+export function formatStudentCount(value, university) {
+  const count = formatUiNumber(value, { maximumFractionDigits: 0 });
+  const qualifier = university?.fact_provenance?.facts?.student_count?.basis?.qualifier;
+  if (qualifier === "approximate" || qualifier === "more_than") {
+    return tFormat(`university.student_count.${qualifier}`, { count });
+  }
+  return count;
+}
+
 export function formatFundingOptionsCount(count) {
   const numericCount = Number(count);
   const safeCount = Number.isFinite(numericCount) ? numericCount : 0;

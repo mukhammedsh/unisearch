@@ -19,7 +19,7 @@
   },
   {
    "path":"backend/data/drafts/imperial-college-london-uk/catalog.json",
-   "sha256":"d313a618d722c5934daa7c50b2aa5ebe3f0f026c09a714e92ffc3e7192e6f18a"
+   "sha256":"88fbf3f96e429d6c3fdc1df89a81172441b640b68f82d9b70d2508bf8acbd6c6"
   },
   {
    "path":"backend/data/drafts/imperial-college-london-uk/course-qualification-panels.json",
@@ -31,7 +31,7 @@
   },
   {
    "path":"backend/data/drafts/imperial-college-london-uk/engineering-sciences-evidence.json",
-   "sha256":"24b84fe896d0ca3681ff6b434de1207213ae05aad3dadec20ace436ad6d2eb6d"
+   "sha256":"b35970f109364fd18074daae36f1194d0e8c262b72152a1062bac5e08113cc2d"
   },
   {
    "path":"backend/data/drafts/imperial-college-london-uk/medicine-business-evidence.json",
@@ -5395,7 +5395,7 @@
    "route_ids":["procedure-computing-beng"],
    "parent_option_id":null,
    "source_ids":["imperial-course-computing-beng-2027"],
-   "fact_ids":["imperial-ucas-process","imperial-ucas-2027-window","imperial-ucas-statement","imperial-ug-2026-offer-evidence","imperial-ug-2027-offer-deadlines-unknown","imperial-ug-deferral","imperial-ucas-fee-2027","imperial-computing-beng-course-profile","imperial-computing-beng-admission","imperial-computing-beng-post_admission-1","imperial-computing-beng-post_admission-3","recheck-curriculum-imperial-option-computing-beng","imperial-course-qualification-panels-computing-beng","imperial-inspires-ug-2027-application"],
+   "fact_ids":["imperial-ucas-process","imperial-ucas-2027-window","imperial-ucas-statement","imperial-ug-2026-offer-evidence","imperial-ug-2027-offer-deadlines-unknown","imperial-ug-deferral","imperial-ucas-fee-2027","imperial-computing-beng-course-profile","imperial-computing-beng-admission","imperial-computing-beng-ucas-application","imperial-computing-beng-post_admission-1","imperial-computing-beng-post_admission-3","recheck-curriculum-imperial-option-computing-beng","imperial-course-qualification-panels-computing-beng","imperial-inspires-ug-2027-application"],
    "evidence_profiles":[],
    "attributes":{"catalog_classification":"ucas_course_choice","independent_application":"A course choice or internal route as stated; not inferred from a search row or award label","course_url":"https://www.imperial.ac.uk/study/courses/undergraduate/2027/computing-beng/","department":"Department of Computing","cycle":"2027 entry","checked_at":"2026-10-01","variants":[],"ucas_course_codes":["G400"],"inventory_origin":"official_course_search","application_relationship":"A course choice within the shared undergraduate UCAS route; the course page publishes the UCAS code and displays study variants on the same page.","researched_unknown_ids":["imperial-ug-2027-offer-deadlines-unknown"]},
    "entry":"external"
@@ -10015,7 +10015,7 @@
    "shared_form_family":"UCAS",
    "option_ids":["imperial-option-computing-beng"],
    "source_ids":["imperial-course-computing-beng-2027"],
-   "fact_ids":[],
+   "fact_ids":["imperial-computing-beng-ucas-application"],
    "shared_policy_context_ids":[],
    "provenance":{"evidence_file":"catalog.json","original_id":"procedure-computing-beng"},
    "attributes":{"policy_boundary":"Shared form is not policy inheritance; intersect all fact scopes.","record_kind":"application_context","independent_application_status":"published_course_choice"},
@@ -20713,6 +20713,27 @@
    "period":null,
    "related_fact_ids":[],
    "provenance":{"evidence_file":"engineering-sciences-evidence.json","original_id":"imperial-computing-beng-admission"},
+   "attributes":{},
+   "index_attributes":{},
+   "normalized_status":{"publication":"published","review":"verified"}
+  },
+  {
+   "id":"imperial-computing-beng-ucas-application",
+   "topic":"application_documents",
+   "topics":[],
+   "scope":{"option_ids":["imperial-option-computing-beng"],"route_ids":["procedure-computing-beng"],"levels":["undergraduate"],"applicant_categories":["Applicants to Computing BEng through UCAS"],"cycle":"2027 entry","fee_status":[],"additional_dimensions":{"original_scope_note":""}},
+   "value":{"required":["UCAS application with one reference"]},
+   "conditions":null,
+   "conditions_and_exceptions":null,
+   "exceptions":null,
+   "source_ids":["imperial-course-computing-beng-2027","source-7c5486fbc87b9ddd"],
+   "publication_status":"published",
+   "review_status":"verified",
+   "checked_at":"2026-12-03",
+   "content_reviewed_at":"2026-12-03",
+   "period":null,
+   "related_fact_ids":[],
+   "provenance":{"evidence_file":"engineering-sciences-evidence.json","original_id":"imperial-computing-beng-ucas-application"},
    "attributes":{},
    "index_attributes":{},
    "normalized_status":{"publication":"published","review":"verified"}

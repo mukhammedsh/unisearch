@@ -10,6 +10,7 @@ import {
 } from "../../utils.js";
 
 import {
+  formatStudentCount,
   formatUiNumber,
   toFiniteNumber,
   renderInlineIcon,
@@ -290,7 +291,7 @@ const getBaseCompareSpecs = () => [
             type: "number",
             direction: "neutral",
             getter: (u) => toFiniteNumber(u?.student_count),
-            formatter: compareCountText,
+            formatter: formatStudentCount,
             sourceKey: "student_count",
             score: false,
             reason: false,

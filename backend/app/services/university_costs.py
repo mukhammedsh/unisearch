@@ -34,12 +34,20 @@ LARGE_STUDENT_LIMIT = 30000
 
 def student_size_band(u: dict[str, Any]) -> str:
     """Return small (under 10,000), medium (10,000-30,000) or large (over 30,000), or "" without a count."""
-    count = _num_or_none(u.get("student_count")) if isinstance(u, dict) else None
+    count = exact_student_count(u)
     if count is None or count <= 0:
         return ""
     if count < SMALL_STUDENT_LIMIT:
         return "small"
     return "medium" if count <= LARGE_STUDENT_LIMIT else "large"
+
+
+def exact_student_count(university: dict[str, Any]) -> float | None:
+    if _get_nested(university, ["fact_provenance", "facts", "student_count", "basis", "qualifier"]) in (
+        "approximate", "more_than",
+    ):
+        return None
+    return _num_or_none(_get_nested(university, ["student_count"]))
 
 
 def _get_nested(u: dict[str, Any], path: list[str], default: Any = None) -> Any:

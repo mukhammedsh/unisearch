@@ -5,6 +5,8 @@ All notable changes to UniSearch are documented here.
 ## 10.11.4 (2026-12-02) - University discovery, video galleries, and interface improvements
 
 ### Added
+- Show sourced enrolment figures for six Kazakhstan universities, with clear labels for approximate totals and lower bounds.
+- Show the test, English requirement and UCAS application in the Computing BEng checklist at Imperial College London.
 
 - Show a UniSearch recovery page with a retry button when a previously visited site cannot open a page offline.
 

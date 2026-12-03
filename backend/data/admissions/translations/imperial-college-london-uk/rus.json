@@ -13049,6 +13049,7 @@
   "imperial-computing-beng-admission#/scope/applicant_categories":{"ref":"p_06524e6fb283","source_sha256":"b65fdd57d5d8a9a2f9d949ade22717a388401f96e002f14db8a3b7ece97d97fd"},
   "imperial-computing-beng-admission#/scope/applicant_categories/0":{"ref":"p_06524e6fb283","source_sha256":"b65fdd57d5d8a9a2f9d949ade22717a388401f96e002f14db8a3b7ece97d97fd"},
   "imperial-computing-beng-admission#/scope/cycle":{"ref":"p_7e0be425ba6c","source_sha256":"e29ced54a2e335bff239a1fabad488b48b5db8b619e4dbd66cfa820f92595209"},
+  "imperial-computing-beng-ucas-application#/value/required/0":{"text":"Заявление через UCAS с одной рекомендацией","source_sha256":"2220206e760749f03abda0169aa97e4eacedf513f32a8eec128e24034b23363f"},
   "imperial-computing-beng-admission#/value/course_english_language_requirement_level":{"ref":"p_3cf8e7129bae","source_sha256":"9b60a3db2fac76d453fd8a3f2d88df027b0e4d21b85314a8b574472efa46c384"},
   "imperial-computing-beng-admission#/value/interview_blocks/0":{"ref":"p_ce026bb94e06","source_sha256":"0c14ee86fb3f22acfb2f8041baf0bfc3a7787bb97426cf4d6e30ff1f284b0bcc"},
   "imperial-computing-beng-admission#/value/interview_blocks/1":{"ref":"p_0df3e5fb6ac7","source_sha256":"876e3174a6e7c865c2863c0b4bbe1762a01c909f44f7430104e89b4676a991a1"},

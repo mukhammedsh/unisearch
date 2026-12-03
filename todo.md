@@ -20,15 +20,9 @@ This file contains current scope, open decisions, and unfinished work. Completed
 
 ## Open data quality work
 
-- Eight Kazakhstan universities lack a verifiable student count for UniFit's research-focus indicator: Astana Medical University, International Information Technology University, Satbayev University, Kazakh-British Technical University, Al-Farabi Kazakh National University, L.N. Gumilyov Eurasian National University, Narxoz University, and KIMEP University. Official pages are missing, blocked, conflicting, or undated; keep the indicator unknown until evidence is resolved.
-- Twelve earlier-format Kazakhstan acceptance rates are rounded estimates sourced only to a generic note. Recheck them against official university sources before presenting them as verified facts.
-- For future conversions, move typical admitted-student scores (for example, Yale's admitted-student GPA) out of minimum requirements and into `admitted_profile`.
-
-## Work waiting for a user decision
-
-- **Imperial requirement detail:** some tests and documents are published as course prose. NU now fills its checklist from assessed minimums; Imperial's per-course overview still links to Admission. Decide whether to structure key examples, such as TMUA for Imperial Computing, during a later light-dossier conversion.
-- **Legal and history follow-up (2026-11-15):** founders' surnames and previously used unlicensed campus photos remain in Git history. Removing them requires a history rewrite and force-push affecting later commits and tags; the old copies would remain in forks and caches. Recommendation: leave history unchanged. QS ranking data carries the source's non-commercial-use notice; commercial use needs written permission. Confirm with QS whether catalog sorting by position is allowed if that use is planned.
-- **Campus photography (2026-11-17):** Astana IT University, Nazarbayev University, and KIMEP University still need reusable exterior images with documented image/building rights. KIMEP's available Commons photos are small; the higher-resolution photos found so far lack a verified license. The current NU and AITU covers are interiors. Decide whether to request original photos from [AITU Communications and Marketing](https://astanait.edu.kz/en/marketing-department), the [NU Press Office](https://nu.edu.kz/about/contacts/), and [KIMEP Marketing and Public Relations](https://www.kimep.kz/files/news/catalog/PArt_VIII.pdf). Seoul National University's current cover depicts the historic Daehan Hospital building on its medical campus.
+- Find dated, institution-wide enrolment figures from Narxoz University and KIMEP University. Refresh historical counts when newer figures with comparable coverage are published. Al-Farabi Kazakh National University and L.N. Gumilyov Eurasian National University publish approximate or lower-bound figures; use exact counts for UniFit's research-focus indicator.
+- The 12 earlier-format Kazakhstan acceptance-rate estimates did not verify against official sources on 2026-12-03 and are excluded from applicant-facing results. Add a rate only when the university publishes it or reports the applicant and admission counts for the same intake and scope.
+- When converting each institution, distinguish the official application minimum from the latest recorded competitive cutoff or admitted-student results. Follow the [light dossier standard](docs/admissions-light-dossier.md).
 
 ## Hosting and data delivery (2026-11-24)
 

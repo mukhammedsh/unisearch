@@ -2180,5 +2180,7 @@
   "university.video.queue_aria": "Осы санаттағы бейнелер",
   "university.video.queue_next": "Тізімдегі келесі бейнелер",
   "university.video.queue_previous": "Тізімдегі алдыңғы бейнелер",
-  "university.video.resume_at": "{time}-тен жалғастыру"
+  "university.video.resume_at": "{time}-тен жалғастыру",
+  "university.student_count.approximate": "Шамамен {count}",
+  "university.student_count.more_than": "{count} адамнан астам"
 }

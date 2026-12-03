@@ -717,7 +717,7 @@ class MinimumRecordTests(unittest.TestCase):
             req_counts[entry["id"]] = len(reqs)
             self.assertFalse(any("source_publication_status" in record.model_dump(mode="json") for record in minimums))
         self.assertEqual(
-            {"mit-usa-cambridge": 59, "imperial-college-london-uk": 7, STANFORD: 4, NU: 49},
+            {"mit-usa-cambridge": 59, "imperial-college-london-uk": 8, STANFORD: 4, NU: 49},
             counts,
         )
         self.assertEqual(
