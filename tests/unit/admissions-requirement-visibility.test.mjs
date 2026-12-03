@@ -13,7 +13,7 @@ const { applicationFeeText, fundingKeyLines } = await import("../../frontend/jav
 const { sectionMinimumsText } = await import("../../frontend/javascript/pages/university/admissions-minimums.js");
 const { glossaryTerms, termsForRoute } = await import("../../frontend/javascript/pages/university/admissions-glossary.js");
 const { costFact, deadlineFact, fundingFact, minimumChecklist, renderAdmissionsKeyFacts } = await import("../../frontend/javascript/pages/university/admissions-key-facts.js");
-const { checklistItems, deadlineCard } = await import("../../frontend/javascript/pages/university/overview-summary.js");
+const { checklistItems, costCard, deadlineCard } = await import("../../frontend/javascript/pages/university/overview-summary.js");
 await initTestI18n(i18n);
 setLanguage("eng", { emit: false });
 
@@ -148,9 +148,23 @@ test("funding shows award, coverage and deadline lines, and never points to reco
 
 test("the application fee is shown from the published amount with its late fee", () => {
   const fee = fact("fee", "application_fee", { amount: 10000, currency: "KZT", late_fee: 30000, late_window: "last two weeks before approved deadline or extension" });
-  assert.match(applicationFeeText(resolvedWith([fee])), /^≈ \$23 Late fee: ≈ \$68, if you apply in the last two weeks before the deadline\.$/);
+  assert.match(applicationFeeText(resolvedWith([fee])), /^≈ \$23 The application fee rises to ≈ \$68 if you apply in the last two weeks before the deadline\.$/);
   assert.equal(applicationFeeText(resolvedWith([fact("prose", "application_fee", "Application fee is USD 100.")])), "");
   assert.match(renderAdmissionsKeyFacts(resolvedWith([fee]), { now: new Date(2026, 10, 1) }), /data-key-fact="application_fee"/);
+});
+
+test("a dated price reference is visible without a budget verdict", () => {
+  const resolved = resolvedWith([], {
+    selected_costs: { annual_total: {
+      min: 92760, max: 92760, currency: "USD", period: "2026–2027", annual_comparable: true,
+      cycle_status: "dated_reference", usd: { min: 92760, max: 92760 },
+    } },
+  });
+  const fact = costFact(resolved, 23000);
+  assert.equal(fact.status, "dated_reference");
+  assert.equal(fact.flag, undefined);
+  assert.ok(costCard(fact).lines.some(line => line.includes("cost for your entry year is unconfirmed")));
+  assert.match(renderAdmissionsKeyFacts(resolved, { budgetUsd: 23000 }), /Reference price/);
 });
 
 test("an annual date without a stated year is shown without one, and a rolling application period says so", () => {

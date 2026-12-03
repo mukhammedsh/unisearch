@@ -35,6 +35,8 @@ Reviewed price, date, minimum, and requirement values come from `admissions-stru
 
 ### Catalog reference prices
 
+On the university page and in reviewed comparison, a selected quote marked `dated_reference` remains visible with its published period and an explicit notice that the selected entry year's cost is unconfirmed. These views omit the personal budget verdict for that quote.
+
 Catalog list, map-point and AI-sort requests accept `cost_basis: "annual_total" | "tuition"`, defaulting to `annual_total`. Existing `min_tuition` and `max_tuition` parameter names remain supported; their USD bounds apply to the selected basis. The profile budget retains its study-and-living meaning. A `user_budget` filter uses gross annual totals and does not assume an aid award.
 
 Card payloads include `catalog_costs`, with separate nullable `annual_total` and `tuition` quotes and a `reference` flag. Quotes retain native `min`, `max`, `currency`, source `period`, optional `study_level`, fee categories, excluded items, and source links. Reviewed exact tariffs also expose their distinct `amounts`: a numeric filter must match a published amount rather than an invented value between Home and Overseas tariffs. Legacy published estimate ranges use interval overlap. Cost sorting uses the lowest published amount, with unavailable prices last. Verified zero remains a price; missing or unconvertible amounts cannot pass an active numeric limit.

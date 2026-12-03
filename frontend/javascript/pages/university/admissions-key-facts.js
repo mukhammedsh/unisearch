@@ -404,8 +404,11 @@ export function costFact(resolved, budgetUsd, { original = false } = {}) {
   const notes = [originalPriceNote, breakdown || tuitionShare, parts.termNote, parts.livingYearNote, parts.livingMonthlyNote, quote.period ? tFormat("university.admissions.key_facts.cost_period", {
     // Only an explicit entry label names an intake; an academic-year price period stays as published.
     period: /\bentry\b/i.test(quote.period) ? admissionsCycleLabel(quote.period, { id: periodId }) || quote.period : quote.period }) : ""];
-  const referenceNote = breakdown || tuitionShare || (quote.calculation === "tuition_plus_living_range"
-    ? t("university.admissions.key_facts.cost_calculated_reference") : "");
+  const cycleReferenceNote = quote.cycle_status === "dated_reference" ? label("cost_cycle_unconfirmed") : "";
+  parts.cycleReferenceNote = cycleReferenceNote;
+  const referenceNote = [cycleReferenceNote, breakdown || tuitionShare || (quote.calculation === "tuition_plus_living_range"
+    ? t("university.admissions.key_facts.cost_calculated_reference") : "")].filter(Boolean).join(" ");
+  if (cycleReferenceNote) notes.unshift(cycleReferenceNote);
   // The explanation is general: the university, not the applicant's nationality or residence, sets the classification.
   // Home/Overseas is asked only for prices the source codes that way; other categories are named, never chosen.
   const feeStatusDepends = quote.fee_status_match === "unknown" && (quote.fee_codes || []).length > 1;
@@ -421,6 +424,7 @@ export function costFact(resolved, budgetUsd, { original = false } = {}) {
   const feeStatusPage = (feeStatusDepends || quote.fee_status_match === "matched") ? feeStatusSource(resolved) : "";
   const links = feeStatusPage ? [{ url: feeStatusPage, label: label("cost_fee_status_source") }] : [];
   if (!quote.annual_comparable) return { status: "not_annual", tone: "", text, links, feeStatusAction: feeStatusDepends, notes: [...notes, label("cost_not_annual")].filter(Boolean), referenceNote, ...parts };
+  if (cycleReferenceNote) return { status: "dated_reference", tone: "", text, links, feeStatusAction: feeStatusDepends, notes: notes.filter(Boolean), referenceNote, ...parts };
   if (!quote.usd) return { status: "not_comparable", tone: "", text, links, feeStatusAction: feeStatusDepends, notes: notes.filter(Boolean), referenceNote, ...parts };
   if (!(Number.isFinite(budgetUsd) && budgetUsd > 0)) return { status: "no_budget", tone: "", text, links, feeStatusAction: feeStatusDepends, notes: [...notes, label("budget_missing")].filter(Boolean), referenceNote, ...parts };
   // The applicant's own budget is never rounded.
@@ -573,7 +577,7 @@ function applicationFeeRow(resolved) {
 const brief = fact => ({ ...fact, notes: [] });
 // The cost row keeps only what changes how its figure reads: a calculated tuition, the living-cost year and a
 // monthly living estimate shown beside the price.
-const costBrief = fact => ({ ...fact, notes: [fact.termNote, fact.livingYearNote, fact.livingMonthlyNote].filter(Boolean) });
+const costBrief = fact => ({ ...fact, notes: [fact.cycleReferenceNote, fact.termNote, fact.livingYearNote, fact.livingMonthlyNote].filter(Boolean) });
 
 function fundingRow(resolved, shownTerms, { onCostsTab = false } = {}) {
   // The funding application is not a way in, so it is opened from here rather than offered among the paths.

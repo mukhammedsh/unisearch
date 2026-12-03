@@ -30,6 +30,8 @@ All notable changes to UniSearch are documented here.
 ### Fixed
 
 - Remove Yale’s incorrect GPA cutoff and keep unconfirmed admissions figures and costs out of applicant comparisons and personalized recommendations.
+- Clarify that the higher application fee is the total amount due.
+- Label reference prices when the selected entry year lacks a confirmed cost and omit the budget verdict for those prices.
 
 - Show how to enable JavaScript when the catalog, university pages, comparison, or profile cannot open without it.
 - Keep mobile filter tooltips anchored inside the viewport when opened from the filter dialog.

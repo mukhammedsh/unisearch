@@ -292,7 +292,8 @@ function costRows(budgetUsd, { forPdf = false } = {}) {
         if (fact.status === "not_annual" && billingPeriodLabel(billing)) {
           value.main = `${fact.amount} ${billingPeriodLabel(billing)}`;
           value.kind = "";
-          value.details = [t("university.ux2.cost.before_aid"), ...(fact.basis === "tuition" ? [t("university.ux2.cost.living_extra")] : [])];
+          value.details = [t("university.ux2.cost.before_aid"), fact.cycleReferenceNote,
+            ...(fact.basis === "tuition" ? [t("university.ux2.cost.living_extra")] : [])].filter(Boolean);
         }
         if (fact.feeCategoryNote) value.details.push(fact.feeCategoryNote);
         // The missing-budget hint is said once under the section, not in every column.
