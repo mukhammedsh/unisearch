@@ -5,7 +5,7 @@ All notable changes to UniSearch are documented here.
 ## 10.11.5 (2026-12-04) - Mobile settings layout
 
 ### Added
-- Show a one-time tip for UniFit preferences when someone first selects UniFit sorting. The help button next to Preferences can reopen it anytime.
+- Highlight UniFit preferences with a one-step tour when someone first selects UniFit sorting. The question mark in the Preferences row can reopen it anytime.
 
 ### Changed
 - Open Settings on phones to a list of categories, each with its own screen and a way back to the list.

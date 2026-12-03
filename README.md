@@ -66,7 +66,7 @@ You do not need to complete a profile to browse the catalog or read university p
 
 UniFit may show a dismissible note about the profile evidence available for ranking. The note does not block sorting or require exam results. Whether a particular published minimum is met is checked separately for the chosen application path.
 
-The first time you choose UniFit sorting, a tip points out the preference sliders. Select the question mark next to UniFit preferences to reopen it anytime.
+The first time you choose UniFit sorting, a short tour highlights the preference sliders. Select the question mark in the UniFit preferences row to reopen it anytime.
 
 ## How to read estimates
 

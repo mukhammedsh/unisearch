@@ -248,6 +248,7 @@
   "universities.unifit.prefs_tip_title": "Настройте подборку UniFit",
   "universities.unifit.prefs_tip_body": "Откройте «Предпочтения», чтобы настроить порядок университетов. Например, укажите, что вам важнее — практика или исследования.",
   "universities.unifit.prefs_tip_dismiss": "Понятно",
+  "universities.unifit.prefs_tip_open": "Открыть предпочтения",
   "universities.ux2.banner.budget": "до {amount}/год",
   "universities.ux2.banner.disclaimer": "Это рейтинг соответствия, а не прогноз поступления. Нехватка данных не штрафуется.",
   "universities.ux2.banner.generic": "Общий порядок — укажите уровень, направление или бюджет",

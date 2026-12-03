@@ -8,12 +8,9 @@ import { heroIcon } from "../../icons.js";
 import { navigateToAppRoute, routeProfile } from "../../routes.js";
 import { safeSessionStorage } from "../../utils/safe-storage.js";
 import { markUniversitiesTourSeen } from "../shared/cache.js";
+import { ensureTargetInViewport, positionSpotlightAndCard } from "./tour-spotlight.js";
 
 const PROFILE_RETURN_URL_KEY = "unisearch_profile_return_url";
-const VIEWPORT_PADDING_PX = 16;
-const SPOTLIGHT_PADDING_PX = 6;
-const CARD_OFFSET_PX = 16;
-const MOBILE_BREAKPOINT_PX = 768;
 
 let universitiesTourModal = null;
 let activeTourCleanup = null;
@@ -22,7 +19,19 @@ export function disposeUniversitiesTour() {
     activeTourCleanup?.({ immediate: true });
 }
 
-function buildTourSteps() {
+/** @param {HTMLDetailsElement | null} preferencesPanel */
+function buildTourSteps(preferencesPanel) {
+    if (preferencesPanel) return [{
+        id: "unifit-preferences",
+        icon: "adjustments-horizontal",
+        placement: "adjacent",
+        label: t("universities.unifit.prefs_summary", "UniFit preferences"),
+        title: t("universities.unifit.prefs_tip_title", "Personalize your UniFit results"),
+        desc: t("universities.unifit.prefs_tip_body", "Open Preferences to change how UniFit ranks universities."),
+        action: "open_preferences",
+        resolveTarget: () => preferencesPanel.querySelector("summary"),
+    }];
+
     const fit = aiName("fit");
     const chance = aiName("chance");
     return [
@@ -92,94 +101,15 @@ function buildTourSteps() {
     ];
 }
 
-function isElementVisible(element) {
-    if (!(element instanceof HTMLElement) || !element.isConnected) return false;
-    const style = window.getComputedStyle(element);
-    if (style.display === "none" || style.visibility === "hidden") return false;
-    const rect = element.getBoundingClientRect();
-    return rect.width > 0 && rect.height > 0;
-}
-
-function ensureTargetInViewport(target) {
-    if (!isElementVisible(target)) return;
-    const rect = target.getBoundingClientRect();
-    const vh = window.innerHeight || document.documentElement.clientHeight || 800;
-    const isMobile = window.innerWidth <= MOBILE_BREAKPOINT_PX;
-    const visibleBottomLimit = isMobile ? Math.max(220, vh - 260) : vh - VIEWPORT_PADDING_PX;
-
-    if (window.scrollY > 120 && rect.top < VIEWPORT_PADDING_PX) {
-        window.scrollTo({ top: 0, behavior: "instant" });
-        return;
-    }
-    if (rect.top < VIEWPORT_PADDING_PX || rect.top > visibleBottomLimit - 60) {
-        target.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
-    }
-}
-
-function positionSpotlightAndCard(modal, card, step) {
-    const vw = window.innerWidth || document.documentElement.clientWidth || 1280;
-    const vh = window.innerHeight || document.documentElement.clientHeight || 800;
-    const isMobile = vw <= MOBILE_BREAKPOINT_PX;
-    const rawTarget = step?.resolveTarget?.() || null;
-    const target = isElementVisible(rawTarget) ? rawTarget : null;
-
-    if (!target) {
-        modal.classList.add("has-no-target");
-        return;
-    }
-
-    modal.classList.remove("has-no-target");
-    const rect = target.getBoundingClientRect();
-    const cardRect = card.getBoundingClientRect();
-    const cardWidth = cardRect.width || Math.min(400, vw - VIEWPORT_PADDING_PX * 2);
-    const cardHeight = cardRect.height || 240;
-
-    const spotLeft = clamp(rect.left - SPOTLIGHT_PADDING_PX, 8, Math.max(8, vw - 24));
-    const spotTop = clamp(rect.top - SPOTLIGHT_PADDING_PX, 8, Math.max(8, vh - 24));
-    const maxSpotBottom = isMobile
-        ? Math.max(spotTop + 36, Math.min(vh - 8, vh - cardHeight - VIEWPORT_PADDING_PX * 1.5))
-        : vh - 8;
-    const spotRight = clamp(rect.right + SPOTLIGHT_PADDING_PX, spotLeft + 24, vw - 8);
-    const spotBottom = clamp(rect.bottom + SPOTLIGHT_PADDING_PX, spotTop + 24, maxSpotBottom);
-    const spotWidth = Math.max(24, spotRight - spotLeft);
-    const spotHeight = Math.max(24, spotBottom - spotTop);
-
-    modal.style.setProperty("--tour-spot-left", `${Math.round(spotLeft)}px`);
-    modal.style.setProperty("--tour-spot-top", `${Math.round(spotTop)}px`);
-    modal.style.setProperty("--tour-spot-width", `${Math.round(spotWidth)}px`);
-    modal.style.setProperty("--tour-spot-height", `${Math.round(spotHeight)}px`);
-
-    if (isMobile) return;
-
-    let left;
-    let top;
-    const spaceRight = vw - spotRight - CARD_OFFSET_PX - VIEWPORT_PADDING_PX;
-    const spaceLeft = spotLeft - CARD_OFFSET_PX - VIEWPORT_PADDING_PX;
-    const spaceBelow = vh - spotBottom - CARD_OFFSET_PX - VIEWPORT_PADDING_PX;
-
-    if (step.placement === "below-end") {
-        left = spotRight - cardWidth;
-        top = spaceBelow >= cardHeight || spaceBelow >= spotTop - VIEWPORT_PADDING_PX
-            ? spotBottom + CARD_OFFSET_PX
-            : spotTop - cardHeight - CARD_OFFSET_PX;
-    } else if (spaceRight >= cardWidth) {
-        left = spotRight + CARD_OFFSET_PX;
-        top = spotTop;
-    } else if (spaceLeft >= cardWidth) {
-        left = spotLeft - cardWidth - CARD_OFFSET_PX;
-        top = spotTop;
-    } else if (spaceBelow >= cardHeight) {
-        left = spotLeft;
-        top = spotBottom + CARD_OFFSET_PX;
-    } else {
-        left = spotLeft;
-        top = spotTop - cardHeight - CARD_OFFSET_PX;
-    }
-
-    const clampedLeft = clamp(left, VIEWPORT_PADDING_PX, Math.max(VIEWPORT_PADDING_PX, vw - cardWidth - VIEWPORT_PADDING_PX));
-    const clampedTop = clamp(top, VIEWPORT_PADDING_PX, Math.max(VIEWPORT_PADDING_PX, vh - cardHeight - VIEWPORT_PADDING_PX));
-    modal.style.setProperty("--tour-card-left", `${Math.round(clampedLeft)}px`);
-    modal.style.setProperty("--tour-card-top", `${Math.round(clampedTop)}px`);
+function buildTourAction(action) {
+    const isProfile = action === "open_profile";
+    if (!isProfile && action !== "open_preferences") return "";
+    const label = isProfile
+        ? t("tour.open_profile", "Open Profile")
+        : t("universities.unifit.prefs_tip_open", "Open preferences");
+    const icon = isProfile ? "user-circle" : "adjustments-horizontal";
+    const name = isProfile ? "open-profile" : "open-preferences";
+    return `<button class="ui-btn ui-btn--sm u-tour-inline-btn" type="button" data-action="${name}">${heroIcon(icon, "ui-icon ui-icon--16")}<span>${escapeHtml(label)}</span></button>`;
 }
 
 function ensureUniversitiesTourModal() {
@@ -230,8 +160,8 @@ function ensureUniversitiesTourModal() {
 }
 
 /**
- * Open the 4-step interactive spotlight tour over the live catalog workspace.
- * @param {{ startStep?: number }} [options]
+ * Open the welcome tour or the UniFit preferences step over the live catalog.
+ * @param {{ startStep?: number, preferencesPanel?: HTMLDetailsElement }} [options]
  * @returns {Promise<void>}
  */
 export function showUniversitiesTour(options = {}) {
@@ -250,7 +180,10 @@ export function showUniversitiesTour(options = {}) {
         const skipBtn = modal.querySelector("[data-action='skip']");
         const closeBtn = modal.querySelector("[data-action='close']");
 
-        let steps = buildTourSteps();
+        const preferencesPanel = options.preferencesPanel || null;
+        const singleStep = Boolean(preferencesPanel);
+        modal.classList.toggle("u-tour-modal--preferences", singleStep);
+        let steps = buildTourSteps(preferencesPanel);
         let idx = clamp(Number(options.startStep) || 0, 0, steps.length - 1);
         let rafId = 0;
         let closed = false;
@@ -265,18 +198,19 @@ export function showUniversitiesTour(options = {}) {
         };
 
         const renderStep = (direction = "forward", { scrollTarget = true } = {}) => {
-            steps = buildTourSteps();
+            steps = buildTourSteps(preferencesPanel);
             idx = clamp(idx, 0, steps.length - 1);
             const step = steps[idx];
             if (!step || !slideEl || !stepsEl || !progressLabelEl || !prevBtn || !nextBtn || !skipBtn || !card) return;
 
             if (scrollTarget) {
                 const target = step.resolveTarget?.();
-                if (target) ensureTargetInViewport(target);
+                if (target) ensureTargetInViewport(target, singleStep ? "center" : "nearest");
             }
 
             stepsEl.setAttribute("aria-label", t("tour.steps_label", "Tutorial steps"));
-            stepsEl.innerHTML = steps
+            stepsEl.hidden = singleStep;
+            stepsEl.innerHTML = (singleStep ? [] : steps)
                 .map((item, i) => `
                     <button
                         class="u-tour-steps__item ${i === idx ? "is-current" : ""} ${i < idx ? "is-complete" : ""}"
@@ -291,22 +225,19 @@ export function showUniversitiesTour(options = {}) {
                 `)
                 .join("");
 
-            progressLabelEl.textContent = tFormat(
+            progressLabelEl.hidden = singleStep;
+            progressLabelEl.textContent = singleStep ? "" : tFormat(
                 "tour.progress",
                 { current: idx + 1, total: steps.length },
                 `Step ${idx + 1} of ${steps.length}`
             );
-
-            const actionHtml = step.action === "open_profile"
-                ? `<button class="ui-btn ui-btn--sm u-tour-inline-btn" type="button" data-action="open-profile">${heroIcon("user-circle", "ui-icon ui-icon--16")}<span>${escapeHtml(t("tour.open_profile", "Open Profile"))}</span></button>`
-                : "";
 
             slideEl.innerHTML = `
                 <div class="u-tour-step">
                     <p class="u-tour-kicker">${heroIcon(step.icon, "ui-icon ui-icon--16")}<span>${escapeHtml(step.label)}</span></p>
                     <h2 id="uTourTitle" class="u-tour-title">${escapeHtml(step.title)}</h2>
                     <p class="u-tour-desc">${escapeHtml(step.desc)}</p>
-                    ${actionHtml}
+                    ${buildTourAction(step.action)}
                 </div>
             `;
             if (direction !== "none") replayMotion(slideEl, direction === "back" ? "motion-tab-back" : "motion-tab-forward", { timeoutMs: 320 });
@@ -314,7 +245,9 @@ export function showUniversitiesTour(options = {}) {
             prevBtn.hidden = idx === 0;
             prevBtn.textContent = t("tour.back", "Back");
             const isLast = idx === steps.length - 1;
-            nextBtn.textContent = isLast ? t("tour.finish", "Done") : t("tour.next", "Next");
+            nextBtn.textContent = singleStep
+                ? t("universities.unifit.prefs_tip_dismiss", "Got it")
+                : isLast ? t("tour.finish", "Done") : t("tour.next", "Next");
             skipBtn.textContent = t("tour.skip_all", "Skip");
             skipBtn.hidden = isLast;
             if (closeBtn) {
@@ -346,7 +279,7 @@ export function showUniversitiesTour(options = {}) {
             skipBtn?.removeEventListener("click", onSkip);
             closeBtn?.removeEventListener("click", onSkip);
 
-            markUniversitiesTourSeen();
+            if (!singleStep) markUniversitiesTourSeen();
 
             const finalizeClose = () => {
                 modal.classList.remove("has-no-target");
@@ -409,6 +342,13 @@ export function showUniversitiesTour(options = {}) {
         };
 
         const onSlideClick = (event) => {
+            if (preferencesPanel && event.target instanceof Element && event.target.closest("[data-action='open-preferences']")) {
+                cleanup({ onClosed: () => {
+                    preferencesPanel.open = true;
+                    preferencesPanel.querySelector("summary")?.focus({ preventScroll: true });
+                } });
+                return;
+            }
             const profileAction = event.target instanceof Element ? event.target.closest("[data-action='open-profile']") : null;
             if (!profileAction) return;
             safeSessionStorage.set(PROFILE_RETURN_URL_KEY, window.location.href);
@@ -435,8 +375,9 @@ export function showUniversitiesTour(options = {}) {
         window.addEventListener("scroll", schedulePositionSync, true);
         window.addEventListener("languageChanged", onLanguageChanged);
 
+        if (preferencesPanel) ensureTargetInViewport(preferencesPanel.querySelector("summary"), "center");
         openDialog(modal);
-        renderStep("none");
+        renderStep("none", { scrollTarget: !singleStep });
         nextBtn?.focus({ preventScroll: true });
     });
 }

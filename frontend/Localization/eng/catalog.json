@@ -238,6 +238,7 @@
   "universities.unifit.prefs_tip_title": "Personalize your UniFit results",
   "universities.unifit.prefs_tip_body": "Open Preferences to change how UniFit ranks universities. For example, choose whether hands-on learning or research matters more to you.",
   "universities.unifit.prefs_tip_dismiss": "Got it",
+  "universities.unifit.prefs_tip_open": "Open preferences",
   "universities.ux2.banner.budget": "up to {amount}/yr",
   "universities.ux2.banner.disclaimer": "Fit ranking, not an admission prediction. Missing data is never a fail.",
   "universities.ux2.banner.generic": "Generic order — add a study level, subject, or budget",

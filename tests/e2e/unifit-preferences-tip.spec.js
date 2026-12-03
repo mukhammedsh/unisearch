@@ -19,27 +19,44 @@ async function chooseSort(page, sort) {
   await expect(page.locator("#sortSelect")).toHaveValue(sort);
 }
 
+async function expectSpotlightOverPreferences(page) {
+  await expect(page.locator("body > #uTourModal:modal")).toBeVisible();
+  await expect.poll(() => page.evaluate(() => {
+    const modal = document.querySelector("#uTourModal");
+    const row = document.querySelector("#unifitPreferencesPanel summary").getBoundingClientRect();
+    const spot = modal.querySelector(".u-tour-spotlight").getBoundingClientRect();
+    const card = modal.querySelector(".u-tour-card").getBoundingClientRect();
+    return spot.left <= row.left + 1 && spot.right >= row.right - 1
+      && spot.top <= row.top + 1 && spot.bottom >= row.bottom - 1
+      && (card.bottom <= row.top || card.top >= row.bottom
+        || card.right <= row.left || card.left >= row.right);
+  })).toBe(true);
+}
+
 test("shows the tip once on manual selection and reopens it from the help button", async ({ page }) => {
   await openCatalog(page, "name_asc");
   const panel = page.locator("#unifitPreferencesPanel");
   const summary = panel.locator("summary");
   const help = page.getByRole("button", { name: "How to use UniFit preferences" });
-  const tip = page.getByRole("region", { name: "Personalize your UniFit results" });
+  const tip = page.getByRole("dialog", { name: "Personalize your UniFit results" });
   const gotIt = tip.getByRole("button", { name: "Got it" });
 
   await expect(help).toBeHidden();
   await chooseSort(page, "uni_ai");
-  await help.scrollIntoViewIfNeeded();
-  await expect(tip).toBeVisible();
+  await expectSpotlightOverPreferences(page);
+  await expect(tip.getByRole("tablist")).toHaveCount(0);
   await expect(panel).not.toHaveAttribute("open");
   await gotIt.click();
   await expect(tip).toBeHidden();
-  await expect(summary).toBeFocused();
 
   await page.goto("/index.html?sort=name_asc");
   await expect(page.locator("#universitiesList .uni-card:not(.is-skeleton)").first()).toBeVisible();
   await chooseSort(page, "uni_ai");
-  await expect(help).toHaveAttribute("aria-expanded", "false");
+  await expect(tip).toBeHidden();
+  const rowBox = await summary.boundingBox();
+  const helpBox = await help.boundingBox();
+  expect(helpBox.x).toBeGreaterThan(rowBox.x);
+  expect(helpBox.x + helpBox.width).toBeLessThan(rowBox.x + rowBox.width);
   await help.click();
   await expect(gotIt).toBeFocused();
   await expect(panel).not.toHaveAttribute("open");
@@ -47,9 +64,10 @@ test("shows the tip once on manual selection and reopens it from the help button
   await expect(help).toBeFocused();
   await expect(tip).toBeHidden();
   await help.click();
-  await summary.click();
+  await tip.getByRole("button", { name: "Open preferences" }).click();
   await expect(panel).toHaveAttribute("open");
   await expect(tip).toBeHidden();
+  await expect(summary).toBeFocused();
   await help.click();
   await expect(tip).toBeVisible();
   await expect(panel).toHaveAttribute("open");
@@ -58,16 +76,16 @@ test("shows the tip once on manual selection and reopens it from the help button
 test("skips automatic help for preferences already discovered on an initial UniFit view", async ({ page }) => {
   await openCatalog(page, "uni_ai");
   const panel = page.locator("#unifitPreferencesPanel");
-  const help = page.getByRole("button", { name: "How to use UniFit preferences" });
+  const tip = page.getByRole("dialog", { name: "Personalize your UniFit results" });
 
-  await expect(help).toHaveAttribute("aria-expanded", "false");
+  await expect(tip).toBeHidden();
   expect(await page.evaluate((key) => localStorage.getItem(key), seenKey)).toBeNull();
   await panel.locator("summary").click();
   await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), seenKey)).toBe("1");
   await panel.locator("summary").click();
   await chooseSort(page, "name_asc");
   await chooseSort(page, "uni_ai");
-  await expect(help).toHaveAttribute("aria-expanded", "false");
+  await expect(tip).toBeHidden();
 });
 
 test.describe("phone", () => {
@@ -80,12 +98,13 @@ test.describe("phone", () => {
     await chooseSort(page, "uni_ai");
     const panel = page.locator("#unifitPreferencesPanel");
     const help = page.getByRole("button", { name: "How to use UniFit preferences" });
-    const tip = page.getByRole("region", { name: "Personalize your UniFit results" });
-    await help.scrollIntoViewIfNeeded();
-    await expect(tip).toBeVisible();
-    await panel.locator("summary").tap();
+    const tip = page.getByRole("dialog", { name: "Personalize your UniFit results" });
+    await expectSpotlightOverPreferences(page);
+    await tip.getByRole("button", { name: "Open preferences" }).tap();
     await expect(tip).toBeHidden();
+    await expect(panel).toHaveAttribute("open");
     await help.tap();
+    await expectSpotlightOverPreferences(page);
     await expect(tip.getByRole("button", { name: "Got it" })).toBeInViewport();
   });
 });
