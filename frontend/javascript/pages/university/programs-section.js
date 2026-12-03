@@ -1,4 +1,5 @@
 import { escapeHtml, escapeHtmlAttr, markMotionEnter, motionPress } from "../../utils.js";
+import { prefersReducedMotion } from "../../utils/runtime.js";
 import { renderFilterTabs, renderKeepingFocus } from "../../components/tabs.js";
 import { t } from "../../i18n.js";
 import { applyPercentWidths } from "../../university-detail-helpers.js";
@@ -300,10 +301,6 @@ function bindProgramCardEvents({
 }) {
   const openKeys = programOpenKeysByUniversity.get(universityKey) || new Set();
   programOpenKeysByUniversity.set(universityKey, openKeys);
-  const prefersReducedMotion = () =>
-    typeof window !== "undefined"
-    && typeof window.matchMedia === "function"
-    && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const setToggleState = (button, card, body, isOpen) => {
     const title = card.querySelector(".program-card__title")?.textContent?.trim() || "";
     const label = `${isOpen ? collapseLabel : expandLabel}${title ? `: ${title}` : ""}`;

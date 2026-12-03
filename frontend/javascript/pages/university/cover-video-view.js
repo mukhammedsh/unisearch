@@ -1,6 +1,7 @@
 // @ts-check
 /* cover-video-view.js - DOM builders and rendering helpers for the university cover video gallery */
 
+import { prefersReducedMotion } from "../../utils/runtime.js";
 import { heroIcon } from "../../icons.js";
 import { getCurrentLanguage, t, tFormat } from "../../i18n.js";
 import { escapeHtml, escapeHtmlAttr, getFlagImg } from "../../utils.js";
@@ -69,7 +70,7 @@ export function ensureYouTubePreconnect() {
  * @returns {ScrollBehavior}
  */
 function preferredScrollBehavior() {
-  return typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches
+  return prefersReducedMotion()
     ? "auto"
     : "smooth";
 }

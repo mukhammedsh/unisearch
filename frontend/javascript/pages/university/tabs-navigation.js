@@ -1,13 +1,13 @@
 import { setupTabs } from "../../components/tabs.js";
 import { t } from "../../i18n.js";
 import { heroIcon } from "../../icons.js";
-import { replayMotion } from "../../utils/runtime.js";
+import { prefersReducedMotion, replayMotion } from "../../utils/runtime.js";
 
 /** Sub-pixel slack so a tab bar resting at an edge does not count as scrollable in that direction. */
 const EDGE_TOLERANCE = 1;
 
 function scrollBehavior() {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+  return prefersReducedMotion() ? "auto" : "smooth";
 }
 
 function ensureNavigation(tabs) {

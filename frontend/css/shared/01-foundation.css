@@ -640,16 +640,101 @@ main {
   width: 100%;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  /* Use backwards-only fill so .d-card releases its transform after entering and never traps position: fixed descendants. */
-  .d-card.is-mounted:not(.is-cover-entered) {
-    animation: detail-enter var(--motion-slow) var(--motion-ease-enter) backwards;
-  }
+/* Use backwards-only fill so .d-card releases its transform after entering and never traps position: fixed descendants. */
+:where(html:not([data-reduced-motion])) .d-card.is-mounted:not(.is-cover-entered) {
+  animation: detail-enter var(--motion-slow) var(--motion-ease-enter) backwards;
 }
 
 a {
   text-decoration: none;
   color: inherit;
+}
+
+:root[data-more-contrast] {
+  --text-muted: #2D3440;
+  --accent: #084452;
+  --accent-text: #073A47;
+  --line: #4A5260;
+  --line-strong: #1F2630;
+  --line-faint: #636B78;
+  --focus-ring: var(--text);
+}
+
+:root[data-theme="dark"][data-more-contrast] {
+  --text-muted: #CDD5DF;
+  --accent: #258DA1;
+  --accent-text: #8BE0F0;
+  --line: #94A0AE;
+  --line-strong: #DCE3EC;
+  --line-faint: #6B7685;
+  --focus-ring: var(--text);
+}
+
+[data-more-contrast] :is(
+  .uni-card,
+  .u-filter-card,
+  .ui-dialog,
+  .custom-options,
+  .d-card,
+  .compare-uni-card,
+  .compare-analysis-block,
+  .u-state-card,
+  .settings-priority-item,
+  .ui-badge
+) {
+  outline: 1px solid var(--line);
+}
+
+[data-more-contrast] :is(
+  .ui-input:not(.ui-input-composite > .ui-input),
+  .ui-select,
+  .ui-input-composite,
+  .custom-select-trigger,
+  .ui-btn:not(.ui-btn--ghost, .ui-btn--primary),
+  .ui-segmented,
+  .profile-trigger-btn,
+  .d-site-link,
+  .social-links a
+) {
+  outline: 1px solid var(--line-strong);
+}
+
+[data-more-contrast] .ui-switch:not(:checked) {
+  background: var(--surface-soft);
+  outline: 1px solid var(--line-strong);
+}
+
+[data-more-contrast] .ui-switch:not(:checked)::before {
+  background: var(--text);
+}
+
+[data-more-contrast] :is(
+  .ui-input:not(.ui-input-composite > .ui-input),
+  .ui-select,
+  .custom-select-trigger,
+  .ui-btn:not(.ui-btn--ghost, .ui-btn--primary),
+  .ui-switch,
+  .profile-trigger-btn,
+  .d-site-link,
+  .social-links a
+):focus-visible,
+[data-more-contrast] .ui-input-composite:focus-within {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+:is(.guide-doc, .about-accessibility) :is(p, li) a,
+[data-underline-links] :is(
+  a.overview-summary__link,
+  a.u-unifit-context__link,
+  .about-contact-item a,
+  .footer-legal-links a,
+  .footer-attribution a,
+  .settings-attribution a,
+  .d-facts-sources a
+) {
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
 }
 
 :where(button) {
@@ -1454,23 +1539,21 @@ label:where(:has(> .ui-switch:not(:disabled))):active .ui-switch:checked,
   outline: none;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .ui-spinner {
-    /* Slow rotation keeps ongoing activity visible without fast vestibular motion. */
-    --ui-spinner-used-duration: 6s;
-    --ui-spinner-dash-animation: ;
-    --ui-spinner-arc-end: 158deg;
-  }
+:where(html[data-reduced-motion]) .ui-spinner {
+  /* Slow rotation keeps ongoing activity visible without fast vestibular motion. */
+  --ui-spinner-used-duration: 6s;
+  --ui-spinner-dash-animation: ;
+  --ui-spinner-arc-end: 158deg;
+}
 
-  .ui-btn,
-  .ui-segmented__item,
-  .ui-tabs__tab,
-  .ui-input,
-  .ui-select,
-  .ui-input-composite,
-  .ui-search__icon {
-    transition: none;
-  }
+:where(html[data-reduced-motion]) .ui-btn,
+:where(html[data-reduced-motion]) .ui-segmented__item,
+:where(html[data-reduced-motion]) .ui-tabs__tab,
+:where(html[data-reduced-motion]) .ui-input,
+:where(html[data-reduced-motion]) .ui-select,
+:where(html[data-reduced-motion]) .ui-input-composite,
+:where(html[data-reduced-motion]) .ui-search__icon {
+  transition: none;
 }
 
 html, body {
@@ -1489,7 +1572,9 @@ dialog::backdrop {
 }
 
 @media (forced-colors: active) {
-  :root {
+  :root,
+  :root[data-more-contrast],
+  :root[data-theme="dark"][data-more-contrast] {
     --line: CanvasText;
     --line-faint: CanvasText;
     --line-strong: CanvasText;

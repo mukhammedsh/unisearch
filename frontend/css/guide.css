@@ -825,10 +825,8 @@ body[data-page="guide"] {
   color: var(--interaction-active-text);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .guide-nav a,
-  .guide-section,
-  .guide-section-navigation__button {
-    transition: none;
-  }
+:where(html[data-reduced-motion]) .guide-nav a,
+:where(html[data-reduced-motion]) .guide-section,
+:where(html[data-reduced-motion]) .guide-section-navigation__button {
+  transition: none;
 }

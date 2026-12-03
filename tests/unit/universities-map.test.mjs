@@ -300,7 +300,7 @@ describe("map-results-view pure logic and HTML rendering", () => {
 
     markerEvents.get("add")();
     markerEvents.get("add")();
-    assert.equal(attrs.get("aria-label"), "Massachusetts Institute of Technology");
+    assert.equal(attrs.get("aria-label"), "MIT — Massachusetts Institute of Technology");
     assert.equal(domEvents.get("keydown")?.length, 1);
 
     let stopped = false;

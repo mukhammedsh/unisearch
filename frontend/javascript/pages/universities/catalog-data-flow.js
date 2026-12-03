@@ -2,6 +2,7 @@ import { rememberAdmissionsMembership } from "../../utils/admissions-membership.
 /* frontend/javascript/pages/universities/catalog-data-flow.js */
 
 import {
+  prefersReducedMotion,
     loadProfile,
     loadProfileForApi,
     markMotionEnter,
@@ -111,7 +112,7 @@ export function createCatalogDataFlow({
                 state.page = newPage;
                 layoutSync.clearSavedScrollPosition();
                 void fetchAndRender();
-                window.scrollTo({ top: 0, behavior: "smooth" });
+                window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
             },
         });
         return true;

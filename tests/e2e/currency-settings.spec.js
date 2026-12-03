@@ -62,10 +62,11 @@ test.describe("Settings Modal — Multi-Currency Controls", () => {
         const clear = modal.locator("#settingsClearRecentBtn");
         await expect(clear).toHaveText("Clear history (1)");
         await expect(clear).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-        const historyLabel = modal.locator(".settings-row--recent .settings-copy__title");
+        const recentRow = modal.locator('[data-setting-key="disable_recent_universities"]');
+        const historyLabel = recentRow.locator(".settings-copy__title");
         const clearPosition = await clear.boundingBox();
         const labelPosition = await historyLabel.boundingBox();
-        const switchPosition = await modal.locator(".settings-row--recent .settings-switch").boundingBox();
+        const switchPosition = await recentRow.locator(".settings-switch").boundingBox();
         expect(clearPosition.x).toBeCloseTo(labelPosition.x);
         expect(clearPosition.y - switchPosition.y - switchPosition.height).toBeCloseTo(8);
         if (layout === "phone") expect(clearPosition.height).toBeGreaterThanOrEqual(44);

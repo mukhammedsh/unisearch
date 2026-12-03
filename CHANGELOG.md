@@ -5,6 +5,7 @@ All notable changes to UniSearch are documented here.
 ## 10.11.4 (2026-12-02) - University discovery, video galleries, and interface improvements
 
 ### Added
+- Add accessibility settings for motion (follow device, standard, or reduced), contrast (follow device, standard, or higher contrast with stronger text and control outlines), and underlined text links, plus a footer link to accessibility help.
 - Show sourced enrolment figures for six Kazakhstan universities, with clear labels for approximate totals and lower bounds.
 - Show the test, English requirement and UCAS application in the Computing BEng checklist at Imperial College London.
 
@@ -31,6 +32,7 @@ All notable changes to UniSearch are documented here.
 
 ### Fixed
 
+- Fix WCAG 2.2 accessibility issues found across the catalog, map, and university pages: add accessible names to map clusters, align map pin and action link labels with visible text, raise catalog rank tooltip and compare chip target sizes to 24 px, and use semantic heading levels on cards and university tabs.
 - Remove Yale’s incorrect GPA cutoff and keep unconfirmed admissions figures and costs out of applicant comparisons and personalized recommendations.
 - Clarify that the higher application fee is the total amount due.
 - Label reference prices when the selected entry year lacks a confirmed cost and omit the budget verdict for those prices.

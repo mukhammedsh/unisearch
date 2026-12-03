@@ -17,7 +17,7 @@ Report a technical bug, request a feature, or flag incorrect university data thr
 
 ### Email
 
-For a private inquiry, email [info@unisearch.study](mailto:info@unisearch.study). Please do not send passwords, account credentials, or private applicant-profile details.
+For a private inquiry, email [unisearch.sup@gmail.com](mailto:unisearch.sup@gmail.com). Please do not send passwords, account credentials, or private applicant-profile details.
 
 ## Response time
 

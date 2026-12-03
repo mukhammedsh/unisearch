@@ -1,3 +1,5 @@
+import { prefersReducedMotion } from "../../utils/runtime.js";
+
 export const MAP_OVERVIEW_CENTER = [30, 15];
 export const MAP_MIN_ZOOM = 2;
 export const MAP_SOUTH_LATITUDE = -58;
@@ -17,10 +19,6 @@ const MAP_COVER_CENTER_TOLERANCE_PX = 12;
 
 function nearestWrappedLng(targetLng, centerLng) {
   return centerLng + ((((targetLng - centerLng + 180) % 360) + 360) % 360 - 180);
-}
-
-function prefersReducedMapMotion() {
-  return Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
 }
 
 export const LEAFLET_MAP_OPTIONS = Object.freeze({
@@ -281,7 +279,7 @@ export function createMapCameraController(deps) {
     activeArrivalCleanup = detach;
     mapInstance.on("moveend", awaitArrival);
     settleForFlight();
-    if (prefersReducedMapMotion()) {
+    if (prefersReducedMotion()) {
       mapInstance.setView(latLng, zoom, { animate: false });
       awaitArrival();
       return;
@@ -312,7 +310,7 @@ export function createMapCameraController(deps) {
       deps.setPendingFocusId(targetId);
       deps.updateSelection(targetId);
       settleForFlight();
-      if (prefersReducedMapMotion()) {
+      if (prefersReducedMotion()) {
         mapInstance.setView([lat, lon], zoom, { animate: false });
       } else {
         mapInstance.flyTo([lat, lon], zoom, {
@@ -370,7 +368,7 @@ export function createMapCameraController(deps) {
           target.setZIndexOffset(1200);
           target.openPopup();
         });
-        if (prefersReducedMapMotion()) {
+        if (prefersReducedMotion()) {
           mapInstance.setView(target.getLatLng(), 14, { animate: false });
         } else {
           mapInstance.flyTo(target.getLatLng(), 14, { animate: true, duration: MAP_FLY_DURATION_S });
@@ -420,7 +418,7 @@ export function createMapCameraController(deps) {
     });
 
     if (isCentered) return waitNextFrame();
-    if (prefersReducedMapMotion()) {
+    if (prefersReducedMotion()) {
       mapInstance.setView(target, MAP_COVER_TRANSITION_ZOOM, { animate: false });
       return waitNextFrame();
     }
@@ -584,7 +582,7 @@ export function scheduleSavedCameraRestore({
       clearTimer();
       onDone();
     };
-    if (prefersReducedMapMotion()) {
+    if (prefersReducedMotion()) {
       mapInstance.setView(savedCamera.center, savedCamera.zoom, { animate: false });
       finishRestore();
       return;

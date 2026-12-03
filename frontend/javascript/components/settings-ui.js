@@ -17,19 +17,17 @@ import {
   SETTING_STORE_RECENT_UNIVERSITIES,
   SETTING_PREFERRED_CURRENCY,
   SETTING_CURRENCY_DISPLAY,
+  SETTING_REDUCED_MOTION,
+  SETTING_MORE_CONTRAST,
+  SETTING_UNDERLINE_LINKS,
   getSettingValue,
   readSettingsArray,
   resetSettingsToDefaults,
+  resetAccessibilitySettings,
   setSettingValue,
   shouldStoreRecentUniversities,
   writeSettingsArray,
 } from "../settings.js";
-import {
-  applyUserDataBackup,
-  clearAllDeviceData,
-  downloadUserDataBackup,
-  parseUserDataBackup,
-} from "../data-transfer.js";
 
 let settingsInited = false;
 
@@ -112,7 +110,7 @@ function buildPricePreviewText() {
  * @param {{ findInModal: (id: string) => HTMLElement | null, onApplied: () => void }} deps
  */
 function createImportController({ findInModal, onApplied }) {
-  /** @type {Extract<ReturnType<typeof parseUserDataBackup>, { ok: true }> | null} */
+  /** @type {Extract<ReturnType<typeof import("../data-transfer.js").parseUserDataBackup>, { ok: true }> | null} */
   let pendingImport = null;
 
   const clear = () => {
@@ -146,7 +144,7 @@ function createImportController({ findInModal, onApplied }) {
     const file = importFileInput.files?.[0];
     if (!file) return;
     try {
-      const rawText = await file.text();
+      const [{ parseUserDataBackup }, rawText] = await Promise.all([import("../data-transfer.js"), file.text()]);
       const parsed = parseUserDataBackup(rawText);
       if (!parsed.ok) {
         clear();
@@ -175,6 +173,7 @@ function createImportController({ findInModal, onApplied }) {
     if (!pendingImport) return;
     const backupToApply = pendingImport.backup;
     try {
+      const { applyUserDataBackup } = await import("../data-transfer.js");
       await applyUserDataBackup(backupToApply);
       clear();
       onApplied();
@@ -217,8 +216,9 @@ function bindSettingsActionButtons({ modal, findInModal, syncAll, syncClearRecen
     });
   });
 
-  findInModal("settingsExportDataBtn")?.addEventListener("click", () => {
+  findInModal("settingsExportDataBtn")?.addEventListener("click", async () => {
     try {
+      const { downloadUserDataBackup } = await import("../data-transfer.js");
       downloadUserDataBackup();
       showToast(t("settings.data.export_success", "Backup downloaded."), "success");
     } catch (error) {
@@ -249,11 +249,20 @@ function bindSettingsActionButtons({ modal, findInModal, syncAll, syncClearRecen
     clearAllCancelBtn?.focus?.();
   });
 
-  clearAllConfirmBtn?.addEventListener("click", () => {
-    clearAllDeviceData();
-    syncAll();
-    if (clearAllModal) void closeDialog(clearAllModal);
-    showToast(t("settings.data.clear_all.success", "All local data erased."), "success");
+  clearAllConfirmBtn?.addEventListener("click", async () => {
+    if (clearAllConfirmBtn instanceof HTMLButtonElement) clearAllConfirmBtn.disabled = true;
+    try {
+      const { clearAllDeviceData } = await import("../data-transfer.js");
+      clearAllDeviceData();
+      syncAll();
+      if (clearAllModal) void closeDialog(clearAllModal);
+      showToast(t("settings.data.clear_all.success", "All local data erased."), "success");
+    } catch (error) {
+      console.error("Failed to erase local UniSearch data:", error);
+      showToast(t("settings.data.clear_all.error", "Could not erase all local data."), "error");
+    } finally {
+      if (clearAllConfirmBtn instanceof HTMLButtonElement) clearAllConfirmBtn.disabled = false;
+    }
   });
 }
 
@@ -355,6 +364,16 @@ export function initSettingsUI() {
       : t("settings.option.store_recent.clear", "Clear history");
   };
 
+  const syncResetAccessibilityBtn = () => {
+    const btn = findInModal("resetAccessibilitySettings");
+    if (!btn || !(btn instanceof HTMLButtonElement)) return;
+    const isDefault =
+      getSettingValue(SETTING_REDUCED_MOTION) === "system" &&
+      getSettingValue(SETTING_MORE_CONTRAST) === "system" &&
+      getSettingValue(SETTING_UNDERLINE_LINKS) !== true;
+    btn.disabled = isDefault;
+  };
+
   let importController = null;
   const syncAll = () => {
     syncSettingsInputs();
@@ -362,11 +381,17 @@ export function initSettingsUI() {
     syncRatesAttribution();
     syncPricePreview();
     syncClearRecentBtn();
+    syncResetAccessibilityBtn();
     importController?.syncSummary();
   };
 
   importController = createImportController({ findInModal, onApplied: syncAll });
   bindSettingsActionButtons({ modal, findInModal, syncAll, syncClearRecentBtn });
+  findInModal("resetAccessibilitySettings")?.addEventListener("click", () => {
+    resetAccessibilitySettings();
+    syncResetAccessibilityBtn();
+    showToast(t("settings.accessibility.reset_success", "Accessibility settings restored to defaults."), "success");
+  });
 
   writeSettingsArray(readSettingsArray());
   syncAll();
@@ -407,7 +432,11 @@ export function initSettingsUI() {
     });
   });
 
-  window.addEventListener("settingsChanged", () => { syncSettingsInputs(); syncPricePreview(); });
+  window.addEventListener("settingsChanged", () => {
+    syncSettingsInputs();
+    syncPricePreview();
+    syncResetAccessibilityBtn();
+  });
   window.addEventListener("themeChanged", syncThemeInputs);
   window.addEventListener("currencyChanged", syncPricePreview);
   window.addEventListener("currencyRatesStatusUpdated", () => { syncRatesAttribution(); syncPricePreview(); });

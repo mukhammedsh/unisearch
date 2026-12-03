@@ -194,11 +194,11 @@
   color: var(--text);
 }
 
-.admissions-key-facts :is(h3, dl, dd, p) {
+.admissions-key-facts :is(h2, dl, dd, p) {
   margin: 0;
 }
 
-.admissions-key-facts h3 {
+.admissions-key-facts h2 {
   font-size: var(--text-lg);
   font-weight: var(--font-weight-semibold);
 }

@@ -1,4 +1,5 @@
 import {
+  prefersReducedMotion,
   bindImageFallbacks,
   escapeHtml,
   escapeHtmlAttr,
@@ -401,14 +402,14 @@ function bindCompareEvents(container) {
     if (action === "back-to-tracks") {
       event.preventDefault();
       await renderCompareConfigure(container, { pushState: true });
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
       return;
     }
 
     if (action === "build-compare-results") {
       event.preventDefault();
       await renderCompareResults(container, { pushState: true });
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
       return;
     }
 

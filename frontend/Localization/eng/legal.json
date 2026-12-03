@@ -1,4 +1,7 @@
 {
+  "about.accessibility.options": "In Settings → Accessibility, you can reduce motion, increase contrast, and underline text links. Motion and contrast follow your device by default.",
+  "about.accessibility.report": "Report an accessibility barrier",
+  "about.accessibility.status": "You can skip to the main content with the keyboard. We are still evaluating some pages and screen reader combinations.",
   "about.bio.lead": "Oversees the backend, database, and internal systems, and sets the project's direction.",
   "about.bio.planning": "Develops the entire user interface and leads testing for the service.",
   "about.contact.email": "Email",

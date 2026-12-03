@@ -519,6 +519,7 @@
   gap: var(--space-2);
   width: auto;
   max-width: 100%;
+  min-block-size: var(--space-6);
   padding: var(--space-0-5) 0;
   border-radius: 0;
   background: transparent;
@@ -1029,6 +1030,7 @@
 .uni-cost-tooltip .uni-price {
   flex: 0 1 auto;
   max-width: 100%;
+  min-block-size: var(--space-6);
   text-align: left;
   pointer-events: auto;
 }

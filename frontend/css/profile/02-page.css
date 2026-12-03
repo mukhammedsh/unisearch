@@ -1018,22 +1018,20 @@ textarea.profile-input,
 /* --------------------------------------------------------------------------
    Reduced Motion
    -------------------------------------------------------------------------- */
-@media (prefers-reduced-motion: reduce) {
-  .profile-save-state,
-  .profile-section-tab,
-  .profile-card-block,
-  .profile-add,
-  .profile-add--secondary,
-  .profile-delete,
-  .profile-delete--danger,
-  .profile-exam-item,
-  .lang-item,
-  .profile-input,
-  .profile-gpa-scale__option,
-  .profile-gpa-scale__option input,
-  .profile-gpa-scale__option input::before {
-    transition: none !important;
-  }
+:where(html[data-reduced-motion]) .profile-save-state,
+:where(html[data-reduced-motion]) .profile-section-tab,
+:where(html[data-reduced-motion]) .profile-card-block,
+:where(html[data-reduced-motion]) .profile-add,
+:where(html[data-reduced-motion]) .profile-add--secondary,
+:where(html[data-reduced-motion]) .profile-delete,
+:where(html[data-reduced-motion]) .profile-delete--danger,
+:where(html[data-reduced-motion]) .profile-exam-item,
+:where(html[data-reduced-motion]) .lang-item,
+:where(html[data-reduced-motion]) .profile-input,
+:where(html[data-reduced-motion]) .profile-gpa-scale__option,
+:where(html[data-reduced-motion]) .profile-gpa-scale__option input,
+:where(html[data-reduced-motion]) .profile-gpa-scale__option input::before {
+  transition: none !important;
 }
 
 /* --------------------------------------------------------------------------

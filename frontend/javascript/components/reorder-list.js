@@ -1,18 +1,12 @@
 // @ts-check
 /* reorder-list.js - Accessible single-axis vertical drag-and-drop + move-button reorder controller */
 
+import { prefersReducedMotion } from "../utils/runtime.js";
+
 const SUPPORTS_MOVE_BEFORE = typeof Element !== "undefined" && "moveBefore" in Element.prototype;
 const FLIP_DURATION_MS = 180;
 const FLIP_EASING = "cubic-bezier(0.2, 0, 0, 1)";
 const FALLBACK_ANNOUNCE_DELAY_MS = 500;
-
-/**
- * Checks whether reduced motion is preferred.
- * @returns {boolean}
- */
-function prefersReducedMotion() {
-  return typeof window !== "undefined" && Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
-}
 
 /**
  * Atomically moves `item` before `referenceNode` (or to the end when `null`), using `moveBefore()` when available.

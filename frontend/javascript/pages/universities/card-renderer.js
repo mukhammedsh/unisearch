@@ -414,8 +414,8 @@ ${rankInnerHtml}
     fetchPriorityAttr,
   });
   const headHtml = hideMedia
-    ? `<div class="uni-head"><div class="uni-head-copy"><h3 class="uni-title" title="${safeName}">${safeName}</h3>${locHtml}</div></div>`
-    : `<h3 class="uni-title" title="${safeName}">${safeName}</h3>${locHtml}`;
+    ? `<div class="uni-head"><div class="uni-head-copy"><h2 class="uni-title" title="${safeName}">${safeName}</h2>${locHtml}</div></div>`
+    : `<h2 class="uni-title" title="${safeName}">${safeName}</h2>${locHtml}`;
   const detailsHtml = mapVariant
     ? `<a class="uni-details" href="${detailHref}"${linkAttrs}>${detailLabel}${renderInlineIcon("arrow-right", 14)}</a>`
     : `<span class="uni-details">${detailLabel}${renderInlineIcon("arrow-right", 14)}</span>`;

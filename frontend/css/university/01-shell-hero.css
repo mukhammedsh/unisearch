@@ -759,7 +759,7 @@ a.d-cover-credit:hover {
 
 .d-box-title {
   font-weight: var(--font-weight-medium);
-  margin-bottom: var(--space-2);
+  margin: 0 0 var(--space-2);
   font-size: var(--text-lg);
   color: var(--text);
 }
@@ -1072,27 +1072,23 @@ body[data-page="university"],
   color: var(--interaction-active-text);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .d-gallery-preview::after {
-    transition: opacity var(--motion-fast) var(--motion-ease-standard);
-  }
-
-  :is(.d-gallery-button, .d-cover-back, .d-cover-map-link, .d-cover-map-recenter, .d-cover-map-pin) {
-    transition: background-color var(--motion-fast) var(--motion-ease-standard);
-  }
+:where(html:not([data-reduced-motion])) .d-gallery-preview::after {
+  transition: opacity var(--motion-fast) var(--motion-ease-standard);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .d-loading.is-visible {
-    animation: none;
-    opacity: 1;
-  }
+:where(html:not([data-reduced-motion])) :is(.d-gallery-button, .d-cover-back, .d-cover-map-link, .d-cover-map-recenter, .d-cover-map-pin) {
+  transition: background-color var(--motion-fast) var(--motion-ease-standard);
+}
 
-  .d-tab-pane,
-  .d-site-link {
-    transition: none !important;
-    animation: none !important;
-  }
+:where(html[data-reduced-motion]) .d-loading.is-visible {
+  animation: none;
+  opacity: 1;
+}
+
+:where(html[data-reduced-motion]) .d-tab-pane,
+:where(html[data-reduced-motion]) .d-site-link {
+  transition: none !important;
+  animation: none !important;
 }
 
 @media (max-width: 1024px) {

@@ -550,37 +550,35 @@
   view-transition-name: none;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  ::view-transition-group(root),
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
-    animation-duration: var(--motion-medium);
-    animation-timing-function: var(--motion-ease-standard);
-  }
+:where(html:not([data-reduced-motion]))::view-transition-group(root),
+:where(html:not([data-reduced-motion]))::view-transition-old(root),
+:where(html:not([data-reduced-motion]))::view-transition-new(root) {
+  animation-duration: var(--motion-medium);
+  animation-timing-function: var(--motion-ease-standard);
+}
 
-  ::view-transition-old(main-navbar),
-  ::view-transition-old(bottom-nav) {
-    display: none;
-  }
+:where(html:not([data-reduced-motion]))::view-transition-old(main-navbar),
+:where(html:not([data-reduced-motion]))::view-transition-old(bottom-nav) {
+  display: none;
+}
 
-  ::view-transition-new(main-navbar),
-  ::view-transition-new(bottom-nav) {
-    animation: none;
-    mix-blend-mode: normal;
-  }
+:where(html:not([data-reduced-motion]))::view-transition-new(main-navbar),
+:where(html:not([data-reduced-motion]))::view-transition-new(bottom-nav) {
+  animation: none;
+  mix-blend-mode: normal;
+}
 
-  .route-enter {
-    animation: motion-backdrop-in var(--motion-medium) var(--motion-ease-enter) backwards;
-  }
+:where(html:not([data-reduced-motion])) .route-enter {
+  animation: motion-backdrop-in var(--motion-medium) var(--motion-ease-enter) backwards;
+}
 
-  :is(.d-photo-canvas, .d-gallery-preview-media) > img:not([hidden]):not(.vt-uni-cover) {
-    animation: motion-backdrop-in var(--motion-fast) var(--motion-ease-enter) backwards;
-  }
+:where(html:not([data-reduced-motion])) :is(.d-photo-canvas, .d-gallery-preview-media) > img:not([hidden]):not(.vt-uni-cover) {
+  animation: motion-backdrop-in var(--motion-fast) var(--motion-ease-enter) backwards;
+}
 
-  .d-card.has-cover-handoff .d-gallery-preview-media > img,
-  .d-card.is-cover-entered .d-gallery-preview-media > img.d-cover-primary {
-    animation: none;
-  }
+:where(html:not([data-reduced-motion])) .d-card.has-cover-handoff .d-gallery-preview-media > img,
+:where(html:not([data-reduced-motion])) .d-card.is-cover-entered .d-gallery-preview-media > img.d-cover-primary {
+  animation: none;
 }
 
 body[data-page="about"],
@@ -624,74 +622,73 @@ body[data-page="guide"] {
   transform: translateY(0);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .motion-state-pulse,
-  .motion-state-pulse::after,
-  .motion-icon-save,
-  .motion-icon-unsave,
-  .motion-icon-remove,
-  .motion-icon-clear,
-  .ui-switch.motion-switch-toggle::before,
-  .motion-panel-enter,
-  .motion-list-item-enter,
-  .motion-row-exit,
-  .motion-chip-remove,
-  .motion-tab-forward,
-  .motion-tab-back,
-  .motion-tray-exit,
-  .fadeIn {
-    animation: none !important;
-  }
+:where(html[data-reduced-motion]) .motion-state-pulse,
+:where(html[data-reduced-motion]) .motion-state-pulse::after,
+:where(html[data-reduced-motion]) .motion-icon-save,
+:where(html[data-reduced-motion]) .motion-icon-unsave,
+:where(html[data-reduced-motion]) .motion-icon-remove,
+:where(html[data-reduced-motion]) .motion-icon-clear,
+:where(html[data-reduced-motion]) .ui-switch.motion-switch-toggle::before,
+:where(html[data-reduced-motion]) .motion-panel-enter,
+:where(html[data-reduced-motion]) .motion-list-item-enter,
+:where(html[data-reduced-motion]) .motion-row-exit,
+:where(html[data-reduced-motion]) .motion-chip-remove,
+:where(html[data-reduced-motion]) .motion-tab-forward,
+:where(html[data-reduced-motion]) .motion-tab-back,
+:where(html[data-reduced-motion]) .motion-tray-exit,
+:where(html[data-reduced-motion]) .fadeIn {
+  animation: none !important;
+}
 
-  .ui-tooltip-bubble,
-  .navbar-search-suggestions,
-  .motion-top-layer,
-  .motion-top-layer::backdrop,
-  .global-loading-overlay,
-  .custom-options,
-  .custom-select-trigger,
-  .custom-option,
-  .sliding-indicator,
-  .settings-switch,
-  .ui-switch,
-  .ui-switch::before {
+:where(html[data-reduced-motion]) .ui-tooltip-bubble,
+:where(html[data-reduced-motion]) .navbar-search-suggestions,
+:where(html[data-reduced-motion]) .motion-top-layer,
+:where(html[data-reduced-motion]) .motion-top-layer::backdrop,
+:where(html[data-reduced-motion]) .global-loading-overlay,
+:where(html[data-reduced-motion]) .custom-options,
+:where(html[data-reduced-motion]) .custom-select-trigger,
+:where(html[data-reduced-motion]) .custom-option,
+:where(html[data-reduced-motion]) .sliding-indicator,
+:where(html[data-reduced-motion]) .settings-switch,
+:where(html[data-reduced-motion]) .ui-switch,
+:where(html[data-reduced-motion]) .ui-switch::before {
+  transition: none !important;
+}
+
+:where(html[data-reduced-motion]) .global-loading-overlay__bar,
+:where(html[data-reduced-motion]) .skeleton-block,
+:where(html[data-reduced-motion]) .skeleton-line,
+:where(html[data-reduced-motion]) .skeleton-block::after,
+:where(html[data-reduced-motion]) .skeleton-line::after,
+:where(html[data-reduced-motion]) .is-skeleton .skeleton-line::after {
+  animation: none !important;
+}
+
+:where(html[data-reduced-motion]) .skeleton-block::after,
+:where(html[data-reduced-motion]) .skeleton-line::after,
+:where(html[data-reduced-motion]) .is-skeleton .skeleton-line::after {
+  display: none !important;
+}
+
+:where(html[data-reduced-motion])::view-transition-group(*),
+:where(html[data-reduced-motion])::view-transition-old(*),
+:where(html[data-reduced-motion])::view-transition-new(*) {
+  animation: none !important;
+}
+
+:where(html[data-reduced-motion]) .skip-link {
+  transition: none;
+}
+
+:where(html[data-reduced-motion]) .error-btn.is-loading .ui-icon {
+  --error-spin-duration: 6s;
+}
+
+/* Kept in its own @supports block so an unknown pseudo-element cannot void sibling rules. */
+
+@supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+  :where(html[data-reduced-motion]) .motion-disclosure::details-content {
     transition: none !important;
-  }
-
-  .global-loading-overlay__bar,
-  .skeleton-block,
-  .skeleton-line,
-  .skeleton-block::after,
-  .skeleton-line::after,
-  .is-skeleton .skeleton-line::after {
-    animation: none !important;
-  }
-
-  .skeleton-block::after,
-  .skeleton-line::after,
-  .is-skeleton .skeleton-line::after {
-    display: none !important;
-  }
-
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    animation: none !important;
-  }
-
-  .skip-link {
-    transition: none;
-  }
-
-  .error-btn.is-loading .ui-icon {
-    --error-spin-duration: 6s;
-  }
-
-  /* Kept in its own @supports block so an unknown pseudo-element cannot void sibling rules. */
-  @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
-    .motion-disclosure::details-content {
-      transition: none !important;
-    }
   }
 }
 

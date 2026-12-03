@@ -1,7 +1,7 @@
 /* legal.js - Table of contents, smooth scrolling, and scroll-spy for legal pages */
 
 import { setManualScrollRestoration } from "../utils.js";
-import { safeReplaceHistoryState } from "../utils/runtime.js";
+import { prefersReducedMotion, safeReplaceHistoryState } from "../utils/runtime.js";
 
 /** @type {AbortController | null} */
 let legalAbortController = null;
@@ -39,7 +39,6 @@ export function initLegalPage() {
   const { signal } = controller;
 
   const sectionById = new Map(sections.map((s) => [s.id, s]));
-  const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const getTargetIdFromHref = (href) => {
     const raw = String(href || "").trim();
@@ -72,7 +71,7 @@ export function initLegalPage() {
       const scrollTarget = link.offsetLeft - (nav.clientWidth - link.clientWidth) / 2;
       nav.scrollTo({
         left: Math.max(0, scrollTarget),
-        behavior: prefersReducedMotion ? "auto" : "smooth",
+        behavior: prefersReducedMotion() ? "auto" : "smooth",
       });
     }
   }
@@ -137,7 +136,7 @@ export function initLegalPage() {
     }
 
     if (scroll && targetSection) {
-      const behavior = scrollBehavior || (prefersReducedMotion ? "auto" : "smooth");
+      const behavior = scrollBehavior || (prefersReducedMotion() ? "auto" : "smooth");
       // The first section is directly below the hero header.
       // Scroll to the very top (0, 0) to avoid clipping the header.
       if (nextId === sections[0]?.id) {

@@ -787,12 +787,10 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .d-cover-video-poster,
-  .d-cover-video-play,
-  .d-cover-video-queue-playing,
-  .d-cover-video-shell.is-floating {
-    animation: none;
-    transition: none;
-  }
+:where(html[data-reduced-motion]) .d-cover-video-poster,
+:where(html[data-reduced-motion]) .d-cover-video-play,
+:where(html[data-reduced-motion]) .d-cover-video-queue-playing,
+:where(html[data-reduced-motion]) .d-cover-video-shell.is-floating {
+  animation: none;
+  transition: none;
 }

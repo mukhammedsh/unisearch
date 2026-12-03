@@ -1,4 +1,5 @@
 import { API_BASE, initCustomSelect, loadProfileForApi, stabilizeNumericRanges } from "../../utils.js";
+import { prefersReducedMotion } from "../../utils/runtime.js";
 import { setHtml } from "../../utils/html.js";
 import { loadStaticStudyOptions } from "../../utils/static-snapshot.js";
 import { bindSearchFieldControls, isImeComposingEnter } from "../../utils/search-field.js";
@@ -38,7 +39,7 @@ const PAGE_LIMIT = 8;
 
 function animateStudyHeight(body, optionId, openProgramIds, from, to, close = false) {
   body.getAnimations().forEach((animation) => animation.cancel());
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || from === to) {
+  if (prefersReducedMotion() || from === to) {
     if (close) body.hidden = true;
     return;
   }
