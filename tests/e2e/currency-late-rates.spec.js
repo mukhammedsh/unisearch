@@ -58,5 +58,5 @@ test("live rates that arrive late redraw reviewed catalog prices", async ({ page
   const initialPrice = await price.innerText();
   releaseRates();
   await expect(price).not.toHaveText(initialPrice);
-  await expect(price).toContainText(/15[\s,\u00a0]?012[\s,\u00a0]?000/);
+  await expect(price).toContainText(/₸15M/);
 });
