@@ -2,6 +2,11 @@
 
 All notable changes to UniSearch are documented here.
 
+## 10.11.5 (2026-12-04) - Mobile settings layout
+
+### Fixed
+- Keep accessibility setting labels readable on phones when their dropdowns expand to full width.
+
 ## 10.11.4 (2026-12-02) - University discovery, video galleries, and interface improvements
 
 ### Added

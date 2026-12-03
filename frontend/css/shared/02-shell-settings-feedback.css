@@ -1137,6 +1137,8 @@ html.is-reordering-drag :where(button, [data-drag-handle]) {
   }
 
   .settings-row[data-setting-key="theme_preference"],
+  .settings-row[data-setting-key="reduced_motion"],
+  .settings-row[data-setting-key="more_contrast"],
   .settings-row[data-setting-key="site_tour"],
   .settings-row[data-setting-key="site_language"],
   .settings-row[data-setting-key="preferred_currency"],

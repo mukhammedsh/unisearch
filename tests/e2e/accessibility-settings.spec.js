@@ -19,6 +19,10 @@ for (const [layout, viewport, colorScheme] of [
     const group = page.getByRole("region", { name: "Accessibility", exact: true });
     const resetBtn = group.getByRole("button", { name: "Reset accessibility settings" });
     await expect(resetBtn).toBeDisabled();
+    if (layout === "phone") {
+      await expect(group.locator('[data-setting-key="reduced_motion"]')).toHaveCSS("flex-direction", "column");
+      await expect(group.locator('[data-setting-key="more_contrast"]')).toHaveCSS("flex-direction", "column");
+    }
     const defaultMuted = await root.evaluate((element) => getComputedStyle(element).getPropertyValue("--text-muted").trim());
 
     await group.getByRole("combobox", { name: "Motion", exact: true }).press("Enter");
