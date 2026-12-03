@@ -718,29 +718,19 @@ dialog.ui-dialog--settings {
 }
 
 @media (min-width: 901px) {
-  :is(.profile-outline, .settings-menu) {
+  .profile-outline {
     padding: var(--space-3);
     border-radius: var(--radius-lg);
     background: var(--surface-soft);
   }
 
-  .settings-layout {
-    column-gap: var(--space-4);
-  }
-
   .settings-menu {
-    margin-block: var(--space-2) var(--space-4);
-    margin-inline-start: var(--space-4);
+    background: var(--surface-soft);
   }
 
   .settings-menu__list {
     display: grid;
     gap: var(--space-2);
-  }
-
-  .settings-menu__item {
-    font-size: var(--text-base);
-    font-weight: var(--font-weight-medium);
   }
 }
 
@@ -764,6 +754,7 @@ dialog.ui-dialog--settings {
 
 .ui-dialog--settings > .ui-dialog__header {
   padding-block-end: var(--space-2);
+  border-block-end: 1px solid var(--line-faint);
 }
 
 .settings-row {
@@ -1220,7 +1211,6 @@ html.is-reordering-drag :where(button, [data-drag-handle]) {
 
   .ui-dialog--settings > .ui-dialog__header {
     padding-block-start: calc(var(--space-2) + env(safe-area-inset-top, 0px));
-    border-block-end: 1px solid var(--line-faint);
   }
 
   .ui-dialog--settings .ui-dialog__title {

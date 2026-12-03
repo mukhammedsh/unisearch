@@ -37,10 +37,17 @@ test.describe("Settings Modal — Multi-Currency Controls", () => {
       await expect(menu.getByRole("list")).toHaveCSS("row-gap", "8px");
       await expect(menu).toHaveCSS("background-color", profileSurface);
       await expect(modal).not.toHaveCSS("background-color", profileSurface);
+      const header = modal.locator(".ui-dialog__header");
+      await expect(header).toHaveCSS("border-block-end-width", "1px");
       await expect(appearance).toHaveAttribute("aria-current", "true");
       await expect(content).toHaveAccessibleName("Appearance");
       const menuBox = await menu.boundingBox();
       const contentBox = await content.boundingBox();
+      const dialogBox = await modal.boundingBox();
+      const headerBox = await header.boundingBox();
+      expect(menuBox.x).toBeCloseTo(dialogBox.x);
+      expect(menuBox.y).toBeCloseTo(headerBox.y + headerBox.height);
+      expect(menuBox.y + menuBox.height).toBeCloseTo(dialogBox.y + dialogBox.height);
       expect(menuBox.x + menuBox.width).toBeLessThanOrEqual(contentBox.x);
       const historyLength = await page.evaluate(() => history.length);
 
