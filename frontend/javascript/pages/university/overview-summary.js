@@ -3,6 +3,7 @@
 // Reviewed universities follow the active admission context (from URL, saved choice, or the Admission tab) and fall back
 // to the institution-wide first-year route when nothing is chosen; other universities use the detail payload already loaded.
 import { API_BASE, loadProfileForApi } from "../../utils.js";
+import { formatSavedBudget } from "../../utils/persistence.js";
 import { updateInPageHistoryState } from "../../utils/runtime.js";
 import { escapeHtml, escapeHtmlAttr } from "../../utils/format.js";
 import { getCurrentLanguage, t, tFormat } from "../../i18n.js";
@@ -253,7 +254,7 @@ function checklistCard(items, { hasEvidence }) {
 }
 
 // Every card for a reviewed university; without a shared first-year route the first three cards depend on the program.
-export function reviewedCards({ resolved, university, budgetUsd, profileExamIds = [], profile = null, now = new Date() }) {
+export function reviewedCards({ resolved, university, budgetUsd, budgetLabel, profileExamIds = [], profile = null, now = new Date() }) {
   const people = peopleItems(university);
   const peopleCard = people.length ? [{ id: "people", icon: "users", items: people, headline: "" }] : [];
   if (!resolved) {
@@ -261,7 +262,7 @@ export function reviewedCards({ resolved, university, budgetUsd, profileExamIds 
   }
   return [
     deadlineCard(deadlineFact(resolved, now, { profileExamIds })),
-    costCard(costFact(resolved, budgetUsd), fundingPolicyStatement(resolved)),
+    costCard(costFact(resolved, budgetUsd, { budgetLabel }), fundingPolicyStatement(resolved)),
     checklistCard(checklistItems(resolved, profile), { hasEvidence: profileExamIds.length > 0 }),
     ...peopleCard,
   ];
@@ -492,6 +493,7 @@ export function mountOverviewSummary({ container, university, universityId, revi
       resolved,
       university,
       budgetUsd: apiProfile.budget,
+      budgetLabel: formatSavedBudget(),
       profileExamIds: (apiProfile.exams || []).map(exam => exam.id),
       profile: apiProfile,
     });

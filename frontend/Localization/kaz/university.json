@@ -831,8 +831,9 @@
   "university.admissions.institution_wide_only": "Үміткерлер университет деңгейінде қарастырылады, сондықтан бағдарлама бойынша жеке қабылдау статистикасы жарияланбайды.",
   "university.admissions.key_facts.application_fee": "Өтініш беру төлемі",
   "university.admissions.key_facts.application_fee_amount": "{amount}",
-  "university.admissions.key_facts.application_fee_late": "Мерзімінен кеш берілген өтініш үшін қосымша төлем: {amount}.",
-  "university.admissions.key_facts.application_fee_late_window": "Мерзімге дейінгі соңғы екі аптада өтініш берсеңіз, қосымша төлем: {amount}.",
+  "university.admissions.key_facts.application_fee_late": "Өтініш беру төлемінің жоғары мөлшері — {amount}.",
+  "university.admissions.key_facts.application_fee_late_window": "Мерзімге дейінгі соңғы екі аптада өтініш беру төлемі {amount} болады.",
+  "university.admissions.key_facts.cost_cycle_unconfirmed": "Анықтамалық баға. Таңдалған оқуға түсу жылына арналған құн әлі расталмаған.",
   "university.admissions.key_facts.apply": "Қайда тапсыру керек",
   "university.admissions.key_facts.apply_text_ucas": "Өтінішті университет сайтында емес, UCAS — Ұлыбритания ЖОО-ларына ортақ өтініш жүйесі арқылы береді. Қадамдар ресми нұсқаулықта сипатталған.",
   "university.admissions.key_facts.back_to_route": "Өз нұсқаңызға оралу: {route}",
@@ -2179,5 +2180,7 @@
   "university.video.queue_aria": "Осы санаттағы бейнелер",
   "university.video.queue_next": "Тізімдегі келесі бейнелер",
   "university.video.queue_previous": "Тізімдегі алдыңғы бейнелер",
-  "university.video.resume_at": "{time}-тен жалғастыру"
+  "university.video.resume_at": "{time}-тен жалғастыру",
+  "university.student_count.approximate": "Шамамен {count}",
+  "university.student_count.more_than": "{count} адамнан астам"
 }

@@ -247,7 +247,7 @@ def _admission_choice_from_parts(
         "application_scope": copy.deepcopy(profile.get("application_scope", category.get("application_scope"))),
         "target": copy.deepcopy(profile.get("target", category.get("target"))),
         "major_selection": copy.deepcopy(profile.get("major_selection", category.get("major_selection"))),
-        "cycle": copy.deepcopy(profile.get("cycle", category.get("cycle"))),
+        "cycle": copy.deepcopy(profile.get("cycle") or profile.get("application_cycle") or category.get("cycle")),
     }
     for mapping_key in ("applicable_majors", "program_ids", "program_names"):
         if mapping_key in profile or mapping_key in category:

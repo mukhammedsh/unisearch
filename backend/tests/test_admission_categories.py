@@ -94,6 +94,10 @@ class AdmissionCategoryTests(unittest.TestCase):
             "name": "CUHK Demo",
             "academics": {
                 "acceptance_rate_percent": 31.83,
+                "acceptance_rate_percent_meta": {
+                    "status": "official", "verified_at": "2026-09-01",
+                    "source_url": "https://example.edu/enrolment",
+                },
                 "programs": [{"name": "Computer Science", "study_levels": ["Bachelor"], "study_mode": "On-campus"}],
                 "admissions": {
                     "programs": [
@@ -119,6 +123,9 @@ class AdmissionCategoryTests(unittest.TestCase):
                         {
                             "id": "cuhk_hkdse",
                             "label": "HKDSE",
+                            "application_cycle": "2027",
+                            "verified_at": "2026-09-01",
+                            "requirements_source_url": "https://example.edu/requirements",
                             "requirements": {
                                 "HKDSE_LEVEL": 3,
                                 "HKDSE_WEIGHTED_TOTAL": 35,

@@ -3,6 +3,7 @@ import { t } from "../../i18n.js";
 import { translateWord } from "../../university-translations.js";
 import {
   campusAreaFact,
+  formatStudentCount,
   formatUiNumber,
   renderInlineIcon,
   safeUrl,
@@ -202,7 +203,7 @@ export function renderOverviewSection({
     facts.push({
       icon: "users",
       label: studentsLabel,
-      valueHtml: `<span class="d-kv-metric">${escapeHtml(formatUiNumber(studentCountValue))}</span>`,
+      valueHtml: `<span class="d-kv-metric">${escapeHtml(formatStudentCount(studentCountValue, university))}</span>`,
     });
     if (safeUrl(studentCountFact?.source_url)) {
       sourceGroups.push({

@@ -89,7 +89,7 @@ test("detail page hides ROI when official salary data is missing", async ({ page
   await expect(page.locator(".roi-box")).toHaveCount(0);
 });
 
-test("rank tooltip stays usable for the legacy catalog and MIT admissions sources expand", async ({ page }) => {
+test("unreviewed legacy admissions do not show a rank tooltip and MIT sources expand", async ({ page }) => {
   await seedProfile(page, {
     ...personas.enResearch.profile,
     major: "Computer Science",
@@ -99,17 +99,7 @@ test("rank tooltip stays usable for the legacy catalog and MIT admissions source
   await page.goto("/university.html?id=astana-it-university-kaz-astana");
   await expect(page.locator("#detailCard")).toBeVisible();
 
-  const rankInfoWrap = page.locator("#detailRecommendations .ui-tooltip-wrap").first();
-  const rankInfoBtn = rankInfoWrap.locator(".ui-tooltip-trigger--info").first();
-  await expect(rankInfoBtn).toBeVisible();
-  const rankTooltip = rankInfoWrap.locator(".ui-tooltip-bubble").first();
-  await expect(rankTooltip).not.toBeVisible();
-  await rankInfoBtn.hover();
-  await expect(rankTooltip).toBeVisible();
-  await rankInfoBtn.click();
-  await expect(rankInfoWrap).not.toHaveClass(/is-open/);
-  await page.mouse.move(0, 0);
-  await expect(rankTooltip).not.toBeVisible();
+  await expect(page.locator("#detailRecommendations .ui-tooltip-trigger--info")).toHaveCount(0);
 
   const contextResponsePromise = page.waitForResponse(contextResponse);
   await page.goto(MIT_FIRST_YEAR_URL);

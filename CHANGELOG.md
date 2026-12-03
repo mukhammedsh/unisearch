@@ -5,6 +5,8 @@ All notable changes to UniSearch are documented here.
 ## 10.11.4 (2026-12-02) - University discovery, video galleries, and interface improvements
 
 ### Added
+- Show sourced enrolment figures for six Kazakhstan universities, with clear labels for approximate totals and lower bounds.
+- Show the test, English requirement and UCAS application in the Computing BEng checklist at Imperial College London.
 
 - Show a UniSearch recovery page with a retry button when a previously visited site cannot open a page offline.
 
@@ -29,6 +31,11 @@ All notable changes to UniSearch are documented here.
 
 ### Fixed
 
+- Remove Yale’s incorrect GPA cutoff and keep unconfirmed admissions figures and costs out of applicant comparisons and personalized recommendations.
+- Clarify that the higher application fee is the total amount due.
+- Label reference prices when the selected entry year lacks a confirmed cost and omit the budget verdict for those prices.
+- Show the amount and currency saved in the applicant profile when comparing university costs against their budget.
+
 - Show how to enable JavaScript when the catalog, university pages, comparison, or profile cannot open without it.
 - Keep mobile filter tooltips anchored inside the viewport when opened from the filter dialog.
 - Open shared filtered catalog URLs cleanly without mixing in the recipient's saved local filters or profile study level.
@@ -51,6 +58,7 @@ All notable changes to UniSearch are documented here.
 ### Maintenance
 
 - Check official admissions sources daily and flag readable sources that have yet to receive a monitoring baseline.
+- List the admissions records that cite each flagged source, with their stored dates or prices and direct source links.
 - Reduce false positives from intentionally joined controls, the fixed mobile navigation, and multi-line links in the layout audit.
 - Add light and dark PNG brand exports for the mini and full UniSearch logos alongside a script to regenerate them from the source SVGs.
 

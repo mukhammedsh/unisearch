@@ -57,6 +57,35 @@ async function expectUniversityReady(page) {
   await expect(page.locator("#detailName")).not.toBeEmpty();
 }
 
+async function expectSupportedLegacyFigures(page) {
+  const yale = "yale-university-usa-new-haven";
+  const astanaMedical = "astana-medical-university-kaz-astana";
+  await seedApp(page, {
+    profile: { ...legacyProfile(), studyLevel: "bachelor", selectedAdmissionChoices: {} },
+  });
+
+  await page.goto(`/university.html?id=${yale}`);
+  await expectUniversityReady(page);
+  await page.locator('.d-tab-btn[data-tab="tab-admission"]').click();
+  await expect(page.getByText("Yale does not set a minimum GPA for first-year applicants.")).toBeVisible();
+  await expect(page.locator("#tab-admission")).not.toContainText("3.84");
+
+  await page.goto(`/compare.html?ids=${yale},${astanaMedical}`);
+  const comparison = page.locator("#compareResultsPane");
+  await expect(comparison.getByText("Yale University", { exact: true }).first()).toBeVisible();
+  await expect(comparison.getByText("Astana Medical University", { exact: true }).first()).toBeVisible();
+  await expect(comparison).not.toContainText(/\b25(?:\.0+)?%/);
+}
+
+test("Yale explains its GPA policy and legacy comparison omits unconfirmed figures", async ({ page }) => {
+  await expectSupportedLegacyFigures(page);
+});
+
+test("Yale explains its GPA policy and legacy comparison omits unconfirmed figures on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expectSupportedLegacyFigures(page);
+});
+
 test("reviewed university replaces a fresh detail cache entry without the catalog contract", async ({ page }) => {
   await page.addInitScript((id) => {
     localStorage.setItem("unisearch_ui_language_v1", "eng");

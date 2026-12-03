@@ -426,6 +426,7 @@ def _compute_sort_budget_outcome(
     active_raw_choice = selection_state["active_raw_choice"]
     base_raw_choice = selection_state["base_raw_choice"]
 
+    legacy_reference = (row.get("admissions_catalog") or {}).get("availability") == "legacy_unreviewed"
     if canonical_context or (
         not eligible_choices
         and (target_level != "any" or target_route or target_cycle or selected_program_id)
@@ -449,7 +450,7 @@ def _compute_sort_budget_outcome(
         if cost_mode == "on-campus_range"
         else None
     )
-    cost_unavailable = cost_mode in {
+    cost_unavailable = legacy_reference or cost_mode in {
         "unavailable",
         "online_missing_tuition",
         "on-campus_range",
@@ -463,7 +464,7 @@ def _compute_sort_budget_outcome(
     budget_status = "not_set"
     if budget is not None and budget > 0:
         budget_status = "unknown_cost"
-        if cost_mode == "on-campus_range" and isinstance(cost_range_payload, dict):
+        if not legacy_reference and cost_mode == "on-campus_range" and isinstance(cost_range_payload, dict):
             min_usd = _to_num(cost_range_payload.get("minUSD"))
             max_usd = _to_num(cost_range_payload.get("maxUSD"))
             if min_usd is not None and min_usd > budget:

@@ -839,8 +839,9 @@
   "university.admissions.institution_wide_only": "Абитуриентов рассматривают на уровне университета, поэтому отдельная статистика поступления по программам не публикуется.",
   "university.admissions.key_facts.application_fee": "Сбор за подачу заявки",
   "university.admissions.key_facts.application_fee_amount": "{amount}",
-  "university.admissions.key_facts.application_fee_late": "Поздний сбор: {amount}.",
-  "university.admissions.key_facts.application_fee_late_window": "Поздний сбор: {amount}, если подаёте заявку в последние две недели до срока.",
+  "university.admissions.key_facts.application_fee_late": "Повышенный сбор за подачу заявки составляет {amount}.",
+  "university.admissions.key_facts.application_fee_late_window": "В последние две недели до срока сбор за подачу заявки повышается до {amount}.",
+  "university.admissions.key_facts.cost_cycle_unconfirmed": "Справочная цена. Стоимость для выбранного года поступления пока не подтверждена.",
   "university.admissions.key_facts.apply": "Где подать",
   "university.admissions.key_facts.apply_text_ucas": "Заявку подают через UCAS — общую систему подачи в вузы Великобритании, а не на сайте университета. Шаги описаны в официальной инструкции.",
   "university.admissions.key_facts.back_to_route": "Вернуться к вашему варианту: {route}",
@@ -2191,5 +2192,7 @@
   "university.video.queue_aria": "Видео в этой категории",
   "university.video.queue_next": "Следующие видео в ленте",
   "university.video.queue_previous": "Предыдущие видео в ленте",
-  "university.video.resume_at": "Продолжить с {time}"
+  "university.video.resume_at": "Продолжить с {time}",
+  "university.student_count.approximate": "Около {count}",
+  "university.student_count.more_than": "Более {count}"
 }

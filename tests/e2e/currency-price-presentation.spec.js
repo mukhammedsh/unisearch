@@ -33,7 +33,7 @@ async function useStableKztRate(page) {
 }
 
 test.describe("Currency price presentation", () => {
-  test("uses a compact estimate in catalog cards and an exact conversion on the detail page", async ({ page }) => {
+  test("does not convert an unscoped legacy price in catalog cards or on the detail page", async ({ page }) => {
     await markTourAsSeen(page);
     await setPriceDisplay(page, "preferred");
     await useStableKztRate(page);
@@ -42,38 +42,33 @@ test.describe("Currency price presentation", () => {
 
     const card = page.locator(`#universitiesList .uni-card[data-uni-id="${KAZNMU_ID}"]`);
     await expect(card).toBeVisible();
-    await expect(card).toContainText("≈ $4,200");
-    await expect(card.locator(".uni-cost-secondary")).toHaveCount(0);
-    await expect(card.locator(".uni-cost-tooltip__content [data-cost-original]")).toHaveText("In original currency: 1,900,000 ₸");
+    await expect(card).not.toContainText("1,900,000 ₸");
 
     await page.goto(`/university.html?id=${KAZNMU_ID}`);
     await expect(page.locator("#detailCard")).toBeVisible();
-    await expect(page.locator("#detailPrice")).toContainText("≈ $4,222");
-    await expect(page.locator(".finance-option-total__value").first()).toContainText("≈ $4,222");
-    await expect(page.locator(".finance-option-total [data-cost-original]").first()).toHaveText("In original currency: 1,900,000 ₸");
-    await expect(page.locator(".cost-legend-single").first()).toContainText("≈ $4,222");
+    await expect(page.locator("#detailPrice")).toHaveText("Cost unknown");
+    await expect(page.locator("#detailPrice")).not.toContainText("1,900,000 ₸");
   });
 
-  test("retains the exact source amount when both price currencies are enabled", async ({ page }) => {
+  test("does not show an unscoped legacy source amount when both currencies are enabled", async ({ page }) => {
     await markTourAsSeen(page);
     await setPriceDisplay(page, "both");
     await useStableKztRate(page);
 
     await page.goto(`/university.html?id=${KAZNMU_ID}`);
     await expect(page.locator("#detailCard")).toBeVisible();
-    await expect(page.locator("#detailPrice")).toContainText("≈ $4,222 (1,900,000 ₸)");
-    await expect(page.locator(".finance-option-total__value").first()).toContainText("≈ $4,222 (1,900,000 ₸)");
+    await expect(page.locator("#detailPrice")).toHaveText("Cost unknown");
     await expect(page.locator(".finance-option-total [data-cost-original]")).toHaveCount(0);
-    await expect(page.locator(".cost-legend-single").first()).toContainText("≈ $4,222 (1,900,000 ₸)");
+    await expect(page.locator("#detailPrice")).not.toContainText("1,900,000 ₸");
   });
 
-  test("keeps SDU's enrollment fee outside the annual tuition price", async ({ page }) => {
+  test("keeps SDU's unscoped annual tuition unknown and its enrollment fee separate", async ({ page }) => {
     await markTourAsSeen(page);
     await setPriceDisplay(page, "original");
 
     await page.goto(`/university.html?id=${SDU_ID}`);
     await expect(page.locator("#detailCard")).toBeVisible();
-    await expect(page.locator("#detailPrice")).toContainText("1,980,000 ₸");
+    await expect(page.locator("#detailPrice")).toHaveText("Cost unknown");
 
     await page.click(".d-tab-btn[data-tab='tab-finance']");
     const oneTimeCosts = page.locator(".finance-one-time-costs");

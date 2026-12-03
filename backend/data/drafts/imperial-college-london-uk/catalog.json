@@ -21,7 +21,7 @@
   "historical_provenance_file": "runtime-provenance.json",
   "evidence_fingerprints": {
     "shared-evidence.json": "277cf41f91e6042a09e72c936c00572b0c6d45aa98e3f612c40763e9981ef3de",
-    "engineering-sciences-evidence.json": "24b84fe896d0ca3681ff6b434de1207213ae05aad3dadec20ace436ad6d2eb6d",
+    "engineering-sciences-evidence.json": "b35970f109364fd18074daae36f1194d0e8c262b72152a1062bac5e08113cc2d",
     "medicine-business-evidence.json": "042e6c193e53994cdd44ead91ad775af43179ada605a848c75b26a02fa1f4138",
     "doctoral-evidence.json": "0a993d08831ccb3538ca7f3554f874c866d8b3b9badce765d6e9dc26be0c3633",
     "course-qualification-panels.json": "5a768a9e14341f765ed2a7578411e4358efa1d168e7439b24205f4d87d712a9c",
@@ -5640,6 +5640,7 @@
         "imperial-ucas-fee-2027",
         "imperial-computing-beng-course-profile",
         "imperial-computing-beng-admission",
+        "imperial-computing-beng-ucas-application",
         "imperial-computing-beng-post_admission-1",
         "imperial-computing-beng-post_admission-3",
         "recheck-curriculum-imperial-option-computing-beng",
@@ -34276,6 +34277,46 @@
         "imperial-course-computing-beng-2027"
       ],
       "content_reviewed_at": "2026-10-01",
+      "publication_status": "published",
+      "review_status": "verified"
+    },
+    {
+      "id": "imperial-computing-beng-ucas-application",
+      "evidence_file": "engineering-sciences-evidence.json",
+      "topic": "application_documents",
+      "scope": {
+        "study_levels": [
+          "undergraduate"
+        ],
+        "option_ids": [
+          "imperial-option-computing-beng"
+        ],
+        "route_ids": [
+          "procedure-computing-beng"
+        ],
+        "applicant_categories": [
+          "Applicants to Computing BEng through UCAS"
+        ],
+        "cycle": "2027 entry",
+        "fee_status": [],
+        "original_scope_note": "",
+        "original_scope": {
+          "option_ids": [
+            "imperial-option-computing-beng"
+          ],
+          "route_ids": [
+            "procedure-computing-beng"
+          ],
+          "study_level": "undergraduate",
+          "applicant_category": "Applicants to Computing BEng through UCAS",
+          "cycle": "2027 entry"
+        }
+      },
+      "source_ids": [
+        "imperial-course-computing-beng-2027",
+        "source-7c5486fbc87b9ddd"
+      ],
+      "content_reviewed_at": "2026-12-03",
       "publication_status": "published",
       "review_status": "verified"
     },

@@ -10,7 +10,7 @@ import {
 import { getUiLanguageForApi } from "./locale.js";
 import { clamp } from "./runtime.js";
 import { safeLocalStorage } from "./safe-storage.js";
-import { convert } from "../currency.js";
+import { convert, formatMoney } from "../currency.js";
 
 /**
  * @typedef {Record<string, unknown>} PlainObject
@@ -837,6 +837,11 @@ export function loadProfile() {
   }
 
   return normalized;
+}
+
+export function formatSavedBudget() {
+  const { budget, budgetCurrency } = loadProfile();
+  return formatMoney(budget, budgetCurrency);
 }
 
 /** @returns {ApiProfilePayload} */

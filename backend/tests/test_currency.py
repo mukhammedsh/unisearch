@@ -397,24 +397,22 @@ class CurrencyApiEndpointsTests(unittest.TestCase):
 class CurrencyNormalizationBackendTests(unittest.TestCase):
 
     def test_filtering_normalizes_native_currency_costs_to_usd(self):
-        from app.services.universities import list_universities
+        from app.services.universities import _filter_pairs_by_tuition, _normalize_university_schema, list_universities
 
-        # Tokyo is 2,484,960 JPY (~$16,110 USD)
-        # Should be found when filtering with max_tuition=50000 USD
-        tokyo_50k = list_universities(q="Tokyo", max_tuition=50000.0)
-        self.assertEqual(len(tokyo_50k.get("items", [])), 1)
+        university = _normalize_university_schema({
+            "id": "jpy-price-fixture",
+            "finance": {
+                "total_cost_year_usd": 2_000_000, "currency": "JPY", "academic_year": "2027",
+                "scope": "Undergraduate annual cost", "verified_at": "2026-09-01",
+                "source_url": "https://example.edu/annual-costs",
+            },
+        })
+        pairs = [(university, {})]
+        with patch("app.services.currency.convert", side_effect=lambda amount, *_: amount / 150):
+            self.assertEqual(pairs, _filter_pairs_by_tuition(pairs, None, 50_000, "annual_total", "any"))
+            self.assertEqual([], _filter_pairs_by_tuition(pairs, None, 10_000, "annual_total", "any"))
 
-        # Should NOT be found when filtering with max_tuition=10000 USD
-        tokyo_10k = list_universities(q="Tokyo", max_tuition=10000.0)
-        self.assertEqual(len(tokyo_10k.get("items", [])), 0)
-
-        # Kyoto is 817,800 JPY (~$5,302 USD) and SNU is 6,034,163 KRW (~$4,486 USD)
-        # Both should be found under max_tuition=10000 USD
-        kyoto_10k = list_universities(q="Kyoto", max_tuition=10000.0)
-        self.assertEqual(len(kyoto_10k.get("items", [])), 1)
-
-        snu_10k = list_universities(q="Seoul", max_tuition=10000.0)
-        self.assertEqual(len(snu_10k.get("items", [])), 1)
+        self.assertEqual([], list_universities(q="Tokyo", max_tuition=50_000)["items"])
 
     def test_sorting_by_tuition_asc_normalizes_cross_currencies(self):
         from app.services.universities import list_universities

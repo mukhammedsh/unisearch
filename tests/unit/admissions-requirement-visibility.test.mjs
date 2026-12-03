@@ -13,7 +13,8 @@ const { applicationFeeText, fundingKeyLines } = await import("../../frontend/jav
 const { sectionMinimumsText } = await import("../../frontend/javascript/pages/university/admissions-minimums.js");
 const { glossaryTerms, termsForRoute } = await import("../../frontend/javascript/pages/university/admissions-glossary.js");
 const { costFact, deadlineFact, fundingFact, minimumChecklist, renderAdmissionsKeyFacts } = await import("../../frontend/javascript/pages/university/admissions-key-facts.js");
-const { checklistItems, deadlineCard } = await import("../../frontend/javascript/pages/university/overview-summary.js");
+const { checklistItems, costCard, deadlineCard } = await import("../../frontend/javascript/pages/university/overview-summary.js");
+const { clearProfile, formatSavedBudget, loadProfileForApi, saveProfile } = await import("../../frontend/javascript/utils/persistence.js");
 await initTestI18n(i18n);
 setLanguage("eng", { emit: false });
 
@@ -148,9 +149,23 @@ test("funding shows award, coverage and deadline lines, and never points to reco
 
 test("the application fee is shown from the published amount with its late fee", () => {
   const fee = fact("fee", "application_fee", { amount: 10000, currency: "KZT", late_fee: 30000, late_window: "last two weeks before approved deadline or extension" });
-  assert.match(applicationFeeText(resolvedWith([fee])), /^≈ \$23 Late fee: ≈ \$68, if you apply in the last two weeks before the deadline\.$/);
+  assert.match(applicationFeeText(resolvedWith([fee])), /^≈ \$23 The application fee rises to ≈ \$68 if you apply in the last two weeks before the deadline\.$/);
   assert.equal(applicationFeeText(resolvedWith([fact("prose", "application_fee", "Application fee is USD 100.")])), "");
   assert.match(renderAdmissionsKeyFacts(resolvedWith([fee]), { now: new Date(2026, 10, 1) }), /data-key-fact="application_fee"/);
+});
+
+test("a dated price reference is visible without a budget verdict", () => {
+  const resolved = resolvedWith([], {
+    selected_costs: { annual_total: {
+      min: 92760, max: 92760, currency: "USD", period: "2026–2027", annual_comparable: true,
+      cycle_status: "dated_reference", usd: { min: 92760, max: 92760 },
+    } },
+  });
+  const fact = costFact(resolved, 23000);
+  assert.equal(fact.status, "dated_reference");
+  assert.equal(fact.flag, undefined);
+  assert.ok(costCard(fact).lines.some(line => line.includes("cost for your entry year is unconfirmed")));
+  assert.match(renderAdmissionsKeyFacts(resolved, { budgetUsd: 23000 }), /Reference price/);
 });
 
 test("an annual date without a stated year is shown without one, and a rolling application period says so", () => {
@@ -187,11 +202,20 @@ test("a price that depends on the fee status offers a button to the field, and t
   assert.deepEqual(termsForRoute(terms, null), terms);
 });
 
-test("the Russian budget comparison reads as a comparison with the reader's budget, not as an amount over it", () => {
+test("the Russian budget comparison shows the saved amount and currency while calculating in USD", () => {
   setLanguage("rus", { emit: false });
   try {
+    saveProfile({ budget: 23000, budgetCurrency: "KZT" });
+    const budgetUsd = loadProfileForApi().budget;
+    assert.ok(budgetUsd > 0 && budgetUsd < 23000);
     const quote = { min: 40000, max: 40000, currency: "USD", period: "2027", billing_period: "academic_year", annual_comparable: true,
       fee_statuses: [], fee_status_match: "not_required", usd: { min: 40000, max: 40000 } };
-    assert.match(costFact({ selected_costs: { annual_total: quote } }, 5000).flag.text, /^Дороже вашего бюджета \(/);
-  } finally { setLanguage("eng", { emit: false }); }
+    const resolved = { selected_costs: { annual_total: quote } };
+    const result = costFact(resolved, budgetUsd, { budgetLabel: formatSavedBudget() });
+    assert.equal(result.status, "over");
+    assert.match(result.flag.text, /^Дороже вашего бюджета \(23[,\s]000\s₸\)$/);
+  } finally {
+    clearProfile();
+    setLanguage("eng", { emit: false });
+  }
 });

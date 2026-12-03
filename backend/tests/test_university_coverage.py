@@ -170,7 +170,7 @@ class UniversityCoverageTests(unittest.TestCase):
     def test_legacy_bachelor_only_row_does_not_gain_graduate_coverage(self):
         coverage = get_university_by_id("eth-zurich-ch-zurich", localized=True)["coverage_by_level"]
         self.assertEqual(set(coverage), {"bachelor"})
-        self.assertEqual(coverage["bachelor"]["costs"]["undergraduate_root_finance"], "available")
+        self.assertEqual(coverage["bachelor"]["costs"]["undergraduate_root_finance"], "not_catalogued")
 
     def test_unscoped_legacy_categories_do_not_create_levels(self):
         coverage = build_coverage_by_level(

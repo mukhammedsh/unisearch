@@ -359,7 +359,7 @@ function hasReviewedCostDetails(resolved) {
   return (resolved?.facts || []).some(row => ids.has(row.id) && isReviewedPublished(row) && row.applicability?.status !== "mismatched");
 }
 
-export function costFact(resolved, budgetUsd, { original = false } = {}) {
+export function costFact(resolved, budgetUsd, { original = false, budgetLabel = "" } = {}) {
   const costs = resolved?.selected_costs || {};
   const basis = costs.annual_total ? "annual_total" : costs.tuition ? "tuition" : "";
   // A program, route and level that do not go together have no price; that is not an unpublished price.
@@ -404,8 +404,11 @@ export function costFact(resolved, budgetUsd, { original = false } = {}) {
   const notes = [originalPriceNote, breakdown || tuitionShare, parts.termNote, parts.livingYearNote, parts.livingMonthlyNote, quote.period ? tFormat("university.admissions.key_facts.cost_period", {
     // Only an explicit entry label names an intake; an academic-year price period stays as published.
     period: /\bentry\b/i.test(quote.period) ? admissionsCycleLabel(quote.period, { id: periodId }) || quote.period : quote.period }) : ""];
-  const referenceNote = breakdown || tuitionShare || (quote.calculation === "tuition_plus_living_range"
-    ? t("university.admissions.key_facts.cost_calculated_reference") : "");
+  const cycleReferenceNote = quote.cycle_status === "dated_reference" ? label("cost_cycle_unconfirmed") : "";
+  parts.cycleReferenceNote = cycleReferenceNote;
+  const referenceNote = [cycleReferenceNote, breakdown || tuitionShare || (quote.calculation === "tuition_plus_living_range"
+    ? t("university.admissions.key_facts.cost_calculated_reference") : "")].filter(Boolean).join(" ");
+  if (cycleReferenceNote) notes.unshift(cycleReferenceNote);
   // The explanation is general: the university, not the applicant's nationality or residence, sets the classification.
   // Home/Overseas is asked only for prices the source codes that way; other categories are named, never chosen.
   const feeStatusDepends = quote.fee_status_match === "unknown" && (quote.fee_codes || []).length > 1;
@@ -421,10 +424,10 @@ export function costFact(resolved, budgetUsd, { original = false } = {}) {
   const feeStatusPage = (feeStatusDepends || quote.fee_status_match === "matched") ? feeStatusSource(resolved) : "";
   const links = feeStatusPage ? [{ url: feeStatusPage, label: label("cost_fee_status_source") }] : [];
   if (!quote.annual_comparable) return { status: "not_annual", tone: "", text, links, feeStatusAction: feeStatusDepends, notes: [...notes, label("cost_not_annual")].filter(Boolean), referenceNote, ...parts };
+  if (cycleReferenceNote) return { status: "dated_reference", tone: "", text, links, feeStatusAction: feeStatusDepends, notes: notes.filter(Boolean), referenceNote, ...parts };
   if (!quote.usd) return { status: "not_comparable", tone: "", text, links, feeStatusAction: feeStatusDepends, notes: notes.filter(Boolean), referenceNote, ...parts };
   if (!(Number.isFinite(budgetUsd) && budgetUsd > 0)) return { status: "no_budget", tone: "", text, links, feeStatusAction: feeStatusDepends, notes: [...notes, label("budget_missing")].filter(Boolean), referenceNote, ...parts };
-  // The applicant's own budget is never rounded.
-  const budget = formatPrice(budgetUsd, "USD");
+  const budget = budgetLabel || formatPrice(budgetUsd, "USD");
   const status = quote.usd.min > budgetUsd ? "over" : quote.usd.max > budgetUsd ? "partial"
     : basis === "tuition" ? "tuition_within" : "within";
   // The published amount stays neutral; only the comparison with the applicant's budget carries a status colour.
@@ -573,7 +576,7 @@ function applicationFeeRow(resolved) {
 const brief = fact => ({ ...fact, notes: [] });
 // The cost row keeps only what changes how its figure reads: a calculated tuition, the living-cost year and a
 // monthly living estimate shown beside the price.
-const costBrief = fact => ({ ...fact, notes: [fact.termNote, fact.livingYearNote, fact.livingMonthlyNote].filter(Boolean) });
+const costBrief = fact => ({ ...fact, notes: [fact.cycleReferenceNote, fact.termNote, fact.livingYearNote, fact.livingMonthlyNote].filter(Boolean) });
 
 function fundingRow(resolved, shownTerms, { onCostsTab = false } = {}) {
   // The funding application is not a way in, so it is opened from here rather than offered among the paths.
@@ -587,26 +590,26 @@ function fundingRow(resolved, shownTerms, { onCostsTab = false } = {}) {
 /**
  * @param {object|null} resolved The admissions-context response; nothing is rendered without a selected route.
  * @param {"deadlines"|"finance"} tab The tab whose answers lead it.
- * @param {{budgetUsd?: number, profileExamIds?: string[], now?: Date}} [options]
+ * @param {{budgetUsd?: number, budgetLabel?: string, profileExamIds?: string[], now?: Date}} [options]
  * @returns {string} The answers block as HTML, or "".
  */
-export function renderTabAnswers(resolved, tab, { budgetUsd, profileExamIds = [], now = new Date() } = {}) {
+export function renderTabAnswers(resolved, tab, { budgetUsd, budgetLabel, profileExamIds = [], now = new Date() } = {}) {
   if (!resolved?.selected_route) return "";
   const shownTerms = new Set(resolved.context?.study_level === "undergraduate" ? ["foundation"] : []);
   // The dates table below explains the round names, so the answer above it does not repeat those terms.
   const rows = tab === "deadlines" ? [row("deadline", { ...deadlineFact(resolved, now, { profileExamIds }), terms: [] }, "", shownTerms)]
-    : [row("cost", costFact(resolved, budgetUsd), "", shownTerms), applicationFeeRow(resolved), fundingRow(resolved, shownTerms, { onCostsTab: true })];
+    : [row("cost", costFact(resolved, budgetUsd, { budgetLabel }), "", shownTerms), applicationFeeRow(resolved), fundingRow(resolved, shownTerms, { onCostsTab: true })];
   return `<section class="admissions-key-facts admissions-key-facts--tab" data-tab-answers="${tab}" aria-label="${escapeHtmlAttr(label("title"))}">
     <dl class="admissions-key-facts__list">${rows.join("")}</dl></section>`;
 }
 
 /**
  * @param {object|null} resolved The admissions-context response; nothing is rendered without a selected route.
- * @param {{budgetUsd?: number, profileExamIds?: string[], now?: Date, applicationUrl?: string,
+ * @param {{budgetUsd?: number, budgetLabel?: string, profileExamIds?: string[], now?: Date, applicationUrl?: string,
  *   profile?: {languages?: Array<object>}}} [options] `profile` is the API profile, read for the native language and English tests.
  * @returns {string} The key-facts block as HTML, or "".
  */
-export function renderAdmissionsKeyFacts(resolved, { budgetUsd, profileExamIds = [], now = new Date(), applicationUrl = "", profile = {}, returnRoute = null } = {}) {
+export function renderAdmissionsKeyFacts(resolved, { budgetUsd, budgetLabel, profileExamIds = [], now = new Date(), applicationUrl = "", profile = {}, returnRoute = null } = {}) {
   if (!resolved?.selected_route) return "";
   // A separate grant application is read on its own, so the block says so and offers the admission path it was opened from.
   const supportNotice = resolved.selected_route.classification === "financial_support_application"
@@ -626,7 +629,7 @@ export function renderAdmissionsKeyFacts(resolved, { budgetUsd, profileExamIds =
       ${credentialRow(resolved)}
       ${applyRow(resolved, applicationUrl)}
       ${row("deadline", brief(deadlineFact(resolved, now, { profileExamIds })), open("tab-deadlines", "open_deadlines"), shownTerms)}
-      ${row("cost", costBrief(costFact(resolved, budgetUsd)), open("tab-finance", "open_finance"), shownTerms)}
+      ${row("cost", costBrief(costFact(resolved, budgetUsd, { budgetLabel })), open("tab-finance", "open_finance"), shownTerms)}
       ${applicationFeeRow(resolved)}
       ${fundingRow(resolved, shownTerms)}
     </dl>

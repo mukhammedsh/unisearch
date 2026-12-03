@@ -38,7 +38,8 @@ A bounded dossier must never be presented as exhaustive: the page keeps the offi
 ## Rules that do not change
 
 - Only official university sources and university-hosted documents. Missing data is better than invented data.
-- A published typical or admitted score is `admitted_profile`, never a minimum. Do not turn "competitive applicants usually have…" into a pass/fail threshold.
+- Store a published typical offer, prior competitive cutoff, or admitted score as `admitted_profile`. Keep it out of the minimum-requirements check.
+- For Kazakhstan, record the UNT minimum to apply separately from the observed cutoff for a specific programme or programme group, intake, and grant or paid competition. For example, Astana Medical University published a minimum of 90 and a competitive cutoff of 103 for the paid Medicine intake in 2026–2027. The same year's grant competition had a cutoff of 127. [Paid competition results](https://amu.edu.kz/ru/postupayushchim/abiturientam/statistika-priema-dokumentov-na-konkurs-po-platnomu-obucheniyu-na-2025-2026-uchebnyy-god/) · [Grant competition cutoffs](https://amu.edu.kz/ru/postupayushchim/abiturientam/Minimum-passing-points/)
 - Every amount has a currency, period and scope; every dated value keeps its cycle. A value from another cycle is labelled, not presented as current.
 - Fee status, residency and aid eligibility are never inferred from nationality.
 - Unknown stays unknown: no zero, no guessed date, no presumed ineligibility.
@@ -59,7 +60,7 @@ The feasibility run produced a median dossier of 9 programs, 1 route, 13 facts a
 Each conversion replaces the institution's earlier-format record in one change and is complete only when the university page works without its "data not yet rechecked" note. That note, on the page and on catalog cards, follows `admissions_catalog.availability` and disappears automatically once the institution is reviewed; do not remove it separately.
 
 1. **Shared or per-program admission.** Record whether first-year undergraduates apply to the institution as a whole. Model a whole-institution application as a route linked to all of its undergraduate options, so the overview can answer dates, cost and requirements without a chosen program. Where applicants apply per course, keep per-course routes; the overview then offers study-level shortcuts instead.
-2. **Typical scores.** Move every typical or admitted score stored as a minimum into `admitted_profile`. Yale's earlier record, for example, shows an admitted-student GPA of 3.84 under "Minimum for applying".
+2. **Typical scores.** Move every typical or admitted score stored as a minimum into `admitted_profile`. Yale's earlier GPA cutoff was removed from the requirements. Add any historical GPA with its original source, cycle and population when Yale is converted.
 3. **Admission statistics.** Collect the institution's own published applicant and admitted (or offer) counts for the latest named intake into `admission_statistics`, with source and check date. Use only university-hosted pages or documents, including a Common Data Set the university links. Record offers per application as `offers`, not as admits, and keep a combined foundation/undergraduate pool explicit. Leave the field out when nothing is published.
 4. **Dates.** Collect application windows with their year, or mark them recurring when the source gives none, so the overview can show the next date and a countdown. An earlier-format record without dates currently sends readers to the official website.
 5. **Costs and aid.** Give every quote its currency, period, level and fee status. Record the published aid policy as a short statement, never as an award.

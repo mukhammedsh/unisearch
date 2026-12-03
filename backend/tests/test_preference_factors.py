@@ -63,6 +63,16 @@ class PreferenceFactorScalesTests(unittest.TestCase):
         self.assertIsNone(at(0, 10_000))
         self.assertIsNone(at(300_000, None))
 
+    def test_imprecise_student_counts_do_not_produce_a_research_score(self):
+        university = {
+            "student_count": 27_000,
+            "factors_meta": {"raw_metrics": {"openalex": {"works_count": 300_000}}},
+        }
+        for qualifier in ("approximate", "more_than"):
+            with self.subTest(qualifier=qualifier):
+                university["fact_provenance"] = {"facts": {"student_count": {"basis": {"qualifier": qualifier}}}}
+                self.assertIsNone(pf.research_intensity(university))
+
     def test_stored_values_win_and_graduate_levels_drop_selectivity(self):
         uni = _university("u-stored", factors={"practice_vs_science": 0.3, "social_vs_hardcore": 0.8, "city_vs_campus": None},
                           factors_meta={"raw_metrics": {"city": {"population": 20_000}}})

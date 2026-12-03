@@ -23,6 +23,8 @@ from __future__ import annotations
 import math
 from typing import Any
 
+from app.services.university_costs import exact_student_count
+
 RESEARCH_INTENSITY_ANCHORS: tuple[float, float] = (0.1, 30.0)
 APPLICANTS_PER_PLACE_ANCHORS: tuple[float, float] = (1.0, 40.0)
 URBAN_AREA_POPULATION_ANCHORS: tuple[float, float] = (50_000.0, 1_500_000.0)
@@ -57,7 +59,7 @@ def _raw_metrics(university: dict[str, Any]) -> dict[str, Any]:
 def research_intensity(university: dict[str, Any]) -> float | None:
     openalex = _raw_metrics(university).get("openalex")
     works = _number(openalex.get("works_count")) if isinstance(openalex, dict) else None
-    students = _number(university.get("student_count"))
+    students = exact_student_count(university)
     # Zero works means the OpenAlex record was not matched to the institution, not that it publishes nothing.
     if works is None or works <= 0 or students is None or students <= 0:
         return None

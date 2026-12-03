@@ -8,6 +8,7 @@
 // Layout follows the familiar product-comparison pattern: identity heads, topic sections, a label per row and one
 // value per university, with a compact sticky strip of names while the heads are out of view.
 import { API_BASE, bindImageFallbacks, debounce, loadProfile, loadProfileForApi, markMotionEnter, replayMotion, saveSelectedAdmissionChoice } from "../../utils.js";
+import { formatSavedBudget } from "../../utils/persistence.js";
 import { loadStaticCatalog } from "../../utils/static-snapshot.js";
 import { bindSearchFieldControls, renderSearchFieldHtml } from "../../utils/search-field.js";
 import { filterUniversitySearchEntries } from "./snapshot-filter.js";
@@ -276,7 +277,7 @@ function feeStatusControl(column) {
   </div>`;
 }
 
-function costRows(budgetUsd, { forPdf = false } = {}) {
+function costRows(budgetUsd, { forPdf = false, budgetLabel } = {}) {
   const budgetMissing = t("university.admissions.key_facts.budget_missing");
   return [
     {
@@ -284,7 +285,7 @@ function costRows(budgetUsd, { forPdf = false } = {}) {
       keepEmpty: true,
       value: (column) => {
         if (!readsFacts(column)) return scopePlaceholder(column);
-        const fact = costFact(column.resolved, budgetUsd, { original: forPdf });
+        const fact = costFact(column.resolved, budgetUsd, { original: forPdf, budgetLabel });
         const value = cardValue(costCard(fact), column, "tab-finance");
         // A price for the whole program or per credit names its period in the reader's language instead of a yearly figure.
         const costs = column.resolved?.selected_costs || {};
@@ -292,7 +293,8 @@ function costRows(budgetUsd, { forPdf = false } = {}) {
         if (fact.status === "not_annual" && billingPeriodLabel(billing)) {
           value.main = `${fact.amount} ${billingPeriodLabel(billing)}`;
           value.kind = "";
-          value.details = [t("university.ux2.cost.before_aid"), ...(fact.basis === "tuition" ? [t("university.ux2.cost.living_extra")] : [])];
+          value.details = [t("university.ux2.cost.before_aid"), fact.cycleReferenceNote,
+            ...(fact.basis === "tuition" ? [t("university.ux2.cost.living_extra")] : [])].filter(Boolean);
         }
         if (fact.feeCategoryNote) value.details.push(fact.feeCategoryNote);
         // The missing-budget hint is said once under the section, not in every column.
@@ -445,7 +447,7 @@ function printReviewedComparison(container, columns) {
   ].map((row) => ({ label: label(`row.${row.id}`), values: columns.map(row.value) })));
 }
 
-export function renderReviewedComparisonPage(columns, { budgetUsd, profileExamIds = [], photos } = {}) {
+export function renderReviewedComparisonPage(columns, { budgetUsd, budgetLabel, profileExamIds = [], photos } = {}) {
   const hasProgram = columns.some((column) => ["program", "route", "no_route"].includes(columnScope(column)));
   const readable = columns.some((column) => readsFacts(column));
   const profileNote = (text) => `<p class="compare-reviewed__section-note">${escapeHtml(text)} <a href="/profile.html" data-route="profile">${escapeHtml(label("open_profile"))}</a></p>`;
@@ -470,7 +472,7 @@ export function renderReviewedComparisonPage(columns, { budgetUsd, profileExamId
     </div>
     ${stripHtml(columns)}
     ${sectionHtml("admission", columns, admissionRows(columns, profileExamIds), needsHint)}
-    ${sectionHtml("cost", columns, costRows(budgetUsd), budgetHint)}
+    ${sectionHtml("cost", columns, costRows(budgetUsd, { budgetLabel }), budgetHint)}
     ${hasProgram ? sectionHtml("program", columns, programRows()) : ""}
     ${sectionHtml("university", columns, universityRows())}
     <p class="compare-reviewed__note">${escapeHtml(label("note"))}</p>
@@ -934,6 +936,7 @@ export function mountReviewedComparison(container, universities, photos) {
     container.innerHTML = renderReviewedComparisonPage(columns, {
       photos,
       budgetUsd: profile.budget,
+      budgetLabel: formatSavedBudget(),
       profileExamIds: (profile.exams || []).map((exam) => exam.id),
     });
     bindImageFallbacks(container);

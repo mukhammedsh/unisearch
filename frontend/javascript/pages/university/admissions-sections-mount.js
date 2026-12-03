@@ -1,4 +1,5 @@
 import { initCustomSelect, loadProfile, loadProfileForApi, saveSelectedAdmissionChoice } from "../../utils.js";
+import { formatSavedBudget } from "../../utils/persistence.js";
 import { applyPercentWidths } from "../../university-detail-helpers.js";
 import { html, raw, setHtml } from "../../utils/html.js";
 import { renderApplicantSection } from "./admissions-presentation.js";
@@ -292,7 +293,7 @@ function bindKeyFactsInteractions(host, root, state, commitContextChange) {
   });
 }
 
-function renderAssessmentHost({ assessmentHost, root, state, status, apiProfile, programsState, actions }) {
+function renderAssessmentHost({ assessmentHost, root, state, status, apiProfile, budgetLabel, programsState, actions }) {
   const option = state.resolved?.selected_option;
   if (status === "loading") {
     setHtml(assessmentHost, renderAdmissionsLoadingHtml());
@@ -309,6 +310,7 @@ function renderAssessmentHost({ assessmentHost, root, state, status, apiProfile,
       : null;
     setHtml(assessmentHost, raw(renderAdmissionsKeyFacts(state.resolved, {
       budgetUsd: apiProfile.budget,
+      budgetLabel,
       profileExamIds: (apiProfile.exams || []).map((exam) => exam.id),
       applicationUrl: getApplicationLink(state.resolved),
       profile: apiProfile,
@@ -346,7 +348,7 @@ function renderAssessmentHost({ assessmentHost, root, state, status, apiProfile,
   };
 }
 
-function renderTabTargets({ requirementsContent, root, programsEl, state, status, apiProfile, programsState, actions }) {
+function renderTabTargets({ requirementsContent, root, programsEl, state, status, apiProfile, budgetLabel, programsState, actions }) {
   const option = state.resolved?.selected_option;
   const readable = hasReadableAdmissionContext(state.resolved);
   for (const [id, domains] of Object.entries(ADMISSIONS_TARGETS)) {
@@ -384,6 +386,7 @@ function renderTabTargets({ requirementsContent, root, programsEl, state, status
     } else {
       const answers = id === "detailRequirements" ? "" : renderTabAnswers(state.resolved, id === "detailDeadlines" ? "deadlines" : "finance", {
         budgetUsd: apiProfile.budget,
+        budgetLabel,
         profileExamIds: (apiProfile.exams || []).map((exam) => exam.id),
       });
       const checkDetails = id === "detailRequirements" ? requirementsCheckDetails(state.resolved) : "";
@@ -403,6 +406,7 @@ function renderTabTargets({ requirementsContent, root, programsEl, state, status
  */
 export function mountAdmissionsSections({ assessmentHost, requirementsContent, root, programsPanel, state, status, actions }) {
   const apiProfile = loadProfileForApi();
+  const budgetLabel = formatSavedBudget();
   const programsState = programsPanel.getState();
   const boundActions = {
     ...actions,
@@ -417,7 +421,7 @@ export function mountAdmissionsSections({ assessmentHost, requirementsContent, r
       };
     }),
   };
-  renderAssessmentHost({ assessmentHost, root, state, status, apiProfile, programsState, actions: boundActions });
+  renderAssessmentHost({ assessmentHost, root, state, status, apiProfile, budgetLabel, programsState, actions: boundActions });
   programsPanel.renderSelectedStudyDetails(state.resolved, status);
   programsPanel.renderProgramSelection(status);
   renderTabTargets({
@@ -427,6 +431,7 @@ export function mountAdmissionsSections({ assessmentHost, requirementsContent, r
     state,
     status,
     apiProfile,
+    budgetLabel,
     programsState,
     actions: boundActions,
   });

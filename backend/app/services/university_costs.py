@@ -34,12 +34,20 @@ LARGE_STUDENT_LIMIT = 30000
 
 def student_size_band(u: dict[str, Any]) -> str:
     """Return small (under 10,000), medium (10,000-30,000) or large (over 30,000), or "" without a count."""
-    count = _num_or_none(u.get("student_count")) if isinstance(u, dict) else None
+    count = exact_student_count(u)
     if count is None or count <= 0:
         return ""
     if count < SMALL_STUDENT_LIMIT:
         return "small"
     return "medium" if count <= LARGE_STUDENT_LIMIT else "large"
+
+
+def exact_student_count(university: dict[str, Any]) -> float | None:
+    if _get_nested(university, ["fact_provenance", "facts", "student_count", "basis", "qualifier"]) in (
+        "approximate", "more_than",
+    ):
+        return None
+    return _num_or_none(_get_nested(university, ["student_count"]))
 
 
 def _get_nested(u: dict[str, Any], path: list[str], default: Any = None) -> Any:
@@ -187,8 +195,9 @@ def _catalog_costs(u: dict[str, Any], format_preference: Any = "any") -> dict[st
             "currency": currency,
             "period": finance.get("academic_year") or "",
             "study_level": "",
-            "fee_statuses": [],
+            "fee_statuses": [finance["fee_status"]] if finance.get("fee_status") else [],
             "exclusions": [],
+            "source_urls": [finance["source_url"]] if finance.get("source_url") else [],
         }
 
     price_range = None
@@ -198,7 +207,11 @@ def _catalog_costs(u: dict[str, Any], format_preference: Any = "any") -> dict[st
             low_quote = quote(lower)
             if low_quote is not None:
                 price_range = {**low_quote, "max": upper, "currency": finance.get("currency")}
-    return {"annual_total": quote(total) or price_range, "tuition": quote(tuition), "reference": False}
+    return {
+        "annual_total": quote(total) or price_range,
+        "tuition": quote(tuition),
+        "reference": (u.get("admissions_catalog") or {}).get("availability") == "legacy_unreviewed",
+    }
 
 
 def _profiled_legacy_costs(
@@ -332,19 +345,6 @@ def _profiled_legacy_costs(
                 }
                 return {"annual_total": None, "tuition": tuition, "reference": True}
             return {"annual_total": None, "tuition": None, "reference": True}
-    breakdown = finance.get("costs_breakdown_year_usd") or {}
-    if currency == "USD" and isinstance(breakdown, dict) and breakdown:
-        tuition_amount = _extract_tuition_cost(breakdown)
-        costs = [_to_float(value) for value in breakdown.values()]
-        if tuition_amount is not None and all(value is not None and value >= 0 for value in costs):
-            base = sum(value for value in costs if value is not None) - tuition_amount
-            published["annual_total"] = {
-                **(published.get("annual_total") or {}),
-                "min": tuition_amount + base,
-                "max": tuition_amount + base,
-                "currency": "USD",
-                "calculation": "published_fixed_budget",
-            }
     return published
 
 
@@ -391,17 +391,8 @@ def _catalog_cost_range_usd(
 
 
 def _get_university_acceptance_rate(u: dict[str, Any]) -> float | None:
-    direct = _to_float(_get_nested(u, ["academics", "acceptance_rate_percent"]))
-    if direct is not None:
-        return direct
-    vals: list[float] = []
-    for program in _iter_programs(u):
-        val = _to_float(program.get("acceptance_rate_percent"))
-        if val is not None:
-            vals.append(val)
-    if vals:
-        return sum(vals) / len(vals)
-    return None
+    rate = _to_float(_get_nested(u, ["academics", "acceptance_rate_percent"]))
+    return rate if rate is not None and 0 < rate <= 100 else None
 
 
 def _has_any_aid(u: dict[str, Any]) -> bool:

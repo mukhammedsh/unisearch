@@ -15592,6 +15592,9 @@
             "id": "cuhk_hkdse",
             "label": "HKDSE",
             "description": "Local undergraduate route for applicants presenting HKDSE results through the JUPAS admissions scheme.",
+            "application_cycle": "2027",
+            "verified_at": "2026-12-03",
+            "requirements_source_url": "https://admission.cuhk.edu.hk/application/jupas/minimum-university-requirements/",
             "requirements": {
               "HKDSE_CHINESE_LANGUAGE": 3,
               "HKDSE_ENGLISH_LANGUAGE": 3,
@@ -21968,9 +21971,8 @@
             "id": "yale-university-usa-new-haven_first_year",
             "label": "SAT",
             "description": "Standard first-year undergraduate route for domestic and international applicants, with review of academics, school context, essays, activities, and recommendations where required by the institution.",
-            "requirements": {
-              "GPA": 3.84
-            },
+            "requirements_note": "Yale does not set a minimum GPA for first-year applicants.",
+            "requirements_source_url": "https://admissions.yale.edu/posts/2026-09-01-what-yale-looks-for-part-1-academic-strength",
             "stats_avg": {
               "SAT": 1534,
               "ACT": 34
@@ -21980,9 +21982,6 @@
               {
                 "id": "yale-university-usa-new-haven_first_year",
                 "label": "First-Year Admission",
-                "requirements": {
-                  "GPA": 3.84
-                },
                 "funding_type": "paid",
                 "track_badge": "Paid",
                 "description": "Self-funded first-year route using the university's standard undergraduate admissions review.",
@@ -21994,9 +21993,6 @@
               {
                 "id": "yale-university-usa-new-haven_first_year_need_based",
                 "label": "First-Year Admission - Need-based Aid (Grant)",
-                "requirements": {
-                  "GPA": 3.84
-                },
                 "funding_type": "grant",
                 "track_badge": "Grant",
                 "funding_program": "Need-based Aid",
@@ -31607,7 +31603,7 @@
     ],
     "description_source": "https://amu.edu.kz/en/postupayushchim/obrazovatelnye-programmy/bakalavriat/",
     "factors": {
-      "practice_vs_science": null,
+      "practice_vs_science": 0.3028,
       "social_vs_hardcore": 0.3758,
       "budget_vs_prestige": 0.3548,
       "city_vs_campus": 0.0
@@ -31708,6 +31704,19 @@
           "confidence": "medium",
           "status": "official_derived",
           "method": "Derived from AMU medical education faculties, clinical training bases, and public medical university status."
+        },
+        "student_count": {
+          "value": 11137,
+          "unit": "students",
+          "source": "Astana Medical University 2024 annual report",
+          "source_url": "https://amu.edu.kz/upload/iblock/143/143eca975125f0aeac74cacbd2919351.pdf#page=12",
+          "verified_at": "2026-12-03",
+          "confidence": "high",
+          "status": "official",
+          "method": "Total enrolment includes internship and residency.",
+          "basis": {
+            "scope": "2024-12-31"
+          }
         }
       }
     },
@@ -31822,7 +31831,8 @@
         "program_ids": [],
         "program_names": []
       }
-    ]
+    ],
+    "student_count": 11137
   },
   {
     "id": "international-information-technology-university-kaz-almaty",
@@ -32151,7 +32161,7 @@
     ],
     "description_source": "https://iitu.edu.kz/en/",
     "factors": {
-      "practice_vs_science": null,
+      "practice_vs_science": 0.1666,
       "social_vs_hardcore": 0.2846,
       "budget_vs_prestige": 0.239,
       "city_vs_campus": 0.0
@@ -32249,6 +32259,19 @@
           "confidence": "medium",
           "status": "official_derived",
           "method": "Derived from IITU academic chairs of Computer Engineering, Information Systems, and Cybersecurity."
+        },
+        "student_count": {
+          "value": 5889,
+          "unit": "students",
+          "source": "International Information Technology University 2023–2024 rector's report",
+          "source_url": "https://iitu.edu.kz/media/documents/RU_%D0%93%D0%BE%D0%B4%D0%BE%D0%B2%D0%BE%D0%B9_%D0%BE%D1%82%D1%87%D0%B5%D1%82_%D1%80%D0%B5%D0%BA%D1%82%D0%BE%D1%80%D0%B0.pdf#page=5",
+          "verified_at": "2026-12-03",
+          "confidence": "high",
+          "status": "official_derived",
+          "method": "Sum of 5,622 full-time undergraduates, 238 master's and 29 doctoral students in 2023–2024. The newer undated homepage claim has no defined coverage.",
+          "basis": {
+            "scope": "2023-10-05"
+          }
         }
       }
     },
@@ -32386,7 +32409,8 @@
         "program_ids": [],
         "program_names": []
       }
-    ]
+    ],
+    "student_count": 5889
   },
   {
     "id": "satbayev-university-kaz-almaty",
@@ -32725,7 +32749,7 @@
     ],
     "description_source": "https://satbayev.university/en/undergraduate",
     "factors": {
-      "practice_vs_science": null,
+      "practice_vs_science": 0.2734,
       "social_vs_hardcore": 0.2165,
       "budget_vs_prestige": 0.1964,
       "city_vs_campus": 0.0
@@ -32822,6 +32846,19 @@
           "confidence": "medium",
           "status": "official_derived",
           "method": "Derived from Satbayev National Research Technical University institutes (Mining and Metallurgy, Geology and Petroleum, Automation and IT, Architecture and Construction)."
+        },
+        "student_count": {
+          "value": 12670,
+          "unit": "students",
+          "source": "Satbayev University rector's report",
+          "source_url": "https://satbayev.university/ru/news/v-god-90-letiya-universiteta-i-125-letiya-yubileya-kanysha-satpaeva-rektor-satbayev-university-otchitalsya-o-prodelannoy-rabote",
+          "verified_at": "2026-12-03",
+          "confidence": "high",
+          "status": "official",
+          "method": "Total enrolment reported by the rector.",
+          "basis": {
+            "scope": "2024-05"
+          }
         }
       }
     },
@@ -32936,7 +32973,8 @@
         "program_ids": [],
         "program_names": []
       }
-    ]
+    ],
+    "student_count": 12670
   },
   {
     "id": "kazakhstan-british-technical-university-kaz-almaty",
@@ -33254,7 +33292,7 @@
     ],
     "description_source": "https://kbtu.edu.kz/en/kbtu-admission-undergraduate",
     "factors": {
-      "practice_vs_science": null,
+      "practice_vs_science": 0.2259,
       "social_vs_hardcore": 0.2846,
       "budget_vs_prestige": 0.4173,
       "city_vs_campus": 0.0
@@ -33353,6 +33391,19 @@
           "confidence": "medium",
           "status": "official_derived",
           "method": "Derived from KBTU faculties (Information Technology, Energy and Oil & Gas Industry, Business School, Applied Mathematics) and English-medium technical profile."
+        },
+        "student_count": {
+          "value": 6162,
+          "unit": "students",
+          "source": "Kazakhstan-British Technical University student life report",
+          "source_url": "https://kbtu.edu.kz/images/god_otch_2024_studlife.pdf#page=8",
+          "verified_at": "2026-12-03",
+          "confidence": "high",
+          "status": "official_derived",
+          "method": "Sum of 5,128 undergraduate, 918 master's and 116 doctoral students.",
+          "basis": {
+            "scope": "2023–2024"
+          }
         }
       }
     },
@@ -33491,7 +33542,8 @@
         "program_ids": [],
         "program_names": []
       }
-    ]
+    ],
+    "student_count": 6162
   },
   {
     "id": "al-farabi-kazakh-national-university-kaz-almaty",
@@ -33936,6 +33988,20 @@
           "confidence": "medium",
           "status": "official_derived",
           "method": "Derived from KazNU's 16 faculties covering natural sciences, humanities, social sciences, engineering, and national research university status."
+        },
+        "student_count": {
+          "value": 30000,
+          "unit": "students",
+          "source": "Al-Farabi Kazakh National University September 2026 update",
+          "source_url": "https://www.farabi.university/news/106696?lang=ru",
+          "verified_at": "2026-12-03",
+          "confidence": "medium",
+          "status": "official",
+          "method": "The university describes total enrolment as about 30,000.",
+          "basis": {
+            "scope": "2026-09-13",
+            "qualifier": "approximate"
+          }
         }
       }
     },
@@ -34049,7 +34115,8 @@
         "program_ids": [],
         "program_names": []
       }
-    ]
+    ],
+    "student_count": 30000
   },
   {
     "id": "l-n-gumilyov-eurasian-national-university-kaz-astana",
@@ -34482,6 +34549,20 @@
           "confidence": "medium",
           "status": "official_derived",
           "method": "Derived from ENU's 13 faculties (International Relations, Information Technologies, Economics, Law, Philology, Natural Sciences) and national research university status."
+        },
+        "student_count": {
+          "value": 27000,
+          "unit": "students",
+          "source": "L.N. Gumilyov Eurasian National University May 2026 update",
+          "source_url": "https://enu.kz/kz/news/7559",
+          "verified_at": "2026-12-03",
+          "confidence": "medium",
+          "status": "official",
+          "method": "The university reports more than 27,000 students.",
+          "basis": {
+            "scope": "2026-05-22",
+            "qualifier": "more_than"
+          }
         }
       }
     },
@@ -34595,7 +34676,8 @@
         "program_ids": [],
         "program_names": []
       }
-    ]
+    ],
+    "student_count": 27000
   },
   {
     "id": "narxoz-university-kaz-almaty",

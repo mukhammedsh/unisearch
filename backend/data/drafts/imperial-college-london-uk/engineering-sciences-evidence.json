@@ -18145,6 +18145,33 @@
       "conditions_and_exceptions": "Exact course-level grade, subject, qualification alternative, named admissions test, interview and variant-specific language conditions are preserved where published. Institution-wide English-language thresholds and application procedures are parent-owned."
     },
     {
+      "id": "imperial-computing-beng-ucas-application",
+      "topic": "application_documents",
+      "value": {
+        "required": [
+          "UCAS application with one reference"
+        ]
+      },
+      "source_ids": [
+        "imperial-course-computing-beng-2027",
+        "source-7c5486fbc87b9ddd"
+      ],
+      "scope": {
+        "option_ids": [
+          "imperial-option-computing-beng"
+        ],
+        "route_ids": [
+          "procedure-computing-beng"
+        ],
+        "study_level": "undergraduate",
+        "applicant_category": "Applicants to Computing BEng through UCAS",
+        "cycle": "2027 entry"
+      },
+      "publication_status": "published",
+      "review_status": "verified",
+      "checked_at": "2026-12-03"
+    },
+    {
       "id": "imperial-computing-meng-course-profile",
       "topic": "study_option_curriculum_and_course_page_costs",
       "value": {

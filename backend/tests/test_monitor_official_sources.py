@@ -8,7 +8,9 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from urllib.error import HTTPError, URLError
 
-from scripts.monitor_official_sources import Result, check_source, collect_sources, normalize_html, write_report
+from scripts.monitor_official_sources import (
+    FactReference, Result, check_source, collect_sources, normalize_html, write_report,
+)
 
 URL = "https://admissions.example.edu/deadlines"
 
@@ -32,19 +34,30 @@ class SourceMonitorTests(unittest.TestCase):
             ]}
             (root / "index.json").write_text(json.dumps(index), encoding="utf-8")
             (root / "strict.json").write_text(json.dumps({"records": [
-                {"fact_id": "dates", "kind": "date"}, {"fact_id": "cost", "kind": "price"},
+                {"id": "date-1", "fact_id": "dates", "kind": "date", "event": "application",
+                 "name": "Regular Decision", "date": "2026-01-15", "cycle": "2026 entry",
+                 "time": "17:00", "timezone_label": "ET"},
+                {"id": "price-1", "fact_id": "cost", "kind": "price", "basis": "living",
+                 "amount": 800, "amount_max": 950, "currency": "EUR", "billing_period": "month"},
             ]}), encoding="utf-8")
             (root / "facts.json").write_text(json.dumps({
                 "facts": [
-                    {"id": "dates", "source_ids": ["dates"]}, {"id": "cost", "source_ids": ["cost"]},
+                    {"id": "dates", "source_ids": ["dates", "dates"], "scope": {"route_ids": ["first-year"]}},
+                    {"id": "cost", "source_ids": ["cost"]},
                     {"id": "unlinked", "source_ids": ["unlinked"]},
                 ],
+                "application_routes": [{"id": "first-year", "title": "First-year admission"}],
                 "sources": [
                     {"id": "dates", "url": f"{URL}#dates"}, {"id": "cost", "url": f"{URL}#cost"},
                     {"id": "unlinked", "url": "https://example.edu/unused"},
                 ],
             }), encoding="utf-8")
-            self.assertEqual(collect_sources(root), {URL: {"reviewed": {"date", "price"}}})
+            self.assertEqual(collect_sources(root), {URL: [
+                FactReference("reviewed", "date", "dates", "date-1", f"{URL}#dates",
+                              "Regular Decision: 2026-01-15 17:00 ET", "2026 entry", ("First-year admission",)),
+                FactReference("reviewed", "price", "cost", "price-1", f"{URL}#cost",
+                              "living: 800–950 EUR / month", "", ()),
+            ]})
             index["runtime_active"] = False
             (root / "index.json").write_text(json.dumps(index), encoding="utf-8")
             self.assertEqual(collect_sources(root), {})
@@ -81,19 +94,30 @@ class SourceMonitorTests(unittest.TestCase):
     def test_writes_json_and_markdown_with_manual_checks_separate_from_alerts(self) -> None:
         blocked = "https://example.edu/fees"
         new = "https://example.edu/deadlines"
+        unchanged = "https://example.edu/requirements"
+        deadline = FactReference("reviewed", "date", "dates", "date-1", f"{URL}#regular",
+                                "Regular Decision: 2027-01-15", "2027 entry", ("First year",))
+        price = FactReference("reviewed", "price", "cost", "price-1", blocked, "tuition: 100 USD", "", ())
+        minimum = FactReference("reviewed", "minimum", "tests", "minimum-1", unchanged, "academic tests", "", ())
         with TemporaryDirectory() as directory:
             root = Path(directory)
             write_report(
                 root,
-                [Result(URL, "changed"), Result(blocked, "blocked_manual_check", 403), Result(new, "unbaselined")],
-                {URL: {"reviewed": {"minimum", "date"}}, blocked: {"reviewed": {"price"}}, new: {"reviewed": {"date"}}},
+                [Result(URL, "changed"), Result(blocked, "blocked_manual_check", 403),
+                 Result(new, "unbaselined"), Result(unchanged, "unchanged")],
+                {URL: [deadline], blocked: [price], new: [deadline], unchanged: [minimum]},
                 updated=False,
             )
             report = json.loads((root / "report.json").read_text(encoding="utf-8"))
             self.assertEqual(report["alerts"], 2)
-            self.assertEqual(report["counts"], {"changed": 1, "blocked_manual_check": 1, "unbaselined": 1})
-            self.assertEqual(report["results"][0]["references"], {"reviewed": ["date", "minimum"]})
+            self.assertEqual(report["counts"], {"changed": 1, "blocked_manual_check": 1,
+                                                "unbaselined": 1, "unchanged": 1})
+            self.assertEqual(report["results"][0]["references"], {"reviewed": ["date"]})
+            self.assertEqual(report["results"][0]["facts_to_review"][0]["source_url"], f"{URL}#regular")
+            self.assertEqual(report["results"][1]["facts_to_review"][0]["record_id"], "price-1")
+            self.assertNotIn("facts_to_review", report["results"][3])
             markdown = (root / "report.md").read_text(encoding="utf-8")
             self.assertIn(f"## Changes and failures\n\n- `changed` — <{URL}>", markdown)
             self.assertIn("## Manual review", markdown)
+            self.assertIn(f"Regular Decision: 2027-01-15 (2027 entry / First year) · `date-1` · <{URL}#regular>", markdown)
             self.assertIn(f"## No baseline yet\n\n- `unbaselined` — <{new}>", markdown)

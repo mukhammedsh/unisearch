@@ -680,6 +680,7 @@ test("compare results count localized bachelor programs in Russian", async ({ pa
   expect(rowText).toMatch(/[1-9]/);
 
   const table = page.locator(".compare-table");
+  await expect(table).toContainText("Около 30 000");
   await expect(table).not.toContainText("Official Aggregated");
   await expect(table).not.toContainText("Official");
   await expect(table).toContainText("Официальный источник");

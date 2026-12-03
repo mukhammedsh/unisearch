@@ -2250,6 +2250,7 @@
       "admission_exact": {
         "USD": "доллары США (USD)",
         "Regular Decision": "Regular Decision · обычная подача",
+        "Yale does not set a minimum GPA for first-year applicants.": "Йельский университет не устанавливает минимальный средний балл (GPA) для поступления на первый курс.",
         "November 1": "1 ноября",
         "May 1": "1 мая",
         "regular": "обычный приём",
@@ -5691,6 +5692,7 @@
       "admission_exact": {
         "USD": "АҚШ доллары (USD)",
         "Regular Decision": "Regular Decision · негізгі өтініш",
+        "Yale does not set a minimum GPA for first-year applicants.": "Йель университеті бірінші курсқа түсушілер үшін ең төменгі орташа балды (GPA) белгілемейді.",
         "November 1": "1 қараша",
         "May 1": "1 мамыр",
         "6 years": "6 жыл",

@@ -235,14 +235,19 @@ class AdmissionsAssessmentTests(unittest.TestCase):
         self.assertTrue(next(row for row in self.checks(result) if row["factId"] == "unsupported-floor")["blocksNumericScore"])
 
     def test_real_imperial_tmua_is_not_mat_and_esat_requires_named_modules(self):
-        context = dict(study_option_id="imperial-option-computing-meng", application_route_id="procedure-computing-meng",
-                       study_level="undergraduate", applicant_route="first_year", intended_entry_cycle="2027 entry")
-        resolved = self.resolve("imperial-college-london-uk", **context)
-        for exam, expected in (("TMUA", "met"), ("MAT", "missing")):
-            result = self.assessment(resolved, {"exams": [{"id": exam, "score": 6}]})
-            check = next(row for row in self.checks(result) if row.get("checkId") == "required-tmua")
-            self.assertEqual(check["status"], expected)
-            self.assertIsNone(result["overallChance"])
+        for course in ("computing-beng", "computing-meng"):
+            resolved = self.resolve(
+                "imperial-college-london-uk",
+                study_option_id=f"imperial-option-{course}",
+                application_route_id=f"procedure-{course}",
+                study_level="undergraduate", applicant_route="first_year", intended_entry_cycle="2027 entry",
+            )
+            for exam, expected in (("TMUA", "met"), ("MAT", "missing")):
+                with self.subTest(course=course, exam=exam):
+                    result = self.assessment(resolved, {"exams": [{"id": exam, "score": 6}]})
+                    check = next(row for row in self.checks(result) if row.get("checkId") == "required-tmua")
+                    self.assertEqual(check["status"], expected)
+                    self.assertIsNone(result["overallChance"])
         check = {"kind": "exam_alternatives", "alternatives": [{"exam_id": "ESAT", "modules": ["ESAT_MATH_1", "ESAT_MATH_2", "ESAT_PHYSICS"]}]}
         incomplete = [{"exam": "ESAT", "details": {"components": [{"exam": "ESAT_MATH_1", "score": 6}]}}]
         self.assertEqual(assessment_service._check_evidence(check, {}, incomplete)[0], "missing")

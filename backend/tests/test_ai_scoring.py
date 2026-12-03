@@ -532,6 +532,7 @@ class AiScoringTests(unittest.TestCase):
         )
         profile = {
             "studyLevel": "Bachelor",
+            "budget": 200000,
             "selectedAdmissionChoices": {
                 oxford["id"]: _choice_selection(choice.get("choice_key")),
             },
@@ -548,6 +549,8 @@ class AiScoringTests(unittest.TestCase):
         self.assertIsNone(result["finalPriceUSD"])
         self.assertIsNone(result["costYearNative"])
         self.assertIsNone(result["costYearUSD"])
+        self.assertEqual("unknown_cost", result["budgetStatus"])
+        self.assertIsNone(result["affordabilityGap"])
         self.assertEqual(
             {
                 "minNative": 79855.0,
