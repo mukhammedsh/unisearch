@@ -23,12 +23,9 @@ export function disposeUniversitiesTour() {
 function buildTourSteps(preferencesPanel) {
     if (preferencesPanel) return [{
         id: "unifit-preferences",
-        icon: "adjustments-horizontal",
         placement: "adjacent",
-        label: t("universities.unifit.prefs_summary", "UniFit preferences"),
         title: t("universities.unifit.prefs_tip_title", "Personalize your UniFit results"),
         desc: t("universities.unifit.prefs_tip_body", "Open Preferences to change how UniFit ranks universities."),
-        action: "open_preferences",
         resolveTarget: () => preferencesPanel.querySelector("summary"),
     }];
 
@@ -101,17 +98,6 @@ function buildTourSteps(preferencesPanel) {
     ];
 }
 
-function buildTourAction(action) {
-    const isProfile = action === "open_profile";
-    if (!isProfile && action !== "open_preferences") return "";
-    const label = isProfile
-        ? t("tour.open_profile", "Open Profile")
-        : t("universities.unifit.prefs_tip_open", "Open preferences");
-    const icon = isProfile ? "user-circle" : "adjustments-horizontal";
-    const name = isProfile ? "open-profile" : "open-preferences";
-    return `<button class="ui-btn ui-btn--sm u-tour-inline-btn" type="button" data-action="${name}">${heroIcon(icon, "ui-icon ui-icon--16")}<span>${escapeHtml(label)}</span></button>`;
-}
-
 function ensureUniversitiesTourModal() {
     if (universitiesTourModal && universitiesTourModal.parentElement) return universitiesTourModal;
     const existing = document.getElementById("uTourModal");
@@ -159,6 +145,15 @@ function ensureUniversitiesTourModal() {
     return modal;
 }
 
+function observePreferencesTourLayout(preferencesPanel, card, onResize) {
+    if (!preferencesPanel || !card) return null;
+    const observer = new ResizeObserver(onResize);
+    observer.observe(card);
+    const filterCard = preferencesPanel.closest(".u-filter-card");
+    if (filterCard) observer.observe(filterCard);
+    return observer;
+}
+
 /**
  * Open the welcome tour or the UniFit preferences step over the live catalog.
  * @param {{ startStep?: number, preferencesPanel?: HTMLDetailsElement }} [options]
@@ -196,6 +191,7 @@ export function showUniversitiesTour(options = {}) {
                 positionSpotlightAndCard(modal, card, steps[idx]);
             });
         };
+        const layoutObserver = observePreferencesTourLayout(preferencesPanel, card, schedulePositionSync);
 
         const renderStep = (direction = "forward", { scrollTarget = true } = {}) => {
             steps = buildTourSteps(preferencesPanel);
@@ -232,18 +228,24 @@ export function showUniversitiesTour(options = {}) {
                 `Step ${idx + 1} of ${steps.length}`
             );
 
+            const kicker = singleStep ? "" : `<p class="u-tour-kicker">${heroIcon(step.icon, "ui-icon ui-icon--16")}<span>${escapeHtml(step.label)}</span></p>`;
+            const profileAction = step.action === "open_profile"
+                ? `<button class="ui-btn ui-btn--sm u-tour-inline-btn" type="button" data-action="open-profile">${heroIcon("user-circle", "ui-icon ui-icon--16")}<span>${escapeHtml(t("tour.open_profile", "Open Profile"))}</span></button>`
+                : "";
             slideEl.innerHTML = `
                 <div class="u-tour-step">
-                    <p class="u-tour-kicker">${heroIcon(step.icon, "ui-icon ui-icon--16")}<span>${escapeHtml(step.label)}</span></p>
+                    ${kicker}
                     <h2 id="uTourTitle" class="u-tour-title">${escapeHtml(step.title)}</h2>
                     <p class="u-tour-desc">${escapeHtml(step.desc)}</p>
-                    ${buildTourAction(step.action)}
+                    ${profileAction}
                 </div>
             `;
             if (direction !== "none") replayMotion(slideEl, direction === "back" ? "motion-tab-back" : "motion-tab-forward", { timeoutMs: 320 });
 
-            prevBtn.hidden = idx === 0;
-            prevBtn.textContent = t("tour.back", "Back");
+            prevBtn.hidden = idx === 0 && !singleStep;
+            prevBtn.textContent = singleStep
+                ? t("universities.unifit.prefs_tip_open", "Open preferences")
+                : t("tour.back", "Back");
             const isLast = idx === steps.length - 1;
             nextBtn.textContent = singleStep
                 ? t("universities.unifit.prefs_tip_dismiss", "Got it")
@@ -263,6 +265,7 @@ export function showUniversitiesTour(options = {}) {
             if (closed) return;
             closed = true;
             activeTourCleanup = null;
+            layoutObserver?.disconnect();
             if (rafId) {
                 window.cancelAnimationFrame(rafId);
                 rafId = 0;
@@ -303,6 +306,13 @@ export function showUniversitiesTour(options = {}) {
         };
 
         const onPrev = () => {
+            if (preferencesPanel) {
+                cleanup({ onClosed: () => {
+                    preferencesPanel.open = true;
+                    preferencesPanel.querySelector("summary")?.focus({ preventScroll: true });
+                } });
+                return;
+            }
             if (idx > 0) {
                 idx -= 1;
                 renderStep("back");
@@ -342,13 +352,6 @@ export function showUniversitiesTour(options = {}) {
         };
 
         const onSlideClick = (event) => {
-            if (preferencesPanel && event.target instanceof Element && event.target.closest("[data-action='open-preferences']")) {
-                cleanup({ onClosed: () => {
-                    preferencesPanel.open = true;
-                    preferencesPanel.querySelector("summary")?.focus({ preventScroll: true });
-                } });
-                return;
-            }
             const profileAction = event.target instanceof Element ? event.target.closest("[data-action='open-profile']") : null;
             if (!profileAction) return;
             safeSessionStorage.set(PROFILE_RETURN_URL_KEY, window.location.href);

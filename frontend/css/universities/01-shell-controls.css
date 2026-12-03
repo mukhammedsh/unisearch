@@ -361,9 +361,15 @@ body[data-page="universities"] {
 }
 
 .u-unifit-preferences {
-  --preferences-help-size: 44px;
+  --preferences-help-size: var(--space-6);
   position: relative;
   margin-top: var(--space-3);
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+  .u-unifit-preferences {
+    --preferences-help-size: var(--control-height-lg);
+  }
 }
 
 .u-unifit-prefs {
@@ -373,11 +379,11 @@ body[data-page="universities"] {
 }
 
 .u-unifit-preferences .u-unifit-preferences__help {
+  --control-height-sm: var(--preferences-help-size);
   position: absolute;
-  inset-block-start: 0;
-  inset-inline-end: calc(var(--space-3) + 16px + var(--space-2) + var(--preferences-row-inset, 0px));
-  width: var(--preferences-help-size);
-  height: var(--preferences-help-size);
+  inset-block-start: calc((var(--control-height-lg) - var(--preferences-help-size)) / 2);
+  inset-inline-end: calc(var(--space-3) + 16px + var(--space-1) + var(--preferences-row-inset, 0px));
+  block-size: var(--preferences-help-size);
 }
 
 .u-unifit-prefs__summary {
@@ -385,7 +391,7 @@ body[data-page="universities"] {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  min-height: 44px;
+  min-height: var(--control-height-lg);
   padding: var(--space-2) 0;
   color: var(--text);
   font-size: var(--text-sm);

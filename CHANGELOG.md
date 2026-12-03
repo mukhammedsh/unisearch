@@ -12,6 +12,7 @@ All notable changes to UniSearch are documented here.
 - Match the spacing and background of desktop settings to the profile.
 
 ### Fixed
+- Tighten the UniFit preferences tour and make its help button fit the Preferences row.
 - Keep accessibility setting labels readable on phones when their dropdowns expand to full width.
 
 ## 10.11.4 (2026-12-02) - University discovery, video galleries, and interface improvements

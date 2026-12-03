@@ -26,11 +26,26 @@ async function expectSpotlightOverPreferences(page) {
     const row = document.querySelector("#unifitPreferencesPanel summary").getBoundingClientRect();
     const spot = modal.querySelector(".u-tour-spotlight").getBoundingClientRect();
     const card = modal.querySelector(".u-tour-card").getBoundingClientRect();
-    return spot.left <= row.left + 1 && spot.right >= row.right - 1
+    const coversRow = spot.left <= row.left + 1 && spot.right >= row.right - 1
       && spot.top <= row.top + 1 && spot.bottom >= row.bottom - 1
       && (card.bottom <= row.top || card.top >= row.bottom
         || card.right <= row.left || card.left >= row.right);
+    return coversRow || { row: row.toJSON(), spot: spot.toJSON(), card: card.toJSON() };
   })).toBe(true);
+}
+
+async function expectCompactTour(tip) {
+  const layout = await tip.evaluate((dialog) => {
+    const rect = (selector) => dialog.querySelector(selector).getBoundingClientRect();
+    const centerY = ({ y, height }) => y + height / 2;
+    return {
+      closeTop: rect("[data-action='close']").top,
+      titleBottom: rect("#uTourTitle").bottom,
+      actionRowOffset: centerY(rect("[data-action='next']")) - centerY(rect("[data-action='prev']")),
+    };
+  });
+  expect(layout.closeTop).toBeLessThan(layout.titleBottom);
+  expect(Math.abs(layout.actionRowOffset)).toBeLessThan(1);
 }
 
 test("shows the tip once on manual selection and reopens it from the help button", async ({ page }) => {
@@ -44,6 +59,7 @@ test("shows the tip once on manual selection and reopens it from the help button
   await expect(help).toBeHidden();
   await chooseSort(page, "uni_ai");
   await expectSpotlightOverPreferences(page);
+  await expectCompactTour(tip);
   await expect(tip.getByRole("tablist")).toHaveCount(0);
   await expect(panel).not.toHaveAttribute("open");
   await gotIt.click();
@@ -57,6 +73,8 @@ test("shows the tip once on manual selection and reopens it from the help button
   const helpBox = await help.boundingBox();
   expect(helpBox.x).toBeGreaterThan(rowBox.x);
   expect(helpBox.x + helpBox.width).toBeLessThan(rowBox.x + rowBox.width);
+  expect(helpBox.width).toBeLessThan(rowBox.height);
+  await expect(help).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await help.click();
   await expect(gotIt).toBeFocused();
   await expect(panel).not.toHaveAttribute("open");
@@ -69,7 +87,7 @@ test("shows the tip once on manual selection and reopens it from the help button
   await expect(tip).toBeHidden();
   await expect(summary).toBeFocused();
   await help.click();
-  await expect(tip).toBeVisible();
+  await expectSpotlightOverPreferences(page);
   await expect(panel).toHaveAttribute("open");
 });
 
@@ -100,9 +118,11 @@ test.describe("phone", () => {
     const help = page.getByRole("button", { name: "How to use UniFit preferences" });
     const tip = page.getByRole("dialog", { name: "Personalize your UniFit results" });
     await expectSpotlightOverPreferences(page);
+    await expectCompactTour(tip);
     await tip.getByRole("button", { name: "Open preferences" }).tap();
     await expect(tip).toBeHidden();
     await expect(panel).toHaveAttribute("open");
+    expect((await help.boundingBox()).width).toBeGreaterThanOrEqual(44);
     await help.tap();
     await expectSpotlightOverPreferences(page);
     await expect(tip.getByRole("button", { name: "Got it" })).toBeInViewport();
