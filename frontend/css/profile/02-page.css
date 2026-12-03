@@ -27,11 +27,8 @@ body[data-page="profile"] {
 .profile-shell {
   border-radius: var(--radius-xl);
   background: var(--surface-solid);
-  padding: var(--space-8);
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
-  box-shadow: none;
   isolation: isolate;
   width: 100%;
   box-sizing: border-box;
@@ -45,6 +42,8 @@ body[data-page="profile"] {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-2) var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-block-end: 1px solid var(--line-faint);
 }
 
 .profile-section-back {
@@ -54,7 +53,7 @@ body[data-page="profile"] {
 .profile-page-title {
   margin: 0;
   color: var(--text);
-  font-size: var(--text-2xl);
+  font-size: var(--text-lg);
   font-weight: var(--font-weight-semibold);
   line-height: var(--leading-tight);
   text-wrap: balance;
@@ -86,12 +85,11 @@ body[data-page="profile"] {
 .profile-workspace-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-8);
-  align-items: start;
 }
 
 .profile-overview {
   min-inline-size: 0;
+  padding: var(--space-3);
 }
 
 .profile-main-content {
@@ -99,6 +97,7 @@ body[data-page="profile"] {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+  padding: var(--space-5) var(--space-6);
 }
 
 /* --------------------------------------------------------------------------
@@ -114,7 +113,11 @@ body[data-page="profile"] {
 /* The language and exam editors need room alongside the section list. */
 @media (min-width: 901px) {
   .profile-workspace-layout {
-    grid-template-columns: minmax(220px, 1fr) minmax(0, 2.4fr);
+    grid-template-columns: minmax(220px, 16rem) minmax(0, 1fr);
+  }
+
+  .profile-overview {
+    border-end-start-radius: var(--radius-xl);
   }
 
   .profile-outline__list {
@@ -123,7 +126,7 @@ body[data-page="profile"] {
 }
 
 @media (min-width: 901px) and (min-height: 680px) {
-  .profile-overview {
+  .profile-overview-content {
     position: sticky;
     top: calc(var(--nav-height) + var(--space-4));
   }
@@ -131,7 +134,7 @@ body[data-page="profile"] {
 
 .profile-section-tab {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   column-gap: var(--space-3);
   row-gap: var(--space-1);
@@ -158,8 +161,16 @@ body[data-page="profile"] {
   cursor: default;
 }
 
+.profile-outline__icon {
+  grid-area: 1 / 1 / span 2;
+}
+
+.profile-outline__label {
+  grid-column: 2;
+}
+
 .profile-outline__status {
-  grid-column: 1;
+  grid-column: 2;
   color: var(--text-muted);
   font-size: var(--text-sm);
   font-weight: var(--font-weight-regular);
@@ -167,8 +178,8 @@ body[data-page="profile"] {
 }
 
 .profile-outline__arrow {
-  grid-area: 1 / 2 / span 2;
-  display: inline-flex;
+  grid-area: 1 / 3 / span 2;
+  display: none;
   color: var(--text-muted);
 }
 
@@ -1067,12 +1078,6 @@ textarea.profile-input,
     min-height: 40px;
   }
 
-  .profile-shell {
-    padding: var(--space-5);
-    border-radius: var(--radius-lg);
-    gap: var(--space-5);
-  }
-
   .profile-section-fields {
     gap: var(--space-5);
   }
@@ -1120,19 +1125,6 @@ textarea.profile-input,
 }
 
 @media (max-width: 480px) {
-  body[data-page="profile"] {
-    background: var(--surface-solid);
-  }
-
-  .profile-page {
-    padding: 0;
-  }
-
-  .profile-shell {
-    padding: var(--space-5) var(--layout-page-gutter) calc(var(--space-5) + env(safe-area-inset-bottom, 0px));
-    border-radius: 0;
-  }
-
   .profile-field > :is(.profile-input--select, .custom-select-wrapper) {
     max-width: none;
   }
@@ -1179,6 +1171,18 @@ body[data-page="profile"] .toast-container {
 }
 
 @media (max-width: 900px) {
+  body[data-page="profile"] {
+    background: var(--surface-solid);
+  }
+
+  .profile-page {
+    padding: 0;
+  }
+
+  .profile-shell {
+    border-radius: 0;
+  }
+
   .profile-shell[data-profile-view="overview"] .profile-main-content,
   .profile-shell[data-profile-view="editor"] :is(.profile-overview, .profile-page-header),
   body[data-page="profile"]:has(.profile-shell[data-profile-view="editor"]) > .navbar {
@@ -1194,15 +1198,8 @@ body[data-page="profile"] .toast-container {
   }
 
   .profile-section-back {
-    display: inline-flex;
-    align-self: flex-start;
-    align-items: center;
-    gap: var(--space-1);
-    min-block-size: var(--control-height-lg);
-    padding: 0 var(--space-2);
-    background: transparent;
-    color: var(--text);
-    cursor: pointer;
+    display: inline-grid;
+    grid-area: 1 / 1;
   }
 
   .profile-outline__list > li + li {
@@ -1210,6 +1207,45 @@ body[data-page="profile"] .toast-container {
   }
 
   .profile-section-tab {
-    padding-inline: 0;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .profile-outline__arrow {
+    display: inline-flex;
+  }
+
+  .profile-overview {
+    padding: var(--space-2) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .profile-main-content {
+    padding: 0 0 calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .profile-action-bar,
+  .profile-section-panel > :not(.profile-section-head) {
+    margin-inline: var(--space-4);
+  }
+
+  .profile-section-head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    padding: calc(var(--space-2) + env(safe-area-inset-top, 0px)) var(--space-4) var(--space-2);
+    border-block-end: 1px solid var(--line-faint);
+  }
+
+  .profile-section-title {
+    grid-area: 1 / 2;
+    font-size: var(--text-lg);
+  }
+
+  .profile-section-head > .ui-tooltip-wrap {
+    grid-area: 1 / 3;
+  }
+
+  .profile-section-head > .profile-hint {
+    grid-column: 1 / -1;
   }
 }

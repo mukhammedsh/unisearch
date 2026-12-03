@@ -16,13 +16,22 @@ test("desktop profile keeps the overview next to the selected editor", async ({ 
   await page.setViewportSize({ width: 1440, height: 900 });
   await openProfile(page);
   const overview = page.locator(".profile-overview");
+  const header = page.locator(".profile-page-header");
+  const shell = page.locator(".profile-shell");
   const budget = page.locator('[data-profile-section="preferences"]');
+  await expect(header).toHaveCSS("border-block-end-width", "1px");
+  await expect(overview.locator(".profile-outline__icon svg")).toHaveCount(5);
   await openProfileTab(page, "preferences");
   await expect(overview).toBeVisible();
   await expect(budget).toBeVisible();
   await expect(budget.locator("h2")).toBeFocused();
   await expect(page.locator("[data-profile-section]:visible")).toHaveCount(1);
-  expect((await overview.boundingBox()).x).toBeLessThan((await budget.boundingBox()).x);
+  const overviewBox = await overview.boundingBox();
+  const shellBox = await shell.boundingBox();
+  const headerBox = await header.boundingBox();
+  expect(overviewBox.x).toBeCloseTo(shellBox.x);
+  expect(overviewBox.y).toBeCloseTo(headerBox.y + headerBox.height);
+  expect(overviewBox.y + overviewBox.height).toBeCloseTo(shellBox.y + shellBox.height);
   await expect(page.getByRole("link", { name: "How UniFit works" })).toHaveCount(0);
 
   await page.locator("#budgetInput").fill("21000");
@@ -45,12 +54,15 @@ for (const viewport of [
     const overview = page.locator(".profile-overview");
     const scores = page.locator('[data-profile-tab="scores"]');
     await expect(overview).toBeVisible();
+    await expect(overview.locator(".profile-outline__icon svg")).toHaveCount(5);
     await expect(page.locator("[data-profile-section]:visible")).toHaveCount(0);
     await expect(page.locator("#saveProfileBtn")).toBeHidden();
 
     await scores.click();
     await expect(overview).toBeHidden();
-    await expect(page.locator("#profileSectionBackBtn")).toBeInViewport();
+    const editorHeader = page.locator('[data-profile-section="scores"] > header');
+    await expect(editorHeader.getByRole("button", { name: "Profile", exact: true })).toBeInViewport();
+    await expect(editorHeader).toHaveCSS("border-block-end-width", "1px");
     await expect(page.locator(".navbar")).toBeHidden();
     const gpa = page.locator("#gpaInput");
     await gpa.fill("5.6");

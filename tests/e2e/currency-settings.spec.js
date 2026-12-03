@@ -23,7 +23,7 @@ test.describe("Settings Modal — Multi-Currency Controls", () => {
         localStorage.setItem("unisearch_recent_university_ids_v1", JSON.stringify(["mit-usa-cambridge"]));
       });
       await page.goto("/profile.html?lang=eng");
-      const profileMenu = page.getByRole("navigation", { name: "Profile sections" });
+      const profileMenu = page.locator(".profile-overview");
       const profileSurface = await profileMenu.evaluate((node) => getComputedStyle(node).backgroundColor);
       await page.goto("/index.html?lang=eng");
       await expect(page.locator("#siteInitialLoader")).toBeHidden();

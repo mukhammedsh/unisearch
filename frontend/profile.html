@@ -65,25 +65,26 @@
 
       <div class="profile-workspace-layout" id="mainContent" tabindex="-1">
         <aside class="profile-overview">
-          <nav class="profile-outline" aria-label="Profile sections" data-i18n-aria-label="profile.sections.aria">
-            <ul class="profile-outline__list">
-              <li><button class="profile-section-tab" type="button" data-profile-tab="basics" aria-controls="profileSectionStudy"><span class="profile-outline__label" data-i18n="profile.overview.study">Study</span><span class="profile-outline__status"></span><span class="profile-outline__arrow" data-heroicon="chevron-right" data-icon-size="16" aria-hidden="true"></span></button></li>
-              <li><button class="profile-section-tab" type="button" data-profile-tab="preferences" aria-controls="profileSectionBudget"><span class="profile-outline__label" data-i18n="profile.ux2.section.budget.title">Budget and funding</span><span class="profile-outline__status"></span><span class="profile-outline__arrow" data-heroicon="chevron-right" data-icon-size="16" aria-hidden="true"></span></button></li>
-              <li><button class="profile-section-tab" type="button" data-profile-tab="scores" aria-controls="profileSectionScores"><span class="profile-outline__label" data-i18n="profile.ux2.section.scores.title">Grades and exams</span><span class="profile-outline__status"></span><span class="profile-outline__arrow" data-heroicon="chevron-right" data-icon-size="16" aria-hidden="true"></span></button></li>
-              <li><button class="profile-section-tab" type="button" data-profile-tab="languages" aria-controls="profileSectionLanguages"><span class="profile-outline__label" data-i18n="profile.ux2.section.languages.title">Languages</span><span class="profile-outline__status"></span><span class="profile-outline__arrow" data-heroicon="chevron-right" data-icon-size="16" aria-hidden="true"></span></button></li>
-              <li><button class="profile-section-tab" type="button" data-profile-tab="specific" aria-controls="profileSectionSpecific"><span class="profile-outline__label" data-i18n="profile.overview.specific">For specific universities</span><span class="profile-outline__status"></span><span class="profile-outline__arrow" data-heroicon="chevron-right" data-icon-size="16" aria-hidden="true"></span></button></li>
-            </ul>
-          </nav>
-          <div class="profile-reset-row">
-            <p class="profile-hint" id="profileStorageNote" role="status" data-i18n="profile.overview.storage">Profile data is stored on this device.</p>
-            <button id="resetProfileBtn" class="ui-btn ui-btn--lg ui-btn--danger-soft" type="button" data-i18n="profile.reset.cta">Reset data</button>
+          <div class="profile-overview-content">
+            <nav class="profile-outline" aria-label="Profile sections" data-i18n-aria-label="profile.sections.aria">
+              <ul class="profile-outline__list">
+                <li><button class="profile-section-tab" type="button" data-profile-tab="basics" aria-controls="profileSectionStudy"><span class="profile-outline__icon" data-heroicon="academic-cap" data-icon-size="20" aria-hidden="true"></span><span class="profile-outline__label" data-i18n="profile.overview.study">Study</span><span class="profile-outline__status"></span><span class="profile-outline__arrow" data-heroicon="chevron-right" data-icon-size="16" aria-hidden="true"></span></button></li>
+                <li><button class="profile-section-tab" type="button" data-profile-tab="preferences" aria-controls="profileSectionBudget"><span class="profile-outline__icon" data-heroicon="banknotes" data-icon-size="20" aria-hidden="true"></span><span class="profile-outline__label" data-i18n="profile.ux2.section.budget.title">Budget and funding</span><span class="profile-outline__status"></span><span class="profile-outline__arrow" data-heroicon="chevron-right" data-icon-size="16" aria-hidden="true"></span></button></li>
+                <li><button class="profile-section-tab" type="button" data-profile-tab="scores" aria-controls="profileSectionScores"><span class="profile-outline__icon" data-heroicon="clipboard-document-list" data-icon-size="20" aria-hidden="true"></span><span class="profile-outline__label" data-i18n="profile.ux2.section.scores.title">Grades and exams</span><span class="profile-outline__status"></span><span class="profile-outline__arrow" data-heroicon="chevron-right" data-icon-size="16" aria-hidden="true"></span></button></li>
+                <li><button class="profile-section-tab" type="button" data-profile-tab="languages" aria-controls="profileSectionLanguages"><span class="profile-outline__icon" data-heroicon="globe-alt" data-icon-size="20" aria-hidden="true"></span><span class="profile-outline__label" data-i18n="profile.ux2.section.languages.title">Languages</span><span class="profile-outline__status"></span><span class="profile-outline__arrow" data-heroicon="chevron-right" data-icon-size="16" aria-hidden="true"></span></button></li>
+                <li><button class="profile-section-tab" type="button" data-profile-tab="specific" aria-controls="profileSectionSpecific"><span class="profile-outline__icon" data-heroicon="building-library" data-icon-size="20" aria-hidden="true"></span><span class="profile-outline__label" data-i18n="profile.overview.specific">For specific universities</span><span class="profile-outline__status"></span><span class="profile-outline__arrow" data-heroicon="chevron-right" data-icon-size="16" aria-hidden="true"></span></button></li>
+              </ul>
+            </nav>
+            <div class="profile-reset-row">
+              <p class="profile-hint" id="profileStorageNote" role="status" data-i18n="profile.overview.storage">Profile data is stored on this device.</p>
+              <button id="resetProfileBtn" class="ui-btn ui-btn--lg ui-btn--danger-soft" type="button" data-i18n="profile.reset.cta">Reset data</button>
+            </div>
           </div>
         </aside>
 
         <div class="profile-main-content">
-          <button class="ui-btn ui-btn--lg ui-btn--ghost profile-section-back" id="profileSectionBackBtn" type="button">
-            <span data-heroicon="chevron-left" data-icon-size="16" aria-hidden="true"></span>
-            <span data-i18n="profile.title">Profile</span>
+          <button class="ui-btn ui-btn--icon ui-btn--ghost profile-section-back" id="profileSectionBackBtn" type="button" aria-label="Profile" data-i18n-aria-label="profile.title">
+            <span data-heroicon="chevron-left" data-icon-size="18" aria-hidden="true"></span>
           </button>
           <div class="profile-body">
 

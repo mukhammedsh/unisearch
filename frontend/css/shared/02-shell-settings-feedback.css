@@ -718,13 +718,7 @@ dialog.ui-dialog--settings {
 }
 
 @media (min-width: 901px) {
-  .profile-outline {
-    padding: var(--space-3);
-    border-radius: var(--radius-lg);
-    background: var(--surface-soft);
-  }
-
-  .settings-menu {
+  :is(.settings-menu, .profile-overview) {
     background: var(--surface-soft);
   }
 
