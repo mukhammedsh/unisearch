@@ -9,7 +9,7 @@ All notable changes to UniSearch are documented here.
 
 ### Changed
 - Browse Settings by category on any screen. Phones and tablets show one screen at a time, and wider windows keep the category list beside the selected settings. Accessibility has a person-shaped icon.
-- Match the spacing and background of desktop settings to the profile.
+- Give the desktop Profile and Settings section lists matching spacing and a tinted background.
 
 ### Fixed
 - Tighten the UniFit preferences tour and make its help button fit the Preferences row.

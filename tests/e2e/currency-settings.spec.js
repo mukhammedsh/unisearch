@@ -22,6 +22,9 @@ test.describe("Settings Modal — Multi-Currency Controls", () => {
       await page.addInitScript(() => {
         localStorage.setItem("unisearch_recent_university_ids_v1", JSON.stringify(["mit-usa-cambridge"]));
       });
+      await page.goto("/profile.html?lang=eng");
+      const profileMenu = page.getByRole("navigation", { name: "Profile sections" });
+      const profileSurface = await profileMenu.evaluate((node) => getComputedStyle(node).backgroundColor);
       await page.goto("/index.html?lang=eng");
       await expect(page.locator("#siteInitialLoader")).toBeHidden();
       await page.locator("#settingsBtn").click();
@@ -32,7 +35,8 @@ test.describe("Settings Modal — Multi-Currency Controls", () => {
       const appearance = menu.getByRole("button", { name: "Appearance" });
       const browsing = menu.getByRole("button", { name: "Browsing" });
       await expect(menu.getByRole("list")).toHaveCSS("row-gap", "8px");
-      await expect(menu).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+      await expect(menu).toHaveCSS("background-color", profileSurface);
+      await expect(modal).not.toHaveCSS("background-color", profileSurface);
       await expect(appearance).toHaveAttribute("aria-current", "true");
       await expect(content).toHaveAccessibleName("Appearance");
       const menuBox = await menu.boundingBox();
