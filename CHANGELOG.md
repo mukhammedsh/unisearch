@@ -4,6 +4,9 @@ All notable changes to UniSearch are documented here.
 
 ## 10.11.5 (2026-12-04) - Mobile settings layout
 
+### Changed
+- Open Settings on phones to a list of categories, each with its own screen and a way back to the list.
+
 ### Fixed
 - Keep accessibility setting labels readable on phones when their dropdowns expand to full width.
 

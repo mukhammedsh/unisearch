@@ -2,6 +2,7 @@ import { applyTheme, getThemePreference, initCustomSelect, replayMotion, showToa
 import { numberLocale } from "../utils/format.js";
 import { safeDispatchEvent } from "../utils/runtime.js";
 import { bindDialogDismiss, closeDialog, openDialog } from "./dialog.js";
+import { bindSettingsNavigation } from "./settings-navigation.js";
 import { mountReorderList } from "./reorder-list.js";
 import { formatPrice, formatRatesTimestamp, getPreferredCurrency, getRatesMetadata } from "../currency.js";
 import { getCurrentLanguage, t, tFormat } from "../i18n.js";
@@ -190,13 +191,13 @@ function createImportController({ findInModal, onApplied }) {
 /**
  * Bind action buttons inside Settings (clear recent history, start tour, export backup, reset settings).
  * @param {{
- *   modal: HTMLDialogElement,
  *   findInModal: (id: string) => HTMLElement | null,
  *   syncAll: () => void,
  *   syncClearRecentBtn: () => void,
+ *   dismiss: () => Promise<void>,
  * }} deps
  */
-function bindSettingsActionButtons({ modal, findInModal, syncAll, syncClearRecentBtn }) {
+function bindSettingsActionButtons({ findInModal, syncAll, syncClearRecentBtn, dismiss }) {
   findInModal("settingsClearRecentBtn")?.addEventListener("click", () => {
     const count = readRecentUniversities().length;
     if (!count) return;
@@ -206,7 +207,7 @@ function bindSettingsActionButtons({ modal, findInModal, syncAll, syncClearRecen
   });
 
   findInModal("settingsStartTourBtn")?.addEventListener("click", () => {
-    void closeDialog(modal).then(() => {
+    void dismiss().then(() => {
       if (document.body?.dataset?.page === "universities") {
         safeDispatchEvent("unisearch:open-tour", { source: "settings" });
         return;
@@ -276,7 +277,7 @@ export function initSettingsUI() {
   const orderLists = Array.from(modal?.querySelectorAll("[data-setting-order]") || [])
     .filter((el) => Boolean(String(el.getAttribute?.("data-setting-order") || "").trim()));
   const themeInputs = Array.from(modal?.querySelectorAll("[data-theme-input]") || []);
-  if (!modal || !openBtn || (!settingInputs.length && !orderLists.length && !themeInputs.length)) return;
+  if (modal?.tagName !== "DIALOG" || !openBtn || (!settingInputs.length && !orderLists.length && !themeInputs.length)) return;
 
   const findInModal = (id) => modal.querySelector?.(`#${id}`) || document.getElementById(id);
 
@@ -386,7 +387,11 @@ export function initSettingsUI() {
   };
 
   importController = createImportController({ findInModal, onApplied: syncAll });
-  bindSettingsActionButtons({ modal, findInModal, syncAll, syncClearRecentBtn });
+  const navigation = bindSettingsNavigation(modal, () => {
+    importController.clear();
+    syncAll();
+  });
+  bindSettingsActionButtons({ findInModal, syncAll, syncClearRecentBtn, dismiss: navigation.dismiss });
   findInModal("resetAccessibilitySettings")?.addEventListener("click", () => {
     resetAccessibilitySettings();
     syncResetAccessibilityBtn();
@@ -396,12 +401,7 @@ export function initSettingsUI() {
   writeSettingsArray(readSettingsArray());
   syncAll();
 
-  openBtn.addEventListener("click", () => {
-    importController.clear();
-    syncAll();
-    openDialog(modal);
-  });
-  bindDialogDismiss(modal);
+  openBtn.addEventListener("click", navigation.open);
   modal.addEventListener("close", importController.clear);
 
   settingInputs.forEach((input) => {

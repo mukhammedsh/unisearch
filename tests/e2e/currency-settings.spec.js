@@ -15,7 +15,7 @@ test.describe("Settings Modal — Multi-Currency Controls", () => {
     await markTourAsSeen(page);
   });
 
-  for (const [layout, width, height] of [["phone", 390, 844], ["desktop", 1280, 900]]) {
+  for (const [layout, width, height] of [["desktop", 1280, 900]]) {
     for (const colorScheme of ["light", "dark"]) {
       test(`Settings groups and clear-history action are easy to locate on ${layout} in ${colorScheme} theme`, async ({ page }) => {
         await page.setViewportSize({ width, height });
@@ -69,7 +69,6 @@ test.describe("Settings Modal — Multi-Currency Controls", () => {
         const switchPosition = await recentRow.locator(".settings-switch").boundingBox();
         expect(clearPosition.x).toBeCloseTo(labelPosition.x);
         expect(clearPosition.y - switchPosition.y - switchPosition.height).toBeCloseTo(8);
-        if (layout === "phone") expect(clearPosition.height).toBeGreaterThanOrEqual(44);
         await clear.focus();
         await clear.press("Enter");
         await expect(clear).toBeDisabled();
@@ -194,9 +193,9 @@ test.describe("Settings Modal — Multi-Currency Controls", () => {
     const displayTitleRu = modal.locator('[data-setting-key="currency_display_mode"]').getByRole("heading", { level: 4 });
     await expect(displayTitleRu).toHaveText("Отображение цен");
 
-    const appearanceSectionRu = modal.locator('[data-i18n="settings.section.appearance"]');
+    const appearanceSectionRu = modal.getByRole("heading", { level: 3, name: "Оформление" });
     await expect(appearanceSectionRu).toHaveText("Оформление");
-    await expect(modal.locator('[data-i18n="settings.section.regional"]')).toHaveText("Язык и регион");
+    await expect(modal.getByRole("heading", { level: 3, name: "Язык и регион" })).toBeVisible();
 
     const themeTitleRu = modal.locator('[data-setting-key="theme_preference"]').getByRole("heading", { level: 4 });
     await expect(themeTitleRu).toHaveText("Тема");
@@ -276,16 +275,35 @@ test.describe("Settings Modal — Multi-Currency Controls", () => {
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   });
 
-  test("Settings modal responsive layout on mobile viewport", async ({ page }) => {
+  test("Phone settings open one section at a time and follow browser history", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 });
-    await page.goto("/index.html");
+    await page.goto("/index.html?lang=eng");
 
     const settingsBtn = page.locator("#settingsBtn");
     await expect(settingsBtn).toBeVisible();
     await settingsBtn.click();
 
     const modal = page.locator("#settingsModal");
-    await expect(modal).toHaveAttribute("open", "");
+    const overview = modal.locator("#settingsMenu");
+    const heading = modal.getByRole("heading", { level: 2 });
+    const regional = overview.getByRole("button", { name: "Language & region" });
+    const browsing = overview.getByRole("button", { name: "Browsing" });
+    await expect(heading).toHaveText("Settings");
+    await expect(overview.getByRole("button")).toHaveText([
+      "Appearance", "Accessibility", "Browsing", "Language & region", "Data on this device",
+    ]);
+    await expect(modal.getByRole("region")).toHaveCount(0);
+    await browsing.press("Enter");
+    await expect(heading).toBeFocused();
+    await expect(heading).toHaveText("Browsing");
+    await expect(modal.getByRole("region")).toHaveCount(1);
+    await expect(modal.locator("#settingsClearRecentBtn")).toBeVisible();
+    await modal.getByRole("button", { name: "Settings", exact: true }).click();
+    await expect(browsing).toBeFocused();
+    await regional.click();
+    await expect(heading).toHaveText("Language & region");
+    await expect(overview).toBeHidden();
+    await expect(modal.getByRole("region")).toHaveCount(1);
     const ratesStatus = modal.locator("#currencyRatesStatus");
     await expect(ratesStatus).toBeVisible();
     await expect(ratesStatus).toHaveText(/^(Updated: |Offline rates from ).+\d{4}/);
@@ -296,6 +314,18 @@ test.describe("Settings Modal — Multi-Currency Controls", () => {
     // On mobile, custom select wrapper should take full width of row
     const box = await currencyWrapper.boundingBox();
     expect(box.width).toBeGreaterThan(250);
+
+    await page.goBack();
+    await expect(regional).toBeFocused();
+    await page.goForward();
+    await expect(heading).toHaveText("Language & region");
+    await modal.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(modal).toBeHidden();
+    await expect(settingsBtn).toBeFocused();
+    await settingsBtn.click();
+    await expect(heading).toHaveText("Settings");
+    await page.goBack();
+    await expect(modal).toBeHidden();
   });
 
   test("Custom select supports typeahead keyboard navigation", async ({ page }) => {

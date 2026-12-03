@@ -146,7 +146,7 @@ test("floating motion layers close cleanly and stay above docked controls", asyn
   expect(await page.locator("#filterDialog").evaluate((dialog) => dialog.matches(":modal"))).toBe(true);
 });
 
-test("mobile settings open as a bottom sheet with the shared top-layer motion", async ({ page }) => {
+test("mobile settings open full-screen with the shared top-layer motion", async ({ page }) => {
   await markTourAsSeen(page);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.setViewportSize({ width: 390, height: 844 });
@@ -162,9 +162,10 @@ test("mobile settings open as a bottom sheet with the shared top-layer motion", 
   expect(motion.animation).toBe("none");
   expect(motion.transition).toContain("translate");
   await expect.poll(() => modal.evaluate(
-    (node) => Math.abs(window.innerHeight - node.getBoundingClientRect().bottom)
+    (node) => Math.abs(window.innerHeight - node.getBoundingClientRect().height)
   )).toBeLessThan(1);
   await installMotionRecorder(page);
+  await modal.locator('[data-settings-section="accessibility"]').click();
   await page.locator(".settings-switch").first().click();
   await expectMotionSeen(page, "motion-switch-toggle");
   await expectNoLingeringMotionClasses(page);
