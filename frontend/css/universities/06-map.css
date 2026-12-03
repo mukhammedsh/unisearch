@@ -616,11 +616,9 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .u-map-container .leaflet-tooltip.map-university-tooltip {
-    animation: none;
-    transition: none;
-  }
+:where(html[data-reduced-motion]) .u-map-container .leaflet-tooltip.map-university-tooltip {
+  animation: none;
+  transition: none;
 }
 
 .custom-div-icon:active .map-university-marker,

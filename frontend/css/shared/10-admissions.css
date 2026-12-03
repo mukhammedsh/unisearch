@@ -316,11 +316,9 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .track-select-btn {
-    transition: none !important;
-    animation: none !important;
-  }
+:where(html[data-reduced-motion]) .track-select-btn {
+  transition: none !important;
+  animation: none !important;
 }
 
 /* ===== Track Extra Requirements (Global) ===== */

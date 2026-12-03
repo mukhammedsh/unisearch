@@ -642,7 +642,7 @@ main {
 
 @media (prefers-reduced-motion: no-preference) {
   /* Use backwards-only fill so .d-card releases its transform after entering and never traps position: fixed descendants. */
-  .d-card.is-mounted:not(.is-cover-entered) {
+  :where(html:not([data-reduced-motion])) .d-card.is-mounted:not(.is-cover-entered) {
     animation: detail-enter var(--motion-slow) var(--motion-ease-enter) backwards;
   }
 }
@@ -650,6 +650,28 @@ main {
 a {
   text-decoration: none;
   color: inherit;
+}
+
+:root[data-more-contrast] {
+  --text-muted: var(--text);
+  --line: var(--text);
+  --line-strong: var(--text);
+  --focus-ring: var(--text);
+}
+
+[data-more-contrast] :is(.ui-input:not(.ui-input-composite > .ui-input), .ui-select, .ui-input-composite, .custom-select-trigger) {
+  outline: 1px solid var(--line-strong);
+}
+
+[data-more-contrast] :is(.ui-input:not(.ui-input-composite > .ui-input), .ui-select, .custom-select-trigger):focus-visible,
+[data-more-contrast] .ui-input-composite:focus-within {
+  outline: 2px solid var(--focus-ring);
+}
+
+:is(.guide-doc, .about-accessibility) :is(p, li) a,
+[data-underline-links] :is(a.d-site-link, a.overview-summary__link, .about-contact-item a, .footer-legal-links a, .d-facts-sources a) {
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
 }
 
 :where(button) {
@@ -1454,23 +1476,21 @@ label:where(:has(> .ui-switch:not(:disabled))):active .ui-switch:checked,
   outline: none;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .ui-spinner {
-    /* Slow rotation keeps ongoing activity visible without fast vestibular motion. */
-    --ui-spinner-used-duration: 6s;
-    --ui-spinner-dash-animation: ;
-    --ui-spinner-arc-end: 158deg;
-  }
+:where(html[data-reduced-motion]) .ui-spinner {
+  /* Slow rotation keeps ongoing activity visible without fast vestibular motion. */
+  --ui-spinner-used-duration: 6s;
+  --ui-spinner-dash-animation: ;
+  --ui-spinner-arc-end: 158deg;
+}
 
-  .ui-btn,
-  .ui-segmented__item,
-  .ui-tabs__tab,
-  .ui-input,
-  .ui-select,
-  .ui-input-composite,
-  .ui-search__icon {
-    transition: none;
-  }
+:where(html[data-reduced-motion]) .ui-btn,
+:where(html[data-reduced-motion]) .ui-segmented__item,
+:where(html[data-reduced-motion]) .ui-tabs__tab,
+:where(html[data-reduced-motion]) .ui-input,
+:where(html[data-reduced-motion]) .ui-select,
+:where(html[data-reduced-motion]) .ui-input-composite,
+:where(html[data-reduced-motion]) .ui-search__icon {
+  transition: none;
 }
 
 html, body {

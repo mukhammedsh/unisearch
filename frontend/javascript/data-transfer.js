@@ -21,6 +21,7 @@ import {
 } from "./pages/shared/cache.js";
 import { normalizeProgramFilterLevel, normalizeProgramFilterMajor } from "./pages/university/program-filters.js";
 import {
+  ACCESSIBILITY_SETTING_KEYS,
   SETTINGS_DEFINITIONS,
   SETTING_PREFERRED_CURRENCY,
   getCurrencyDisplayModeSetting,
@@ -366,7 +367,11 @@ export async function applyUserDataBackup(backup) {
     safeLocalStorage.setJson(PROGRAM_FILTERS_STORAGE_KEY, programFilters);
   }
   if (settings !== null) {
-    const saved = writeSettingsArray(settings);
+    const importedKeys = new Set(settings.map(({ key }) => key));
+    const retainedAccessibility = readSettingsArray().filter(({ key }) =>
+      ACCESSIBILITY_SETTING_KEYS.includes(key) && !importedKeys.has(key)
+    );
+    const saved = writeSettingsArray([...settings, ...retainedAccessibility]);
     const preferredCurrency = getPreferredCurrencySetting();
     const displayMode = getCurrencyDisplayModeSetting();
     safeLocalStorage.set("unisearch_preferred_currency", preferredCurrency);

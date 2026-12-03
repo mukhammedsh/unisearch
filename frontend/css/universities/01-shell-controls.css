@@ -16,43 +16,29 @@
 }
 
 /* Extracted from 06-motion-accessibility.css. */
-@media (prefers-reduced-motion: reduce) {
-
-.is-skeleton .uni-media,
-
-
-.is-skeleton .uni-price,
-
-.is-skeleton .uni-media::after,
-
-
-.is-skeleton .uni-price::after {
-    animation: none !important;
-  }
-
-.is-skeleton .uni-media::after,
-
-
-.is-skeleton .uni-price::after {
-    display: none !important;
-  }
-
-  .dual-slider-container input[type="range"]::-webkit-slider-thumb,
-  .tradeoff-slider::-webkit-slider-thumb {
-    transition: none;
-    transform: none;
-  }
-
-  .dual-slider-container input[type="range"]::-moz-range-thumb,
-  .tradeoff-slider::-moz-range-thumb {
-    transition: none;
-    transform: none;
-  }
-
-  .tradeoff-slider-wrap::before,
-  .tradeoff-caption {
-    transition: none;
-  }
+:where(html[data-reduced-motion]) .is-skeleton .uni-media,
+:where(html[data-reduced-motion]) .is-skeleton .uni-price,
+:where(html[data-reduced-motion]) .is-skeleton .uni-media::after,
+:where(html[data-reduced-motion]) .is-skeleton .uni-price::after {
+  animation: none !important;
+}
+:where(html[data-reduced-motion]) .is-skeleton .uni-media::after,
+:where(html[data-reduced-motion]) .is-skeleton .uni-price::after {
+  display: none !important;
+}
+:where(html[data-reduced-motion]) .dual-slider-container input[type="range"]::-webkit-slider-thumb,
+:where(html[data-reduced-motion]) .tradeoff-slider::-webkit-slider-thumb {
+  transition: none;
+  transform: none;
+}
+:where(html[data-reduced-motion]) .dual-slider-container input[type="range"]::-moz-range-thumb,
+:where(html[data-reduced-motion]) .tradeoff-slider::-moz-range-thumb {
+  transition: none;
+  transform: none;
+}
+:where(html[data-reduced-motion]) .tradeoff-slider-wrap::before,
+:where(html[data-reduced-motion]) .tradeoff-caption {
+  transition: none;
 }
 
 

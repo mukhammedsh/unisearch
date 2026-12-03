@@ -71,6 +71,7 @@ export function frontendStaticAsset(path = "") {
 }
 
 export function prefersReducedMotion() {
+  if (typeof document !== "undefined" && document.documentElement?.hasAttribute?.("data-reduced-motion")) return true;
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false;
   return window.matchMedia(REDUCED_MOTION_QUERY).matches;
 }

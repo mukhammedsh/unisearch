@@ -10,6 +10,8 @@ Our design guidance sets WCAG AA text contrast, visible keyboard focus, keyboard
 
 ## Supported environments
 
+Under **Settings → Accessibility**, readers can reduce motion, increase contrast, and underline text links. Motion and contrast follow the device by default. Preferences are saved in the browser and can be reset in the same section. The site links to its accessibility information from the footer.
+
 UniSearch is a responsive web application intended for desktop and mobile browsers. We do not currently publish a verified support matrix for specific browsers, operating systems, or screen readers. If you report an accessibility issue, please include the browser and version, device or operating system, and assistive technology and version if applicable.
 
 ## Known limitations

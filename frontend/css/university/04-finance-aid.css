@@ -860,12 +860,10 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .finance-option-card,
-  .cost-progress-segment {
-    transition: none !important;
-    animation: none !important;
-  }
+:where(html[data-reduced-motion]) .finance-option-card,
+:where(html[data-reduced-motion]) .cost-progress-segment {
+  transition: none !important;
+  animation: none !important;
 }
 
 @media (max-width: 1024px) {

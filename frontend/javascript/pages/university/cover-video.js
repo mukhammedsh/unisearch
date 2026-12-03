@@ -1,6 +1,7 @@
 // @ts-check
 /* cover-video.js - Controller for university cover YouTube gallery, state memory, scroll mini-player, and Document PiP */
 
+import { prefersReducedMotion } from "../../utils/runtime.js";
 import { getCurrentLanguage, tFormat } from "../../i18n.js";
 import {
   buildYouTubeEmbedUrl,
@@ -331,7 +332,7 @@ function bindGalleryControls({
   ui.miniPopoutBtn.addEventListener("click", onToggleDocumentPip, { signal });
   ui.pipDockBtn.addEventListener("click", onDockDocumentPip, { signal });
   ui.miniReturnBtn.addEventListener("click", () => {
-    const behavior = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ? "auto" : "smooth";
+    const behavior = prefersReducedMotion() ? "auto" : "smooth";
     cover.scrollIntoView({ behavior, block: "start" });
   }, { signal });
   ui.miniCloseBtn.addEventListener("click", onCloseScrollMini, { signal });

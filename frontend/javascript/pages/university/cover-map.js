@@ -1,4 +1,5 @@
 import { escapeHtml } from "../../utils.js";
+import { prefersReducedMotion } from "../../utils/runtime.js";
 import { heroIcon } from "../../icons.js";
 import { t } from "../../i18n.js";
 import { registerCoverMapTransitionBridge } from "../../components/cover-transition-map.js";
@@ -47,7 +48,7 @@ function createCoverMapTransitionBridge(coords, { getMap, isActive }) {
       if (!map || isCenteredOnCampus()) return Promise.resolve(true);
 
       const target = [coords[0], nearestWrappedLng(coords[1], map.getCenter().lng)];
-      const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      const reduceMotion = prefersReducedMotion();
       if (reduceMotion) {
         map.setView(coords, COVER_MAP_ZOOM, { animate: false });
         return Promise.resolve(true);
@@ -285,7 +286,7 @@ export function mountCoverMap(cover, { coordinates, universityName = "", mapHref
   function recenterOnCampus() {
     if (disposed || !mapInstance) return;
     const target = [coords[0], nearestWrappedLng(coords[1], mapInstance.getCenter().lng)];
-    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const reduceMotion = prefersReducedMotion();
     if (reduceMotion) {
       mapInstance.setView(coords, COVER_MAP_ZOOM, { animate: false });
     } else {

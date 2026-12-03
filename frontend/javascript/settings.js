@@ -9,9 +9,34 @@ export const SETTING_OPEN_UNIVERSITIES_NEW_TAB = "open_universities_new_tab";
 export const SETTING_PREFERRED_COVER = "preferred_university_cover";
 export const SETTING_PREFERRED_CURRENCY = "preferred_currency";
 export const SETTING_CURRENCY_DISPLAY = "currency_display_mode";
+export const SETTING_REDUCED_MOTION = "reduced_motion";
+export const SETTING_MORE_CONTRAST = "more_contrast";
+export const SETTING_UNDERLINE_LINKS = "underline_links";
+export const ACCESSIBILITY_SETTING_KEYS = [
+  SETTING_REDUCED_MOTION,
+  SETTING_MORE_CONTRAST,
+  SETTING_UNDERLINE_LINKS,
+];
 const DEFAULT_COVER_PRIORITY = Object.freeze(["photo", "map", "video"]);
 
 export const SETTINGS_DEFINITIONS = [
+  {
+    key: SETTING_REDUCED_MOTION,
+    type: "select",
+    defaultValue: "system",
+    options: ["system", "reduce"],
+  },
+  {
+    key: SETTING_MORE_CONTRAST,
+    type: "select",
+    defaultValue: "system",
+    options: ["system", "more"],
+  },
+  {
+    key: SETTING_UNDERLINE_LINKS,
+    type: "bool",
+    defaultValue: false,
+  },
   {
     key: SETTING_STORE_RECENT_UNIVERSITIES,
     type: "bool",
@@ -188,6 +213,12 @@ export function setSettingValue(key, value) {
 
 export function shouldStoreRecentUniversities() {
   return getSettingValue(SETTING_STORE_RECENT_UNIVERSITIES) !== true;
+}
+
+export function resetAccessibilitySettings() {
+  const settings = readSettingsArray().filter((row) => !ACCESSIBILITY_SETTING_KEYS.includes(row.key));
+  const saved = writeSettingsArray(settings);
+  safeDispatchEvent("settingsChanged", { settings: saved, key: "accessibility_reset" });
 }
 
 export function shouldOpenUniversitiesInNewTab() {

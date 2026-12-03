@@ -989,10 +989,8 @@ a.compare-reviewed__checklist-note {
 
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .compare-reviewed__strip,
-  .compare-reviewed__swap {
-    transition: none;
-    animation: none;
-  }
+:where(html[data-reduced-motion]) .compare-reviewed__strip,
+:where(html[data-reduced-motion]) .compare-reviewed__swap {
+  transition: none;
+  animation: none;
 }

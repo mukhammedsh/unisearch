@@ -722,31 +722,29 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .view-btn,
-  .u-compare-mode-btn,
-  .u-recent-trigger,
-  .u-recent-trigger__chevron,
-  .uni-card,
-  .u-recent,
-  .u-recent__chip,
-  .u-recent__remove,
-  .compare-tray,
-  .compare-tray__btn,
-  .page-btn,
-  .u-reviewed-toggle,
-  .u-unifit-context__info,
-  .u-unifit-context__link,
-  .u-sidebar,
-  .u-filter-card,
-  .u-tour-spotlight,
-  .u-tour-card,
-  .u-mobile-filter-btn,
-  .u-map-results-list .uni-card,
-  .is-skeleton .uni-media,
-  .is-skeleton .uni-price,
-  .is-skeleton .skeleton-line {
-    transition: none !important;
-    animation: none !important;
-  }
+:where(html[data-reduced-motion]) .view-btn,
+:where(html[data-reduced-motion]) .u-compare-mode-btn,
+:where(html[data-reduced-motion]) .u-recent-trigger,
+:where(html[data-reduced-motion]) .u-recent-trigger__chevron,
+:where(html[data-reduced-motion]) .uni-card,
+:where(html[data-reduced-motion]) .u-recent,
+:where(html[data-reduced-motion]) .u-recent__chip,
+:where(html[data-reduced-motion]) .u-recent__remove,
+:where(html[data-reduced-motion]) .compare-tray,
+:where(html[data-reduced-motion]) .compare-tray__btn,
+:where(html[data-reduced-motion]) .page-btn,
+:where(html[data-reduced-motion]) .u-reviewed-toggle,
+:where(html[data-reduced-motion]) .u-unifit-context__info,
+:where(html[data-reduced-motion]) .u-unifit-context__link,
+:where(html[data-reduced-motion]) .u-sidebar,
+:where(html[data-reduced-motion]) .u-filter-card,
+:where(html[data-reduced-motion]) .u-tour-spotlight,
+:where(html[data-reduced-motion]) .u-tour-card,
+:where(html[data-reduced-motion]) .u-mobile-filter-btn,
+:where(html[data-reduced-motion]) .u-map-results-list .uni-card,
+:where(html[data-reduced-motion]) .is-skeleton .uni-media,
+:where(html[data-reduced-motion]) .is-skeleton .uni-price,
+:where(html[data-reduced-motion]) .is-skeleton .skeleton-line {
+  transition: none !important;
+  animation: none !important;
 }

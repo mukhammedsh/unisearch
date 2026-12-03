@@ -546,7 +546,13 @@ function analyzeCustomPropertiesAndImportants(cssFiles) {
     root.walkDecls((decl) => {
       if (decl.important) {
         const ctx = contextOf(decl).join(" ");
-        const isA11yImportant = /prefers-reduced-motion|forced-colors/i.test(ctx) || /\.sr-only|\.visually-hidden|\[hidden\]/i.test(decl.parent?.selector || "");
+        const selector = decl.parent?.selector || "";
+        const isReducedMotionOverride = selector && decl.value === "none"
+          && ["animation", "transition", "display"].includes(decl.prop)
+          && splitSelectorList(selector).every((part) => part.startsWith(":where(html[data-reduced-motion])"));
+        const isA11yImportant = Boolean(isReducedMotionOverride)
+          || /prefers-reduced-motion|forced-colors/i.test(ctx)
+          || /\.sr-only|\.visually-hidden|\[hidden\]/i.test(selector);
         importantUsages.push({
           file: relFile,
           line: decl.source?.start?.line ?? 0,

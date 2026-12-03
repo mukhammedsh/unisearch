@@ -1407,21 +1407,19 @@
   color: var(--interaction-active-text);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .program-card,
-  .program-acceptance-fill {
-    transition: none !important;
-    animation: none !important;
-  }
+:where(html[data-reduced-motion]) .program-card,
+:where(html[data-reduced-motion]) .program-acceptance-fill {
+  transition: none !important;
+  animation: none !important;
+}
 
-  .program-card__toggle,
-  .program-card__chevron,
-  .program-card__admission-action,
-  .d-facts-sources__summary,
-  .d-facts-sources__chevron,
-  .overview-summary__link,
-  .overview-summary__sources-summary,
-  .overview-summary__sources-chevron {
-    transition: none;
-  }
+:where(html[data-reduced-motion]) .program-card__toggle,
+:where(html[data-reduced-motion]) .program-card__chevron,
+:where(html[data-reduced-motion]) .program-card__admission-action,
+:where(html[data-reduced-motion]) .d-facts-sources__summary,
+:where(html[data-reduced-motion]) .d-facts-sources__chevron,
+:where(html[data-reduced-motion]) .overview-summary__link,
+:where(html[data-reduced-motion]) .overview-summary__sources-summary,
+:where(html[data-reduced-motion]) .overview-summary__sources-chevron {
+  transition: none;
 }

@@ -1,5 +1,32 @@
 (() => {
   const KEY = "unisearch_theme";
+  const settingsKey = "unisearch_settings_cache_v1";
+  const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+  const moreContrast = window.matchMedia?.("(prefers-contrast: more)");
+
+  function applyAccessibility() {
+    let saved;
+    try {
+      saved = JSON.parse(localStorage.getItem(settingsKey) || "[]");
+    } catch {
+      // Apply system preferences if storage is unavailable or invalid.
+      saved = [];
+    }
+    const rows = Array.isArray(saved) ? saved : [];
+    const settings = new Map(rows.filter((row) => row?.key).map((row) => [row.key, row.value]));
+    const root = document.documentElement;
+    root.toggleAttribute("data-reduced-motion", reducedMotion?.matches || settings.get("reduced_motion") === "reduce");
+    root.toggleAttribute("data-more-contrast", moreContrast?.matches || settings.get("more_contrast") === "more");
+    root.toggleAttribute("data-underline-links", settings.get("underline_links") === true);
+  }
+
+  applyAccessibility();
+  window.addEventListener("settingsChanged", applyAccessibility);
+  window.addEventListener("storage", (event) => {
+    if (event.key === settingsKey || event.key === null) applyAccessibility();
+  });
+  reducedMotion?.addEventListener("change", applyAccessibility);
+  moreContrast?.addEventListener("change", applyAccessibility);
   try {
     const saved = localStorage.getItem(KEY);
     const hasSaved = saved === "dark" || saved === "light";

@@ -25,6 +25,8 @@ import {
   SETTING_CURRENCY_DISPLAY,
   SETTING_OPEN_UNIVERSITIES_NEW_TAB,
   SETTING_PREFERRED_CURRENCY,
+  SETTING_REDUCED_MOTION,
+  getSettingValue,
   getCurrencyDisplayModeSetting,
   getPreferredCurrencySetting,
   setSettingValue,
@@ -178,9 +180,23 @@ describe("data-transfer.js", () => {
     assert.equal(getCurrencyDisplayModeSetting(), "both");
     assert.equal(shouldOpenUniversitiesInNewTab(), true);
     assert.equal(htmlAttrs["data-theme"], "dark");
-    assert.ok(JSON.parse(mockStorage[SETTINGS_CACHE_KEY]).length === 5);
+    assert.ok(JSON.parse(mockStorage[SETTINGS_CACHE_KEY]).some(({ key }) => key === SETTING_REDUCED_MOTION));
     assert.ok(dispatchedEvents.some((e) => e.type === "unisearch:data-imported"));
     assert.ok(dispatchedEvents.some((e) => e.type === "currencyChanged"));
+  });
+
+  test("old backups preserve local accessibility preferences", async () => {
+    setSettingValue(SETTING_REDUCED_MOTION, "reduce");
+    const backup = buildUserDataBackup();
+    const raw = JSON.stringify({
+      ...backup,
+      data: { ...backup.data, settings: [{ key: SETTING_PREFERRED_CURRENCY, value: "EUR" }] },
+    });
+    const parsed = parseUserDataBackup(raw);
+    assert.equal(parsed.ok, true);
+    await applyUserDataBackup(parsed.backup);
+    assert.equal(getPreferredCurrencySetting(), "EUR");
+    assert.equal(getSettingValue(SETTING_REDUCED_MOTION), "reduce");
   });
 
   test("clearAllDeviceData erases profile, lists, choices, filters, settings, and theme", () => {
