@@ -2,8 +2,8 @@ import { expect, test } from "./helpers/coverage-test.mjs";
 
 for (const viewport of [
   { name: "phone", width: 390, expectStacked: true, expectLegalSingleRow: false, expectedVisibleDividers: 0 },
-  { name: "tablet-portrait", width: 733, expectStacked: true, expectLegalSingleRow: true, expectedVisibleDividers: 3 },
-  { name: "tablet-landscape", width: 1024, expectStacked: false, expectLegalSingleRow: true, expectedVisibleDividers: 4 },
+  { name: "tablet-portrait", width: 733, expectStacked: true, expectLegalSingleRow: true, expectedVisibleDividers: 4 },
+  { name: "tablet-landscape", width: 1024, expectStacked: false, expectLegalSingleRow: true, expectedVisibleDividers: 5 },
 ]) {
 for (const theme of ["light", "dark"]) {
 test(`responsive footer keeps links single-line and GitHub aligned on the right (${viewport.name}, ${theme})`, async ({ page }) => {
@@ -33,7 +33,7 @@ test(`responsive footer keeps links single-line and GitHub aligned on the right 
       return range.getClientRects().length;
     })
   );
-  expect(linkLineCounts).toEqual([1, 1, 1, 1]);
+  expect(linkLineCounts).toEqual([1, 1, 1, 1, 1]);
 
   // GitHub sits on the top row to the right of the copyright rather than taking its own row below.
   const topRowAlignment = await page.locator(".site-footer").evaluate((footer) => {
