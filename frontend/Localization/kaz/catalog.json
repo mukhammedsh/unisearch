@@ -238,6 +238,8 @@
   "universities.unifit.prefs_tip_title": "UniFit нәтижелерін өзіңізге бейімдеңіз",
   "universities.unifit.prefs_tip_body": "Университеттердің тізімдегі ретін өзгерту үшін «Қалаулар» бөлімін ашыңыз. Мысалы, сіз үшін тәжірибе ме, әлде зерттеу ме маңызды екенін таңдаңыз.",
   "universities.unifit.prefs_tip_dismiss": "Түсінікті",
+  "universities.unifit.prefs_tip_expanded_body": "Сырғытпалар сізге сай университеттерді тізімде жоғары көтеруге көмектеседі. Мысалы, зерттеу сіз үшін маңызды болса, «Бағыт» сырғытпасын зерттеу жағына жылжытыңыз. Сырғытпа ортадан неғұрлым алыс болса, оның әсері соғұрлым күшті болады. Ортада тұрса, сұрыптауға әсер етпейді.",
+  "universities.unifit.prefs_tip_expanded_title": "UniFit сырғытпалары қалай жұмыс істейді?",
   "universities.unifit.prefs_tip_open": "Қалауларды ашу",
   "universities.ux2.banner.budget": "жылына {amount} дейін",
   "universities.ux2.banner.disclaimer": "Бұл сәйкестік рейтингі, түсу болжамы емес. Дерек болмаса, айыппұл салынбайды.",

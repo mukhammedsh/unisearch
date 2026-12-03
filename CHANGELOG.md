@@ -13,6 +13,7 @@ All notable changes to UniSearch are documented here.
 
 ### Fixed
 - Tighten the UniFit preferences tour and make its help button fit the Preferences row.
+- Explain how the preference sliders affect sorting when the UniFit tour opens with preferences already expanded.
 - Keep accessibility setting labels readable on phones when their dropdowns expand to full width.
 
 ## 10.11.4 (2026-12-02) - University discovery, video galleries, and interface improvements

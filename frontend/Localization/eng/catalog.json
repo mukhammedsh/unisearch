@@ -238,6 +238,8 @@
   "universities.unifit.prefs_tip_title": "Personalize your UniFit results",
   "universities.unifit.prefs_tip_body": "Open Preferences to change how UniFit ranks universities. For example, choose whether hands-on learning or research matters more to you.",
   "universities.unifit.prefs_tip_dismiss": "Got it",
+  "universities.unifit.prefs_tip_expanded_body": "Sliders help move universities that fit your preferences higher in the list. For example, move Focus toward research if that matters to you. The farther a slider is from the center, the more it affects the order. A centered slider has no effect.",
+  "universities.unifit.prefs_tip_expanded_title": "How UniFit sliders work",
   "universities.unifit.prefs_tip_open": "Open preferences",
   "universities.ux2.banner.budget": "up to {amount}/yr",
   "universities.ux2.banner.disclaimer": "Fit ranking, not an admission prediction. Missing data is never a fail.",

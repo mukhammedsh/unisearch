@@ -89,6 +89,11 @@ test("shows the tip once on manual selection and reopens it from the help button
   await help.click();
   await expectSpotlightOverPreferences(page);
   await expect(panel).toHaveAttribute("open");
+  const slidersTip = page.getByRole("dialog", { name: "How UniFit sliders work" });
+  await expect(slidersTip).toContainText("A centered slider has no effect.");
+  await expect(slidersTip.getByRole("button", { name: "Open preferences" })).toHaveCount(0);
+  await slidersTip.getByRole("button", { name: "Got it" }).click();
+  await expect(panel).toHaveAttribute("open");
 });
 
 test("skips automatic help for preferences already discovered on an initial UniFit view", async ({ page }) => {
@@ -125,6 +130,8 @@ test.describe("phone", () => {
     expect((await help.boundingBox()).width).toBeGreaterThanOrEqual(44);
     await help.tap();
     await expectSpotlightOverPreferences(page);
-    await expect(tip.getByRole("button", { name: "Got it" })).toBeInViewport();
+    const slidersTip = page.getByRole("dialog", { name: "How UniFit sliders work" });
+    await expect(slidersTip.getByRole("button", { name: "Got it" })).toBeInViewport();
+    await expect(slidersTip.getByRole("button", { name: "Open preferences" })).toHaveCount(0);
   });
 });

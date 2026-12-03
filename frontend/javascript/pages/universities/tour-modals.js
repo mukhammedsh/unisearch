@@ -24,8 +24,12 @@ function buildTourSteps(preferencesPanel) {
     if (preferencesPanel) return [{
         id: "unifit-preferences",
         placement: "adjacent",
-        title: t("universities.unifit.prefs_tip_title", "Personalize your UniFit results"),
-        desc: t("universities.unifit.prefs_tip_body", "Open Preferences to change how UniFit ranks universities."),
+        title: preferencesPanel.open
+            ? t("universities.unifit.prefs_tip_expanded_title", "How UniFit sliders work")
+            : t("universities.unifit.prefs_tip_title", "Personalize your UniFit results"),
+        desc: preferencesPanel.open
+            ? t("universities.unifit.prefs_tip_expanded_body", "Sliders help move universities that fit your preferences higher in the list. For example, move Focus toward research if that matters to you. The farther a slider is from the center, the more it affects the order. A centered slider has no effect.")
+            : t("universities.unifit.prefs_tip_body", "Open Preferences to change how UniFit ranks universities."),
         resolveTarget: () => preferencesPanel.querySelector("summary"),
     }];
 
@@ -242,7 +246,7 @@ export function showUniversitiesTour(options = {}) {
             `;
             if (direction !== "none") replayMotion(slideEl, direction === "back" ? "motion-tab-back" : "motion-tab-forward", { timeoutMs: 320 });
 
-            prevBtn.hidden = idx === 0 && !singleStep;
+            prevBtn.hidden = preferencesPanel ? preferencesPanel.open : idx === 0;
             prevBtn.textContent = singleStep
                 ? t("universities.unifit.prefs_tip_open", "Open preferences")
                 : t("tour.back", "Back");
