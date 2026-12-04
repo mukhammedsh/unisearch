@@ -72,6 +72,11 @@
   display: none;
 }
 
+.guide-contents-toggle,
+.guide-reading-settings summary {
+  font-size: var(--text-base);
+}
+
 .guide-reading-settings summary {
   min-block-size: 44px;
   list-style: none;
@@ -681,9 +686,11 @@ body[data-page="guide"] {
   }
 
   .guide-contents-toggle {
-    display: inline-flex;
+    display: flex;
+    width: max-content;
     min-inline-size: 44px;
     min-block-size: 44px;
+    margin-block: var(--space-2) var(--space-3);
   }
 
   .guide-contents-toggle[aria-expanded="false"] {
