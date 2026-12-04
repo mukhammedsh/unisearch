@@ -104,7 +104,7 @@ test.describe("Profile page icons and navigation", () => {
     // Verify we are on profile page
     await expect(page).toHaveURL(/profile/);
     await expect(page.locator(selectors.profileModal)).toBeVisible();
-    await expect(page.locator(selectors.profileCloseBtn)).toHaveText("Back");
+    await expect(page.locator(selectors.profileCloseBtn)).toHaveAccessibleName("Back");
 
     // Click back button
     await page.click(selectors.profileCloseBtn);
@@ -138,7 +138,7 @@ test.describe("Profile page icons and navigation", () => {
     await page.goto("/profile.html");
 
     await expect(page.locator(selectors.profileModal)).toBeVisible();
-    await expect(page.locator(selectors.profileCloseBtn)).toHaveText("Back");
+    await expect(page.locator(selectors.profileCloseBtn)).toHaveAccessibleName("Back");
     await page.click(selectors.profileCloseBtn);
 
     // Fallback should be the root catalog route.

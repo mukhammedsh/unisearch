@@ -24,12 +24,11 @@ test("desktop profile keeps the overview next to the selected editor", async ({ 
   const budget = page.locator('[data-profile-section="preferences"]');
   await expect(header).toHaveCSS("border-block-end-width", "1px");
   await expect(header).toHaveCSS("padding-block-start", "12px");
-  await expect(back).toHaveText("Back");
+  await expect(back).toHaveAccessibleName("Back");
   const backBox = await back.boundingBox();
   const titleBox = await title.boundingBox();
   const introBox = await intro.boundingBox();
-  expect(backBox.x).toBeCloseTo(titleBox.x, 0);
-  expect(backBox.y + backBox.height).toBeLessThan(titleBox.y);
+  expect(backBox.x + backBox.width).toBeLessThan(titleBox.x);
   expect(introBox.y - (titleBox.y + titleBox.height)).toBeLessThanOrEqual(6);
   await expect(overview.locator(".profile-outline__icon svg")).toHaveCount(5);
   await openProfileTab(page, "preferences");

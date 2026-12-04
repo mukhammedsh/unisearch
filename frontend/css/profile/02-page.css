@@ -39,10 +39,9 @@ body[data-page="profile"] {
    -------------------------------------------------------------------------- */
 .profile-page-header {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-5);
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5) var(--space-3) var(--space-3);
   border-block-end: 1px solid var(--line-faint);
 }
 
@@ -54,7 +53,7 @@ body[data-page="profile"] {
 }
 
 .profile-page-back {
-  gap: var(--space-1-5);
+  flex: none;
 }
 
 .profile-section-back {
