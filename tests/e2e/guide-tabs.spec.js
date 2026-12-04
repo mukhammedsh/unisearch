@@ -100,6 +100,31 @@ test.describe("guide navigation", () => {
     await expect(reading).toBeHidden();
   });
 
+  test("skip link jumps directly to the Guide article on desktop and falls back to main in mobile hub", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/guide.html?lang=eng");
+    await expect(page.locator("#siteInitialLoader")).toBeHidden();
+
+    await page.keyboard.press("Tab");
+    await expect(page.locator(".skip-link")).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#guideContent")).toBeFocused();
+
+    await page.keyboard.press("Tab");
+    const nextInsideArticle = await page.evaluate(() => Boolean(document.activeElement?.closest("#guideContent")));
+    expect(nextInsideArticle).toBe(true);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/guide.html?lang=eng");
+    await expect(page.locator("#siteInitialLoader")).toBeHidden();
+    await expect(page.locator("#guidePage")).toHaveAttribute("data-guide-view", "hub");
+
+    await page.keyboard.press("Tab");
+    await expect(page.locator(".skip-link")).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#guidePage")).toBeFocused();
+  });
+
   test("transitions reading settings options and contents highlights and respects reduced motion", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.emulateMedia({ reducedMotion: "no-preference" });
