@@ -37,9 +37,11 @@
 .guide-layout {
   --guide-article-width: 44rem;
   --guide-sidebar-width: 250px;
+  --guide-contents-track: var(--guide-sidebar-width);
+  --guide-settings-track: var(--guide-sidebar-width);
   --guide-reading-text: var(--text-md);
   display: grid;
-  grid-template-columns: var(--guide-sidebar-width) minmax(0, var(--guide-article-width));
+  grid-template-columns: var(--guide-contents-track) minmax(0, var(--guide-article-width));
   gap: var(--space-6);
   align-items: start;
   justify-content: center;
@@ -66,16 +68,31 @@
   font-size: var(--text-base);
 }
 
-.guide-reading-settings summary,
-.guide-reading-settings label {
-  cursor: pointer;
-  min-height: 44px;
-  align-content: center;
+.guide-contents-toggle {
+  display: none;
 }
 
 .guide-reading-settings summary {
-  padding-inline: var(--space-2);
-  font-weight: var(--font-weight-semibold);
+  min-block-size: 44px;
+  list-style: none;
+}
+
+.guide-reading-settings summary::-webkit-details-marker {
+  display: none;
+}
+
+.guide-reading-settings:not([open]) {
+  inline-size: max-content;
+  margin-inline-start: auto;
+}
+
+.guide-reading-settings:not([open]) summary {
+  inline-size: 44px;
+  padding-inline: 0;
+}
+
+.guide-reading-settings:not([open]) .guide-reading-title {
+  display: none;
 }
 
 .guide-reading-settings fieldset {
@@ -87,6 +104,7 @@
 
 .guide-reading-settings legend {
   padding: 0;
+  margin-block-end: var(--space-1);
   color: var(--text-muted);
 }
 
@@ -94,11 +112,53 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  min-block-size: 44px;
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-base);
+  cursor: pointer;
 }
 
 .guide-reading-settings input {
+  appearance: none;
+  flex: none;
+  inline-size: var(--space-4);
+  block-size: var(--space-4);
   margin: 0;
-  accent-color: var(--accent);
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  color: var(--text-muted);
+  cursor: inherit;
+}
+
+.guide-reading-settings input:checked {
+  color: var(--interaction-active-text);
+  background: radial-gradient(circle, currentColor 38%, transparent 43%);
+}
+
+.guide-reading-settings label:has(input:checked) {
+  color: var(--interaction-active-text);
+  background: var(--accent-active-surface);
+  font-weight: var(--font-weight-semibold);
+}
+
+.guide-reading-settings label:has(input:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.guide-reading-settings label:has(input:not(:checked)):hover {
+  background: var(--interaction-hover-surface);
+}
+
+@media (forced-colors: active) {
+  .guide-reading-settings input {
+    appearance: auto;
+  }
+
+  .guide-reading-settings label:has(input:checked) {
+    outline: 1px solid Highlight;
+    outline-offset: -1px;
+  }
 }
 
 @media (max-width: 768px) {
@@ -612,6 +672,29 @@ body[data-page="guide"] {
 }
 
 @media (min-width: 1025px) {
+  .guide-layout:has(.guide-contents-toggle[aria-expanded="false"]) {
+    --guide-contents-track: 44px;
+  }
+
+  .guide-sidebar:has(.guide-contents-toggle[aria-expanded="false"]) > :not(.guide-contents-toggle) {
+    display: none;
+  }
+
+  .guide-contents-toggle {
+    display: inline-flex;
+    min-inline-size: 44px;
+    min-block-size: 44px;
+  }
+
+  .guide-contents-toggle[aria-expanded="false"] {
+    inline-size: 44px;
+    padding-inline: 0;
+  }
+
+  .guide-contents-toggle[aria-expanded="false"] .guide-contents-title {
+    display: none;
+  }
+
   .guide-sidebar {
     grid-column: 1;
     grid-row: 1 / span 2;
@@ -625,7 +708,11 @@ body[data-page="guide"] {
 
 @media (min-width: 1400px) {
   .guide-layout {
-    grid-template-columns: var(--guide-sidebar-width) minmax(0, var(--guide-article-width)) var(--guide-sidebar-width);
+    grid-template-columns: var(--guide-contents-track) minmax(0, var(--guide-article-width)) var(--guide-settings-track);
+  }
+
+  .guide-layout:has(.guide-reading-settings:not([open])) {
+    --guide-settings-track: 44px;
   }
 
   .guide-reading-settings {
@@ -644,6 +731,11 @@ body[data-page="guide"] {
    Compact layout (phones and tablets): topic list, section bar, contents sheet
    -------------------------------------------------------------------------- */
 @media (max-width: 1024px) {
+  .guide-reading-settings:not([open]),
+  .guide-reading-settings summary {
+    display: none;
+  }
+
   .guide-page {
     margin-top: var(--space-3);
     padding: 0 var(--space-4);
@@ -750,7 +842,7 @@ body[data-page="guide"] {
     top: var(--guide-navbar-height);
     z-index: 2;
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
     align-items: center;
     gap: var(--space-2);
     margin: 0 calc(-1 * var(--space-4)) var(--space-4);

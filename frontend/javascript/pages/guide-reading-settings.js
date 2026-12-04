@@ -6,8 +6,13 @@ export function setupGuideReadingSettings(page, signal) {
   if (!(panel instanceof HTMLDetailsElement)) return;
 
   const wideLayout = window.matchMedia("(min-width: 1400px)");
+  const mobileToggle = page.querySelector("#guideMobileReadingToggle");
   panel.open = wideLayout.matches;
   wideLayout.addEventListener("change", () => { panel.open = wideLayout.matches; }, { signal });
+  mobileToggle?.addEventListener("click", () => { panel.open = !panel.open; }, { signal });
+  panel.addEventListener("toggle", () => {
+    mobileToggle?.setAttribute("aria-expanded", String(panel.open));
+  }, { signal });
 
   for (const name of ["textSize", "articleWidth"]) {
     const key = `unisearch_guide_${name}`;

@@ -52,6 +52,10 @@
           <p class="guide-hero__lead" data-i18n="guide.hub_intro">How to find and compare universities, read admission requirements, and enter exam results.</p>
         </section>
         <a class="guide-back" href="index.html" data-route="home"><span class="guide-back__icon" data-heroicon="arrow-left" data-icon-size="14"></span><span class="guide-back__label" data-i18n="guide.back">Back</span></a>
+        <button class="ui-btn ui-btn--ghost guide-contents-toggle" type="button" id="guideContentsToggle" aria-expanded="true" aria-controls="guideNav" aria-label="Contents" data-i18n-aria-label="guide.contents">
+          <span data-heroicon="bars-3-bottom-left" data-icon-size="18" aria-hidden="true"></span>
+          <span class="guide-contents-title" data-i18n="guide.contents">Contents</span>
+        </button>
         <div class="guide-mobile-nav-shell" id="guideNavHome">
           <nav class="guide-nav" id="guideNav" aria-label="User guide navigation" data-i18n-aria-label="guide.nav_aria">
           <div class="guide-nav-group" data-guide-group="unifit">
@@ -92,6 +96,9 @@
         <button class="ui-btn ui-btn--icon ui-btn--on-bg guide-mobile-nav-toggle" id="guideMobileNavToggle" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="guideNavSheet" aria-label="Contents">
           <span data-heroicon="bars-3" data-icon-size="20"></span>
         </button>
+        <button class="ui-btn ui-btn--icon ui-btn--on-bg" id="guideMobileReadingToggle" type="button" aria-expanded="false" aria-controls="guideReadingSettings" aria-label="Reading settings" data-i18n-aria-label="guide.reading.title">
+          <span data-heroicon="adjustments-horizontal" data-icon-size="18" aria-hidden="true"></span>
+        </button>
       </div>
 
       <dialog class="ui-dialog ui-dialog--sheet guide-nav-sheet motion-top-layer" id="guideNavSheet" closedby="any" aria-labelledby="guideNavSheetTitle">
@@ -105,7 +112,10 @@
       </dialog>
 
       <details class="guide-reading-settings" id="guideReadingSettings">
-        <summary data-i18n="guide.reading.title">Reading settings</summary>
+        <summary class="ui-btn ui-btn--ghost" aria-label="Reading settings" data-i18n-aria-label="guide.reading.title">
+          <span data-heroicon="adjustments-horizontal" data-icon-size="18" aria-hidden="true"></span>
+          <span class="guide-reading-title" data-i18n="guide.reading.title">Reading settings</span>
+        </summary>
         <fieldset>
           <legend data-i18n="guide.reading.text_size">Text size</legend>
           <label><input type="radio" name="textSize" value="small"> <span data-i18n="guide.reading.small">Small</span></label>

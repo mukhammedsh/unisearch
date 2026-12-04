@@ -64,6 +64,7 @@ export function setupGuideSectionNavigation({
   const navSheet = document.getElementById("guideNavSheet");
   const navSheetBody = document.getElementById("guideNavSheetBody");
   const mobileNavToggle = document.getElementById("guideMobileNavToggle");
+  const contentsToggle = document.getElementById("guideContentsToggle");
   const hubLink = document.getElementById("guideHubLink");
   const barGroup = document.getElementById("guideSectionBarGroup");
   const barTitle = document.getElementById("guideSectionBarTitle");
@@ -227,7 +228,7 @@ export function setupGuideSectionNavigation({
         anchorScrollRafId = window.requestAnimationFrame(() => {
           anchorScrollRafId = 0;
           if (disposed) return;
-          anchor.scrollIntoView({ block: "start", behavior: sectionChanged ? "instant" : behavior });
+          subsections.scrollTo(anchor, sectionChanged ? "instant" : behavior);
         });
       } else if (compactLayout.matches && view === "hub") {
         window.scrollTo({ top: 0, left: 0, behavior: "instant" });
@@ -341,6 +342,10 @@ export function setupGuideSectionNavigation({
   }
 
   compactLayout.addEventListener("change", placeNav, { signal: listenerSignal });
+  contentsToggle?.addEventListener("click", () => {
+    const open = contentsToggle.getAttribute("aria-expanded") === "true";
+    contentsToggle.setAttribute("aria-expanded", String(!open));
+  }, { signal: listenerSignal });
 
   previousSectionButton.addEventListener("click", () => moveToSection(previousSectionButton.dataset.sectionId), { signal: listenerSignal });
   nextSectionButton.addEventListener("click", () => moveToSection(nextSectionButton.dataset.sectionId), { signal: listenerSignal });

@@ -77,12 +77,58 @@ test.describe("guide navigation", () => {
     await expect(reading.getByRole("radio", { name: "Wide" })).toBeChecked();
 
     await page.setViewportSize({ width: 390, height: 844 });
-    await reading.getByText("Reading settings", { exact: true }).click();
+    const mobileReading = page.getByRole("button", { name: "Reading settings", exact: true });
+    await mobileReading.click();
+    await expect(mobileReading).toHaveAttribute("aria-expanded", "true");
     await expect(reading.getByRole("radio", { name: "Large" })).toBeChecked();
     await expect(reading.getByRole("group", { name: "Article width" })).toBeHidden();
     await reading.getByRole("radio", { name: "Small" }).check();
     await expect(article).toHaveCSS("font-size", "14px");
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await mobileReading.click();
+    await expect(reading).toBeHidden();
+  });
+
+  test("reclaims both desktop side columns and leaves icon buttons available", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const reading = page.locator("#guideReadingSettings");
+    const readingToggle = reading.getByLabel("Reading settings", { exact: true });
+    const contentsToggle = page.getByRole("button", { name: "Contents", exact: true });
+    const article = page.locator(".guide-content");
+    await expect(reading).toHaveAttribute("open", "");
+    const leftWithPanels = (await article.boundingBox()).x;
+    await readingToggle.click();
+    await expect(reading).not.toHaveAttribute("open", "");
+    await expect(reading.locator(".guide-reading-title")).toBeHidden();
+    await expect.poll(async () => (await article.boundingBox()).x).toBeGreaterThan(leftWithPanels);
+    await contentsToggle.click();
+    await expect(contentsToggle).toHaveAttribute("aria-expanded", "false");
+    await expect(page.locator("#guideNav")).toBeHidden();
+    await expect.poll(async () => {
+      const { x, width } = await article.boundingBox();
+      return x + width / 2;
+    }).toBeCloseTo(716, -1);
+    await contentsToggle.click();
+    await expect(page.locator("#guideNav")).toBeVisible();
+    await readingToggle.click();
+    await expect(reading.getByRole("radio", { name: "Large" })).toBeVisible();
+  });
+
+  test("highlights all three Getting started steps in a short desktop article", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const contents = page.locator("#guideNav");
+    const range = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+    const step = Math.ceil(range / 3);
+    await page.mouse.move(700, 400);
+    for (const [delta, id] of [
+      [step, "guide-start-profile"],
+      [step, "guide-start-filters"],
+      [step, "guide-start-compare"],
+      [-step, "guide-start-filters"],
+    ]) {
+      await page.mouse.wheel(0, delta);
+      await expect(contents.locator('[aria-current="location"]')).toHaveAttribute("href", new RegExp(`#${id}$`));
+    }
   });
 
   test("opens topics from a list on mobile and switches them from the contents sheet", async ({ page }) => {

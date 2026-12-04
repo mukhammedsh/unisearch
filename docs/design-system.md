@@ -109,7 +109,7 @@ Good references:
 - `frontend/css/universities/*` catalog toolbar, filters, and university cards.
 - `frontend/css/guide.css` guide sidebar and content sections.
 
-Guide articles default to a 44rem column and offer a 52rem wide option where space allows. Reading settings sit to the right from 1400px and open above the article at narrower widths. Text size and article width are remembered in the browser. The active article's subsection links appear under its topic in both the desktop contents and the mobile sheet. Mark the current topic and subsection with a selected surface and a stronger font weight. Underline links to related articles in the body text so they remain identifiable without color.
+Guide articles default to a 44rem column and offer a 52rem wide option where space allows. Reading settings sit to the right from 1400px and open above the article at narrower widths. Text size and article width are remembered in the browser. Desktop readers can collapse either sidebar into an icon and the guide recenters in the available space. The active article's subsection links appear under its topic in both the desktop contents and the mobile sheet. Mark the current topic and subsection with a selected surface and a stronger font weight. Underline links to related articles in the body text so they remain identifiable without color.
 
 ### Information Pages
 

@@ -9,11 +9,13 @@ All notable changes to UniSearch are documented here.
 - Highlight UniFit preferences with a one-step tour when someone first selects UniFit sorting. The question mark in the Preferences row can reopen it anytime.
 
 ### Changed
+- Collapse the Guide contents and reading settings into compact buttons, and show the selected reading options more clearly.
 - Browse Settings by category on any screen. Phones and tablets show one screen at a time, and wider windows keep the category list beside the selected settings. Accessibility has a person-shaped icon.
 - Open accessibility settings directly from the footer on any page.
 - Match Profile to Settings with a tinted desktop sidebar, icons for all five profile sections, and a back arrow in the mobile editor header. Add space between desktop Settings categories.
 
 ### Fixed
+- Highlight each Guide subsection while scrolling, including the last steps in short articles.
 - Reduce excess space above the content in Profile and Settings.
 - Make profile help icons more compact on touchscreens and fix tap-to-open help in Safari.
 - Keep numeric fields visually consistent by hiding browser step buttons. Direct entry and keyboard stepping remain available.

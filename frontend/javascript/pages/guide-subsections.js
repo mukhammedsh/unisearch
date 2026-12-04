@@ -20,17 +20,31 @@ export function setupGuideSubsections(signal) {
     next?.setAttribute("aria-current", "location");
   }
 
+  function subsectionOffsets() {
+    const pageInset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+    const headingInset = parseFloat(getComputedStyle(entries[0].target).scrollMarginTop) || 0;
+    const offsets = entries.map(({ target }) => Math.max(0, window.scrollY + target.getBoundingClientRect().top - pageInset - headingInset));
+    const limit = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    const last = offsets.at(-1) ?? 0;
+    if (last <= limit) return offsets;
+    // Short articles run out of scroll space before the last heading can reach the header.
+    // Spread those headings over the distance the reader can actually scroll.
+    const first = offsets[0];
+    const start = Math.min(first, limit / (entries.length + 1));
+    const span = last - first;
+    return offsets.map((offset) => span ? start + (offset - first) / span * (limit - start) : limit);
+  }
+
   function refreshCurrent() {
     if (frame || !entries.length) return;
     frame = window.requestAnimationFrame(() => {
       frame = 0;
-      const first = entries[0]?.target;
-      if (!first || !article?.getClientRects().length) return;
-      // Match the sticky header clearance used by the existing subsection jumps.
-      const pageInset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
-      const top = pageInset + parseFloat(getComputedStyle(first).scrollMarginTop) + 2;
-      const current = entries.findLast(({ target }) => target.getBoundingClientRect().top <= top);
-      markCurrent(current?.target || null);
+      if (!entries.length || !article?.getClientRects().length || window.scrollY <= 0) {
+        if (window.scrollY <= 0 && document.documentElement.scrollHeight > window.innerHeight) markCurrent(null);
+        return;
+      }
+      const index = subsectionOffsets().findLastIndex((offset) => offset <= window.scrollY + 1);
+      markCurrent(entries[index]?.target || null);
     });
   }
 
@@ -43,6 +57,15 @@ export function setupGuideSubsections(signal) {
 
   return {
     markCurrent,
+    /** @param {HTMLElement} target @param {ScrollBehavior} behavior */
+    scrollTo(target, behavior) {
+      const index = entries.findIndex((entry) => entry.target === target);
+      if (index < 0) {
+        target.scrollIntoView({ block: "start", behavior });
+        return;
+      }
+      window.scrollTo({ top: Math.ceil(subsectionOffsets()[index]), behavior });
+    },
     /**
      * @param {HTMLElement} section
      * @param {HTMLAnchorElement | undefined} parentLink
