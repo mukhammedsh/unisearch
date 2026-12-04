@@ -130,6 +130,49 @@ class SchemaStandardizationTests(unittest.TestCase):
         # Because choiceKey is missing, the entry has no choiceKey and is skipped
         self.assertEqual(profile.selectedAdmissionChoices, {})
 
+    def test_selected_admission_choices_accepts_all_catalog_choice_keys(self):
+        import json
+        from pathlib import Path
+
+        data_path = Path(__file__).resolve().parents[1] / "data" / "universities.json"
+        universities = json.loads(data_path.read_text(encoding="utf-8"))
+        checked = 0
+        for uni in universities:
+            uni_id = str(uni.get("id") or "").strip()
+            for cat in uni.get("admission_categories") or []:
+                cat_id = str(cat.get("id") or "").strip()
+                for rp in cat.get("requirement_profiles") or []:
+                    rp_id = str(rp.get("id") or "").strip()
+                    funding_options = rp.get("funding_options") or [{}]
+                    for fo in funding_options:
+                        fo_id = str(fo.get("id") or "").strip()
+                        choice_key = "::".join(part for part in (cat_id, rp_id, fo_id) if part)
+                        if not choice_key:
+                            continue
+                        checked += 1
+                        profile = ProfilePayload.model_validate({
+                            "selectedAdmissionChoices": {
+                                uni_id: {
+                                    "categoryId": cat_id,
+                                    "requirementProfileId": rp_id,
+                                    "fundingOptionId": fo_id,
+                                    "choiceKey": choice_key,
+                                }
+                            }
+                        })
+                        self.assertEqual(profile.selectedAdmissionChoices[uni_id]["choiceKey"], choice_key)
+        self.assertGreater(checked, 0)
+
+    def test_selected_admission_choices_rejects_excessively_long_choice_key(self):
+        with self.assertRaises(ValidationError):
+            ProfilePayload.model_validate({
+                "selectedAdmissionChoices": {
+                    "university-of-cambridge-uk-cambridge": {
+                        "choiceKey": "a" * 513,
+                    }
+                }
+            })
+
     # 3. ProfileExamInput
     def test_profile_exam_fields_cleaned(self):
         self.assertIn("raw_value", ProfileExamInput.model_fields)

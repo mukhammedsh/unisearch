@@ -40,6 +40,7 @@ All notable changes to UniSearch are documented here.
 - Open mobile Guide reading settings as a floating panel directly below the sticky section bar so it stays visible while scrolled, dismisses on outside tap or Escape, and no longer pushes article text down.
 - Support browser Back navigation between Guide articles on desktop and replace the mobile topic-list CSS arrow with a consistent chevron icon.
 - Fade the top and bottom edges of the Guide contents list while scrolling, keep active subsection titles on one line, extend the active highlight across the expand button, tighten spacing between collapsed sections, and keep the mobile Guide topic list free of active-section highlights.
+- Allow longer saved admission choice keys so selecting admission routes for universities with long identifiers (such as Cambridge, Oxford, or Manchester) no longer fails catalog and profile requests with HTTP 422.
 
 ## 10.11.4 (2026-12-02) - University discovery, video galleries, and interface improvements
 

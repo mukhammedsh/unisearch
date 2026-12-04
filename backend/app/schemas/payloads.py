@@ -208,7 +208,7 @@ class ProfilePayload(BaseModel):
                 "categoryId": (128, strip_or_empty(selection.get("categoryId"))),
                 "requirementProfileId": (128, strip_or_empty(selection.get("requirementProfileId"))),
                 "fundingOptionId": (128, strip_or_empty(selection.get("fundingOptionId"))),
-                "choiceKey": (128, strip_or_empty(selection.get("choiceKey"))),
+                "choiceKey": (512, strip_or_empty(selection.get("choiceKey"))),
             }
             for field, (max_length, text) in fields.items():
                 if len(text) > max_length:
