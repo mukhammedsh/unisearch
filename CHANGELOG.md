@@ -44,6 +44,7 @@ All notable changes to UniSearch are documented here.
 - Scale headings, step cards, notes, formulas, and action buttons in Guide articles when changing the reading text size setting.
 - Open mobile Guide reading settings as a floating panel directly below the sticky section bar so it stays visible while scrolled, dismisses on outside tap or Escape, and no longer pushes article text down.
 - Keep the catalog card price info icon highlighted while its tooltip is open on touchscreens.
+- Revalidate university video metadata against the backend instead of serving stale browser-cached copies.
 - Support browser Back navigation between Guide articles on desktop and replace the mobile topic-list CSS arrow with a consistent chevron icon.
 - Fade the top and bottom edges of the Guide contents list while scrolling, keep active subsection titles on one line, extend the active highlight across the expand button, tighten spacing between collapsed sections, and keep the mobile Guide topic list free of active-section highlights.
 - Allow longer saved admission choice keys so selecting admission routes for universities with long identifiers (such as Cambridge, Oxford, or Manchester) no longer fails catalog and profile requests with HTTP 422.

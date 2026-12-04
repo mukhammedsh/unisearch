@@ -167,7 +167,10 @@ export function loadUniversityVideos() {
       .then(() => {
         const snapshotUrl = staticSnapshotAssetUrl("videos.json");
         const url = snapshotUrl || buildApiUrl("universities/assets/videos.json");
-        return fetch(url, { credentials: snapshotUrl ? "same-origin" : "omit" });
+        return fetch(url, {
+          credentials: snapshotUrl ? "same-origin" : "omit",
+          cache: snapshotUrl ? "default" : "no-cache",
+        });
       })
       .then((response) => {
         if (!response.ok) throw new Error(`videos.json responded ${response.status}`);
