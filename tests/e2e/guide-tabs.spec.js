@@ -263,9 +263,9 @@ test.describe("guide navigation", () => {
     await expect(page.locator("#guide-tags.is-active")).toBeVisible();
     await expect(page.locator("#guide-tags h2")).toBeFocused();
     await expect(nav).toBeHidden();
-    await expect(page.locator("#guideSectionBarTitle")).toHaveText("Catalog badges");
+    await expect(page.locator("#guideSectionBarTitle")).toHaveText("Catalog labels");
     await expect(page.locator("#guideSectionBarGroup")).toHaveText("Discovery & comparison");
-    await expect(contents).toHaveAttribute("aria-label", "Contents: Catalog badges");
+    await expect(contents).toHaveAttribute("aria-label", "Contents: Catalog labels");
 
     await contents.click();
     await expect(sheet).toBeVisible();

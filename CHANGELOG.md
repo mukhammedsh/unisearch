@@ -10,6 +10,7 @@ All notable changes to UniSearch are documented here.
 - Highlight UniFit preferences with a one-step tour when someone first selects UniFit sorting. The question mark in the Preferences row can reopen it anytime.
 
 ### Changed
+- Use clearer catalog card label wording across the catalog and Guide in English, Russian, and Kazakh.
 - Collapse the Guide contents and reading settings into compact buttons, and show the selected reading options more clearly.
 - Browse Settings by category on any screen. Phones and tablets show one screen at a time, and wider windows keep the category list beside the selected settings. Accessibility has a person-shaped icon.
 - Open accessibility settings directly from the footer on any page.

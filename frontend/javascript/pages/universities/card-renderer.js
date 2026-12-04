@@ -298,8 +298,8 @@ function renderCardStatusHtml({ u, match, hasMatchData, reviewedAdmissions, cost
   const visible = statusIndicators.slice(0, MAX_VISIBLE_BADGES - 1);
   const hidden = statusIndicators.slice(MAX_VISIBLE_BADGES - 1);
   const hiddenCount = hidden.length;
-  const overflowLabel = tPlural("universities.badge.overflow_more", hiddenCount, { count: String(hiddenCount) }, `+${hiddenCount} more badges`);
-  const overflowAria = t("universities.badge.overflow_label", "Additional status indicators");
+  const overflowLabel = tPlural("universities.badge.overflow_more", hiddenCount, { count: String(hiddenCount) }, `+${hiddenCount} more labels`);
+  const overflowAria = t("universities.badge.overflow_label", "Additional status labels");
   return `${visible.join("")}
       <span class="uni-status-overflow">
         <button type="button" class="uni-status-overflow-trigger" aria-label="${escapeHtmlAttr(overflowLabel)}" aria-expanded="false" title="${escapeHtmlAttr(overflowLabel)}">

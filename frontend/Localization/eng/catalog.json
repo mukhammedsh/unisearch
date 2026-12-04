@@ -27,10 +27,10 @@
   "universities.badge.no_matching_program": "Program Not Offered",
   "universities.badge.over_budget": "Over Budget",
   "universities.badge.over_budget_aid": "Over Budget • Aid Available",
-  "universities.badge.overflow_label": "Additional status indicators",
+  "universities.badge.overflow_label": "Additional status labels",
   "universities.badge.overflow_more": {
-    "one": "+{count} more badge",
-    "other": "+{count} more badges"
+    "one": "+{count} more label",
+    "other": "+{count} more labels"
   },
   "universities.badge.requirements_met": "Requirements Met",
   "universities.badge.top_match": "Good Match",

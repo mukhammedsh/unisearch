@@ -27,10 +27,10 @@
   "universities.badge.no_matching_program": "Бұл мамандық жоқ",
   "universities.badge.over_budget": "Бюджеттен жоғары",
   "universities.badge.over_budget_aid": "Бюджеттен жоғары • Қаржылай көмек бар",
-  "universities.badge.overflow_label": "Қосымша күй белгілері",
+  "universities.badge.overflow_label": "Қосымша күй белгішелері",
   "universities.badge.overflow_more": {
-    "one": "Тағы {count} белгі",
-    "other": "Тағы {count} белгі"
+    "one": "Тағы {count} белгіше",
+    "other": "Тағы {count} белгіше"
   },
   "universities.badge.requirements_met": "Талаптар орындалған",
   "universities.badge.top_match": "Жақсы сәйкестік",
@@ -42,7 +42,7 @@
   "universities.card.compare_selected_short": "Таңдалды",
   "universities.card.compare_short": "Салыстыру",
   "universities.card.metrics": "Негізгі көрсеткіштер",
-  "universities.card.statuses": "Университет белгілері",
+  "universities.card.statuses": "Университет белгішелері",
   "universities.city": "Қала",
   "universities.cost_max": "Ең жоғары шығын",
   "universities.cost_min": "Ең төменгі шығын",

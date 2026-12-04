@@ -27,12 +27,12 @@
   "universities.badge.no_matching_program": "Нет выбранной программы",
   "universities.badge.over_budget": "Выше бюджета",
   "universities.badge.over_budget_aid": "Выше бюджета • Есть помощь по нуждаемости",
-  "universities.badge.overflow_label": "Дополнительные метки статуса",
+  "universities.badge.overflow_label": "Дополнительные значки статуса",
   "universities.badge.overflow_more": {
-    "one": "+{count} дополнительная метка",
-    "few": "+{count} дополнительные метки",
-    "many": "+{count} дополнительных меток",
-    "other": "+{count} дополнительной метки"
+    "one": "+{count} дополнительный значок",
+    "few": "+{count} дополнительных значка",
+    "many": "+{count} дополнительных значков",
+    "other": "+{count} дополнительного значка"
   },
   "universities.badge.requirements_met": "Требования выполнены",
   "universities.badge.top_match": "Хорошее совпадение",
