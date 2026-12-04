@@ -342,6 +342,22 @@
   align-items: center;
   gap: var(--space-1);
   min-width: 0;
+  border-radius: var(--radius-xs);
+  background-color: transparent;
+  transition: background-color var(--motion-fast) var(--motion-ease-standard);
+}
+
+.guide-nav-item:has(> a[aria-current="page"]) {
+  background-color: var(--interaction-active-surface);
+}
+
+.guide-nav-item:has(> a[aria-current="page"]) > a[aria-current="page"] {
+  background-color: transparent;
+}
+
+.guide-nav-item:has(> a[aria-current="page"]) > .guide-nav-item__toggle,
+.guide-nav-item:has(> a[aria-current="page"]) > .guide-nav-item__toggle > .guide-nav-chevron {
+  color: var(--interaction-active-text);
 }
 
 .guide-nav-item__toggle {
@@ -353,6 +369,7 @@
   height: auto;
   min-inline-size: var(--space-6);
   min-block-size: var(--space-6);
+  margin-inline-end: var(--space-0-5);
   padding: 0;
   border: 0;
   border-radius: var(--radius-xs);
@@ -1161,6 +1178,7 @@ body[data-page="guide"] {
   .guide-mobile-nav-shell .guide-nav-item {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
+    background-color: transparent;
   }
 
   .guide-mobile-nav-shell .guide-nav a,
@@ -1364,6 +1382,11 @@ body[data-page="guide"] {
     color: var(--interaction-hover-text);
   }
 
+  .guide-nav-item:has(> a[aria-current="page"]) > .guide-nav-item__toggle:where(:not(:active)):hover {
+    background-color: var(--accent-active-hover-surface);
+    color: var(--interaction-active-text);
+  }
+
   .guide-reading-settings label:where(:has(input:not(:checked)):not(:active)):hover {
     background-color: var(--interaction-hover-surface);
   }
@@ -1378,6 +1401,7 @@ body[data-page="guide"] {
 }
 
 :where(html[data-reduced-motion]) .guide-nav a,
+:where(html[data-reduced-motion]) .guide-nav-item,
 :where(html[data-reduced-motion]) .guide-nav-group__toggle,
 :where(html[data-reduced-motion]) .guide-nav-item__toggle,
 :where(html[data-reduced-motion]) .guide-nav-chevron,
