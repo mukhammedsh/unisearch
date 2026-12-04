@@ -153,8 +153,12 @@ function observePreferencesTourLayout(preferencesPanel, card, onResize) {
     if (!preferencesPanel || !card) return null;
     const observer = new ResizeObserver(onResize);
     observer.observe(card);
+    observer.observe(preferencesPanel);
+    const summary = preferencesPanel.querySelector("summary");
+    if (summary) observer.observe(summary);
     const filterCard = preferencesPanel.closest(".u-filter-card");
     if (filterCard) observer.observe(filterCard);
+    onResize();
     return observer;
 }
 

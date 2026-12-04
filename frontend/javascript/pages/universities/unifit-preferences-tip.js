@@ -34,7 +34,7 @@ export function bindUnifitPreferencesTip(group, signal) {
     return (active) => {
         if (!active || seen || panel.open) return;
         // Wait for the collapsed row to reach its full size before placing the spotlight.
-        void Promise.allSettled(group.getAnimations().map(({ finished }) => finished)).then(() => {
+        void Promise.allSettled(group.getAnimations({ subtree: true }).map(({ finished }) => finished)).then(() => {
             if (!signal.aborted && !seen && !panel.open && !group.hidden && !group.inert) show();
         });
     };
