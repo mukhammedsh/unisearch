@@ -1270,24 +1270,3 @@ body[data-page="profile"] .toast-container {
     flex-direction: column;
   }
 }
-
-@media (hover: none), (pointer: coarse), (max-width: 768px) {
-  .profile-shell .ui-tooltip-trigger--info {
-    position: relative;
-    inline-size: var(--control-height-sm);
-    block-size: var(--control-height-sm);
-    background: var(--surface-soft);
-    box-shadow: var(--shadow-micro);
-  }
-
-  .profile-shell .ui-tooltip-trigger--info::after {
-    position: absolute;
-    inset: calc(-1 * var(--space-1-5));
-    content: "";
-  }
-
-  .profile-shell .ui-tooltip-trigger--info:is(:focus-visible, :active),
-  .profile-shell .ui-tooltip-wrap.is-open > .ui-tooltip-trigger--info {
-    background: var(--interaction-active-surface);
-  }
-}

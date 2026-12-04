@@ -8,7 +8,7 @@ import { heroIcon } from "../../icons.js";
 import { navigateToAppRoute, routeProfile } from "../../routes.js";
 import { safeSessionStorage } from "../../utils/safe-storage.js";
 import { markUniversitiesTourSeen } from "../shared/cache.js";
-import { ensureTargetInViewport, positionSpotlightAndCard } from "./tour-spotlight.js";
+import { ensureTargetInViewport, isElementVisible, positionSpotlightAndCard } from "./tour-spotlight.js";
 
 const PROFILE_RETURN_URL_KEY = "unisearch_profile_return_url";
 
@@ -66,7 +66,13 @@ function buildTourSteps(preferencesPanel) {
                 `Add what you already know — subject, budget, GPA, or exam scores — saved privately on this device. ${fit} ranks matching universities first and never treats missing scores as zero.`
             ),
             action: "open_profile",
-            resolveTarget: () => document.getElementById("profileBtn"),
+            // On phones the header button moves into the tab bar.
+            resolveTarget: () => {
+                const headerButton = document.getElementById("profileBtn");
+                return isElementVisible(headerButton)
+                    ? headerButton
+                    : document.querySelector('#bottomNav [data-bottom-nav-tab="profile"]');
+            },
         },
         {
             id: "card",

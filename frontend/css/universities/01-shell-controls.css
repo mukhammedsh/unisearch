@@ -929,19 +929,6 @@ body[data-page="universities"] {
   flex: 0 0 auto;
 }
 
-.u-unifit-context__info {
-  width: var(--space-6);
-  height: var(--space-6);
-  min-width: var(--space-6);
-  min-height: var(--space-6);
-  justify-content: center;
-  border-radius: var(--radius-sm);
-  color: var(--text-muted);
-  transition:
-    background-color var(--motion-fast) var(--motion-ease-standard),
-    color var(--motion-fast) var(--motion-ease-standard);
-}
-
 .u-unifit-context__tooltip {
   max-width: min(320px, calc(100vw - var(--space-8)));
 }
@@ -974,18 +961,13 @@ body[data-page="universities"] {
   display: none;
 }
 
-:is(.u-unifit-context__info, .u-unifit-context__link):focus-visible {
+.u-unifit-context__link:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .u-state-card__action:hover:not(:active) {
-    background: var(--interaction-hover-surface);
-    color: var(--interaction-hover-text);
-  }
-
-  .u-unifit-context__info:hover {
     background: var(--interaction-hover-surface);
     color: var(--interaction-hover-text);
   }
@@ -1031,11 +1013,6 @@ body[data-page="universities"] {
 @media (hover: none), (pointer: coarse) {
   body[data-page="universities"] {
     --slider-hit-height: var(--control-height-lg);
-  }
-
-  .u-unifit-context__info:active:not(:disabled) {
-    background: var(--interaction-press-surface);
-    color: var(--text);
   }
 }
 

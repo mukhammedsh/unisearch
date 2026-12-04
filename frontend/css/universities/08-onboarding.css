@@ -285,8 +285,14 @@
     right: var(--space-3);
     bottom: var(--space-3);
     width: auto;
-    max-height: min(360px, calc(100dvh - var(--space-8)));
+    /* Fit the content; scroll only when the screen is genuinely too short. */
+    max-height: calc(100dvh - var(--space-8));
     padding: var(--space-4);
+  }
+
+  .u-tour-modal[data-tour-dock="top"]:not(.has-no-target) .u-tour-card {
+    top: var(--space-3);
+    bottom: auto;
   }
 
   .u-tour-modal--preferences:not(.has-no-target) .u-tour-card {

@@ -294,8 +294,8 @@ Use the shared calendar stylesheet for month grids, weekday labels, day states, 
 - Tooltips use dark neutral surfaces with compact text and `cursor: help` triggers.
 - Open tooltip bubbles enter the browser top layer as `popover="manual"` (with `--z-tooltip` as the non-popover fallback) and position against the viewport, flipping above their trigger when space below is tight so scroll containers, masks, sticky headers, and open `<dialog>` modals never clip them.
 - On mouse pointers (`pointerType === "mouse"`), tooltips open transiently via `:hover` (and `:focus-within` for keyboard navigation) without pinning `.is-open` or pressing on click, and clicking a tooltip trigger on a catalog or map-list university card passes through to open or focus that university; touch and stylus taps (`pointerType === "touch" | "pen"`) toggle `.is-open` without navigating and dismiss on outside tap or `Escape`.
-- Icon links with tooltips open the hint on hover or keyboard focus. Activating the link goes directly to its destination.
-- On touchscreens, profile help icons use a flat 32px trigger with an extended 44px hit area.
+- Icon links with tooltips (such as `?` Guide links) open the hint on hover or keyboard focus, keep a subtle `--surface-soft` button surface with `--shadow-micro`, and navigate directly on activation.
+- Inline info-icon tooltip triggers `(i)` (`.ui-tooltip-trigger--info`) are transparent at rest (`--text-muted`), highlight neutrally on hover (`--interaction-hover-surface` / `--interaction-hover-text`), and switch to `--interaction-active-surface` / `--interaction-active-text` when open (`.is-open`) or keyboard-focused (`:focus-visible`). On touchscreens and narrow viewports they render at 32px with an extended 44px hit area. Inline card cost info icons follow the same neutral hover and accent open/focus states.
 - Modals and drawers are floating layers: they may use stronger shadows and backdrop blur.
 
 ### Dialogs
