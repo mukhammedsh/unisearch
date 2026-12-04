@@ -723,17 +723,16 @@ a {
   outline-offset: 2px;
 }
 
-:is(.guide-doc, .about-accessibility) :is(p, li) a,
-[data-underline-links] :is(
-  a.overview-summary__link,
-  a.u-unifit-context__link,
-  .about-contact-item a,
-  .footer-legal-links :is(a, .footer-settings-trigger),
-  .footer-attribution a,
-  .settings-attribution a,
-  .d-facts-sources a
-) {
+:is(.guide-doc, .about-accessibility) :is(p, li) a {
   text-decoration: underline;
+  text-underline-offset: 0.16em;
+}
+
+[data-underline-links] :is(
+  a[href]:not(:where(.ui-btn, .bottom-nav__link, [role="button"], [role="option"], [role="tab"])),
+  .footer-settings-trigger
+) {
+  text-decoration-line: underline;
   text-underline-offset: 0.16em;
 }
 

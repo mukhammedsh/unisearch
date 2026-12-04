@@ -24,6 +24,7 @@ All notable changes to UniSearch are documented here.
 - Explain how the preference sliders affect sorting when the UniFit tour opens with preferences already expanded.
 - Keep accessibility setting labels readable on phones when their dropdowns expand to full width.
 - Include the Accessibility settings button in the footer when underlining links.
+- Apply link underlining across UniSearch, including Guide contents, comparison links, and admission sources.
 
 ## 10.11.4 (2026-12-02) - University discovery, video galleries, and interface improvements
 

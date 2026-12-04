@@ -1,5 +1,6 @@
 const { test, expect } = require("./helpers/coverage-test.cjs");
 const { markTourAsSeen } = require("./helpers/personas");
+const { openDisclosureParents } = require("./helpers/selectors");
 
 for (const [layout, viewport, colorScheme] of [
   ["desktop", { width: 1280, height: 900 }, "light"],
@@ -110,3 +111,44 @@ for (const [layout, viewport, colorScheme] of [
     await expect(group.getByRole("switch")).toHaveCSS("outline-style", "solid");
   });
 }
+
+test("underline links covers Guide contents, comparison, and admission sources", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await markTourAsSeen(page);
+  await page.goto("/guide.html?lang=eng");
+  const topic = page.locator('#guideNav a[href$="#guide-unifit"]');
+  const github = page.locator(".site-footer").getByRole("link", { name: "GitHub" });
+  await expect(page.locator("#siteInitialLoader")).toBeHidden();
+  await expect(topic).toBeVisible();
+  await expect(topic).toHaveCSS("text-decoration-line", "none");
+  await page.getByRole("button", { name: "Accessibility settings", exact: true }).click();
+  await page.getByRole("switch", { name: "Underline text links" }).check();
+  await page.locator("#settingsCloseBtn").click();
+  await expect(topic).toHaveCSS("text-decoration-line", "underline");
+  await expect(github).toHaveCSS("text-decoration-line", "underline");
+  await expect(page.locator('.guide-doc a.ui-btn[data-route="profile"]')).toHaveCSS("text-decoration-line", "none");
+
+  await page.goto("/compare.html?lang=eng&ids=mit-usa-cambridge,university-of-oxford-uk-oxford");
+  const detail = page.locator("[data-compare-mixed] .compare-mixed__link").first();
+  await expect(detail).toBeVisible();
+  await expect(detail).toHaveCSS("text-decoration-line", "underline");
+
+  const stanfordId = "stanford-university-usa-ca";
+  await page.goto(`/compare.html?lang=eng&ids=${stanfordId},mit-usa-cambridge`);
+  const requirements = page.locator('.compare-reviewed__link[href$="#tab-admission"]').first();
+  await expect(requirements).toBeVisible();
+  await expect(requirements).toHaveCSS("text-decoration-line", "underline");
+
+  await page.goto(`/university.html?lang=eng&id=${stanfordId}`);
+  await expect(page.locator("#admissionsContext")).toHaveAttribute("data-state", "ready");
+  await page.locator("#tab-btn-admission").click();
+  const profileLink = page.locator("a.admissions-key-facts__link").first();
+  await expect(profileLink).toBeVisible();
+  await expect(profileLink).toHaveCSS("text-decoration-line", "underline");
+  const source = page.locator("#detailRequirements [data-reading-sources] a").first();
+  await expect(source).toBeAttached();
+  await openDisclosureParents(source);
+  await expect(source).toBeVisible();
+  await expect(source).toHaveCSS("text-decoration-line", "underline");
+});
