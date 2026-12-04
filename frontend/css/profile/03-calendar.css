@@ -16,6 +16,15 @@
   inset-block-end: var(--space-1-5);
 }
 
+@media (hover: none), (pointer: coarse), (max-width: 768px) {
+  .profile-calendar-trigger {
+    inline-size: var(--control-height-lg);
+    block-size: var(--control-height-lg);
+    inset-block-end: 0;
+    color: var(--text-muted);
+  }
+}
+
 .profile-calendar {
   --ui-dialog-width: 352px;
   padding: var(--space-4);

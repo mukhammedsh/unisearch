@@ -1271,13 +1271,13 @@ body[data-page="profile"] .toast-container {
   }
 }
 
-@media (hover: none), (pointer: coarse) {
+@media (hover: none), (pointer: coarse), (max-width: 768px) {
   .profile-shell .ui-tooltip-trigger--info {
     position: relative;
     inline-size: var(--control-height-sm);
     block-size: var(--control-height-sm);
-    background: transparent;
-    box-shadow: none;
+    background: var(--surface-soft);
+    box-shadow: var(--shadow-micro);
   }
 
   .profile-shell .ui-tooltip-trigger--info::after {

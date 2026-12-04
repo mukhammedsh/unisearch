@@ -28,7 +28,7 @@ All notable changes to UniSearch are documented here.
 - Highlight each Guide subsection while scrolling, including the last steps in short articles.
 - Reduce excess space above the content in Profile and Settings.
 - Place a left-aligned Back arrow button beside the Profile heading, keep its label consistently "Back", tighten the heading-to-description spacing, and align the mobile Additional details header.
-- Keep profile help buttons visible on touchscreens and fix tap-to-open help in Safari.
+- Keep profile help buttons visible on touchscreens and narrow screens, and fix tap-to-open help in Safari.
 - Align profile calendar buttons in mobile date fields and preserve a large touch target.
 - Keep numeric fields visually consistent by hiding browser step buttons. Direct entry and keyboard stepping remain available.
 - Tighten the UniFit preferences tour and make its help button fit the Preferences row.
@@ -39,6 +39,7 @@ All notable changes to UniSearch are documented here.
 - Scale headings, step cards, notes, formulas, and action buttons in Guide articles when changing the reading text size setting.
 - Open mobile Guide reading settings as a floating panel directly below the sticky section bar so it stays visible while scrolled, dismisses on outside tap or Escape, and no longer pushes article text down.
 - Support browser Back navigation between Guide articles on desktop and replace the mobile topic-list CSS arrow with a consistent chevron icon.
+- Fade the top and bottom edges of the Guide contents list while scrolling, keep active subsection titles on one line, extend the active highlight across the expand button, and tighten spacing between collapsed sections.
 
 ## 10.11.4 (2026-12-02) - University discovery, video galleries, and interface improvements
 
