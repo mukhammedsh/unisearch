@@ -23,6 +23,7 @@ All notable changes to UniSearch are documented here.
 - Make the footer’s Accessibility settings button easier to click on desktop.
 - Highlight each Guide subsection while scrolling, including the last steps in short articles.
 - Reduce excess space above the content in Profile and Settings.
+- Tighten the spacing between the Profile heading and its description, and align the mobile Additional details header.
 - Make profile help icons more compact on touchscreens and fix tap-to-open help in Safari.
 - Keep numeric fields visually consistent by hiding browser step buttons. Direct entry and keyboard stepping remain available.
 - Tighten the UniFit preferences tour and make its help button fit the Preferences row.

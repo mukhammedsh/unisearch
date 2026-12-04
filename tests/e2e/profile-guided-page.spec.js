@@ -17,10 +17,15 @@ test("desktop profile keeps the overview next to the selected editor", async ({ 
   await openProfile(page);
   const overview = page.locator(".profile-overview");
   const header = page.locator(".profile-page-header");
+  const title = page.locator(".profile-page-title");
+  const intro = page.locator(".profile-page-intro");
   const shell = page.locator(".profile-shell");
   const budget = page.locator('[data-profile-section="preferences"]');
   await expect(header).toHaveCSS("border-block-end-width", "1px");
-  await expect(header).toHaveCSS("padding-block-start", "8px");
+  await expect(header).toHaveCSS("padding-block-start", "12px");
+  const titleBox = await title.boundingBox();
+  const introBox = await intro.boundingBox();
+  expect(introBox.y - (titleBox.y + titleBox.height)).toBeLessThanOrEqual(6);
   await expect(overview.locator(".profile-outline__icon svg")).toHaveCount(5);
   await openProfileTab(page, "preferences");
   await expect(overview).toBeVisible();
@@ -55,6 +60,9 @@ for (const viewport of [
     const overview = page.locator(".profile-overview");
     const scores = page.locator('[data-profile-tab="scores"]');
     await expect(overview).toBeVisible();
+    const mobileTitleBox = await page.locator(".profile-page-title").boundingBox();
+    const mobileIntroBox = await page.locator(".profile-page-intro").boundingBox();
+    expect(mobileIntroBox.y - (mobileTitleBox.y + mobileTitleBox.height)).toBeLessThanOrEqual(viewport.width > 640 ? 6 : 12);
     await expect(overview.locator(".profile-outline__icon svg")).toHaveCount(5);
     await expect(page.locator("[data-profile-section]:visible")).toHaveCount(0);
     await expect(page.locator("#saveProfileBtn")).toBeHidden();
