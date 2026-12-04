@@ -447,7 +447,7 @@ test.describe("guide navigation", () => {
     await expect(page.locator("#guideAcademicExams")).not.toBeEmpty();
   });
 
-  test("collapses and auto-expands contents groups and subsections, marks visited sections, and supports Top, anchor copy, and See also", async ({ page }) => {
+  test("collapses and auto-expands contents groups and subsections, marks visited sections, and supports anchor copy and See also", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/guide.html?lang=eng");
     await page.waitForSelector("#guide-start.is-active");
@@ -493,12 +493,9 @@ test.describe("guide navigation", () => {
     const uniFitToggle = page.locator('#guideNav .guide-nav-item:has(a[href$="#guide-unifit"]) .guide-nav-item__toggle');
     await expect(uniFitToggle).toHaveAttribute("aria-expanded", "true");
 
-    // Heading anchor copy button exists with accessible label and Top link scrolls back to 0.
+    // Heading anchor copy button exists with accessible label.
     const copyBtn = page.locator("#guide-unifit .guide-anchor-copy__btn").first();
     await expect(copyBtn).toHaveAttribute("aria-label", /Copy link to/);
-    await page.evaluate(() => window.scrollTo(0, 300));
-    await page.locator("#guideNav a[data-guide-top]").click();
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   });
 
   test("opens mobile reading settings as a floating panel below the section bar while scrolled and closes on Escape", async ({ page }) => {

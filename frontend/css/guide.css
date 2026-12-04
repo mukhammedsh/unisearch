@@ -250,21 +250,6 @@
   padding-inline: var(--space-2);
 }
 
-.guide-nav-top {
-  display: flex;
-  align-items: center;
-  padding: var(--space-1-5) var(--space-2);
-  border-radius: var(--radius-xs);
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-medium);
-  line-height: 1.45;
-  text-decoration: none;
-  transition:
-    background-color var(--motion-fast) var(--motion-ease-standard),
-    color var(--motion-fast) var(--motion-ease-standard);
-}
-
 .guide-nav-group {
   display: grid;
   gap: 0;
@@ -274,7 +259,7 @@
 .guide-nav-title {
   margin: 0 0 var(--space-1);
   font-size: var(--text-base);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-semibold);
   line-height: 1.3;
   letter-spacing: -0.01em;
   color: var(--text);
@@ -338,6 +323,12 @@
   overflow: hidden;
   display: grid;
   gap: 0;
+}
+
+.guide-nav-group > .guide-nav-collapse > .guide-nav-collapse__inner {
+  margin-inline-start: var(--space-2);
+  padding-inline-start: var(--space-2);
+  border-inline-start: 1px solid var(--line-faint);
 }
 
 .guide-nav-item {
@@ -408,6 +399,10 @@
   margin: var(--space-1) 0 var(--space-2) var(--space-3);
   padding-inline-start: var(--space-2);
   border-inline-start: 1px solid var(--line-faint);
+}
+
+.guide-subsections a {
+  font-weight: var(--font-weight-regular);
 }
 
 .guide-mobile-nav-shell {
@@ -1089,9 +1084,15 @@ body[data-page="guide"] {
   }
 
   /* One view at a time: the topic list, or one section with its bar. */
-  .guide-page[data-guide-view="hub"] :is(.guide-section-bar, .guide-content, .guide-reading-settings, .guide-subsections, .guide-nav-top, .guide-nav-item__toggle, .guide-nav-group__toggle > .guide-nav-chevron),
+  .guide-page[data-guide-view="hub"] :is(.guide-section-bar, .guide-content, .guide-reading-settings, .guide-subsections, .guide-nav-item__toggle, .guide-nav-group__toggle > .guide-nav-chevron),
   .guide-page[data-guide-view="section"] .guide-sidebar {
     display: none;
+  }
+
+  .guide-page[data-guide-view="hub"] .guide-nav-group > .guide-nav-collapse > .guide-nav-collapse__inner {
+    margin-inline-start: 0;
+    padding-inline-start: 0;
+    border-inline-start: 0;
   }
 
   .guide-page[data-guide-view="hub"] .guide-nav-collapse {

@@ -8,7 +8,7 @@ All notable changes to UniSearch are documented here.
 - Search Guide topics in English, Russian, or Kazakh and jump straight to the matching section.
 - Jump to subsections from the Guide contents and choose a text size and article width.
 - Collapse and expand Guide contents categories and article subsections with smooth animations, auto-opening closed branches on navigation while keeping them manually closable, and mark visited sections and links with a distinct visited color.
-- Add a Top shortcut in the Guide contents, copyable link buttons beside article headings, and a See also block of related articles at the end of each Guide section.
+- Add copyable link buttons beside article headings and a See also block of related articles at the end of each Guide section.
 - Highlight UniFit preferences with a one-step tour when someone first selects UniFit sorting. The question mark in the Preferences row can reopen it anytime.
 
 ### Changed

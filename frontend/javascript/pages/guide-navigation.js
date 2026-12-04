@@ -376,23 +376,6 @@ export function setupGuideSectionNavigation({
       return;
     }
 
-    const topLink = event.target.closest("a[data-guide-top]");
-    if (topLink) {
-      event.preventDefault();
-      const scrollToTop = () => {
-        if (disposed) return;
-        const behavior = prefersReducedMotion() ? "instant" : "smooth";
-        window.scrollTo({ top: 0, left: 0, behavior });
-        subsections.markCurrent(null);
-      };
-      if (navSheet instanceof HTMLDialogElement && navSheet.open) {
-        void closeDialog(navSheet).then(scrollToTop);
-      } else {
-        scrollToTop();
-      }
-      return;
-    }
-
     const link = event.target.closest("a");
     const target = link && resolveTarget(link.hash);
     if (!link || !target) return;
