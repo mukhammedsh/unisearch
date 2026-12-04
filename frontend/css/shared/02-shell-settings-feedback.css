@@ -1803,7 +1803,7 @@ noscript:has(.javascript-notice) ~ :is(main, .site-initial-loader) {
 }
 
 .footer-legal-links .footer-settings-trigger {
-    min-block-size: 0;
+    min-block-size: var(--space-6);
     padding: 0;
     white-space: normal;
     text-align: start;

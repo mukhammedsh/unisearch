@@ -152,6 +152,7 @@ Use `--layout-page-gutter`, `--layout-section-gap`, `--component-card-padding`, 
 
 ### 2. Preventing Double Spacing (Spacing Stacks)
 - **One owner for sibling spacing:** A flex/grid parent uses `gap`; direct children have zero margin on that same axis. Do not combine `gap` with child margins. When a title and its body need different spacing, group them in a wrapper and give that wrapper one `gap` value.
+- **List spacing follows the component:** Flat rows can touch when padding or separators establish the rhythm, as in the compact Settings and Profile navigation. Give individually highlighted reading options a compact `--space-1` gap. Reuse the tab or segmented-control component for grouped switches, and use card and footer spacing for those surfaces.
 - **Zero margins at container boundaries:** Inside any container that has `padding`, the first child must have `margin-top: 0` and the last child must have `margin-bottom: 0` (e.g., `:first-child { margin-top: 0; }` and `:last-child { margin-bottom: 0; }`).
 - **Single-layer padding responsibility:** Do not stack identical padding across nested wrapper divs (e.g. section padding + container padding + inner card padding). Allocate padding only to the visual surface boundary.
 - **No phantom slots:** An empty element still takes a flex/grid gap slot and keeps its own padding and margins. Hide empty hosts (`:empty { display: none; }`, or `:has()` for a wrapper around an empty list); keep an empty `aria-live` region rendered but out of the gap flow with `position: absolute`.

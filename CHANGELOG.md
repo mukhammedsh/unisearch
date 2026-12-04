@@ -17,6 +17,8 @@ All notable changes to UniSearch are documented here.
 ### Fixed
 - Keep Guide Back and Contents on one row with clear spacing below the title, and make the contents and reading controls easier to read.
 - Include Guide reading preferences in JSON backups, settings reset, and device data deletion.
+- Add a small gap between reading options so their highlights stay distinct.
+- Make the footer’s Accessibility settings button easier to click on desktop.
 - Highlight each Guide subsection while scrolling, including the last steps in short articles.
 - Reduce excess space above the content in Profile and Settings.
 - Make profile help icons more compact on touchscreens and fix tap-to-open help in Safari.

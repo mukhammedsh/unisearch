@@ -2,6 +2,13 @@ const { test, expect } = require("./helpers/coverage-test.cjs");
 const { readFile } = require("node:fs/promises");
 const { openProfileTab } = require("./helpers/selectors");
 
+async function expectReadingOptionSpacing(group, expectedGaps) {
+  await expect.poll(() => group.locator("label").evaluateAll((labels) => {
+    const rows = labels.map((label) => label.getBoundingClientRect());
+    return rows.slice(1).map((row, index) => row.top - rows[index].bottom);
+  })).toEqual(expectedGaps);
+}
+
 test.describe("guide navigation", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/guide.html");
@@ -63,6 +70,8 @@ test.describe("guide navigation", () => {
     const article = page.locator("#guide-unifit .guide-doc");
     const reading = page.locator("#guideReadingSettings");
     await expect(reading.getByRole("radio", { name: "Large" })).toBeVisible();
+    await expectReadingOptionSpacing(reading.getByRole("group", { name: "Text size" }), [4, 4]);
+    await expectReadingOptionSpacing(reading.getByRole("group", { name: "Article width" }), [4]);
     await expect(article).toHaveCSS("width", "656px");
     await reading.getByRole("radio", { name: "Large" }).check();
     await reading.getByRole("radio", { name: "Wide" }).check();
@@ -83,6 +92,7 @@ test.describe("guide navigation", () => {
     await expect(mobileReading).toHaveAttribute("aria-expanded", "true");
     await expect(reading.getByRole("radio", { name: "Large" })).toBeChecked();
     await expect(reading.getByRole("group", { name: "Article width" })).toBeHidden();
+    await expectReadingOptionSpacing(reading.getByRole("group", { name: "Text size" }), [4, 4]);
     await reading.getByRole("radio", { name: "Small" }).check();
     await expect(article).toHaveCSS("font-size", "14px");
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);

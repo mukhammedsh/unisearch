@@ -20,6 +20,7 @@ for (const [layout, viewport, colorScheme] of [
     const currentUrl = page.url();
     await expect(footerLink).toHaveCSS("text-decoration-line", "none");
     await expect(footerSettings).toHaveCSS("text-decoration-line", "none");
+    await expect.poll(async () => (await footerSettings.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(24);
     if (layout === "desktop") await footerSettings.press("Enter");
     else await footerSettings.click();
     await expect(page).toHaveURL(currentUrl);
