@@ -29,7 +29,7 @@
     display: none;
   }
 
-  .footer-legal-links a {
+  .footer-legal-links :is(a, .footer-settings-trigger) {
     display: inline-flex;
     align-items: center;
     padding: var(--space-1) 0;

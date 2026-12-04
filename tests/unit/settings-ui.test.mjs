@@ -45,6 +45,15 @@ class FakeElement extends global.HTMLElement {
   getClientRects() { return [{}]; }
 }
 
+const navigationNodes = () => ({
+  "#settingsList": Object.assign(new FakeElement(), { querySelectorAll: () => [] }),
+  "#settingsMenu": Object.assign(new FakeElement(), { querySelectorAll: () => [] }),
+  "#settingsTitle": new FakeElement(),
+  "#settingsBackBtn": new FakeElement(),
+});
+
+window.history = { state: null };
+
 test("settings modal synchronizes controls, persists changes, and closes accessibly", async () => {
   const localValues = {};
   global.localStorage = window.localStorage = {
@@ -73,7 +82,8 @@ test("settings modal synchronizes controls, persists changes, and closes accessi
   const theme = new FakeElement({ tagName: "SELECT", theme: true });
   const settingsInputs = [recent, newTab, currency, display];
   const themeInputs = [theme];
-  modal.querySelector = () => null;
+  const navigation = navigationNodes();
+  modal.querySelector = (selector) => navigation[selector] || null;
   modal.querySelectorAll = (selector) => {
     if (selector === "[data-setting-input]") return settingsInputs;
     if (selector === "[data-setting-order]") return [];
@@ -98,7 +108,7 @@ test("settings modal synchronizes controls, persists changes, and closes accessi
   };
   window.addEventListener = (type, handler) => { windowHandlers[type] = handler; };
   window.dispatchEvent = (event) => { dispatched.push(event); };
-  window.matchMedia = () => ({ matches: true });
+  window.matchMedia = (query) => ({ matches: !query.includes("max-width"), addEventListener() {} });
   window.setTimeout = (callback) => { callback(); return 1; };
   global.CustomEvent = class CustomEvent {
     constructor(type, options = {}) { this.type = type; this.detail = options.detail; }
@@ -197,9 +207,10 @@ test("settings modal displays and reactively updates currency rate status in use
   statusEl.removeAttribute = (name) => { delete statusEl.attrs[name]; };
   const currency = new FakeElement({ tagName: "SELECT", settingKey: "preferred_currency" });
   const settingsInputs = [currency];
+  const navigation = navigationNodes();
   modal.querySelector = (selector) => {
     if (selector === "#currencyRatesStatus") return statusEl;
-    return null;
+    return navigation[selector] || null;
   };
   modal.querySelectorAll = (selector) => {
     if (selector === "[data-setting-input]") return settingsInputs;
@@ -239,7 +250,7 @@ test("settings modal displays and reactively updates currency rate status in use
       for (const handler of handlers) handler(event);
     }
   };
-  window.matchMedia = () => ({ matches: true });
+  window.matchMedia = (query) => ({ matches: !query.includes("max-width"), addEventListener() {} });
   window.setTimeout = (callback) => { callback(); return 1; };
   global.CustomEvent = class CustomEvent {
     constructor(type, options = {}) { this.type = type; this.detail = options.detail; }
@@ -355,7 +366,8 @@ test("settings modal updates price preview, clears recent history, launches tour
     settingsStartTourBtn: startTourBtn,
     settingsResetBtn: resetBtn,
   };
-  modal.querySelector = (selector) => byId[selector.replace(/^#/, "")] || null;
+  const navigation = navigationNodes();
+  modal.querySelector = (selector) => navigation[selector] || byId[selector.replace(/^#/, "")] || null;
   modal.querySelectorAll = (selector) => {
     if (selector === "[data-setting-input]") return [currency, display];
     if (selector === "[data-theme-input]") return [theme];
@@ -380,7 +392,7 @@ test("settings modal updates price preview, clears recent history, launches tour
   };
   window.addEventListener = () => {};
   window.dispatchEvent = (event) => { dispatched.push(event); };
-  window.matchMedia = () => ({ matches: true });
+  window.matchMedia = (query) => ({ matches: !query.includes("max-width"), addEventListener() {} });
   window.setTimeout = (callback) => { callback(); return 1; };
   global.CustomEvent = class CustomEvent {
     constructor(type, options = {}) { this.type = type; this.detail = options.detail; }

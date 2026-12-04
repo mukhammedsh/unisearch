@@ -178,7 +178,6 @@
   "profile.option.study_mode_any": "Any (All formats)",
   "profile.option.study_mode_oncampus": "On-campus (Live)",
   "profile.option.study_mode_online": "Online / Distance",
-  "profile.overview.catalog": "Universities",
   "profile.overview.empty.basics": "Level, subject, and interests",
   "profile.overview.empty.languages": "Languages, levels, and certificates",
   "profile.overview.empty.preferences": "Yearly budget",
@@ -188,7 +187,6 @@
     "one": "{count} more result",
     "other": "{count} more results"
   },
-  "profile.overview.results": "Back to results",
   "profile.overview.specific": "For specific universities",
   "profile.overview.storage": "Profile data is stored on this device.",
   "profile.overview.study": "Study",

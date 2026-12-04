@@ -22,6 +22,7 @@ import {
 import { normalizeProgramFilterLevel, normalizeProgramFilterMajor } from "./pages/university/program-filters.js";
 import {
   ACCESSIBILITY_SETTING_KEYS,
+  GUIDE_READING_SETTING_KEYS,
   SETTINGS_DEFINITIONS,
   SETTING_PREFERRED_CURRENCY,
   getCurrencyDisplayModeSetting,
@@ -368,10 +369,11 @@ export async function applyUserDataBackup(backup) {
   }
   if (settings !== null) {
     const importedKeys = new Set(settings.map(({ key }) => key));
-    const retainedAccessibility = readSettingsArray().filter(({ key }) =>
-      ACCESSIBILITY_SETTING_KEYS.includes(key) && !importedKeys.has(key)
+    const optionalKeys = new Set([...ACCESSIBILITY_SETTING_KEYS, ...GUIDE_READING_SETTING_KEYS]);
+    const retainedPreferences = readSettingsArray().filter(({ key }) =>
+      optionalKeys.has(key) && !importedKeys.has(key)
     );
-    const saved = writeSettingsArray([...settings, ...retainedAccessibility]);
+    const saved = writeSettingsArray([...settings, ...retainedPreferences]);
     const preferredCurrency = getPreferredCurrencySetting();
     const displayMode = getCurrencyDisplayModeSetting();
     safeLocalStorage.set("unisearch_preferred_currency", preferredCurrency);

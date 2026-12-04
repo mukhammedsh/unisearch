@@ -12,6 +12,13 @@ export const SETTING_CURRENCY_DISPLAY = "currency_display_mode";
 export const SETTING_REDUCED_MOTION = "reduced_motion";
 export const SETTING_MORE_CONTRAST = "more_contrast";
 export const SETTING_UNDERLINE_LINKS = "underline_links";
+export const SETTING_GUIDE_TEXT_SIZE = "guide_text_size";
+export const SETTING_GUIDE_ARTICLE_WIDTH = "guide_article_width";
+export const GUIDE_READING_SETTING_KEYS = [SETTING_GUIDE_TEXT_SIZE, SETTING_GUIDE_ARTICLE_WIDTH];
+const LEGACY_GUIDE_READING_KEYS = new Map([
+  [SETTING_GUIDE_TEXT_SIZE, "unisearch_guide_textSize"],
+  [SETTING_GUIDE_ARTICLE_WIDTH, "unisearch_guide_articleWidth"],
+]);
 export const ACCESSIBILITY_SETTING_KEYS = [
   SETTING_REDUCED_MOTION,
   SETTING_MORE_CONTRAST,
@@ -20,6 +27,18 @@ export const ACCESSIBILITY_SETTING_KEYS = [
 const DEFAULT_COVER_PRIORITY = Object.freeze(["photo", "map", "video"]);
 
 export const SETTINGS_DEFINITIONS = [
+  {
+    key: SETTING_GUIDE_TEXT_SIZE,
+    type: "select",
+    defaultValue: "standard",
+    options: ["small", "standard", "large"],
+  },
+  {
+    key: SETTING_GUIDE_ARTICLE_WIDTH,
+    type: "select",
+    defaultValue: "standard",
+    options: ["standard", "wide"],
+  },
   {
     key: SETTING_REDUCED_MOTION,
     type: "select",
@@ -124,6 +143,11 @@ function getRawSettingsMap() {
     if (!key) return;
     byKey.set(key, row?.value);
   });
+  for (const [key, legacyKey] of LEGACY_GUIDE_READING_KEYS) {
+    if (byKey.has(key)) continue;
+    const legacyValue = safeLocalStorage.get(legacyKey);
+    if (legacyValue) byKey.set(key, legacyValue);
+  }
   return byKey;
 }
 
@@ -148,7 +172,9 @@ export function writeSettingsArray(settings) {
       ? normalizeSettingValue(definition, byKey.get(definition.key))
       : definition.defaultValue,
   }));
-  return safeLocalStorage.setJson(SETTINGS_CACHE_KEY, normalized) ? normalized : readSettingsArray();
+  if (!safeLocalStorage.setJson(SETTINGS_CACHE_KEY, normalized)) return readSettingsArray();
+  for (const legacyKey of LEGACY_GUIDE_READING_KEYS.values()) safeLocalStorage.remove(legacyKey);
+  return normalized;
 }
 
 /**
@@ -245,6 +271,8 @@ export function getCurrencyDisplayModeSetting() {
 export function resetSettingsToDefaults() {
   safeLocalStorage.remove(SETTINGS_CACHE_KEY);
   safeLocalStorage.remove("unisearch_preferred_currency");
+  safeLocalStorage.remove("unisearch_guide_visited_v1");
+  for (const legacyKey of LEGACY_GUIDE_READING_KEYS.values()) safeLocalStorage.remove(legacyKey);
   const defaults = writeSettingsArray([]);
   const preferredCurrency = getPreferredCurrencySetting();
   const displayMode = getCurrencyDisplayModeSetting();

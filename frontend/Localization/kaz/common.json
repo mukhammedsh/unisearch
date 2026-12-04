@@ -200,7 +200,7 @@
   "ranking.source_tooltip_unranked": "Орын жоқ ({source}) · Тексерілген күні: {verified_at}",
   "settings.accessibility.contrast": "Контраст",
   "settings.accessibility.contrast_standard": "Қалыпты",
-  "settings.accessibility.footer": "Қолжетімділік",
+  "settings.accessibility.footer": "Қолжетімділік параметрлері",
   "settings.accessibility.more": "Жоғары контраст",
   "settings.accessibility.motion": "Қозғалыс",
   "settings.accessibility.motion_standard": "Қалыпты",

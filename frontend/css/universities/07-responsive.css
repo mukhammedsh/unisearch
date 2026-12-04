@@ -258,6 +258,10 @@
     padding-bottom: var(--space-4);
   }
 
+  .u-filter-dialog .u-unifit-preferences {
+    --preferences-row-inset: var(--space-4);
+  }
+
   .u-filter-title {
     flex-shrink: 0;
     position: sticky;

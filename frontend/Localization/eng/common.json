@@ -200,7 +200,7 @@
   "ranking.source_tooltip_unranked": "No position in {source} · Checked: {verified_at}",
   "settings.accessibility.contrast": "Contrast",
   "settings.accessibility.contrast_standard": "Standard",
-  "settings.accessibility.footer": "Accessibility",
+  "settings.accessibility.footer": "Accessibility settings",
   "settings.accessibility.more": "Higher contrast",
   "settings.accessibility.motion": "Motion",
   "settings.accessibility.motion_standard": "Standard",

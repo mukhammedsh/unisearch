@@ -23,6 +23,8 @@ import {
 import {
   SETTINGS_CACHE_KEY,
   SETTING_CURRENCY_DISPLAY,
+  SETTING_GUIDE_ARTICLE_WIDTH,
+  SETTING_GUIDE_TEXT_SIZE,
   SETTING_OPEN_UNIVERSITIES_NEW_TAB,
   SETTING_PREFERRED_CURRENCY,
   SETTING_REDUCED_MOTION,
@@ -185,9 +187,14 @@ describe("data-transfer.js", () => {
     assert.ok(dispatchedEvents.some((e) => e.type === "currencyChanged"));
   });
 
-  test("old backups preserve local accessibility preferences", async () => {
-    setSettingValue(SETTING_REDUCED_MOTION, "reduce");
+  test("old backups preserve local accessibility and Guide reading preferences", async () => {
+    mockStorage[SETTINGS_CACHE_KEY] = JSON.stringify([{ key: SETTING_REDUCED_MOTION, value: "reduce" }]);
+    mockStorage.unisearch_guide_textSize = "large";
+    mockStorage.unisearch_guide_articleWidth = "wide";
     const backup = buildUserDataBackup();
+    const settings = new Map(backup.data.settings.map(({ key, value }) => [key, value]));
+    assert.equal(settings.get(SETTING_GUIDE_TEXT_SIZE), "large");
+    assert.equal(settings.get(SETTING_GUIDE_ARTICLE_WIDTH), "wide");
     const raw = JSON.stringify({
       ...backup,
       data: { ...backup.data, settings: [{ key: SETTING_PREFERRED_CURRENCY, value: "EUR" }] },
@@ -197,6 +204,10 @@ describe("data-transfer.js", () => {
     await applyUserDataBackup(parsed.backup);
     assert.equal(getPreferredCurrencySetting(), "EUR");
     assert.equal(getSettingValue(SETTING_REDUCED_MOTION), "reduce");
+    assert.equal(getSettingValue(SETTING_GUIDE_TEXT_SIZE), "large");
+    assert.equal(getSettingValue(SETTING_GUIDE_ARTICLE_WIDTH), "wide");
+    assert.equal(mockStorage.unisearch_guide_textSize, undefined);
+    assert.equal(mockStorage.unisearch_guide_articleWidth, undefined);
   });
 
   test("clearAllDeviceData erases profile, lists, choices, filters, settings, and theme", () => {
@@ -210,6 +221,8 @@ describe("data-transfer.js", () => {
     setSettingValue(SETTING_CURRENCY_DISPLAY, "both");
     setSettingValue(SETTING_OPEN_UNIVERSITIES_NEW_TAB, true);
     mockStorage.unisearch_theme = "dark";
+    setSettingValue(SETTING_GUIDE_TEXT_SIZE, "large");
+    mockStorage.unisearch_guide_articleWidth = "wide";
     dispatchedEvents = [];
 
     clearAllDeviceData();
@@ -223,6 +236,9 @@ describe("data-transfer.js", () => {
     assert.equal(getCurrencyDisplayModeSetting(), "preferred");
     assert.equal(shouldOpenUniversitiesInNewTab(), false);
     assert.equal(mockStorage.unisearch_theme, "system");
+    assert.equal(getSettingValue(SETTING_GUIDE_TEXT_SIZE), "standard");
+    assert.equal(getSettingValue(SETTING_GUIDE_ARTICLE_WIDTH), "standard");
+    assert.equal(mockStorage.unisearch_guide_articleWidth, undefined);
     assert.ok(dispatchedEvents.some((e) => e.type === "unisearch:data-cleared"));
   });
 });

@@ -55,6 +55,7 @@
   --leading-loose: 1.7;
   --accent: #0F5C6E;
   --accent-text: #0B4A59;
+  --link-visited: #5E4387;
   --accent-strong: #0A4352;
   --accent-press: #083945;
   --accent-soft: color-mix(in oklab, var(--accent) 12%, transparent);
@@ -219,6 +220,7 @@
 :root[data-theme="dark"] {
   --accent: #1F7A8C;
   --accent-text: #67C5D6;
+  --link-visited: #B7A4E0;
   --accent-strong: #227F91;
   --accent-press: #165D6B;
   --interaction-hover-text: var(--text);
@@ -723,17 +725,16 @@ a {
   outline-offset: 2px;
 }
 
-:is(.guide-doc, .about-accessibility) :is(p, li) a,
-[data-underline-links] :is(
-  a.overview-summary__link,
-  a.u-unifit-context__link,
-  .about-contact-item a,
-  .footer-legal-links a,
-  .footer-attribution a,
-  .settings-attribution a,
-  .d-facts-sources a
-) {
+:is(.guide-doc, .about-accessibility) :is(p, li) a {
   text-decoration: underline;
+  text-underline-offset: 0.16em;
+}
+
+[data-underline-links] :is(
+  a[href]:not(:where(.ui-btn, .bottom-nav__link, [role="button"], [role="option"], [role="tab"])),
+  .footer-settings-trigger
+) {
+  text-decoration-line: underline;
   text-underline-offset: 0.16em;
 }
 
@@ -785,7 +786,14 @@ a {
 }
 
 .ui-input[type="number"] {
+  appearance: textfield;
   font-variant-numeric: tabular-nums;
+}
+
+.ui-input[type="number"]::-webkit-inner-spin-button,
+.ui-input[type="number"]::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
 }
 
 .ui-input::placeholder {

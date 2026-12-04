@@ -251,6 +251,7 @@
             </select>
           </div>
 
+          <div id="unifitPreferences" class="u-unifit-preferences" hidden>
           <details id="unifitPreferencesPanel" class="u-unifit-prefs motion-disclosure">
             <summary class="u-unifit-prefs__summary">
               <span class="u-unifit-prefs__label">
@@ -346,6 +347,12 @@
             </div>
             </div>
           </details>
+          <button id="unifitPreferencesHelp" class="ui-btn ui-btn--sm ui-btn--icon ui-btn--ghost u-unifit-preferences__help"
+                  type="button" aria-haspopup="dialog"
+                  aria-label="How to use UniFit preferences" data-i18n-aria-label="universities.unifit.prefs_help">
+            <span data-heroicon="question-mark-circle" data-icon-size="16" aria-hidden="true"></span>
+          </button>
+          </div>
 
           <div class="u-filter-footer" role="group" aria-label="Filter actions" data-i18n-aria-label="universities.filter.actions">
             <button id="mobileResetFilters" class="ui-btn ui-btn--lg u-filter-footer__reset" type="button" data-i18n="universities.reset">Reset</button>

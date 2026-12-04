@@ -60,11 +60,13 @@ The hosted app at [unisearch.web.app](https://unisearch.web.app/) is the primary
 
 - **Read MIT in your language:** All 191 catalogued study options have source-linked overviews in English, Russian and Kazakh, including internal/intermediate awards. Transfer dates retain their applicant restrictions; undergraduate funding shows CSS Profile/IDOC documents, priority dates and international instructions before full source records. FAFSA retains its domestic federal-aid eligibility condition. A degree without an established standalone application shows its official next step rather than an unusable selector.
 - **Make it yours:** Choose English, Russian, or Kazakh, and use the system, light, or dark theme. Admissions text for MIT, Imperial College London, Stanford University and Nazarbayev University is translated; official quotations, qualification and test tables, and course and module titles stay in their original language.
-- **Learn the terms:** The [Guide](frontend/guide.html) explains admissions requirements, exams, UniFit, minimum requirements match, and comparisons.
+- **Learn the terms:** The [Guide](frontend/guide.html) explains admissions requirements, exams, UniFit, minimum requirements match, and comparisons. Search the Guide from its header to find and open a topic in your reading language.
 
 You do not need to complete a profile to browse the catalog or read university pages.
 
 UniFit may show a dismissible note about the profile evidence available for ranking. The note does not block sorting or require exam results. Whether a particular published minimum is met is checked separately for the chosen application path.
+
+The first time you choose UniFit sorting, a short tour highlights the preference sliders. Select the question mark in the UniFit preferences row to reopen it anytime.
 
 ## How to read estimates
 
@@ -79,9 +81,9 @@ On reviewed pages, browse a program and choose its actual application path to re
 
 Profiles, favorites, and saved choices are stored in your browser. Profile data is sent to the API when needed for personalized calculations. UniSearch currently has no account login or cross-device profile sync. Read the [Privacy Policy](frontend/privacy.html) for details.
 
-All profile fields are optional. Start with a subject, study level and annual budget. The profile study level fills the catalog's level filter, where you can change or clear it; a changed profile level fills it again. Choose grant or paid places with the catalog's Funding filter. Monetary inputs accept spaces between digit groups. Use the budget's currency control to open Settings; changing currency converts the saved budget without saving unrelated profile drafts.
+All profile fields are optional. Start with a subject, study level and annual budget. The profile study level fills the catalog's level filter, where you can change or clear it; a changed profile level fills it again. Choose grant or paid places with the catalog's Funding filter. Monetary inputs accept spaces between digit groups. Use the budget's currency control to open Settings. On phones, open Language & region to change currency. Changing currency converts the saved budget without saving unrelated profile drafts.
 
-Open a section from the profile overview to view or edit its answers. The overview shows the saved budget and indicates when more exam results are available in the editor. On wider screens the overview stays beside the editor. Save changes in the active editor, or choose what to do with the draft before switching sections. Use the question mark beside Budget and funding, Grades and exams, or Languages to open the relevant guide article. The UniFit guide is also linked beside the UniFit sort in the catalog.
+Open a section from the profile overview to view or edit its answers. The overview shows the saved budget and indicates when more exam results are available in the editor. On wider screens the section list stays in the sidebar beside the editor. On smaller screens, use the back arrow in the section header to return to the overview. Save changes in the active editor, or choose what to do with the draft before switching sections. Use the question mark beside Budget and funding, Grades and exams, or Languages to open the relevant guide article. The UniFit guide is also linked beside the UniFit sort in the catalog.
 
 Use Add or Enter in a score editor to add a report to the profile draft, then Save to keep it on this device. Unadded reports survive interface-language changes and must be added or cleared before Save or Save and close. Clear draft abandons only the editor; Discard changes abandons all unsaved profile edits. Reset requires confirmation and is available on desktop and phones. Saving a general profile preserves university-specific choices saved in another tab; simultaneous edits to the same general profile fields use the last saved values.
 

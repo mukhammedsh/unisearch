@@ -52,30 +52,70 @@
           <p class="guide-hero__lead" data-i18n="guide.hub_intro">How to find and compare universities, read admission requirements, and enter exam results.</p>
         </section>
         <a class="guide-back" href="index.html" data-route="home"><span class="guide-back__icon" data-heroicon="arrow-left" data-icon-size="14"></span><span class="guide-back__label" data-i18n="guide.back">Back</span></a>
+        <button class="ui-btn ui-btn--ghost guide-contents-toggle" type="button" id="guideContentsToggle" aria-expanded="true" aria-controls="guideNav" aria-label="Contents" data-i18n-aria-label="guide.contents">
+          <span data-heroicon="bars-3-bottom-left" data-icon-size="20" aria-hidden="true"></span>
+          <span class="guide-contents-title" data-i18n="guide.contents">Contents</span>
+        </button>
         <div class="guide-mobile-nav-shell" id="guideNavHome">
           <nav class="guide-nav" id="guideNav" aria-label="User guide navigation" data-i18n-aria-label="guide.nav_aria">
           <div class="guide-nav-group" data-guide-group="unifit">
-            <h2 class="guide-nav-title" data-i18n="guide.group.discovery">Discovery &amp; comparison</h2>
-            <a href="#guide-start" aria-current="page" data-i18n="guide.start.nav">Getting started</a>
-            <a href="#guide-unifit" data-ai-template="{fit}">UniFit</a>
-            <a href="#guide-ml" data-i18n="guide.nav.interests">Interests</a>
-            <a href="#guide-unichance" data-ai-template="{chance}">minimum requirements match</a>
-            <a href="#guide-comparison" data-i18n="guide.nav.comparison">Comparison</a>
-            <a href="#guide-tags" data-i18n="guide.nav.tags">Catalog badges</a>
+            <h2 class="guide-nav-title">
+              <button class="ui-btn ui-btn--ghost guide-nav-group__toggle" type="button" aria-expanded="true">
+                <span data-i18n="guide.group.discovery">Discovery &amp; comparison</span>
+                <span class="guide-nav-chevron" data-heroicon="chevron-down" data-icon-size="14" aria-hidden="true"></span>
+              </button>
+            </h2>
+            <div class="guide-nav-collapse" data-open="true">
+              <div class="guide-nav-collapse__inner">
+                <a href="#guide-start" aria-current="page" data-i18n="guide.start.nav">Getting started</a>
+                <a href="#guide-unifit" data-ai-template="{fit}">UniFit</a>
+                <a href="#guide-ml" data-i18n="guide.nav.interests">Interests</a>
+                <a href="#guide-unichance" data-ai-template="{chance}">minimum requirements match</a>
+                <a href="#guide-comparison" data-i18n="guide.nav.comparison">Comparison</a>
+                <a href="#guide-tags" data-i18n="guide.nav.tags">Catalog labels</a>
+              </div>
+            </div>
           </div>
           <div class="guide-nav-group" data-guide-group="admission">
-            <h2 class="guide-nav-title" data-i18n="guide.group.admission">Admission</h2>
-            <a href="#guide-admission" data-i18n="guide.nav.admission">Admission</a>
-            <a href="#guide-exam-basics" data-i18n="guide.nav.exam_basics">Checking requirements</a>
+            <h2 class="guide-nav-title">
+              <button class="ui-btn ui-btn--ghost guide-nav-group__toggle" type="button" aria-expanded="true">
+                <span data-i18n="guide.group.admission">Admission</span>
+                <span class="guide-nav-chevron" data-heroicon="chevron-down" data-icon-size="14" aria-hidden="true"></span>
+              </button>
+            </h2>
+            <div class="guide-nav-collapse" data-open="true">
+              <div class="guide-nav-collapse__inner">
+                <a href="#guide-admission" data-i18n="guide.nav.admission">Admission</a>
+                <a href="#guide-exam-basics" data-i18n="guide.nav.exam_basics">Checking requirements</a>
+              </div>
+            </div>
           </div>
           <div class="guide-nav-group" data-guide-group="exams">
-            <h2 class="guide-nav-title" data-i18n="guide.group.exams">Exams</h2>
-            <a href="#guide-academic-exams" data-i18n="guide.nav.academic_exams">Academic exams and grades</a>
-            <a href="#guide-language-exams" data-i18n="guide.nav.language_exams">Language Exams</a>
+            <h2 class="guide-nav-title">
+              <button class="ui-btn ui-btn--ghost guide-nav-group__toggle" type="button" aria-expanded="true">
+                <span data-i18n="guide.group.exams">Exams</span>
+                <span class="guide-nav-chevron" data-heroicon="chevron-down" data-icon-size="14" aria-hidden="true"></span>
+              </button>
+            </h2>
+            <div class="guide-nav-collapse" data-open="true">
+              <div class="guide-nav-collapse__inner">
+                <a href="#guide-academic-exams" data-i18n="guide.nav.academic_exams">Academic exams and grades</a>
+                <a href="#guide-language-exams" data-i18n="guide.nav.language_exams">Language Exams</a>
+              </div>
+            </div>
           </div>
           <div class="guide-nav-group" data-guide-group="glossary">
-            <h2 class="guide-nav-title" data-i18n="guide.group.glossary">Reference</h2>
-            <a href="#guide-glossary" data-i18n="guide.nav.glossary">Glossary</a>
+            <h2 class="guide-nav-title">
+              <button class="ui-btn ui-btn--ghost guide-nav-group__toggle" type="button" aria-expanded="true">
+                <span data-i18n="guide.group.glossary">Reference</span>
+                <span class="guide-nav-chevron" data-heroicon="chevron-down" data-icon-size="14" aria-hidden="true"></span>
+              </button>
+            </h2>
+            <div class="guide-nav-collapse" data-open="true">
+              <div class="guide-nav-collapse__inner">
+                <a href="#guide-glossary" data-i18n="guide.nav.glossary">Glossary</a>
+              </div>
+            </div>
           </div>
           </nav>
         </div>
@@ -92,6 +132,9 @@
         <button class="ui-btn ui-btn--icon ui-btn--on-bg guide-mobile-nav-toggle" id="guideMobileNavToggle" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="guideNavSheet" aria-label="Contents">
           <span data-heroicon="bars-3" data-icon-size="20"></span>
         </button>
+        <button class="ui-btn ui-btn--icon ui-btn--on-bg" id="guideMobileReadingToggle" type="button" aria-expanded="false" aria-controls="guideReadingSettings" aria-label="Reading settings" data-i18n-aria-label="guide.reading.title">
+          <span data-heroicon="adjustments-horizontal" data-icon-size="20" aria-hidden="true"></span>
+        </button>
       </div>
 
       <dialog class="ui-dialog ui-dialog--sheet guide-nav-sheet motion-top-layer" id="guideNavSheet" closedby="any" aria-labelledby="guideNavSheetTitle">
@@ -104,22 +147,39 @@
         <div class="ui-dialog__body guide-nav-sheet__body" id="guideNavSheetBody"></div>
       </dialog>
 
-      <div class="guide-content">
+      <details class="guide-reading-settings motion-disclosure" id="guideReadingSettings">
+        <summary class="ui-btn ui-btn--ghost" aria-label="Reading settings" data-i18n-aria-label="guide.reading.title">
+          <span data-heroicon="adjustments-horizontal" data-icon-size="20" aria-hidden="true"></span>
+          <span class="guide-reading-title" data-i18n="guide.reading.title">Reading settings</span>
+        </summary>
+        <fieldset>
+          <legend data-i18n="guide.reading.text_size">Text size</legend>
+          <label><input type="radio" name="textSize" value="small"> <span data-i18n="guide.reading.small">Small</span></label>
+          <label><input type="radio" name="textSize" value="standard" checked> <span data-i18n="guide.reading.standard">Standard</span></label>
+          <label><input type="radio" name="textSize" value="large"> <span data-i18n="guide.reading.large">Large</span></label>
+        </fieldset>
+        <fieldset class="guide-reading-width">
+          <legend data-i18n="guide.reading.width">Article width</legend>
+          <label><input type="radio" name="articleWidth" value="standard" checked> <span data-i18n="guide.reading.standard">Standard</span></label>
+          <label><input type="radio" name="articleWidth" value="wide"> <span data-i18n="guide.reading.wide">Wide</span></label>
+        </fieldset>
+      </details>
+      <div class="guide-content" id="guideContent" data-skip-target>
         <section id="guide-start" class="guide-section">
           <h2 data-i18n="guide.start.title">How to use UniSearch</h2>
           <div class="guide-doc">
             <p data-i18n="guide.start.intro">Browse UniSearch to find study programs, admission requirements, application deadlines, and costs. You can use the catalog without completing a profile.</p>
             <div class="guide-steps">
               <div class="guide-step-card">
-                <h3 data-i18n="guide.start.step1.title">1. Add your details in Profile</h3>
+                <h3 id="guide-start-profile" data-i18n="guide.start.step1.title">1. Add your details in Profile</h3>
                 <p data-i18n-html="guide.start.step1.desc">For personalized results, enter your study level and subject, annual budget, grade average, and <a href="guide.html#guide-academic-exams">exam results</a> such as IELTS, SAT, UNT, or NUET. Fill in the fields for which you have information.</p>
               </div>
               <div class="guide-step-card">
-                <h3 data-i18n="guide.start.step2.title">2. Set filters and select UniFit sorting</h3>
-                <p data-i18n-html="guide.start.step2.desc">Filters narrow the list. <a href="guide.html#guide-unifit">UniFit</a> orders it using your profile. <a href="guide.html#guide-tags">Card badges</a> show which minimums you meet, which results are missing, and whether the known cost fits your budget.</p>
+                <h3 id="guide-start-filters" data-i18n="guide.start.step2.title">2. Set filters and select UniFit sorting</h3>
+                <p data-i18n-html="guide.start.step2.desc">Filters narrow the list. <a href="guide.html#guide-unifit">UniFit</a> orders it using your profile. <a href="guide.html#guide-tags">Card labels</a> show which minimums you meet, which results are missing, and whether the known cost fits your budget.</p>
               </div>
               <div class="guide-step-card">
-                <h3 data-i18n="guide.start.step3.title">3. Review a university or compare two options</h3>
+                <h3 id="guide-start-compare" data-i18n="guide.start.step3.title">3. Review a university or compare two options</h3>
                 <p data-i18n="guide.start.step3.desc">Open a university page to check application requirements, deadlines, costs, and official sources. To review two universities side by side, select both on the Universities page.</p>
               </div>
             </div>
@@ -219,10 +279,10 @@ mlScore = clip((sim - 0.55) / 0.35, 0, 1)</pre>
         </section>
 
         <section id="guide-tags" class="guide-section">
-          <h2 data-i18n="guide.tags.title">What catalog badges mean</h2>
+          <h2 data-i18n="guide.tags.title">What catalog labels mean</h2>
           <div class="guide-doc">
-            <p data-i18n="guide.tags.intro">Badges summarize cost, funding, and admissions information on university cards. A missing badge can mean the condition does not apply or there is insufficient information.</p>
-            <p data-i18n="guide.tags.icons_note">Cards with reviewed data display some badges as icons. Point at or tap an icon to see what it means.</p>
+            <p data-i18n="guide.tags.intro">Labels summarize cost, funding, and admissions information on university cards. A missing label can mean the condition does not apply or there is insufficient information.</p>
+            <p data-i18n="guide.tags.icons_note">Cards with reviewed data display some labels as icons. Point at or tap an icon to see what it means.</p>
 
             <div class="guide-tags-group">
               <h3 id="guide-tags-standard" data-i18n="guide.tags.standard_title">Cost and admissions information</h3>
@@ -236,8 +296,8 @@ mlScore = clip((sim - 0.55) / 0.35, 0, 1)</pre>
             </div>
 
             <div class="guide-tags-group">
-              <h3 id="guide-tags-ai" data-i18n="guide.tags.ai_title">Profile-based badges</h3>
-              <p class="guide-tags-note" data-i18n-html="guide.tags.ai_note">These badges appear when you sort with <a href="guide.html#guide-unifit">UniFit</a>. They depend on the information in your profile.</p>
+              <h3 id="guide-tags-ai" data-i18n="guide.tags.ai_title">Profile-based labels</h3>
+              <p class="guide-tags-note" data-i18n-html="guide.tags.ai_note">These labels appear when you sort with <a href="guide.html#guide-unifit">UniFit</a>. They depend on the information in your profile.</p>
               <ul class="guide-list">
                 <li data-i18n-html="guide.tags.ai.conditional">“Exam result needed” means UniSearch needs <a href="guide.html#guide-unifit-missing-results">a result in your profile</a> to check a minimum score.</li>
                 <li data-i18n="guide.tags.ai.your_vibe">“Your Vibe” indicates a very close match to the preferences you set.</li>

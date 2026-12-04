@@ -511,7 +511,8 @@ test("shared .ui-switch controls unify size, label-left order, full-row clickabi
   await expect(page.locator("#settingsModal")).toHaveAttribute("open", "");
   // Measure after the shared top-layer entrance (a short scale-up) has settled.
   await expect.poll(() => page.locator("#settingsModal").evaluate((node) => node.getAnimations().length)).toBe(0);
-  const settingsRow = page.locator(".settings-row--switch").first();
+  await page.locator('[data-settings-section="accessibility"]').click();
+  const settingsRow = page.locator(".settings-row--switch:visible").first();
   const settingsLabel = settingsRow.locator(".settings-switch");
   const settingsTitle = settingsRow.locator(".settings-copy__title");
   const settingsSwitch = settingsRow.locator("input.ui-switch");
@@ -521,7 +522,7 @@ test("shared .ui-switch controls unify size, label-left order, full-row clickabi
     return { width: Math.round(rect.width), height: Math.round(rect.height) };
   })).toEqual({ width: 36, height: 20 });
 
-  const selectTitleBox = await page.locator(".settings-row .settings-copy h4").first().boundingBox();
+  const selectTitleBox = await page.locator("#settingReducedMotionLabel").boundingBox();
   const switchTitleBox = await settingsTitle.boundingBox();
   expect(Math.abs(selectTitleBox.x - switchTitleBox.x)).toBeLessThanOrEqual(1);
 
@@ -611,7 +612,7 @@ test("shared .ui-btn and .ui-segmented primitives unify heights and radii across
     };
   }));
   expect(profileMetrics).toEqual([
-    { height: 44, radius: "12px" },
+    { height: 40, radius: "12px" },
     { height: 44, radius: "12px" },
   ]);
   await page.locator("#saveProfileBtn").click();

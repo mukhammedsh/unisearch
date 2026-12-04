@@ -252,6 +252,7 @@ test("opens universities directly in Video mode when cover priority puts video f
 
   // Open Settings and move Video to priority #1 via the reorderable priority list.
   await page.locator("#settingsBtn").click();
+  await page.locator('[data-settings-section="browsing"]').click();
   const priorityList = page.locator("#settingCoverPriority");
   await expect(priorityList).toBeVisible();
   const videoRow = priorityList.locator('.settings-priority-item[data-order-value="video"]');

@@ -2,6 +2,44 @@ const { test, expect } = require("./helpers/coverage-test.cjs");
 const { markTourAsSeen } = require("./helpers/personas");
 const { openProfileTab, selectors } = require("./helpers/selectors");
 
+test.describe("Compact profile controls on touchscreens", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test("help icons stay compact and scores keep native numeric editing", async ({ page }) => {
+    await page.goto("/profile.html?lang=eng");
+    await openProfileTab(page, "scores");
+
+    const help = page.getByRole("button", { name: "How GPA works here" });
+    const guide = page.getByRole("link", { name: "Which grades and exams are supported" });
+    await expect(help).toHaveCSS("width", "32px");
+    await expect(guide).toHaveCSS("width", "32px");
+    await expect(help).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+
+    const box = await help.boundingBox();
+    await page.touchscreen.tap(box.x - 4, box.y + box.height / 2);
+    await expect(help).toHaveAttribute("aria-expanded", "true");
+    await page.keyboard.press("Escape");
+    await expect(help).toHaveAttribute("aria-expanded", "false");
+
+    // Some WebKit touch clicks report a mouse pointer type.
+    await help.dispatchEvent("pointerdown", { pointerType: "touch" });
+    await help.dispatchEvent("click", { pointerType: "mouse", detail: 1 });
+    await expect(help).toHaveAttribute("aria-expanded", "true");
+    await page.keyboard.press("Escape");
+
+    const gpa = page.locator("#gpaInput");
+    const score = page.locator("#examScoreInput");
+    for (const field of [gpa, score]) {
+      await expect(field).toHaveAttribute("type", "number");
+      await expect(field).toHaveAttribute("inputmode", "decimal");
+      await expect(field).toHaveCSS("appearance", "textfield");
+    }
+    await gpa.fill("3.82");
+    await gpa.press("ArrowUp");
+    await expect(gpa).toHaveValue("3.83");
+  });
+});
+
 test.describe("Profile page icons and navigation", () => {
   test("top back button protects unsaved changes", async ({ page }) => {
     await markTourAsSeen(page);
@@ -15,8 +53,8 @@ test.describe("Profile page icons and navigation", () => {
     await markTourAsSeen(page);
     await page.goto("/profile.html");
 
-    // Verify back and save buttons do not have icons (clean text buttons)
-    expect(await page.locator("#profileCloseBtn svg").count()).toBe(0);
+    // Verify back button uses a left arrow icon and save button stays clean text
+    expect(await page.locator("#profileCloseBtn svg").count()).toBe(1);
     expect(await page.locator("#saveProfileBtn svg").count()).toBe(0);
 
     // Switch to scores tab to verify compact GPA block (tooltip sits by the hint, not the title)
@@ -66,6 +104,7 @@ test.describe("Profile page icons and navigation", () => {
     // Verify we are on profile page
     await expect(page).toHaveURL(/profile/);
     await expect(page.locator(selectors.profileModal)).toBeVisible();
+    await expect(page.locator(selectors.profileCloseBtn)).toHaveAccessibleName("Back");
 
     // Click back button
     await page.click(selectors.profileCloseBtn);
@@ -99,6 +138,7 @@ test.describe("Profile page icons and navigation", () => {
     await page.goto("/profile.html");
 
     await expect(page.locator(selectors.profileModal)).toBeVisible();
+    await expect(page.locator(selectors.profileCloseBtn)).toHaveAccessibleName("Back");
     await page.click(selectors.profileCloseBtn);
 
     // Fallback should be the root catalog route.

@@ -2,6 +2,7 @@ import { addFooterProductLinks, loadGlobalLayout, renderErrorScreen } from "./co
 import { wakeBackend } from "./components/backend-wake.js";
 import { syncBottomNav } from "./components/bottom-nav.js";
 import { classifyError, initNetworkStatusMonitor } from "./components/network-status.js";
+import { isSettingsHistoryNavigation } from "./components/settings-navigation.js";
 import { API_BASE, aiName, bindImageFallbacks, initTheme, ensureExamConfig, ensureLanguageConfig, ensureCityDatabase, initGlobalApiLoadingIndicator, frontendStaticAsset, prefersReducedMotion } from "./utils.js";
 import { applyTranslations, ensureNamespaces, getCurrentLanguage, initI18n, namespacesForPage } from "./i18n.js";
 import { hydrateHeroIcons } from "./icons.js";
@@ -284,22 +285,48 @@ function syncNavbarSearchVisibility(ctx) {
   }
 }
 
+/**
+ * Resolves the keyboard skip-link destination inside the active `<main>`.
+ * Prefers a visible `[data-skip-target]` (such as the Guide article column)
+ * so keyboard users bypass page-level sidebars, falling back to `<main>` when
+ * that target is hidden (for example in the mobile Guide hub view).
+ * @param {HTMLElement | null} main
+ * @returns {HTMLElement | null}
+ */
+function resolveSkipLinkTarget(main) {
+  if (!main) return null;
+  const preferred = main.querySelector("[data-skip-target]");
+  if (preferred instanceof HTMLElement && preferred.getClientRects().length > 0) {
+    return preferred;
+  }
+  return main;
+}
+
 function syncSkipLinkTarget() {
   const skipLink = document.querySelector(".skip-link");
   const main = getActiveMain();
   if (!skipLink || !main) return;
 
+  const preferred = main.querySelector("[data-skip-target]");
+  if (preferred instanceof HTMLElement) {
+    if (!preferred.id) preferred.id = "skipTarget";
+    preferred.setAttribute("tabindex", "-1");
+  }
+
   if (!main.id) main.id = "mainContent";
   main.setAttribute("tabindex", "-1");
-  skipLink.setAttribute("href", `#${main.id}`);
+
+  const initialTarget = resolveSkipLinkTarget(main);
+  skipLink.setAttribute("href", `#${initialTarget?.id || main.id}`);
   if (skipLink.dataset.bound !== "1") {
     skipLink.dataset.bound = "1";
     skipLink.addEventListener("click", (event) => {
       event.preventDefault();
-      const targetId = String(skipLink.getAttribute("href") || "").replace(/^#/, "");
-      const target = document.getElementById(targetId) || getActiveMain();
-      target?.focus({ preventScroll: true });
-      target?.scrollIntoView({ block: "start" });
+      const target = resolveSkipLinkTarget(getActiveMain());
+      if (!target) return;
+      if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: "start" });
     });
   }
 }
@@ -990,7 +1017,7 @@ function installClientRouter() {
   window.addEventListener("popstate", (event) => {
     const targetHistoryIndex = Number.isInteger(event.state?.appRouteHistoryIndex) ? event.state.appRouteHistoryIndex : null;
     if (targetHistoryIndex === activeAppRouteHistoryIndex) {
-      if (window.location.href === lastLoadedAppRouteUrl) return;
+      if (window.location.href === lastLoadedAppRouteUrl || isSettingsHistoryNavigation(event.state)) return;
       const prevUrl = safeParseUrl(lastLoadedAppRouteUrl);
       if (
         prevUrl

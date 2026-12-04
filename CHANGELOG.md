@@ -2,6 +2,46 @@
 
 All notable changes to UniSearch are documented here.
 
+## 10.11.5 (2026-12-04) - Settings navigation
+
+### Added
+- Search Guide topics in English, Russian, or Kazakh and jump straight to the matching section.
+- Jump to subsections from the Guide contents and choose a text size and article width.
+- Collapse and expand Guide contents categories and article subsections with smooth animations, auto-opening closed branches on navigation while keeping them manually closable, and mark visited sections and links with a distinct visited color.
+- Add copyable link buttons beside article headings and a See also block of related articles at the end of each Guide section.
+- Highlight UniFit preferences with a one-step tour when someone first selects UniFit sorting. The question mark in the Preferences row can reopen it anytime.
+
+### Changed
+- Use clearer catalog card label wording across the catalog and Guide in English, Russian, and Kazakh.
+- Collapse the Guide contents and reading settings into compact buttons, and show the selected reading options more clearly.
+- Browse Settings by category on any screen. Phones and tablets show one screen at a time, and wider windows keep the category list beside the selected settings. Accessibility has a person-shaped icon.
+- Open accessibility settings directly from the footer on any page.
+- Match Profile to Settings with a tinted desktop sidebar, icons for all five profile sections, and a back arrow in the mobile editor header. Add space between desktop Settings categories.
+
+### Fixed
+- Move keyboard focus directly to the Guide article when activating the skip link instead of landing on the contents sidebar.
+- Smoothly transition Guide reading options and contents highlights while respecting reduced motion.
+- Keep Guide Back and Contents on one row with clear spacing below the title, and make the contents and reading controls easier to read.
+- Include Guide reading preferences in JSON backups, settings reset, and device data deletion.
+- Add a small gap between reading options so their highlights stay distinct.
+- Make the footer’s Accessibility settings button easier to click on desktop.
+- Highlight each Guide subsection while scrolling, including the last steps in short articles.
+- Reduce excess space above the content in Profile and Settings.
+- Place a left-aligned Back arrow button beside the Profile heading, keep its label consistently "Back", tighten the heading-to-description spacing, and align the mobile Additional details header.
+- Keep profile help buttons visible on touchscreens and narrow screens, and fix tap-to-open help in Safari.
+- Align profile calendar buttons in mobile date fields and preserve a large touch target.
+- Keep numeric fields visually consistent by hiding browser step buttons. Direct entry and keyboard stepping remain available.
+- Tighten the UniFit preferences tour and make its help button fit the Preferences row.
+- Explain how the preference sliders affect sorting when the UniFit tour opens with preferences already expanded.
+- Keep accessibility setting labels readable on phones when their dropdowns expand to full width.
+- Include the Accessibility settings button in the footer when underlining links.
+- Apply link underlining across UniSearch, including Guide contents, comparison links, and admission sources.
+- Scale headings, step cards, notes, formulas, and action buttons in Guide articles when changing the reading text size setting.
+- Open mobile Guide reading settings as a floating panel directly below the sticky section bar so it stays visible while scrolled, dismisses on outside tap or Escape, and no longer pushes article text down.
+- Support browser Back navigation between Guide articles on desktop and replace the mobile topic-list CSS arrow with a consistent chevron icon.
+- Fade the top and bottom edges of the Guide contents list while scrolling, keep active subsection titles on one line, extend the active highlight across the expand button, tighten spacing between collapsed sections, and keep the mobile Guide topic list free of active-section highlights.
+- Allow longer saved admission choice keys so selecting admission routes for universities with long identifiers (such as Cambridge, Oxford, or Manchester) no longer fails catalog and profile requests with HTTP 422.
+
 ## 10.11.4 (2026-12-02) - University discovery, video galleries, and interface improvements
 
 ### Added

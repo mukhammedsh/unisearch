@@ -24,6 +24,10 @@ export function bindProfileSections(els, { requestNavigationClose, listen, onSec
 
     const render = (focus = false, previousSection = "") => {
         const panel = findPanel(section || (wideLayout.matches ? "basics" : ""));
+        const heading = panel?.querySelector(".profile-section-head");
+        if (els.sectionBackBtn && heading && els.sectionBackBtn.parentElement !== heading) {
+            heading.prepend(els.sectionBackBtn);
+        }
         els.modal.dataset.profileView = panel ? "editor" : "overview";
         els.profileSectionNodes.forEach((node) => { node.hidden = node !== panel; });
         els.profileSectionTabs.forEach((button) => {
@@ -34,7 +38,7 @@ export function bindProfileSections(els, { requestNavigationClose, listen, onSec
         });
         if (!focus) return;
         const trigger = els.profileSectionTabs.find((button) => button.dataset.profileTab === previousSection);
-        const target = !section && trigger ? trigger : panel?.querySelector(".profile-section-title");
+        const target = !section && trigger ? trigger : heading?.querySelector(".profile-section-title");
         target?.focus({ preventScroll: true });
         window.scrollTo({ top: 0 });
     };

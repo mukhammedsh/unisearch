@@ -178,7 +178,6 @@
   "profile.option.study_mode_any": "Любой (все форматы)",
   "profile.option.study_mode_oncampus": "Очный (кампус)",
   "profile.option.study_mode_online": "Онлайн / дистанционно",
-  "profile.overview.catalog": "К университетам",
   "profile.overview.empty.basics": "Уровень, направление и интересы",
   "profile.overview.empty.languages": "Языки, уровни и сертификаты",
   "profile.overview.empty.preferences": "Годовой бюджет",
@@ -190,7 +189,6 @@
     "many": "ещё {count} результатов",
     "other": "ещё {count} результата"
   },
-  "profile.overview.results": "К результатам",
   "profile.overview.specific": "Для отдельных вузов",
   "profile.overview.storage": "Данные профиля хранятся на этом устройстве.",
   "profile.overview.study": "Учёба",

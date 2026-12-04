@@ -36,6 +36,8 @@ test.describe("UniFit Tradeoff Sliders Interaction", () => {
     // 6. Open the UniFit preferences disclosure and ensure slider container becomes visible
     const prefsPanel = page.locator("#unifitPreferencesPanel");
     await expect(prefsPanel).toBeVisible();
+    const tour = page.getByRole("dialog", { name: "Personalize your UniFit results" });
+    await tour.getByRole("button", { name: "Got it" }).click();
     if (!(await prefsPanel.evaluate((node) => node.open))) {
       await prefsPanel.locator(":scope > summary").click();
     }

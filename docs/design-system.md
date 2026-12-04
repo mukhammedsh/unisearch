@@ -71,6 +71,7 @@ Use existing CSS variables instead of new hard-coded palettes. All colors in com
 | `--line-faint` | `rgba(15, 23, 42, 0.08)` | `rgba(255, 255, 255, 0.08)` | Subtle separator where whitespace alone cannot express structure |
 | `--accent` | `#0F5C6E` | `#1F7A8C` | Primary action button fill, active indicator (Deep Atlas Teal) |
 | `--accent-text` | `#0B4A59` | `#67C5D6` | Accent foreground text and icons on light or dark surfaces |
+| `--link-visited` | `#5E4387` | `#B7A4E0` | Visited Guide links and contents entries (WCAG AAA on page and card surfaces) |
 | `--accent-strong` | `#0A4352` | `#227F91` | Primary CTA `:hover` fill (WCAG AA >= 4.5:1 with `--text-inverse` in both themes) |
 | `--accent-press` | `#083945` | `#165D6B` | Primary CTA `:active` press fill |
 | `--accent-soft` | `color-mix(in oklab, var(--accent) 12%, transparent)` | `color-mix(in oklab, var(--accent) 22%, transparent)` | Active row highlight, soft badge background |
@@ -109,7 +110,9 @@ Good references:
 - `frontend/css/universities/*` catalog toolbar, filters, and university cards.
 - `frontend/css/guide.css` guide sidebar and content sections.
 
-Guide articles use a constrained reading column and mark the current contents link with a selected surface and a stronger font weight. Underline links to related articles in the body text so they remain identifiable without color.
+Guide articles default to a 44rem column and offer a 52rem wide option where space allows. Reading settings sit to the right from 1400px and open above the article at narrower widths. Text size and article width are device preferences included in JSON backups, settings reset, and device data deletion. Desktop readers can collapse either sidebar into an icon and the guide recenters in the available space. The active article's subsection links appear under its topic in both the desktop contents and the mobile sheet. Mark the current topic and subsection with a selected surface and a stronger font weight. Underline links to related articles in the body text so they remain identifiable without color.
+
+The Guide header labels its search for Guide content. It uses the shared search field and mobile overlay, offers topic suggestions while typing, and shows matching excerpts on Enter when no suggestion is selected. A result opens the existing section link and moves keyboard focus to its heading.
 
 ### Information Pages
 
@@ -152,6 +155,7 @@ Use `--layout-page-gutter`, `--layout-section-gap`, `--component-card-padding`, 
 
 ### 2. Preventing Double Spacing (Spacing Stacks)
 - **One owner for sibling spacing:** A flex/grid parent uses `gap`; direct children have zero margin on that same axis. Do not combine `gap` with child margins. When a title and its body need different spacing, group them in a wrapper and give that wrapper one `gap` value.
+- **List spacing follows the component:** Flat rows can touch when padding or separators establish the rhythm, as in the compact Settings and Profile navigation. Give individually highlighted reading options a compact `--space-1` gap. Reuse the tab or segmented-control component for grouped switches, and use card and footer spacing for those surfaces.
 - **Zero margins at container boundaries:** Inside any container that has `padding`, the first child must have `margin-top: 0` and the last child must have `margin-bottom: 0` (e.g., `:first-child { margin-top: 0; }` and `:last-child { margin-bottom: 0; }`).
 - **Single-layer padding responsibility:** Do not stack identical padding across nested wrapper divs (e.g. section padding + container padding + inner card padding). Allocate padding only to the visual surface boundary.
 - **No phantom slots:** An empty element still takes a flex/grid gap slot and keeps its own padding and margins. Hide empty hosts (`:empty { display: none; }`, or `:has()` for a wrapper around an empty list); keep an empty `aria-live` region rendered but out of the gap flow with `position: absolute`.
@@ -236,6 +240,7 @@ Use the shared calendar stylesheet for month grids, weekday labels, day states, 
 
 - Use `.ui-input` (with optional `.ui-input--sm`, `.ui-input--lg`, or `.ui-input--textarea`) on text, search, number, date, and textarea fields, and `.ui-select` (with optional `.ui-select--sm` or `.ui-select--lg`) on `<select>` controls so every form field shares `--control-bg`, `--control-radius-md` (`12px`, or `--control-radius-sm` `8px` for `--sm`), `--control-height-md`/`--control-height-lg` (`40px`/`44px`), hover, post-interaction invalid (`:user-invalid`, `.is-invalid`, `[aria-invalid="true"]`), disabled, and `:focus-visible` states.
 - When custom select enhancement wraps a `<select>`, `.custom-select-trigger` mirrors the same scale (`36px` `--sm` / `40px` default / `44px` `--lg`) and `--dropdown-radius` (`12px`).
+- Shared numeric inputs hide browser step buttons. Keep the native numeric semantics, validation, and keyboard stepping for incrementable values.
 - Focus: `--focus-ring` outline (`2px solid var(--focus-ring)` with `2px` offset on `:focus-visible` / `:focus-within`); do not add a border only for focus.
 - Never show raw API/network errors in visible form messages.
 - Composite fields with an embedded icon, unit, clear button, reveal button, or similar action use one `.ui-input-composite` surface (with `.ui-input-composite--lg` for `44px` fields). The container owns hover, focus-within, invalid, and disabled states; its inner `.ui-input` remains transparent. Hovering or focusing an embedded action must preserve the state of the full field, while the action may use `--interaction-active-surface` as a local cue.
@@ -290,13 +295,16 @@ Use the shared calendar stylesheet for month grids, weekday labels, day states, 
 - Open tooltip bubbles enter the browser top layer as `popover="manual"` (with `--z-tooltip` as the non-popover fallback) and position against the viewport, flipping above their trigger when space below is tight so scroll containers, masks, sticky headers, and open `<dialog>` modals never clip them.
 - On mouse pointers (`pointerType === "mouse"`), tooltips open transiently via `:hover` (and `:focus-within` for keyboard navigation) without pinning `.is-open` or pressing on click, and clicking a tooltip trigger on a catalog or map-list university card passes through to open or focus that university; touch and stylus taps (`pointerType === "touch" | "pen"`) toggle `.is-open` without navigating and dismiss on outside tap or `Escape`.
 - Icon links with tooltips open the hint on hover or keyboard focus. Activating the link goes directly to its destination.
+- On touchscreens, profile help icons use a flat 32px trigger with an extended 44px hit area.
 - Modals and drawers are floating layers: they may use stronger shadows and backdrop blur.
 
 ### Dialogs
 
 - Every modal is a native `<dialog>` opened with `openDialog()` and closed with `closeDialog()` from `frontend/javascript/components/dialog.js`. `bindDialogDismiss()` routes Escape, `closedby="any"` light dismiss, buttons marked `data-dialog-close`, and (where `closedby` is missing, or for a full-viewport dialog that passes `isOutside`) a press that starts and ends outside the dialog to one handler; pass `onDismiss` to guard unsaved changes. A drag that ends outside never dismisses.
 - One surface: `.ui-dialog` (`--radius-xl`, `--surface-solid`, `--shadow-md`, `--backdrop` with a `2px` blur), `.ui-dialog--sm` for confirmations, and `--ui-dialog-width` for a content-specific width. Structure content with `.ui-dialog__header`, `.ui-dialog__heading`, `.ui-dialog__title`, `.ui-dialog__description`, `.ui-dialog__body` (the scroll area), and `.ui-dialog__footer`. Add `.ui-dialog--sheet` when the dialog should become a bottom sheet on phones (`<= 640px`); other dialogs stay centered cards at every width.
-- Use semibold section headings. In Settings, use `--text-md` for section headings and `--text-base` for row titles. Inset rows one spacing step from the heading edge and use the same space between the separator and heading in every group. Draw a `--line-faint` separator below the fixed Settings header and above each group after the first. Keep notes and secondary actions close to their related setting. Give standalone clear or reset actions a visible button surface, using the soft danger variant for destructive actions such as erasing profile data.
+- In Settings, use `--text-md` semibold section headings and `--text-base` row titles. Use a `--line-faint` separator below the header. On wide screens, the `--surface-soft` category column extends from the header to the bottom of its container in both Profile and Settings. Space its buttons with `--space-2`. In compact Profile, place the back button and section title in the same header, with the guide link at the end when available. Keep notes and secondary actions close to their related setting. Give standalone clear or reset actions a visible button surface, using the soft danger variant for destructive actions such as erasing profile data.
+- At widths up to 900px, Settings fills the viewport and starts with an icon and label list. Opening a category shows its controls. The header back button and browser Back return to the list and restore focus to the category row. On wider screens, keep the category list beside the selected section and open Appearance by default. After opening a category, focus its title.
+- The footer's Accessibility settings button opens the Accessibility category directly and keeps the current page in place.
 - Catalog filters use one card in two places: the desktop column (`#uSidebar`) and, at 1024px and below, `#filterDialog`, which takes the card while it is open. It is a full-height drawer on tablets and a sheet on phones.
 - A message that must stay visible over an open modal joins the top layer as a manual popover. The connection banner also moves back on top when a dialog opens after it.
 - Close buttons are `ui-btn ui-btn--icon ui-btn--ghost ui-dialog__close` with the `x-mark` icon at `ui-icon--18` and a localized `aria-label`. The dark full-viewport photo viewer keeps its `d-gallery-button` controls because they sit on imagery.
@@ -394,7 +402,7 @@ Raw numeric z-indices outside `[-1, 0, 1, 2]` are strictly forbidden and guarded
 
 ## Color and Theme Rules
 
-Accessibility preferences are stored with the other local settings and applied before first paint. Motion and contrast each support three choices (follow device, standard, or reduced motion / higher contrast). Higher contrast strengthens secondary text without flattening heading hierarchy, adds visible outlines to inputs, buttons, switches, chips, and cards, and preserves the system palette in forced-colors mode. Underline links in running text and include standalone reading links (without underlining button-styled pills) in the shared link preference.
+Accessibility preferences are stored with the other local settings and applied before first paint. Motion and contrast each support three choices (follow device, standard, or reduced motion / higher contrast). Higher contrast strengthens secondary text without flattening heading hierarchy, adds visible outlines to inputs, buttons, switches, chips, and cards, and preserves the system palette in forced-colors mode. The shared link preference underlines hyperlinks and the footer's Accessibility settings button. Links styled as buttons, tabs, or search options keep their component styling.
 
 For new motion, keep a usable static state and let CSS use the effective `data-reduced-motion` attribute. Use `prefersReducedMotion()` for motion controlled by JavaScript. The effective mode resolves the reader's site choice before falling back to the device preference.
 

@@ -12,6 +12,8 @@ import { navigateToAppRoute, routeUniversities } from "../routes.js";
 import { bindGuideExternalUpdates, requestUniversitiesTourOpen } from "./shared/cache.js";
 import { sectionsInNavOrder, setupGuideSectionNavigation } from "./guide-navigation.js";
 import { bindGuideLinkPreviews } from "./guide-link-preview.js";
+import { setupGuideReadingSettings } from "./guide-reading-settings.js";
+import { setupGuideEnhancements } from "./guide-enhancements.js";
 
 function normalizeExamId(value) {
   return String(value || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -279,8 +281,15 @@ export function initGuidePage() {
   });
 
   syncGuideSidebarOffset(page);
+  setupGuideReadingSettings(page, signal);
   updateGuideNavHrefs(navLinks);
   renderAll();
+  const enhancements = setupGuideEnhancements({
+    sections,
+    sectionLabel: navControl.sectionLabel,
+    syncVisitedLinks: navControl.syncVisitedLinks,
+    signal,
+  });
   const linkPreviews = bindGuideLinkPreviews({
     page,
     guideContent: page.querySelector(".guide-content"),
@@ -307,6 +316,7 @@ export function initGuidePage() {
     syncGuideSidebarOffset(page);
     updateGuideNavHrefs(navLinks);
     renderAll();
+    enhancements.refresh();
     navControl.refreshLabels();
     linkPreviews.refresh();
   });
@@ -314,6 +324,7 @@ export function initGuidePage() {
   activeGuideDispose = () => {
     controller.abort();
     disposeExternalUpdates();
+    enhancements.dispose();
     linkPreviews.dispose();
     navControl.dispose();
   };

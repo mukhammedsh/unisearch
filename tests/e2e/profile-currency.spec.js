@@ -36,6 +36,7 @@ test.describe("Profile Budget Multi-Currency", () => {
     await page.click("#settingsBtn");
     const settingsModal = page.locator("#settingsModal");
     await expect(settingsModal).toHaveAttribute("open", "");
+    await settingsModal.locator('[data-settings-section="regional"]').click();
     await setNativeSelect(page, "settingPreferredCurrency", "KZT");
     await page.click("#settingsCloseBtn");
 

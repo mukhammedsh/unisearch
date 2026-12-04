@@ -141,7 +141,7 @@ export function collectUniversitiesElements() {
         minSlider: $("minCostSlider"), maxSlider: $("maxCostSlider"), track: $("sliderTrack"),
         minCostLabel: $("minCostLabel"), maxCostLabel: $("maxCostLabel"),
         sortSelect: $("sortSelect"), sliderContainer: $("aiSliderContainer"),
-        unifitPrefsPanel: $("unifitPreferencesPanel"), unifitPrefsCount: $("unifitPrefsCount"),
+        unifitPreferences: $("unifitPreferences"), unifitPrefsPanel: $("unifitPreferencesPanel"), unifitPrefsCount: $("unifitPrefsCount"),
         reviewedOnlyToggle: $("reviewedOnlyToggle"),
         focusSlider: $("focusSlider"), focusLabel: $("focusLabel"),
         atmosphereSlider: $("atmosphereSlider"), atmosphereLabel: $("atmosphereLabel"),

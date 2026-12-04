@@ -367,6 +367,7 @@ export function bindInfoTooltips(options = {}) {
   const activeTooltipWraps = new Set();
   let trackingListenersBound = false;
   let repositionFrame = 0;
+  let triggerPress = null;
 
   const openWrapsSelector = buildStateSelector(wrapSelector, openClass);
   const closedWrapsSelector = buildStateSelector(wrapSelector, closedClass);
@@ -472,17 +473,17 @@ export function bindInfoTooltips(options = {}) {
     if (typeof evt.pointerType === "string" && evt.pointerType) {
       lastTooltipPointerType = evt.pointerType;
     }
-    // Prevent mouse clicks on tooltip triggers from moving focus onto the button,
-    // which would otherwise keep `:focus-within` active after the pointer leaves.
-    if (evt.pointerType === "mouse" && evt.target instanceof Element) {
-      const btn = evt.target.closest(buttonSelector);
-      if (btn && btn.closest(wrapSelector)) {
-        evt.preventDefault();
-      }
-    }
+    const btn = evt.target instanceof Element ? evt.target.closest(buttonSelector) : null;
+    triggerPress = btn && btn.closest(wrapSelector) ? { button: btn, pointerType: evt.pointerType } : null;
+    // Keep hover tooltips transient for mouse users.
+    if (evt.pointerType === "mouse" && triggerPress) evt.preventDefault();
   }, { capture: true });
 
+  root.addEventListener("pointercancel", () => { triggerPress = null; }, { capture: true });
+
   root.addEventListener("click", (evt) => {
+    const press = triggerPress;
+    triggerPress = null;
     const target = evt.target;
     if (!(target instanceof Element)) return;
 
@@ -494,7 +495,10 @@ export function bindInfoTooltips(options = {}) {
         closeAll();
         return;
       }
-      if (!shouldPinTooltipOnClick(evt, lastTooltipPointerType)) {
+      // WebKit can report a touch-generated click as a mouse event.
+      const pointerType = evt.detail > 0 && press?.button === btn ? press.pointerType : evt.pointerType;
+      const fallbackPointer = evt.detail > 0 ? lastTooltipPointerType : "";
+      if (!shouldPinTooltipOnClick({ detail: evt.detail, pointerType }, fallbackPointer)) {
         if (evt.detail === 0) {
           evt.preventDefault();
           evt.stopPropagation();

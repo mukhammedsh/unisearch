@@ -101,6 +101,30 @@
   flex: 0 0 auto;
 }
 
+.u-tour-modal--preferences .u-tour-card {
+  padding: var(--space-4);
+  gap: var(--space-3);
+}
+
+.u-tour-modal--preferences .u-tour-header {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  inset-inline-end: var(--space-2);
+}
+
+.u-tour-modal--preferences .u-tour-title {
+  padding-inline-end: var(--control-height-md);
+}
+
+.u-tour-modal--preferences .u-tour-actions-right {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.u-tour-steps[hidden] {
+  display: none;
+}
+
 .u-tour-progress {
   margin: 0;
   color: var(--text-muted);
@@ -263,5 +287,10 @@
     width: auto;
     max-height: min(360px, calc(100dvh - var(--space-8)));
     padding: var(--space-4);
+  }
+
+  .u-tour-modal--preferences:not(.has-no-target) .u-tour-card {
+    top: var(--tour-card-top);
+    bottom: auto;
   }
 }

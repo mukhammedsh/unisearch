@@ -16,12 +16,50 @@ import { shouldOpenUniversitiesInNewTab } from "../settings.js";
 import { classifyError, isOnline } from "./network-status.js";
 import { loadStaticCatalog } from "../utils/static-snapshot.js";
 import { queryStaticNavbarSearch } from "../pages/universities/snapshot-filter.js";
+import { guideSearchResultsHtml } from "../pages/guide-search.js";
 import { isImeComposingEnter, syncSearchClearButton } from "../utils/search-field.js";
 
 const searchCache = new Map();
 let activeAbortController = null;
 let highlightedIndex = -1;
 let globalClickBound = false;
+
+function syncSearchScope(input, host) {
+  const guide = document.body.dataset.page === "guide";
+  const scope = guide ? "guide" : "universities";
+  if (input.dataset.searchScope === scope) return;
+  if (input.dataset.searchScope) {
+    activeAbortController?.abort();
+    input.value = "";
+    syncSearchClearButton(input, document.getElementById("searchClearBtn"));
+    hideGlobalSearchSuggestions();
+    closeMobileSearch();
+  }
+  const placeholderKey = guide ? "guide.search.placeholder" : "universities.search_placeholder";
+  input.dataset.searchScope = scope;
+  input.dataset.i18nPlaceholder = placeholderKey;
+  input.dataset.i18nAriaLabel = placeholderKey;
+  input.placeholder = t(placeholderKey);
+  input.setAttribute("aria-label", input.placeholder);
+  const toggle = document.getElementById("navbarSearchToggle");
+  const toggleKey = guide ? placeholderKey : "navbar.search.open";
+  if (toggle) {
+    toggle.dataset.i18nAriaLabel = toggleKey;
+    toggle.dataset.i18nTitle = toggleKey;
+    toggle.title = t(toggleKey);
+    toggle.setAttribute("aria-label", toggle.title);
+  }
+  if (guide) {
+    input.setAttribute("role", "combobox");
+    input.setAttribute("aria-autocomplete", "list");
+    input.setAttribute("aria-expanded", "false");
+  } else {
+    for (const attribute of ["role", "aria-autocomplete", "aria-expanded", "aria-controls", "aria-activedescendant"]) {
+      input.removeAttribute(attribute);
+    }
+  }
+  host.querySelector(".navbar-search-suggestions")?.remove();
+}
 
 export function isGlobalSearchDisabledWorkspace() {
   if (typeof document === "undefined") return false;
@@ -78,6 +116,10 @@ export function hideGlobalSearchSuggestions() {
       if (!container.classList.contains("is-open")) container.replaceChildren();
     }, SUGGESTIONS_EXIT_MS);
   }
+  const guideInput = document.querySelector('#qInput[data-search-scope="guide"]');
+  guideInput?.setAttribute("aria-expanded", "false");
+  guideInput?.removeAttribute("aria-activedescendant");
+  guideInput?.removeAttribute("aria-controls");
   highlightedIndex = -1;
 }
 
@@ -89,6 +131,7 @@ function updateHighlightedItem() {
     const isCur = idx === highlightedIndex;
     node.classList.toggle("is-highlighted", isCur);
     node.setAttribute("aria-selected", isCur ? "true" : "false");
+    if (isCur && node.id) document.getElementById("qInput")?.setAttribute("aria-activedescendant", node.id);
     if (isCur && typeof node.scrollIntoView === "function") {
       node.scrollIntoView({ block: "nearest" });
     }
@@ -394,14 +437,42 @@ export function initGlobalNavbarSearch() {
   if (host) host.hidden = false;
 
   if (!qInput || !host) return;
+  syncSearchScope(qInput, host);
+  syncMobileSearchOverlay();
   if (qInput.dataset.globalSearchBound === "1") return;
   qInput.dataset.globalSearchBound = "1";
 
   bindGlobalClick();
 
   const syncClearButton = () => syncSearchClearButton(qInput, searchClearBtn);
+  const isGuideSearch = () => qInput.dataset.searchScope === "guide";
+
+  const showGuideResults = (showAll = false) => {
+    const page = document.getElementById("guidePage");
+    const query = qInput.value.trim();
+    if (!page || !query) {
+      hideGlobalSearchSuggestions();
+      return;
+    }
+    const container = ensureSuggestionsContainer(host);
+    const label = escapeHtmlAttr(t("guide.search.placeholder"));
+    container.removeAttribute("role");
+    container.removeAttribute("aria-label");
+    container.classList.add("navbar-search-suggestions--guide");
+    const { hasOptions, html } = guideSearchResultsHtml(page, query, showAll);
+    container.innerHTML = hasOptions
+      ? `<div role="listbox" id="guideSearchResults" aria-label="${label}">${html}</div>`
+      : html;
+    highlightedIndex = -1;
+    qInput.removeAttribute("aria-activedescendant");
+    qInput.setAttribute("aria-expanded", String(hasOptions));
+    if (hasOptions) qInput.setAttribute("aria-controls", "guideSearchResults");
+    else qInput.removeAttribute("aria-controls");
+    showSuggestionsContainer(container);
+  };
 
   const doSearch = debounce(async () => {
+    if (isGuideSearch()) return;
     if (isGlobalSearchDisabledWorkspace()) {
       hideGlobalSearchSuggestions();
       return;
@@ -424,6 +495,7 @@ export function initGlobalNavbarSearch() {
 
     try {
       const items = await fetchUniversitySearchResults(q, activeAbortController.signal);
+      if (isGuideSearch()) return;
       if (isGlobalSearchDisabledWorkspace()) {
         hideGlobalSearchSuggestions();
         return;
@@ -450,7 +522,8 @@ export function initGlobalNavbarSearch() {
       return;
     }
     syncClearButton();
-    doSearch();
+    if (isGuideSearch()) showGuideResults();
+    else doSearch();
   });
 
   qInput.addEventListener("focus", () => {
@@ -459,7 +532,12 @@ export function initGlobalNavbarSearch() {
       return;
     }
     const q = qInput.value.trim();
-    if (q) doSearch();
+    if (q && isGuideSearch()) showGuideResults();
+    else if (q) doSearch();
+  });
+
+  window.addEventListener("languageChanged", () => {
+    if (isGuideSearch()) hideGlobalSearchSuggestions();
   });
 
   qInput.addEventListener("keydown", (event) => {
@@ -481,13 +559,20 @@ export function initGlobalNavbarSearch() {
     if (event.key === "ArrowUp") {
       event.preventDefault();
       if (!isOpen || !suggestions.length) return;
-      highlightedIndex = (highlightedIndex - 1 + suggestions.length) % suggestions.length;
+      highlightedIndex = highlightedIndex <= 0 ? suggestions.length - 1 : highlightedIndex - 1;
       updateHighlightedItem();
       return;
     }
 
     if (event.key === "Enter") {
       if (isImeComposingEnter(event)) return;
+      if (isGuideSearch()) {
+        event.preventDefault();
+        const target = suggestions[highlightedIndex];
+        if (target) target.click();
+        else showGuideResults(true);
+        return;
+      }
       if (isOpen && suggestions.length > 0 && highlightedIndex >= 0) {
         event.preventDefault();
         const target = suggestions[highlightedIndex];
