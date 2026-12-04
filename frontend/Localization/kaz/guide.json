@@ -1,4 +1,13 @@
 {
+  "guide.search.placeholder": "Нұсқаулықтан іздеу",
+  "guide.search.no_results": "Сәйкес тақырыптар табылмады. Сұрауды қысқартып немесе басқа сөзбен іздеп көріңіз.",
+  "guide.search.aliases.start-profile": "profile профиль бейін сауалнама",
+  "guide.search.aliases.unifit-budget": "budget оқу ақысы қаражат",
+  "guide.search.aliases.unichance": "UniChance сәйкестік ең төменгі талаптар",
+  "guide.search.aliases.admission": "admission қабылдау құжаттар өтініш",
+  "guide.search.aliases.academic-exams": "SAT ACT GPA UNT ЕНТ ҰБТ",
+  "guide.search.aliases.language-exams": "IELTS айлтс TOEFL тоефл Duolingo тіл емтиханы",
+  "guide.search.aliases.comparison": "compare салыстыр",
   "guide.reading.title": "Оқу баптаулары",
   "guide.reading.text_size": "Мәтін өлшемі",
   "guide.reading.small": "Кіші",

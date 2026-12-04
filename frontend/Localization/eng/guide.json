@@ -1,4 +1,13 @@
 {
+  "guide.search.placeholder": "Search the guide",
+  "guide.search.no_results": "No matching topics. Try a shorter phrase or another term.",
+  "guide.search.aliases.start-profile": "profile account",
+  "guide.search.aliases.unifit-budget": "affordability tuition",
+  "guide.search.aliases.unichance": "UniChance eligibility",
+  "guide.search.aliases.admission": "application documents",
+  "guide.search.aliases.academic-exams": "SAT ACT GPA UNT ЕНТ ҰБТ",
+  "guide.search.aliases.language-exams": "IELTS айлтс TOEFL тоефл Duolingo",
+  "guide.search.aliases.comparison": "compare",
   "guide.reading.title": "Reading settings",
   "guide.reading.text_size": "Text size",
   "guide.reading.small": "Small",

@@ -313,6 +313,14 @@ export function setupGuideSectionNavigation({
     moveToSection(link.hash.slice(1), "push");
   }, { signal: listenerSignal });
 
+  document.querySelector(".navbar-search")?.addEventListener("click", (event) => {
+    if (!isPlainClick(event) || !(event.target instanceof Element)) return;
+    const result = event.target.closest("a[data-guide-search-result]");
+    if (!result || !isGuideSectionHash(result.hash)) return;
+    event.preventDefault();
+    moveToSection(result.hash, "push");
+  }, { signal: listenerSignal });
+
   hubLink?.addEventListener("click", (event) => {
     if (!isPlainClick(event)) return;
     event.preventDefault();

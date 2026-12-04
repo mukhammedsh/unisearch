@@ -5,6 +5,7 @@ All notable changes to UniSearch are documented here.
 ## 10.11.5 (2026-12-04) - Settings navigation
 
 ### Added
+- Search Guide topics in English, Russian, or Kazakh and jump straight to the matching section.
 - Jump to subsections from the Guide contents and choose a text size and article width.
 - Highlight UniFit preferences with a one-step tour when someone first selects UniFit sorting. The question mark in the Preferences row can reopen it anytime.
 

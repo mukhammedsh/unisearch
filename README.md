@@ -60,7 +60,7 @@ The hosted app at [unisearch.web.app](https://unisearch.web.app/) is the primary
 
 - **Read MIT in your language:** All 191 catalogued study options have source-linked overviews in English, Russian and Kazakh, including internal/intermediate awards. Transfer dates retain their applicant restrictions; undergraduate funding shows CSS Profile/IDOC documents, priority dates and international instructions before full source records. FAFSA retains its domestic federal-aid eligibility condition. A degree without an established standalone application shows its official next step rather than an unusable selector.
 - **Make it yours:** Choose English, Russian, or Kazakh, and use the system, light, or dark theme. Admissions text for MIT, Imperial College London, Stanford University and Nazarbayev University is translated; official quotations, qualification and test tables, and course and module titles stay in their original language.
-- **Learn the terms:** The [Guide](frontend/guide.html) explains admissions requirements, exams, UniFit, minimum requirements match, and comparisons.
+- **Learn the terms:** The [Guide](frontend/guide.html) explains admissions requirements, exams, UniFit, minimum requirements match, and comparisons. Search the Guide from its header to find and open a topic in your reading language.
 
 You do not need to complete a profile to browse the catalog or read university pages.
 

@@ -111,6 +111,8 @@ Good references:
 
 Guide articles default to a 44rem column and offer a 52rem wide option where space allows. Reading settings sit to the right from 1400px and open above the article at narrower widths. Text size and article width are device preferences included in JSON backups, settings reset, and device data deletion. Desktop readers can collapse either sidebar into an icon and the guide recenters in the available space. The active article's subsection links appear under its topic in both the desktop contents and the mobile sheet. Mark the current topic and subsection with a selected surface and a stronger font weight. Underline links to related articles in the body text so they remain identifiable without color.
 
+The Guide header labels its search for Guide content. It uses the shared search field and mobile overlay, offers topic suggestions while typing, and shows matching excerpts on Enter when no suggestion is selected. A result opens the existing section link and moves keyboard focus to its heading.
+
 ### Information Pages
 
 Use a large title, muted lead copy, and clean sections. Keep sections full-width within the page shell. Avoid stacked card-in-card layouts unless the cards are repeated items.

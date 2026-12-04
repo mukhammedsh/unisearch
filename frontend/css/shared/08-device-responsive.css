@@ -142,6 +142,16 @@ nav {
     transform var(--motion-fast) var(--motion-ease-enter);
 }
 
+.navbar-search-suggestions--guide {
+  max-block-size: min(65dvh, 32rem);
+  overflow-y: auto;
+}
+
+.navbar-search-suggestions--guide .navbar-search-suggestion__body > span {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
 .navbar-search-suggestion {
   display: flex;
   align-items: center;

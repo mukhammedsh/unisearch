@@ -1,4 +1,13 @@
 {
+  "guide.search.placeholder": "Поиск по руководству",
+  "guide.search.no_results": "Подходящих тем нет. Попробуйте сократить запрос или использовать другое слово.",
+  "guide.search.aliases.start-profile": "profile профиль анкета аккаунт",
+  "guide.search.aliases.unifit-budget": "budget стоимость цена оплата",
+  "guide.search.aliases.unichance": "UniChance соответствие минимальные требования",
+  "guide.search.aliases.admission": "admission поступление документы подача заявки",
+  "guide.search.aliases.academic-exams": "SAT ACT GPA UNT ЕНТ ҰБТ",
+  "guide.search.aliases.language-exams": "IELTS айлтс TOEFL тоефл Duolingo языковой экзамен",
+  "guide.search.aliases.comparison": "compare сравнить сопоставление",
   "guide.reading.title": "Настройки чтения",
   "guide.reading.text_size": "Размер текста",
   "guide.reading.small": "Мелкий",
