@@ -26,13 +26,6 @@
   flex: none;
   padding-inline: var(--space-2);
   font-variant-numeric: tabular-nums;
-  appearance: textfield;
-}
-
-.profile-calendar__header input::-webkit-inner-spin-button,
-.profile-calendar__header input::-webkit-outer-spin-button {
-  appearance: none;
-  margin: 0;
 }
 
 .profile-calendar__header :is(.custom-select-wrapper, select) {

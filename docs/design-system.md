@@ -236,6 +236,7 @@ Use the shared calendar stylesheet for month grids, weekday labels, day states, 
 
 - Use `.ui-input` (with optional `.ui-input--sm`, `.ui-input--lg`, or `.ui-input--textarea`) on text, search, number, date, and textarea fields, and `.ui-select` (with optional `.ui-select--sm` or `.ui-select--lg`) on `<select>` controls so every form field shares `--control-bg`, `--control-radius-md` (`12px`, or `--control-radius-sm` `8px` for `--sm`), `--control-height-md`/`--control-height-lg` (`40px`/`44px`), hover, post-interaction invalid (`:user-invalid`, `.is-invalid`, `[aria-invalid="true"]`), disabled, and `:focus-visible` states.
 - When custom select enhancement wraps a `<select>`, `.custom-select-trigger` mirrors the same scale (`36px` `--sm` / `40px` default / `44px` `--lg`) and `--dropdown-radius` (`12px`).
+- Shared numeric inputs hide browser step buttons. Keep the native numeric semantics, validation, and keyboard stepping for incrementable values.
 - Focus: `--focus-ring` outline (`2px solid var(--focus-ring)` with `2px` offset on `:focus-visible` / `:focus-within`); do not add a border only for focus.
 - Never show raw API/network errors in visible form messages.
 - Composite fields with an embedded icon, unit, clear button, reveal button, or similar action use one `.ui-input-composite` surface (with `.ui-input-composite--lg` for `44px` fields). The container owns hover, focus-within, invalid, and disabled states; its inner `.ui-input` remains transparent. Hovering or focusing an embedded action must preserve the state of the full field, while the action may use `--interaction-active-surface` as a local cue.
@@ -290,7 +291,7 @@ Use the shared calendar stylesheet for month grids, weekday labels, day states, 
 - Open tooltip bubbles enter the browser top layer as `popover="manual"` (with `--z-tooltip` as the non-popover fallback) and position against the viewport, flipping above their trigger when space below is tight so scroll containers, masks, sticky headers, and open `<dialog>` modals never clip them.
 - On mouse pointers (`pointerType === "mouse"`), tooltips open transiently via `:hover` (and `:focus-within` for keyboard navigation) without pinning `.is-open` or pressing on click, and clicking a tooltip trigger on a catalog or map-list university card passes through to open or focus that university; touch and stylus taps (`pointerType === "touch" | "pen"`) toggle `.is-open` without navigating and dismiss on outside tap or `Escape`.
 - Icon links with tooltips open the hint on hover or keyboard focus. Activating the link goes directly to its destination.
-- On touchscreens, profile help icons use a flat 32px trigger with an extended 44px hit area. GPA and exam scores with a defined step use Heroicon buttons to change the native numeric value within its bounds.
+- On touchscreens, profile help icons use a flat 32px trigger with an extended 44px hit area.
 - Modals and drawers are floating layers: they may use stronger shadows and backdrop blur.
 
 ### Dialogs

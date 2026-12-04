@@ -35,19 +35,8 @@ test.describe("Compact profile controls on touchscreens", () => {
       await expect(field).toHaveCSS("appearance", "textfield");
     }
     await gpa.fill("3.82");
-    await page.locator('[aria-controls="gpaInput"][data-number-step="1"]').tap();
-    await expect(gpa).toHaveValue("3.83");
-    await page.locator('[aria-controls="gpaInput"][data-number-step="-1"]').tap();
-    await expect(gpa).toHaveValue("3.82");
     await gpa.press("ArrowUp");
     await expect(gpa).toHaveValue("3.83");
-    await gpa.fill("4.00");
-    await page.locator('[aria-controls="gpaInput"][data-number-step="1"]').tap();
-    expect(Number(await gpa.inputValue())).toBe(4);
-
-    await score.fill("12.5");
-    await page.locator('[aria-controls="examScoreInput"][data-number-step="-1"]').tap();
-    await expect(score).toHaveValue("12.4");
   });
 });
 

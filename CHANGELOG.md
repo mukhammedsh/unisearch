@@ -14,7 +14,8 @@ All notable changes to UniSearch are documented here.
 
 ### Fixed
 - Reduce excess space above the content in Profile and Settings.
-- Make profile help icons more compact on touchscreens and fix tap-to-open help in Safari. Give GPA and exam score fields custom step buttons where a step is defined.
+- Make profile help icons more compact on touchscreens and fix tap-to-open help in Safari.
+- Keep numeric fields visually consistent by hiding browser step buttons. Direct entry and keyboard stepping remain available.
 - Tighten the UniFit preferences tour and make its help button fit the Preferences row.
 - Explain how the preference sliders affect sorting when the UniFit tour opens with preferences already expanded.
 - Keep accessibility setting labels readable on phones when their dropdowns expand to full width.

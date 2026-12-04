@@ -195,30 +195,24 @@
               <div class="profile-section-fields">
                 <div class="profile-field profile-field--gpa">
                   <label class="profile-field-label" for="gpaInput" data-i18n="profile.label.gpa">GPA</label>
-                  <div class="profile-number-field">
-                    <div class="profile-budget profile-budget--with-unit ui-input-composite ui-input-composite--lg">
-                      <input
-                        id="gpaInput"
-                        class="ui-input ui-input--lg profile-input"
-                        type="number"
-                        inputmode="decimal"
-                        min="0"
-                        max="4"
-                        step="0.01"
-                        aria-describedby="gpaHint"
-                        placeholder="e.g. 3.80"
-                        data-i18n-placeholder="profile.placeholder.gpa"
-                      />
-                      <span
-                        id="gpaUnit"
-                        class="profile-unit"
-                        data-i18n="profile.unit.gpa"
-                      >/ 4.0</span>
-                    </div>
-                    <div class="profile-number-steps">
-                      <button class="ui-btn ui-btn--icon ui-btn--ghost profile-number-step" type="button" aria-controls="gpaInput" data-number-step="1" aria-label="Increase value" data-i18n-aria-label="profile.number_step.increase"><span data-heroicon="chevron-up" data-icon-size="14" aria-hidden="true"></span></button>
-                      <button class="ui-btn ui-btn--icon ui-btn--ghost profile-number-step" type="button" aria-controls="gpaInput" data-number-step="-1" aria-label="Decrease value" data-i18n-aria-label="profile.number_step.decrease"><span data-heroicon="chevron-down" data-icon-size="14" aria-hidden="true"></span></button>
-                    </div>
+                  <div class="profile-budget profile-budget--with-unit ui-input-composite ui-input-composite--lg">
+                    <input
+                      id="gpaInput"
+                      class="ui-input ui-input--lg profile-input"
+                      type="number"
+                      inputmode="decimal"
+                      min="0"
+                      max="4"
+                      step="0.01"
+                      aria-describedby="gpaHint"
+                      placeholder="e.g. 3.80"
+                      data-i18n-placeholder="profile.placeholder.gpa"
+                    />
+                    <span
+                      id="gpaUnit"
+                      class="profile-unit"
+                      data-i18n="profile.unit.gpa"
+                    >/ 4.0</span>
                   </div>
                   <fieldset class="profile-gpa-scale" id="gpaScaleChoice">
                     <legend class="profile-form-label profile-gpa-scale__legend">
@@ -273,21 +267,15 @@
 
                       <div class="profile-field profile-exam-score-wrap">
                         <label class="profile-form-label" for="examScoreInput" data-i18n="profile.score">Score</label>
-                        <div class="profile-number-field">
-                          <input
-                            id="examScoreInput"
-                            class="ui-input ui-input--lg profile-input"
-                            type="number"
-                            inputmode="decimal"
-                            step="0.1"
-                            placeholder="Score"
-                            data-i18n-placeholder="profile.placeholder.score"
-                          />
-                          <div class="profile-number-steps">
-                            <button class="ui-btn ui-btn--icon ui-btn--ghost profile-number-step" type="button" aria-controls="examScoreInput" data-number-step="1" aria-label="Increase value" data-i18n-aria-label="profile.number_step.increase"><span data-heroicon="chevron-up" data-icon-size="14" aria-hidden="true"></span></button>
-                            <button class="ui-btn ui-btn--icon ui-btn--ghost profile-number-step" type="button" aria-controls="examScoreInput" data-number-step="-1" aria-label="Decrease value" data-i18n-aria-label="profile.number_step.decrease"><span data-heroicon="chevron-down" data-icon-size="14" aria-hidden="true"></span></button>
-                          </div>
-                        </div>
+                        <input
+                          id="examScoreInput"
+                          class="ui-input ui-input--lg profile-input"
+                          type="number"
+                          inputmode="decimal"
+                          step="0.1"
+                          placeholder="Score"
+                          data-i18n-placeholder="profile.placeholder.score"
+                        />
                       </div>
 
                       <div class="profile-field profile-exam-date-wrap">

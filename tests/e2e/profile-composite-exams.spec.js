@@ -219,7 +219,9 @@ test("profile adds SAT and UNT from their component scores", async ({ page }) =>
 
   await setNativeSelect(page, "examNameSelect", "SAT");
   await expect(page.locator("#examSpecialInputContainer")).toBeVisible();
-  await page.locator("[data-breakdown-fixed-row='SAT_MATH'] [data-breakdown-value='number']").fill("780");
+  const mathScore = page.locator("[data-breakdown-fixed-row='SAT_MATH'] [data-breakdown-value='number']");
+  await expect(mathScore).toHaveCSS("appearance", "textfield");
+  await mathScore.fill("780");
   await page.locator("[data-breakdown-fixed-row='SAT_EBRW'] [data-breakdown-value='number']").fill("760");
   const satResponse = page.waitForResponse((response) => response.url().includes("/exams/validate"));
   await page.click(selectors.addExamBtn);

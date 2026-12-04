@@ -785,7 +785,14 @@ a {
 }
 
 .ui-input[type="number"] {
+  appearance: textfield;
   font-variant-numeric: tabular-nums;
+}
+
+.ui-input[type="number"]::-webkit-inner-spin-button,
+.ui-input[type="number"]::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
 }
 
 .ui-input::placeholder {
