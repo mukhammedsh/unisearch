@@ -100,6 +100,77 @@ test.describe("guide navigation", () => {
     await expect(reading).toBeHidden();
   });
 
+  test("transitions reading settings options and contents highlights and respects reduced motion", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/guide.html#guide-unifit");
+    await page.waitForSelector("#guidePage");
+
+    const reading = page.locator("#guideReadingSettings");
+    const largeRadio = reading.locator('input[name="textSize"][value="large"]');
+    const largeLabel = reading.locator('label:has(input[name="textSize"][value="large"])');
+    const standardLabel = reading.locator('label:has(input[name="textSize"][value="standard"])');
+
+    await expect(standardLabel).toHaveCSS("cursor", "default");
+    await expect(largeLabel).toHaveCSS("cursor", "pointer");
+
+    const animatedState = await page.evaluate(() => {
+      const label = document.querySelector("#guideReadingSettings label");
+      const checkedInput = document.querySelector("#guideReadingSettings input:checked");
+      const uncheckedInput = document.querySelector("#guideReadingSettings input:not(:checked)");
+      const navLink = document.querySelector("#guideNav a");
+      const dotChecked = checkedInput ? getComputedStyle(checkedInput, "::before") : null;
+      const dotUnchecked = uncheckedInput ? getComputedStyle(uncheckedInput, "::before") : null;
+      return {
+        labelProps: label ? getComputedStyle(label).transitionProperty : "",
+        labelDuration: label ? getComputedStyle(label).transitionDuration : "",
+        dotProps: dotChecked ? dotChecked.transitionProperty : "",
+        dotDuration: dotChecked ? dotChecked.transitionDuration : "",
+        dotCheckedOpacity: dotChecked ? dotChecked.opacity : "",
+        dotUncheckedOpacity: dotUnchecked ? dotUnchecked.opacity : "",
+        navProps: navLink ? getComputedStyle(navLink).transitionProperty : "",
+      };
+    });
+
+    expect(animatedState.labelProps).toContain("background-color");
+    expect(animatedState.labelProps).toContain("color");
+    expect(animatedState.labelDuration).not.toBe("0s");
+    expect(animatedState.dotProps).toContain("opacity");
+    expect(animatedState.dotProps).toContain("transform");
+    expect(animatedState.dotDuration).not.toBe("0s");
+    expect(animatedState.dotCheckedOpacity).toBe("1");
+    expect(animatedState.dotUncheckedOpacity).toBe("0");
+    expect(animatedState.navProps).toContain("background-color");
+    expect(animatedState.navProps).toContain("color");
+
+    await largeRadio.check();
+    await expect(largeLabel).toHaveCSS("cursor", "default");
+    await expect(standardLabel).toHaveCSS("cursor", "pointer");
+    await expect.poll(() => largeRadio.evaluate((el) => getComputedStyle(el, "::before").opacity)).toBe("1");
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect.poll(() => page.evaluate(() => document.documentElement.hasAttribute("data-reduced-motion"))).toBe(true);
+
+    const reducedState = await page.evaluate(() => {
+      const label = document.querySelector("#guideReadingSettings label");
+      const checkedInput = document.querySelector("#guideReadingSettings input:checked");
+      const navLink = document.querySelector("#guideNav a");
+      return {
+        labelDuration: label ? getComputedStyle(label).transitionDuration : "",
+        inputDuration: checkedInput ? getComputedStyle(checkedInput).transitionDuration : "",
+        dotDuration: checkedInput ? getComputedStyle(checkedInput, "::before").transitionDuration : "",
+        dotOpacity: checkedInput ? getComputedStyle(checkedInput, "::before").opacity : "",
+        navDuration: navLink ? getComputedStyle(navLink).transitionDuration : "",
+      };
+    });
+
+    expect(reducedState.labelDuration).toBe("0s");
+    expect(reducedState.inputDuration).toBe("0s");
+    expect(reducedState.dotDuration).toBe("0s");
+    expect(reducedState.dotOpacity).toBe("1");
+    expect(reducedState.navDuration).toBe("0s");
+  });
+
   test("reclaims both desktop side columns and leaves icon buttons available", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const reading = page.locator("#guideReadingSettings");

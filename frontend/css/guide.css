@@ -122,31 +122,56 @@
   min-block-size: 44px;
   padding-inline: var(--space-3);
   border-radius: var(--radius-base);
+  background-color: transparent;
   cursor: pointer;
+  transition:
+    background-color var(--motion-fast) var(--motion-ease-standard),
+    color var(--motion-fast) var(--motion-ease-standard);
 }
 
 .guide-reading-settings input {
   appearance: none;
   flex: none;
+  display: grid;
+  place-items: center;
   inline-size: var(--space-4);
   block-size: var(--space-4);
   margin: 0;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--radius-circle);
   color: var(--text-muted);
   box-shadow: inset 0 0 0 1px currentColor;
   cursor: inherit;
+  transition: color var(--motion-fast) var(--motion-ease-standard);
+}
+
+.guide-reading-settings input::before {
+  content: "";
+  inline-size: var(--space-1-5);
+  block-size: var(--space-1-5);
+  border-radius: var(--radius-circle);
+  background-color: currentColor;
+  opacity: 0;
+  transform: scale(0.4);
+  transition:
+    opacity var(--motion-fast) var(--motion-ease-standard),
+    transform var(--motion-fast) var(--motion-ease-enter);
 }
 
 .guide-reading-settings input:checked {
   color: var(--interaction-active-text);
-  background: radial-gradient(circle, currentColor 38%, transparent 43%);
+}
+
+.guide-reading-settings input:checked::before {
+  opacity: 1;
+  transform: scale(1);
 }
 
 .guide-reading-settings label:has(input:checked) {
   color: var(--interaction-active-text);
-  background: var(--accent-active-surface);
+  background-color: var(--accent-active-surface);
   font-weight: var(--font-weight-semibold);
+  cursor: default;
 }
 
 .guide-reading-settings label:has(input:focus-visible) {
@@ -154,13 +179,17 @@
   outline-offset: -2px;
 }
 
-.guide-reading-settings label:has(input:not(:checked)):hover {
-  background: var(--interaction-hover-surface);
+.guide-reading-settings label:where(:has(input:not(:checked))):active {
+  background-color: var(--interaction-press-surface);
 }
 
 @media (forced-colors: active) {
   .guide-reading-settings input {
     appearance: auto;
+  }
+
+  .guide-reading-settings input::before {
+    display: none;
   }
 
   .guide-reading-settings label:has(input:checked) {
@@ -237,17 +266,19 @@
   gap: var(--space-2);
   padding: var(--space-1-5) var(--space-2);
   border-radius: var(--radius-xs);
+  background-color: transparent;
   text-decoration: none;
   color: var(--text-muted);
   font-size: var(--text-sm);
   line-height: 1.45;
   font-weight: var(--font-weight-medium);
   transition:
+    background-color var(--motion-fast) var(--motion-ease-standard),
     color var(--motion-fast) var(--motion-ease-standard);
 }
 
 .guide-nav a:is([aria-current="page"], [aria-current="location"]) {
-  background: var(--interaction-active-surface);
+  background-color: var(--interaction-active-surface);
   color: var(--interaction-active-text);
   font-weight: var(--font-weight-semibold);
 }
@@ -1011,6 +1042,10 @@ body[data-page="guide"] {
   .guide-nav a[aria-current="page"]:hover {
     text-decoration: underline;
   }
+
+  .guide-reading-settings label:where(:has(input:not(:checked)):not(:active)):hover {
+    background-color: var(--interaction-hover-surface);
+  }
 }
 
 :is(.guide-back, .guide-nav a:not([aria-current="page"]), .guide-section-navigation__button):active {
@@ -1019,6 +1054,9 @@ body[data-page="guide"] {
 
 :where(html[data-reduced-motion]) .guide-nav a,
 :where(html[data-reduced-motion]) .guide-section,
-:where(html[data-reduced-motion]) .guide-section-navigation__button {
+:where(html[data-reduced-motion]) .guide-section-navigation__button,
+:where(html[data-reduced-motion]) .guide-reading-settings label,
+:where(html[data-reduced-motion]) .guide-reading-settings input,
+:where(html[data-reduced-motion]) .guide-reading-settings input::before {
   transition: none;
 }
