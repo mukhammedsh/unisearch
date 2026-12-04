@@ -17,8 +17,8 @@
    Hero Section
    -------------------------------------------------------------------------- */
 .guide-hero {
-  padding: 0 0 var(--space-2);
-  margin-bottom: var(--space-3);
+  padding: 0;
+  margin-bottom: var(--space-2);
 }
 
 .guide-hero h1 {

@@ -15,7 +15,7 @@ All notable changes to UniSearch are documented here.
 - Match Profile to Settings with a tinted desktop sidebar, icons for all five profile sections, and a back arrow in the mobile editor header. Add space between desktop Settings categories.
 
 ### Fixed
-- Keep Guide Back and Contents on one row with clear spacing, and make the contents and reading controls easier to read.
+- Keep Guide Back and Contents on one row with clear spacing below the title, and make the contents and reading controls easier to read.
 - Include Guide reading preferences in JSON backups, settings reset, and device data deletion.
 - Highlight each Guide subsection while scrolling, including the last steps in short articles.
 - Reduce excess space above the content in Profile and Settings.
