@@ -122,13 +122,6 @@
         "channel": "Smapse Education"
       },
       {
-        "id": "15HuUfGJ4Qw",
-        "title": "Экскурсия по кампусу MIT (Massachusetts Institute of Technology)",
-        "languages": ["ru"],
-        "category": "campus",
-        "channel": "EDucation Masters"
-      },
-      {
         "id": "-oYsVhJNNnI",
         "title": "США: Как обучают в Университете MIT/Выпускник о лекциях, науке, практике и трудоустроействе",
         "languages": ["ru"],
@@ -222,11 +215,11 @@
         "channel": "Stanford"
       },
       {
-        "id": "0MkvlBYQbas",
-        "title": "ENGLISH SPEECH | STEVE JOBS: Stanford Speech (English Subtitles) | 8K Ultra HD",
+        "id": "UF8uR6Z6KLc",
+        "title": "Steve Jobs' 2005 Stanford Commencement Address",
         "languages": ["en"],
         "category": "lectures",
-        "channel": "Infinity Sound & Vision"
+        "channel": "Stanford"
       },
       {
         "id": "IxgCjmjBc8o",
@@ -285,13 +278,6 @@
         "languages": ["en"],
         "category": "overview",
         "channel": "Imperial College London"
-      },
-      {
-        "id": "1060bgZJpWM",
-        "title": "Inside Imperial College London 🇬🇧 A Tour of One of the World’s Top Universities",
-        "languages": ["en"],
-        "category": "overview",
-        "channel": "TRACS"
       },
       {
         "id": "rAKRo8lXHDA",
