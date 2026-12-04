@@ -10,6 +10,7 @@ All notable changes to UniSearch are documented here.
 - Collapse and expand Guide contents categories and article subsections with smooth animations, auto-opening closed branches on navigation while keeping them manually closable, and mark visited sections and links with a distinct visited color.
 - Add copyable link buttons beside article headings and a See also block of related articles at the end of each Guide section.
 - Highlight UniFit preferences with a one-step tour when someone first selects UniFit sorting. The question mark in the Preferences row can reopen it anytime.
+- Add verified YouTube videos covering campus tours, overviews, student life, admissions, and lectures for all four reviewed universities (MIT, Stanford University, Imperial College London, and Nazarbayev University).
 
 ### Changed
 - Use clearer catalog card label wording across the catalog and Guide in English, Russian, and Kazakh.

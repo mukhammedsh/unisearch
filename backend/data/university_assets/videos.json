@@ -17,6 +17,13 @@
         "channel": "Campus Crawl"
       },
       {
+        "id": "p6NbLA5-K6g",
+        "title": "MIT CAMPUS TOUR | WALKING TOUR OF MIT | MASSACHUSETTS INSTITUTE OF TECHNOLOGY (MIT) WALKING TOUR",
+        "languages": ["en"],
+        "category": "campus",
+        "channel": "Campus Catalogue"
+      },
+      {
         "id": "pCUYXYauJg0",
         "title": "MIT Tunnels Walking Tour",
         "languages": ["en"],
@@ -24,11 +31,39 @@
         "channel": "CampusMania"
       },
       {
+        "id": "wOJrp9L0xhw",
+        "title": "MIT Student Center Walking Tour",
+        "languages": ["en"],
+        "category": "campus",
+        "channel": "CampusMania"
+      },
+      {
+        "id": "KpZF41fc1BM",
+        "title": "MIT Campus Tour by Drone [4K]",
+        "languages": ["en"],
+        "category": "campus",
+        "channel": "Horizon Hover"
+      },
+      {
         "id": "9-yfLWeo02U",
         "title": "A Day in the Life: MIT Student",
         "languages": ["en"],
         "category": "student_life",
         "channel": "Crimson Education"
+      },
+      {
+        "id": "Q19e4ZE5qQ4",
+        "title": "Hangin' Out At MIT with Cathy and Tara",
+        "languages": ["en"],
+        "category": "student_life",
+        "channel": "MITbloggers"
+      },
+      {
+        "id": "q41WlNtMV7A",
+        "title": "Day in the Life of an MIT Computer Science Student - SUMMER EDITION",
+        "languages": ["en"],
+        "category": "student_life",
+        "channel": "Nesu Nhamo"
       },
       {
         "id": "jiYjHbLv8Vc",
@@ -59,6 +94,13 @@
         "channel": "Massachusetts Institute of Technology (MIT)"
       },
       {
+        "id": "0MtwqhIwdrI",
+        "title": "17. Orthogonal Matrices and Gram-Schmidt",
+        "languages": ["en"],
+        "category": "lectures",
+        "channel": "MIT OpenCourseWare"
+      },
+      {
         "id": "I9jwWPts8Ck",
         "title": "MIT: Гении, Инновации и Будущее – Почему Массачусетский Технологический это Университет Мечты?",
         "languages": ["ru"],
@@ -73,8 +115,22 @@
         "channel": "Гарвард Оксфорд"
       },
       {
+        "id": "7BMd3pZsOkk",
+        "title": "Кампус Массачусетского технологического института: архитектура и новаторские исследования",
+        "languages": ["ru"],
+        "category": "campus",
+        "channel": "Smapse Education"
+      },
+      {
+        "id": "15HuUfGJ4Qw",
+        "title": "Экскурсия по кампусу MIT (Massachusetts Institute of Technology)",
+        "languages": ["ru"],
+        "category": "campus",
+        "channel": "EDucation Masters"
+      },
+      {
         "id": "-oYsVhJNNnI",
-        "title": "США: Как обучают в Университете MIT/Выпускник о лекциях, науке, практике и трудоустройстве",
+        "title": "США: Как обучают в Университете MIT/Выпускник о лекциях, науке, практике и трудоустроействе",
         "languages": ["ru"],
         "category": "student_life",
         "channel": "Гарвард Оксфорд"
@@ -92,6 +148,439 @@
         "languages": ["ru"],
         "category": "admissions",
         "channel": "Гарвард Оксфорд"
+      },
+      {
+        "id": "c8TWQPvegVA",
+        "title": "Как поступить в MIT | Massachusetts Institute of Technology",
+        "languages": ["ru"],
+        "category": "admissions",
+        "channel": "Юлия Волченко - Обучение за рубежом"
+      },
+      {
+        "id": "_Oo04G5tAe4",
+        "title": "Как поступить в Университет США/ Как поступить в MIT",
+        "languages": ["ru"],
+        "category": "admissions",
+        "channel": "Гарвард Оксфорд"
+      }
+    ],
+    "stanford-university-usa-ca": [
+      {
+        "id": "-975Uh5svFs",
+        "title": "Stanford University Campus Tour | What It’s Really Like to Study at Stanford",
+        "languages": ["en"],
+        "category": "overview",
+        "channel": "R247 Success"
+      },
+      {
+        "id": "UReueAK5gjM",
+        "title": "Stanford: Campus Tour",
+        "languages": ["en"],
+        "category": "campus",
+        "channel": "engagestanford"
+      },
+      {
+        "id": "ststYQuE4hE",
+        "title": "Stanford University | 4K Campus Walking Tour",
+        "languages": ["en"],
+        "category": "campus",
+        "channel": "CampusMania"
+      },
+      {
+        "id": "MiOFNzRuvUI",
+        "title": "Stanford University Campus Tour 2025",
+        "languages": ["en"],
+        "category": "campus",
+        "channel": "Mine (formerly Fizz)"
+      },
+      {
+        "id": "ER1un9IfoLg",
+        "title": "stanford university: a day in my life (Computer Science + AI)",
+        "languages": ["en"],
+        "category": "student_life",
+        "channel": "D’Souza Twins"
+      },
+      {
+        "id": "ec4VMZnkJzo",
+        "title": "Day in the Life at Stanford | Frosh Fall Vlog",
+        "languages": ["en"],
+        "category": "student_life",
+        "channel": "Claire Swihart"
+      },
+      {
+        "id": "qxT9RtSLY7I",
+        "title": "Day in My Life at Stanford University📚❤️ | Classes, Studying, Non-Stop Work",
+        "languages": ["en"],
+        "category": "student_life",
+        "channel": "Janelle Olisea"
+      },
+      {
+        "id": "KkMDCCdjyW8",
+        "title": "Lecture 1 | Programming Methodology (Stanford)",
+        "languages": ["en"],
+        "category": "lectures",
+        "channel": "Stanford"
+      },
+      {
+        "id": "0MkvlBYQbas",
+        "title": "ENGLISH SPEECH | STEVE JOBS: Stanford Speech (English Subtitles) | 8K Ultra HD",
+        "languages": ["en"],
+        "category": "lectures",
+        "channel": "Infinity Sound & Vision"
+      },
+      {
+        "id": "IxgCjmjBc8o",
+        "title": "Stanford University Walking Tour | Campus Life, Admissions Tips & Guide for International Students",
+        "languages": ["en"],
+        "category": "admissions",
+        "channel": "PGadmit"
+      },
+      {
+        "id": "-JJP1rBEUzY",
+        "title": "How To Get Into Stanford in 2026 | Feat. Example Profiles & Essays!",
+        "languages": ["en"],
+        "category": "admissions",
+        "channel": "ElevatEd School"
+      },
+      {
+        "id": "7HIzqlsFCG8",
+        "title": "How to get into Stanford University UnderGraduate (2026-2030)",
+        "languages": ["en"],
+        "category": "admissions",
+        "channel": "UnivAdmitHelp"
+      },
+      {
+        "id": "ttkYJtcOkJE",
+        "title": "Все о Стэнфорде. Как попасть и как устроен один из лучших вузов мира",
+        "languages": ["ru"],
+        "category": "overview",
+        "channel": "Любовь Соболь"
+      },
+      {
+        "id": "n54HxRnieYw",
+        "title": "Стэнфорд изнутри. Стэнфордский университет обзор. Кремниевая Долина",
+        "languages": ["ru"],
+        "category": "overview",
+        "channel": "Гарвард Оксфорд"
+      },
+      {
+        "id": "w9_Vm0U8WVs",
+        "title": "Как живут наши в Стенфорде",
+        "languages": ["ru"],
+        "category": "student_life",
+        "channel": "Marina Mogilko"
+      }
+    ],
+    "imperial-college-london-uk": [
+      {
+        "id": "iZoF2rf984I",
+        "title": "Welcome to Imperial!",
+        "languages": ["en"],
+        "category": "overview",
+        "channel": "Imperial College London"
+      },
+      {
+        "id": "0fXBK6kAAS0",
+        "title": "What's it like studying at Imperial College London?",
+        "languages": ["en"],
+        "category": "overview",
+        "channel": "Imperial College London"
+      },
+      {
+        "id": "1060bgZJpWM",
+        "title": "Inside Imperial College London 🇬🇧 A Tour of One of the World’s Top Universities",
+        "languages": ["en"],
+        "category": "overview",
+        "channel": "TRACS"
+      },
+      {
+        "id": "rAKRo8lXHDA",
+        "title": "Vijay's tour of South Kensington Campus | Imperial College London",
+        "languages": ["en"],
+        "category": "campus",
+        "channel": "Imperial College London"
+      },
+      {
+        "id": "mL8u_qqLXJs",
+        "title": "Imperial College London Campus Tour | Devify",
+        "languages": ["en"],
+        "category": "campus",
+        "channel": "Doctor Devify"
+      },
+      {
+        "id": "yswaSslF0L4",
+        "title": "FULL IMPERIAL BUSINESS SCHOOL CAMPUS TOUR // DEVIFY",
+        "languages": ["en"],
+        "category": "campus",
+        "channel": "Doctor Devify"
+      },
+      {
+        "id": "LWy9pYO5GwU",
+        "title": "🎓 Imperial College London Tour in 4 Minutes | Campus Highlights & Departments",
+        "languages": ["en"],
+        "category": "campus",
+        "channel": "Tribo Geek"
+      },
+      {
+        "id": "bL3J0HMZ3hk",
+        "title": "Imperial College London Campus Tour",
+        "languages": ["en"],
+        "category": "campus",
+        "channel": "Alessia April"
+      },
+      {
+        "id": "sEuE8MLF7H8",
+        "title": "Annie’s day in the life as a PhD student at Imperial College London",
+        "languages": ["en"],
+        "category": "student_life",
+        "channel": "Imperial College London"
+      },
+      {
+        "id": "92ehdrP8-3U",
+        "title": "A day in my life at Imperial College London",
+        "languages": ["en"],
+        "category": "student_life",
+        "channel": "Alex Liu"
+      },
+      {
+        "id": "EPn6H-YJGMo",
+        "title": "Imperial College London Vlog 🌱 | new flat, lectures, coursework, dance session, and more",
+        "languages": ["en"],
+        "category": "student_life",
+        "channel": "Sybil Wang"
+      },
+      {
+        "id": "sguT4Uvog28",
+        "title": "What First Year Is REALLY Like (at Imperial College London)",
+        "languages": ["en"],
+        "category": "student_life",
+        "channel": "Arnav Prasad"
+      },
+      {
+        "id": "BxQ-lgYvu84",
+        "title": "Thinking in water systems",
+        "languages": ["en"],
+        "category": "lectures",
+        "channel": "Imperial College London"
+      },
+      {
+        "id": "E0UJxn4Lv8E",
+        "title": "Salty tales: impacts of salinity in the subsurface",
+        "languages": ["en"],
+        "category": "lectures",
+        "channel": "Imperial College London"
+      },
+      {
+        "id": "fCOJVr6gN0w",
+        "title": "Undergraduate Admissions Overview",
+        "languages": ["en"],
+        "category": "admissions",
+        "channel": "Imperial College London"
+      },
+      {
+        "id": "bX1WgwY8-IE",
+        "title": "How to Apply for Masters Program at Imperial College London (Step-by-Step)",
+        "languages": ["en"],
+        "category": "admissions",
+        "channel": "ScholarshipTab"
+      },
+      {
+        "id": "C_OOVvw7Ir4",
+        "title": "How to get into IMPERIAL COLLEGE LONDON for a Masters Degree (MSc)",
+        "languages": ["en"],
+        "category": "admissions",
+        "channel": "Shivaan Bahl"
+      },
+      {
+        "id": "fuO1rOCF30Y",
+        "title": "Как учатся в Imperial College London: обзор кампуса",
+        "languages": ["ru"],
+        "category": "overview",
+        "channel": "Smapse Education"
+      },
+      {
+        "id": "RUebGDBPhMs",
+        "title": "Imperial College London: Как поступить в лучший вуз мира в 2026 году",
+        "languages": ["ru"],
+        "category": "admissions",
+        "channel": "Smapse Education"
+      },
+      {
+        "id": "iJGt0kjCxTc",
+        "title": "Imperial College London Campus Tour | Conociendo el campus de una de las mejores universidades de UK",
+        "languages": ["es"],
+        "category": "campus",
+        "channel": "Educa College Prep"
+      }
+    ],
+    "nazarbayev-university-kaz-astana": [
+      {
+        "id": "YCOuFIvA6iM",
+        "title": "Explore Nazarbayev University: Leading Central Asian Academic Institution",
+        "languages": ["en"],
+        "category": "overview",
+        "channel": "Nazarbayev University Official"
+      },
+      {
+        "id": "bJtQiZD2NGM",
+        "title": "Main Campus Tour | Nazarbayev University",
+        "languages": ["en"],
+        "category": "campus",
+        "channel": "Nazarbayev University Official"
+      },
+      {
+        "id": "RFnSDlnzim4",
+        "title": "Schools & Laboratories Campus Tour | Nazarbayev University",
+        "languages": ["en"],
+        "category": "campus",
+        "channel": "Nazarbayev University Official"
+      },
+      {
+        "id": "yeVb7F3UY3k",
+        "title": "School of Medicine Campus Tour | Nazarbayev University",
+        "languages": ["en"],
+        "category": "campus",
+        "channel": "Nazarbayev University Official"
+      },
+      {
+        "id": "s5tjnN3TC-s",
+        "title": "Dormitory Campus Tour | Nazarbayev University",
+        "languages": ["en"],
+        "category": "campus",
+        "channel": "Nazarbayev University Official"
+      },
+      {
+        "id": "7WcFIFETOhQ",
+        "title": "Foundation Year Vlog | Nazarbayev University",
+        "languages": ["en"],
+        "category": "student_life",
+        "channel": "Nazarbayev University Official"
+      },
+      {
+        "id": "B33uRxSvjWg",
+        "title": "Application Submission: Step-by-step instruction",
+        "languages": ["en"],
+        "category": "admissions",
+        "channel": "Nazarbayev University Official"
+      },
+      {
+        "id": "I6W86B_23w0",
+        "title": "ПОЛНЫЙ ОБЗОР НА НАЗАРБАЕВ УНИВЕРСИТЕТ — ТОП-1 УНИВЕР В АЗИИ",
+        "languages": ["ru"],
+        "category": "overview",
+        "channel": "WEGLOBAL EDU"
+      },
+      {
+        "id": "UAUoR85JRwI",
+        "title": "Вы не поверите. Как выглядит лучший университет Казахстана",
+        "languages": ["ru"],
+        "category": "overview",
+        "channel": "ALIBEKOVKZ"
+      },
+      {
+        "id": "2I_cVzlzVxg",
+        "title": "Назарбаев Университет",
+        "languages": ["ru"],
+        "category": "overview",
+        "channel": "Телеканал 24kz"
+      },
+      {
+        "id": "vwYc1NrtquU",
+        "title": "Один день из жизни студента Назарбаев Университета",
+        "languages": ["ru"],
+        "category": "student_life",
+        "channel": "Khabar TANYM"
+      },
+      {
+        "id": "ecscEWlZg9I",
+        "title": "My uni diaries | Один день студентки Назарбаев Университета ~ Лекции, презентации и интервью 🤓📚",
+        "languages": ["ru"],
+        "category": "student_life",
+        "channel": "Aiymgul"
+      },
+      {
+        "id": "BUy8TV12CfE",
+        "title": "День в Назарбаев Университете | Учусь в библиотеке, покупаю подарки и показываю кампус",
+        "languages": ["ru"],
+        "category": "student_life",
+        "channel": "study_w_moon"
+      },
+      {
+        "id": "vQFCOBmH6rY",
+        "title": "Учеба в Назарбаев Университете | Начало второго семестра | Uni Vlog",
+        "languages": ["ru"],
+        "category": "student_life",
+        "channel": "Yenglik Serpen"
+      },
+      {
+        "id": "lY_kKDyhUXc",
+        "title": "Мой Foundation в Назарбаев Университете | Предметы, экзамены, клубы, общежитие и вся правда🙋🏻‍♀️💘",
+        "languages": ["ru"],
+        "category": "student_life",
+        "channel": "awwzamira"
+      },
+      {
+        "id": "QqR_NvC3llU",
+        "title": "Выбор УНИВЕРСИТЕТА🪐: Назарбаев Университет ( как поступить в НУ, кампус тур ) БОЛЬШОЙ ВЫПУСК✨",
+        "languages": ["ru"],
+        "category": "admissions",
+        "channel": "sunmoonae"
+      },
+      {
+        "id": "l_-MuqjZ6_o",
+        "title": "Как поступить в Назарбаев Университет на грант? / интервью с Томирис",
+        "languages": ["ru"],
+        "category": "admissions",
+        "channel": "SENIM Qazaqstan"
+      },
+      {
+        "id": "fBqMgy2DYFo",
+        "title": "Поступление в НУ: правила изменились 😳 Что нужно знать абитуриентам 2027?",
+        "languages": ["ru"],
+        "category": "admissions",
+        "channel": "WEGLOBAL EDU"
+      },
+      {
+        "id": "MHgTmK8FYss",
+        "title": "Поступление в Назарбаев Университет объявил об изменении . Как поступить в Назарбаев Университет.",
+        "languages": ["ru"],
+        "category": "admissions",
+        "channel": "A Zhussip"
+      },
+      {
+        "id": "6HDo3Z6hh6k",
+        "title": "Назарбаев Университеті студентінің бір күні қалай өтеді?",
+        "languages": ["kk"],
+        "category": "student_life",
+        "channel": "Khabar TANYM"
+      },
+      {
+        "id": "pBa_mc5IFSY",
+        "title": "Назарбаев университетіне қалай түсуге болады?",
+        "languages": ["kk"],
+        "category": "admissions",
+        "channel": "QAZBILIM TV"
+      },
+      {
+        "id": "VI13Y1RBW-Q",
+        "title": "Назарбаев университетіне қалай түсуге болады? SAT, NUET, ACT, IELTS құрылымы және дайындық жолдары",
+        "languages": ["kk"],
+        "category": "admissions",
+        "channel": "QAZBILIM TV"
+      },
+      {
+        "id": "Y0A55pym7uA",
+        "title": "НАЗАРБАЕВ УНИВЕРСИТЕТ: ГРАНТҚА ӨТІНІМ БЕРУ НҰСҚАУЛЫҒЫ",
+        "languages": ["kk"],
+        "category": "admissions",
+        "channel": "WEGLOBAL EDU"
+      },
+      {
+        "id": "2sQQ8wcYIgc",
+        "title": "Назарбаев Университетіндегі оқу | 0-ден бастап дайындық жолы | WeGlobal-мен НУ-ға дайындық",
+        "languages": ["kk"],
+        "category": "admissions",
+        "channel": "WEGLOBAL EDU"
       }
     ]
   }
