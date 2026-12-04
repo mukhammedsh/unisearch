@@ -288,7 +288,9 @@ test.describe("guide navigation", () => {
   });
 
   test("highlights all three Getting started steps in a short desktop article", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(page.locator("#siteInitialLoader")).toBeHidden();
     const contents = page.locator("#guideNav");
     const range = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
     const step = Math.ceil(range / 3);
@@ -443,6 +445,84 @@ test.describe("guide navigation", () => {
     await expect(page.locator("#guide-tags.is-active")).toBeVisible();
     await page.evaluate(() => window.dispatchEvent(new Event("examConfigLoaded")));
     await expect(page.locator("#guideAcademicExams")).not.toBeEmpty();
+  });
+
+  test("collapses and auto-expands contents groups and subsections, marks visited sections, and supports Top, anchor copy, and See also", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/guide.html?lang=eng");
+    await page.waitForSelector("#guide-start.is-active");
+
+    const examsGroup = page.locator('[data-guide-group="exams"]');
+    const examsToggle = examsGroup.locator(".guide-nav-group__toggle");
+    const examsCollapse = examsGroup.locator(":scope > .guide-nav-collapse");
+    await expect(examsToggle).toHaveAttribute("aria-expanded", "true");
+    await expect(examsCollapse).toHaveAttribute("data-open", "true");
+
+    // Manually collapse the Exams group.
+    await examsToggle.click();
+    await expect(examsToggle).toHaveAttribute("aria-expanded", "false");
+    await expect(examsCollapse).toHaveAttribute("data-open", "false");
+
+    // Navigating via an in-article link into the closed group auto-opens it.
+    await page.locator('#guide-start a[href$="#guide-academic-exams"]').click();
+    await expect(page.locator("#guide-academic-exams.is-active")).toBeVisible();
+    await expect(examsToggle).toHaveAttribute("aria-expanded", "true");
+    await expect(examsCollapse).toHaveAttribute("data-open", "true");
+
+    // Even when active, the user can still close the group manually.
+    await examsToggle.click();
+    await expect(examsToggle).toHaveAttribute("aria-expanded", "false");
+
+    // Visited sections are marked and desktop browser Back steps to the previous article.
+    const startNavLink = page.locator('#guideNav a[href$="#guide-start"]');
+    await expect(startNavLink).toHaveAttribute("data-visited", "true");
+    await page.goBack();
+    await expect(page.locator("#guide-start.is-active")).toBeVisible();
+
+    // Active article subsections are open by default, can be manually toggled, and auto-open on navigation.
+    const startItemToggle = page.locator('#guideNav .guide-nav-item:has(a[href$="#guide-start"]) .guide-nav-item__toggle');
+    await expect(startItemToggle).toHaveAttribute("aria-expanded", "true");
+    await startItemToggle.click();
+    await expect(startItemToggle).toHaveAttribute("aria-expanded", "false");
+
+    // See also navigates to related articles and opens their subsections.
+    const seeAlso = page.locator("#guide-start .guide-see-also");
+    await expect(seeAlso).toBeVisible();
+    await seeAlso.getByRole("link", { name: "UniFit", exact: true }).click();
+    await expect(page.locator("#guide-unifit.is-active")).toBeVisible();
+    const uniFitToggle = page.locator('#guideNav .guide-nav-item:has(a[href$="#guide-unifit"]) .guide-nav-item__toggle');
+    await expect(uniFitToggle).toHaveAttribute("aria-expanded", "true");
+
+    // Heading anchor copy button exists with accessible label and Top link scrolls back to 0.
+    const copyBtn = page.locator("#guide-unifit .guide-anchor-copy__btn").first();
+    await expect(copyBtn).toHaveAttribute("aria-label", /Copy link to/);
+    await page.evaluate(() => window.scrollTo(0, 300));
+    await page.locator("#guideNav a[data-guide-top]").click();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  });
+
+  test("opens mobile reading settings as a floating panel below the section bar while scrolled and closes on Escape", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/guide.html?lang=eng#guide-unifit");
+    await page.waitForSelector("#guide-unifit.is-active");
+    await page.evaluate(() => window.scrollTo(0, 400));
+
+    const toggle = page.locator("#guideMobileReadingToggle");
+    const panel = page.locator("#guideReadingSettings");
+    const bar = page.locator("#guideSectionBar");
+
+    await toggle.click();
+    await expect(panel).toBeVisible();
+    await expect(panel).toHaveCSS("position", "fixed");
+
+    const [barBox, panelBox] = await Promise.all([bar.boundingBox(), panel.boundingBox()]);
+    expect(barBox && panelBox).toBeTruthy();
+    expect(panelBox.y).toBeGreaterThanOrEqual(barBox.y + barBox.height);
+    expect(panelBox.y).toBeLessThan(844);
+
+    await page.keyboard.press("Escape");
+    await expect(panel).toBeHidden();
+    await expect(toggle).toBeFocused();
   });
 });
 

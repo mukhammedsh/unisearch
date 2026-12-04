@@ -55,6 +55,7 @@
   --leading-loose: 1.7;
   --accent: #0F5C6E;
   --accent-text: #0B4A59;
+  --link-visited: #5E4387;
   --accent-strong: #0A4352;
   --accent-press: #083945;
   --accent-soft: color-mix(in oklab, var(--accent) 12%, transparent);
@@ -219,6 +220,7 @@
 :root[data-theme="dark"] {
   --accent: #1F7A8C;
   --accent-text: #67C5D6;
+  --link-visited: #B7A4E0;
   --accent-strong: #227F91;
   --accent-press: #165D6B;
   --interaction-hover-text: var(--text);

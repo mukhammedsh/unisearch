@@ -7,7 +7,7 @@
  * @typedef {{ sectionId: string, anchor: HTMLElement | null }} GuideTarget
  */
 
-const PREVIEW_LINK_SELECTOR = '.guide-doc a[href^="guide.html#guide-"]';
+const PREVIEW_LINK_SELECTOR = 'a[href^="guide.html#guide-"]';
 const SHOW_DELAY_MS = 400;
 const HIDE_DELAY_MS = 150;
 const VIEWPORT_GUTTER = 12;
@@ -17,8 +17,11 @@ const textOf = (element) => String(element?.textContent || "").replace(/\s+/g, "
 
 /** The first paragraph after a subsection heading, stopping at the next heading. */
 function paragraphAfter(heading) {
-  for (let node = heading.nextElementSibling; node; node = node.nextElementSibling) {
-    if (/^H[1-6]$/.test(node.tagName)) return null;
+  const startNode = heading.parentElement?.classList.contains("guide-heading-anchor")
+    ? heading.parentElement
+    : heading;
+  for (let node = startNode.nextElementSibling; node; node = node.nextElementSibling) {
+    if (/^H[1-6]$/.test(node.tagName) || node.classList.contains("guide-heading-anchor")) return null;
     if (node.tagName === "P") return node;
   }
   return null;

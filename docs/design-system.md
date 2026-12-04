@@ -71,6 +71,7 @@ Use existing CSS variables instead of new hard-coded palettes. All colors in com
 | `--line-faint` | `rgba(15, 23, 42, 0.08)` | `rgba(255, 255, 255, 0.08)` | Subtle separator where whitespace alone cannot express structure |
 | `--accent` | `#0F5C6E` | `#1F7A8C` | Primary action button fill, active indicator (Deep Atlas Teal) |
 | `--accent-text` | `#0B4A59` | `#67C5D6` | Accent foreground text and icons on light or dark surfaces |
+| `--link-visited` | `#5E4387` | `#B7A4E0` | Visited Guide links and contents entries (WCAG AAA on page and card surfaces) |
 | `--accent-strong` | `#0A4352` | `#227F91` | Primary CTA `:hover` fill (WCAG AA >= 4.5:1 with `--text-inverse` in both themes) |
 | `--accent-press` | `#083945` | `#165D6B` | Primary CTA `:active` press fill |
 | `--accent-soft` | `color-mix(in oklab, var(--accent) 12%, transparent)` | `color-mix(in oklab, var(--accent) 22%, transparent)` | Active row highlight, soft badge background |

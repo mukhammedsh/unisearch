@@ -254,7 +254,7 @@ function matchesSimpleSelector(el, selector) {
   if (selector === ".guide-section[id]") {
     return el._classes.has("guide-section") && Boolean(el.id);
   }
-  if (selector === '.guide-doc a[href^="guide.html#guide-"]') {
+  if (selector.includes('a[href^="guide.html#guide-"]')) {
     return el.tagName === "A" && (el.getAttribute("href") || "").startsWith("guide.html#guide-");
   }
   if (selector === ".guide-doc > p") {
@@ -569,8 +569,8 @@ test("guide page does not accumulate listeners or DOM nodes across remounts and 
     const docCountFirst = docTarget.count();
     const mediaCountFirst = mediaTarget.count();
 
-    assert.equal(winTarget.count("resize"), 1);
-    assert.equal(winTarget.count("scroll"), 1);
+    assert.equal(winTarget.count("resize"), 2);
+    assert.equal(winTarget.count("scroll"), 2);
     assert.equal(winTarget.count("hashchange"), 1);
     assert.equal(winTarget.count("languageChanged"), 1);
     assert.equal(winTarget.count("examConfigLoaded"), 1);

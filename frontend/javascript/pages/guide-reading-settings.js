@@ -9,15 +9,57 @@ import {
 /** @param {HTMLElement} page @param {AbortSignal} signal */
 export function setupGuideReadingSettings(page, signal) {
   const panel = page.querySelector("#guideReadingSettings");
-  if (!(panel instanceof HTMLDetailsElement)) return;
+  if (!panel || panel.tagName !== "DETAILS") return;
 
   const wideLayout = window.matchMedia("(min-width: 1400px)");
+  const compactLayout = window.matchMedia("(max-width: 1024px)");
   const mobileToggle = page.querySelector("#guideMobileReadingToggle");
+  const sectionBar = page.querySelector("#guideSectionBar");
+
+  const positionCompactPanel = () => {
+    if (!compactLayout.matches || !(sectionBar instanceof HTMLElement)) {
+      panel.style.removeProperty("--guide-reading-panel-top");
+      return;
+    }
+    const barRect = sectionBar.getBoundingClientRect();
+    const top = Math.max(0, Math.round(barRect.bottom + 6));
+    panel.style.setProperty("--guide-reading-panel-top", `${top}px`);
+  };
+
   panel.open = wideLayout.matches;
-  wideLayout.addEventListener("change", () => { panel.open = wideLayout.matches; }, { signal });
-  mobileToggle?.addEventListener("click", () => { panel.open = !panel.open; }, { signal });
+  wideLayout.addEventListener("change", () => {
+    panel.open = wideLayout.matches;
+    positionCompactPanel();
+  }, { signal });
+  compactLayout.addEventListener("change", () => {
+    if (!compactLayout.matches) panel.style.removeProperty("--guide-reading-panel-top");
+    else if (panel.open) positionCompactPanel();
+  }, { signal });
+
+  mobileToggle?.addEventListener("click", () => {
+    panel.open = !panel.open;
+    if (panel.open) positionCompactPanel();
+  }, { signal });
+
   panel.addEventListener("toggle", () => {
     mobileToggle?.setAttribute("aria-expanded", String(panel.open));
+    if (panel.open && compactLayout.matches) positionCompactPanel();
+  }, { signal });
+
+  document.addEventListener("pointerdown", (event) => {
+    if (!compactLayout.matches || !panel.open || !(event.target instanceof Node)) return;
+    if (panel.contains(event.target) || mobileToggle?.contains(event.target)) return;
+    panel.open = false;
+  }, { signal });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !compactLayout.matches || !panel.open) return;
+    panel.open = false;
+    if (mobileToggle instanceof HTMLElement) mobileToggle.focus();
+  }, { signal });
+
+  window.addEventListener("resize", () => {
+    if (panel.open && compactLayout.matches) positionCompactPanel();
   }, { signal });
 
   for (const [name, key] of [

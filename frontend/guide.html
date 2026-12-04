@@ -58,28 +58,65 @@
         </button>
         <div class="guide-mobile-nav-shell" id="guideNavHome">
           <nav class="guide-nav" id="guideNav" aria-label="User guide navigation" data-i18n-aria-label="guide.nav_aria">
+          <a class="guide-nav-top" href="#guide-top" data-guide-top data-i18n="guide.nav.top">Top</a>
           <div class="guide-nav-group" data-guide-group="unifit">
-            <h2 class="guide-nav-title" data-i18n="guide.group.discovery">Discovery &amp; comparison</h2>
-            <a href="#guide-start" aria-current="page" data-i18n="guide.start.nav">Getting started</a>
-            <a href="#guide-unifit" data-ai-template="{fit}">UniFit</a>
-            <a href="#guide-ml" data-i18n="guide.nav.interests">Interests</a>
-            <a href="#guide-unichance" data-ai-template="{chance}">minimum requirements match</a>
-            <a href="#guide-comparison" data-i18n="guide.nav.comparison">Comparison</a>
-            <a href="#guide-tags" data-i18n="guide.nav.tags">Catalog labels</a>
+            <h2 class="guide-nav-title">
+              <button class="ui-btn ui-btn--ghost guide-nav-group__toggle" type="button" aria-expanded="true">
+                <span data-i18n="guide.group.discovery">Discovery &amp; comparison</span>
+                <span class="guide-nav-chevron" data-heroicon="chevron-down" data-icon-size="14" aria-hidden="true"></span>
+              </button>
+            </h2>
+            <div class="guide-nav-collapse" data-open="true">
+              <div class="guide-nav-collapse__inner">
+                <a href="#guide-start" aria-current="page" data-i18n="guide.start.nav">Getting started</a>
+                <a href="#guide-unifit" data-ai-template="{fit}">UniFit</a>
+                <a href="#guide-ml" data-i18n="guide.nav.interests">Interests</a>
+                <a href="#guide-unichance" data-ai-template="{chance}">minimum requirements match</a>
+                <a href="#guide-comparison" data-i18n="guide.nav.comparison">Comparison</a>
+                <a href="#guide-tags" data-i18n="guide.nav.tags">Catalog labels</a>
+              </div>
+            </div>
           </div>
           <div class="guide-nav-group" data-guide-group="admission">
-            <h2 class="guide-nav-title" data-i18n="guide.group.admission">Admission</h2>
-            <a href="#guide-admission" data-i18n="guide.nav.admission">Admission</a>
-            <a href="#guide-exam-basics" data-i18n="guide.nav.exam_basics">Checking requirements</a>
+            <h2 class="guide-nav-title">
+              <button class="ui-btn ui-btn--ghost guide-nav-group__toggle" type="button" aria-expanded="true">
+                <span data-i18n="guide.group.admission">Admission</span>
+                <span class="guide-nav-chevron" data-heroicon="chevron-down" data-icon-size="14" aria-hidden="true"></span>
+              </button>
+            </h2>
+            <div class="guide-nav-collapse" data-open="true">
+              <div class="guide-nav-collapse__inner">
+                <a href="#guide-admission" data-i18n="guide.nav.admission">Admission</a>
+                <a href="#guide-exam-basics" data-i18n="guide.nav.exam_basics">Checking requirements</a>
+              </div>
+            </div>
           </div>
           <div class="guide-nav-group" data-guide-group="exams">
-            <h2 class="guide-nav-title" data-i18n="guide.group.exams">Exams</h2>
-            <a href="#guide-academic-exams" data-i18n="guide.nav.academic_exams">Academic exams and grades</a>
-            <a href="#guide-language-exams" data-i18n="guide.nav.language_exams">Language Exams</a>
+            <h2 class="guide-nav-title">
+              <button class="ui-btn ui-btn--ghost guide-nav-group__toggle" type="button" aria-expanded="true">
+                <span data-i18n="guide.group.exams">Exams</span>
+                <span class="guide-nav-chevron" data-heroicon="chevron-down" data-icon-size="14" aria-hidden="true"></span>
+              </button>
+            </h2>
+            <div class="guide-nav-collapse" data-open="true">
+              <div class="guide-nav-collapse__inner">
+                <a href="#guide-academic-exams" data-i18n="guide.nav.academic_exams">Academic exams and grades</a>
+                <a href="#guide-language-exams" data-i18n="guide.nav.language_exams">Language Exams</a>
+              </div>
+            </div>
           </div>
           <div class="guide-nav-group" data-guide-group="glossary">
-            <h2 class="guide-nav-title" data-i18n="guide.group.glossary">Reference</h2>
-            <a href="#guide-glossary" data-i18n="guide.nav.glossary">Glossary</a>
+            <h2 class="guide-nav-title">
+              <button class="ui-btn ui-btn--ghost guide-nav-group__toggle" type="button" aria-expanded="true">
+                <span data-i18n="guide.group.glossary">Reference</span>
+                <span class="guide-nav-chevron" data-heroicon="chevron-down" data-icon-size="14" aria-hidden="true"></span>
+              </button>
+            </h2>
+            <div class="guide-nav-collapse" data-open="true">
+              <div class="guide-nav-collapse__inner">
+                <a href="#guide-glossary" data-i18n="guide.nav.glossary">Glossary</a>
+              </div>
+            </div>
           </div>
           </nav>
         </div>
@@ -111,7 +148,7 @@
         <div class="ui-dialog__body guide-nav-sheet__body" id="guideNavSheetBody"></div>
       </dialog>
 
-      <details class="guide-reading-settings" id="guideReadingSettings">
+      <details class="guide-reading-settings motion-disclosure" id="guideReadingSettings">
         <summary class="ui-btn ui-btn--ghost" aria-label="Reading settings" data-i18n-aria-label="guide.reading.title">
           <span data-heroicon="adjustments-horizontal" data-icon-size="20" aria-hidden="true"></span>
           <span class="guide-reading-title" data-i18n="guide.reading.title">Reading settings</span>

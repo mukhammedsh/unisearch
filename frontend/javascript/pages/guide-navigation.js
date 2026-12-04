@@ -2,8 +2,11 @@ import { escapeHtml, prefersReducedMotion, replayMotion } from "../utils.js";
 import { t, tFormat } from "../i18n.js";
 import { heroIcon } from "../icons.js";
 import { bindDialogDismiss, closeDialog, openDialog } from "../components/dialog.js";
+import { safeLocalStorage } from "../utils/safe-storage.js";
 import { bindGuideHashChange } from "./shared/cache.js";
-import { setupGuideSubsections } from "./guide-subsections.js";
+import { setNavCollapseOpen, setupGuideSubsections } from "./guide-subsections.js";
+
+const GUIDE_VISITED_KEY = "unisearch_guide_visited_v1";
 
 function createSectionNavigationElements(guideContent) {
   const sectionNavigation = document.createElement("nav");
@@ -65,13 +68,70 @@ export function setupGuideSectionNavigation({
   const navSheetBody = document.getElementById("guideNavSheetBody");
   const mobileNavToggle = document.getElementById("guideMobileNavToggle");
   const contentsToggle = document.getElementById("guideContentsToggle");
+  const readingPanel = document.getElementById("guideReadingSettings");
   const hubLink = document.getElementById("guideHubLink");
   const barGroup = document.getElementById("guideSectionBarGroup");
   const barTitle = document.getElementById("guideSectionBarTitle");
 
   const { sectionNavigation, previousSectionButton, nextSectionButton } = createSectionNavigationElements(guideContent);
-  const subsections = setupGuideSubsections(listenerSignal);
+
+  const navLinkFor = (id) => navLinks.find((item) => String(item.dataset.guideHash || item.getAttribute("href") || "").endsWith(`#${id}`));
+
+  const subsections = setupGuideSubsections({ sections, navLinkFor, signal: listenerSignal });
   let activeGuideId = sections[0]?.id || "";
+
+  const storedVisited = safeLocalStorage.getJson(GUIDE_VISITED_KEY, []);
+  const visitedIds = new Set(Array.isArray(storedVisited) ? storedVisited.filter((item) => typeof item === "string" && item) : []);
+
+  // Inject crisp Heroicon chevrons for mobile hub list items (replacing CSS border arrows).
+  /** @type {HTMLElement[]} */
+  const mobileArrows = [];
+  navLinks.forEach((link) => {
+    if (link.querySelector(".guide-nav-mobile-arrow")) return;
+    const arrow = document.createElement("span");
+    arrow.className = "guide-nav-mobile-arrow";
+    arrow.setAttribute("aria-hidden", "true");
+    arrow.innerHTML = heroIcon("chevron-right", "ui-icon ui-icon--16");
+    link.append(arrow);
+    mobileArrows.push(arrow);
+  });
+
+  const syncVisitedLinks = () => {
+    const allLinks = page.querySelectorAll('a[href*="#guide-"]');
+    allLinks.forEach((link) => {
+      if (!(link instanceof HTMLAnchorElement)) return;
+      const hash = String(link.dataset.guideHash || link.hash || "").replace(/^.*#/, "");
+      if (hash && visitedIds.has(hash)) {
+        link.dataset.visited = "true";
+      } else {
+        delete link.dataset.visited;
+      }
+    });
+  };
+
+  const markVisited = (...ids) => {
+    let added = false;
+    for (const id of ids) {
+      if (id && !visitedIds.has(id)) {
+        visitedIds.add(id);
+        added = true;
+      }
+    }
+    if (added) {
+      safeLocalStorage.setJson(GUIDE_VISITED_KEY, [...visitedIds]);
+    }
+    syncVisitedLinks();
+  };
+
+  const ensureGroupOpenFor = (id) => {
+    const group = navLinkFor(id)?.closest(".guide-nav-group");
+    if (!(group instanceof HTMLElement)) return;
+    const collapse = group.querySelector(":scope > .guide-nav-collapse");
+    const toggle = group.querySelector(":scope > .guide-nav-title > .guide-nav-group__toggle");
+    if (collapse instanceof HTMLElement && collapse.dataset.open !== "true") {
+      setNavCollapseOpen(collapse, toggle instanceof HTMLButtonElement ? toggle : null, true);
+    }
+  };
 
   const previousGuideId = (id) => {
     const currentIndex = sections.findIndex((section) => section.id === id);
@@ -82,8 +142,6 @@ export function setupGuideSectionNavigation({
     const currentIndex = sections.findIndex((section) => section.id === id);
     return currentIndex >= 0 ? (sections[currentIndex + 1]?.id || "") : "";
   };
-
-  const navLinkFor = (id) => navLinks.find((item) => String(item.dataset.guideHash || item.getAttribute("href") || "").endsWith(`#${id}`));
 
   const sectionLabel = (id) => String(navLinkFor(id)?.textContent || "").trim() || id;
 
@@ -158,8 +216,52 @@ export function setupGuideSectionNavigation({
 
   /** @param {HTMLElement | undefined} section @param {boolean} changed @param {HTMLElement | null} anchor */
   const syncSubsections = (section, changed, anchor) => {
-    if (section && changed) subsections.show(section, navLinkFor(section.id));
+    if (section && (changed || anchor)) subsections.show(section);
     if (anchor) subsections.markCurrent(anchor);
+  };
+
+  /**
+   * @param {{ nextId: string, view: GuideView, anchor: HTMLElement | null, historyMode: "push" | "replace" | null, sectionChanged: boolean, viewChanged: boolean, compactViewChange: boolean }} params
+   */
+  const syncHistory = ({ nextId, view, anchor, historyMode, sectionChanged, viewChanged, compactViewChange }) => {
+    const hash = `#${anchor?.id || nextId}`;
+    if (!historyMode || view !== "section" || (!sectionChanged && !viewChanged && window.location.hash === hash)) return;
+    const url = `${window.location.pathname}${window.location.search}${hash}`;
+    if (historyMode === "push") {
+      // Count the entries since the topic list, so "All topics" can step back past followed links.
+      const hubDepth = Number(history.state?.guideHubDepth) || 0;
+      history.pushState({ ...history.state, guideHubDepth: compactViewChange ? 1 : (hubDepth ? hubDepth + 1 : 0) }, "", url);
+    } else {
+      history.replaceState(history.state, "", url);
+    }
+  };
+
+  /**
+   * @param {{ view: GuideView, anchor: HTMLElement | null, historyMode: "push" | "replace" | null, scrollBehavior: ScrollBehavior | null, sectionChanged: boolean, compactViewChange: boolean }} params
+   */
+  const scrollForActivation = ({ view, anchor, historyMode, scrollBehavior, sectionChanged, compactViewChange }) => {
+    const behavior = scrollBehavior || (prefersReducedMotion() || compactViewChange ? "instant" : "smooth");
+    if (anchor && view === "section") {
+      // The section has only just been shown, so measure the subsection on the next frame.
+      if (anchorScrollRafId) window.cancelAnimationFrame(anchorScrollRafId);
+      anchorScrollRafId = window.requestAnimationFrame(() => {
+        anchorScrollRafId = 0;
+        if (!disposed) subsections.scrollTo(anchor, sectionChanged ? "instant" : behavior);
+      });
+      return;
+    }
+    if (compactLayout.matches && view === "hub") {
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+      return;
+    }
+    if (compactLayout.matches && guideLayout) {
+      const navbar = document.querySelector(".navbar");
+      const navHeight = navbar instanceof HTMLElement ? Math.ceil(navbar.getBoundingClientRect().height) : 70;
+      const top = Math.max(0, guideLayout.getBoundingClientRect().top + window.scrollY - navHeight - 12);
+      window.scrollTo({ top, left: 0, behavior });
+      return;
+    }
+    if (historyMode) window.scrollTo({ top: 0, left: 0, behavior });
   };
 
   /**
@@ -175,6 +277,10 @@ export function setupGuideSectionNavigation({
     // Only the compact layout shows the view, so only there does a view change replace the section motion.
     const compactViewChange = compactLayout.matches && viewChanged;
 
+    if (compactLayout.matches && readingPanel?.tagName === "DETAILS" && /** @type {HTMLDetailsElement} */ (readingPanel).open) {
+      /** @type {HTMLDetailsElement} */ (readingPanel).open = false;
+    }
+
     let sectionChanged = false;
     // Sections come in from the side the reader moved toward; the first section shown stays still.
     const previousIndex = sections.findIndex((section) => section.classList.contains("is-active"));
@@ -182,9 +288,7 @@ export function setupGuideSectionNavigation({
     sections.forEach((section) => {
       const active = section.id === nextId;
       const wasActive = section.classList.contains("is-active");
-      if (active && !wasActive) {
-        sectionChanged = true;
-      }
+      if (active && !wasActive) sectionChanged = true;
       section.classList.toggle("is-active", active);
       section.setAttribute("aria-hidden", active ? "false" : "true");
       section.hidden = !active;
@@ -195,51 +299,23 @@ export function setupGuideSectionNavigation({
 
     navLinks.forEach((link) => {
       const active = String(link.dataset.guideHash || link.getAttribute("href") || "").trim() === `#${nextId}`;
-      if (active) {
-        link.setAttribute("aria-current", "page");
-      } else {
-        link.removeAttribute("aria-current");
-      }
+      if (active) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
     });
 
     setView(view);
+    if (sectionChanged || viewChanged || anchor) ensureGroupOpenFor(nextId);
 
-    const hash = `#${anchor?.id || nextId}`;
-    if (historyMode && view === "section" && (sectionChanged || viewChanged || window.location.hash !== hash)) {
-      const url = `${window.location.pathname}${window.location.search}${hash}`;
-      if (historyMode === "push") {
-        // Count the entries since the topic list, so "All topics" can step back past followed links.
-        const hubDepth = Number(history.state?.guideHubDepth) || 0;
-        history.pushState({ ...history.state, guideHubDepth: compactViewChange ? 1 : (hubDepth ? hubDepth + 1 : 0) }, "", url);
-      } else {
-        history.replaceState(history.state, "", url);
-      }
-    }
+    syncHistory({ nextId, view, anchor, historyMode, sectionChanged, viewChanged, compactViewChange });
     syncSubsections(targetSection, sectionChanged || viewChanged, anchor);
     activeGuideId = nextId;
+    if (view === "section" || !compactLayout.matches) markVisited(nextId, anchor?.id || "");
+    else syncVisitedLinks();
     syncMobileNavigation(nextId);
     updateSectionNavigation(nextId);
 
     if (scroll && targetSection) {
-      const behavior = scrollBehavior || (prefersReducedMotion() || compactViewChange ? "instant" : "smooth");
-      if (anchor && view === "section") {
-        // The section has only just been shown, so measure the subsection on the next frame.
-        if (anchorScrollRafId) window.cancelAnimationFrame(anchorScrollRafId);
-        anchorScrollRafId = window.requestAnimationFrame(() => {
-          anchorScrollRafId = 0;
-          if (disposed) return;
-          subsections.scrollTo(anchor, sectionChanged ? "instant" : behavior);
-        });
-      } else if (compactLayout.matches && view === "hub") {
-        window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-      } else if (compactLayout.matches && guideLayout) {
-        const navbar = document.querySelector(".navbar");
-        const navHeight = navbar instanceof HTMLElement ? Math.ceil(navbar.getBoundingClientRect().height) : 70;
-        const top = Math.max(0, guideLayout.getBoundingClientRect().top + window.scrollY - navHeight - 12);
-        window.scrollTo({ top, left: 0, behavior });
-      } else if (historyMode) {
-        window.scrollTo({ top: 0, left: 0, behavior });
-      }
+      scrollForActivation({ view, anchor, historyMode, scrollBehavior, sectionChanged, compactViewChange });
     }
   };
 
@@ -269,7 +345,7 @@ export function setupGuideSectionNavigation({
     });
   };
 
-  const moveToSection = (id, historyMode = "replace") => {
+  const moveToSection = (id, historyMode = "push") => {
     const target = resolveTarget(id);
     if (!target) return;
     activateSection(target.sectionId, { historyMode, scroll: true, anchor: target.anchor });
@@ -288,17 +364,47 @@ export function setupGuideSectionNavigation({
   // Event Listeners
   guideNav?.addEventListener("click", (event) => {
     if (!isPlainClick(event) || !(event.target instanceof Element)) return;
+
+    const groupToggle = event.target.closest(".guide-nav-group__toggle");
+    if (groupToggle instanceof HTMLButtonElement) {
+      if (compactLayout.matches && currentView() === "hub") return;
+      const collapse = groupToggle.closest(".guide-nav-group")?.querySelector(":scope > .guide-nav-collapse");
+      if (collapse instanceof HTMLElement) {
+        const open = collapse.dataset.open === "true";
+        setNavCollapseOpen(collapse, groupToggle, !open);
+      }
+      return;
+    }
+
+    const topLink = event.target.closest("a[data-guide-top]");
+    if (topLink) {
+      event.preventDefault();
+      const scrollToTop = () => {
+        if (disposed) return;
+        const behavior = prefersReducedMotion() ? "instant" : "smooth";
+        window.scrollTo({ top: 0, left: 0, behavior });
+        subsections.markCurrent(null);
+      };
+      if (navSheet instanceof HTMLDialogElement && navSheet.open) {
+        void closeDialog(navSheet).then(scrollToTop);
+      } else {
+        scrollToTop();
+      }
+      return;
+    }
+
     const link = event.target.closest("a");
     const target = link && resolveTarget(link.hash);
     if (!link || !target) return;
     event.preventDefault();
-    const historyMode = target.anchor || (compactLayout.matches && currentView() === "hub") ? "push" : "replace";
+    const sameTopic = target.sectionId === activeGuideId && !target.anchor && currentView() === "section";
+    const historyMode = sameTopic ? "replace" : "push";
     if (navSheet instanceof HTMLDialogElement && navSheet.open) {
       // Closing the sheet returns focus to its button; then move it to the chosen heading.
       void closeDialog(navSheet).then(() => {
         if (!disposed) moveToSection(link.hash, historyMode);
       });
-    } else if (target.anchor || historyMode === "push") {
+    } else if (target.anchor || (compactLayout.matches && currentView() === "hub")) {
       moveToSection(link.hash, historyMode);
     } else {
       activateSection(target.sectionId, { historyMode, scroll: true });
@@ -306,8 +412,8 @@ export function setupGuideSectionNavigation({
   }, { signal: listenerSignal });
 
   guideContent?.addEventListener("click", (event) => {
-    if (!isPlainClick(event)) return;
-    const link = event.target.closest('.guide-doc a[href^="guide.html#guide-"]');
+    if (!isPlainClick(event) || !(event.target instanceof Element)) return;
+    const link = event.target.closest('a[href^="guide.html#guide-"]');
     if (!link || !isGuideSectionHash(link.hash)) return;
     event.preventDefault();
     moveToSection(link.hash.slice(1), "push");
@@ -355,15 +461,16 @@ export function setupGuideSectionNavigation({
     contentsToggle.setAttribute("aria-expanded", String(!open));
   }, { signal: listenerSignal });
 
-  previousSectionButton.addEventListener("click", () => moveToSection(previousSectionButton.dataset.sectionId), { signal: listenerSignal });
-  nextSectionButton.addEventListener("click", () => moveToSection(nextSectionButton.dataset.sectionId), { signal: listenerSignal });
+  previousSectionButton.addEventListener("click", () => moveToSection(previousSectionButton.dataset.sectionId, "push"), { signal: listenerSignal });
+  nextSectionButton.addEventListener("click", () => moveToSection(nextSectionButton.dataset.sectionId, "push"), { signal: listenerSignal });
 
   const disposeHashChange = bindGuideHashChange(() => {
     if (disposed) return;
     const hash = String(window.location.hash || "");
     if (hash && !isGuideSectionHash(hash)) return;
     if (!hash) {
-      showHub();
+      if (compactLayout.matches) showHub();
+      else activateSection(sections[0]?.id || activeGuideId, { scroll: true });
       return;
     }
     const target = resolveTarget(hash);
@@ -392,6 +499,7 @@ export function setupGuideSectionNavigation({
     if (navSheet instanceof HTMLDialogElement && navSheet.open) {
       navSheet.close();
     }
+    mobileArrows.forEach((arrow) => arrow.remove());
     sectionNavigation.remove();
   };
 
@@ -404,11 +512,13 @@ export function setupGuideSectionNavigation({
     activateSection,
     resolveTarget,
     groupLabel,
+    sectionLabel,
+    syncVisitedLinks,
     getActiveGuideId: () => activeGuideId,
     refreshLabels: () => {
       if (disposed) return;
-      const activeArticle = sectionById.get(activeGuideId);
-      if (activeArticle) subsections.show(activeArticle, navLinkFor(activeGuideId));
+      subsections.rebuildAll();
+      syncVisitedLinks();
       syncMobileNavigation(activeGuideId);
       updateSectionNavigation(activeGuideId);
     },

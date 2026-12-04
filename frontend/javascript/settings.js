@@ -271,6 +271,7 @@ export function getCurrencyDisplayModeSetting() {
 export function resetSettingsToDefaults() {
   safeLocalStorage.remove(SETTINGS_CACHE_KEY);
   safeLocalStorage.remove("unisearch_preferred_currency");
+  safeLocalStorage.remove("unisearch_guide_visited_v1");
   for (const legacyKey of LEGACY_GUIDE_READING_KEYS.values()) safeLocalStorage.remove(legacyKey);
   const defaults = writeSettingsArray([]);
   const preferredCurrency = getPreferredCurrencySetting();
