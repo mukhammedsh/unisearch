@@ -189,7 +189,8 @@
   font-weight: var(--font-weight-medium);
   color: var(--text-muted);
   text-decoration: none;
-  margin-bottom: var(--space-3);
+  margin-bottom: 0;
+  vertical-align: middle;
   transition: color var(--motion-fast) var(--motion-ease-standard);
 }
 
@@ -686,11 +687,12 @@ body[data-page="guide"] {
   }
 
   .guide-contents-toggle {
-    display: flex;
+    display: inline-flex;
     width: max-content;
     min-inline-size: 44px;
     min-block-size: 44px;
-    margin-block: var(--space-2) var(--space-3);
+    margin-inline-start: var(--space-3);
+    vertical-align: middle;
   }
 
   .guide-contents-toggle[aria-expanded="false"] {
