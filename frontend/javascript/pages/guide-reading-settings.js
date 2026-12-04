@@ -1,4 +1,10 @@
-import { safeLocalStorage } from "../utils/safe-storage.js";
+import {
+  SETTINGS_CACHE_KEY,
+  SETTING_GUIDE_TEXT_SIZE,
+  SETTING_GUIDE_ARTICLE_WIDTH,
+  getSettingValue,
+  setSettingValue,
+} from "../settings.js";
 
 /** @param {HTMLElement} page @param {AbortSignal} signal */
 export function setupGuideReadingSettings(page, signal) {
@@ -14,20 +20,28 @@ export function setupGuideReadingSettings(page, signal) {
     mobileToggle?.setAttribute("aria-expanded", String(panel.open));
   }, { signal });
 
-  for (const name of ["textSize", "articleWidth"]) {
-    const key = `unisearch_guide_${name}`;
+  for (const [name, key] of [
+    ["textSize", SETTING_GUIDE_TEXT_SIZE],
+    ["articleWidth", SETTING_GUIDE_ARTICLE_WIDTH],
+  ]) {
     const inputs = [...panel.querySelectorAll(`input[name="${name}"]`)]
       .filter((input) => input instanceof HTMLInputElement);
-    const saved = safeLocalStorage.get(key, "standard");
-    const selected = inputs.find((input) => input.value === saved) || inputs.find((input) => input.defaultChecked);
-    if (!selected) continue;
-    selected.checked = true;
-    page.dataset[name] = selected.value;
+    const sync = () => {
+      const saved = getSettingValue(key);
+      const selected = inputs.find((input) => input.value === saved);
+      if (!selected) return;
+      selected.checked = true;
+      page.dataset[name] = selected.value;
+    };
+    sync();
+    window.addEventListener("settingsChanged", sync, { signal });
+    window.addEventListener("storage", (event) => {
+      if (event.key === SETTINGS_CACHE_KEY || event.key === null) sync();
+    }, { signal });
     for (const input of inputs) {
       input.addEventListener("change", () => {
         if (!input.checked) return;
-        page.dataset[name] = input.value;
-        safeLocalStorage.set(key, input.value);
+        setSettingValue(key, input.value);
       }, { signal });
     }
   }

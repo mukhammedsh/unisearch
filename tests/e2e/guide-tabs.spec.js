@@ -1,4 +1,5 @@
 const { test, expect } = require("./helpers/coverage-test.cjs");
+const { readFile } = require("node:fs/promises");
 const { openProfileTab } = require("./helpers/selectors");
 
 test.describe("guide navigation", () => {
@@ -112,6 +113,40 @@ test.describe("guide navigation", () => {
     await expect(page.locator("#guideNav")).toBeVisible();
     await readingToggle.click();
     await expect(reading.getByRole("radio", { name: "Large" })).toBeVisible();
+  });
+
+  test("exports and restores Guide preferences and resets them from Settings", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const reading = page.locator("#guideReadingSettings");
+    await reading.getByRole("radio", { name: "Large" }).check();
+    await reading.getByRole("radio", { name: "Wide" }).check();
+    const article = page.locator("#guide-start .guide-doc");
+    await expect(article).toHaveCSS("font-size", "18px");
+
+    await page.locator(".settings-trigger-btn").click();
+    const modal = page.locator("#settingsModal");
+    await modal.locator('[data-settings-section="data"]').click();
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      modal.getByRole("button", { name: "Export JSON" }).click(),
+    ]);
+    const buffer = await readFile(await download.path());
+    expect(JSON.parse(buffer.toString()).data.settings).toEqual(expect.arrayContaining([
+      { key: "guide_text_size", value: "large" },
+      { key: "guide_article_width", value: "wide" },
+    ]));
+
+    await modal.getByRole("button", { name: "Reset settings" }).click();
+    await expect(article).toHaveCSS("font-size", "16px");
+    await expect(article).toHaveCSS("width", "656px");
+    await modal.locator("#settingsImportFileInput").setInputFiles({
+      name: "unisearch-backup.json",
+      mimeType: "application/json",
+      buffer,
+    });
+    await modal.getByRole("button", { name: "Replace data" }).click();
+    await expect(article).toHaveCSS("font-size", "18px");
+    await expect(article).toHaveCSS("width", "784px");
   });
 
   test("highlights all three Getting started steps in a short desktop article", async ({ page }) => {
