@@ -240,7 +240,7 @@
 
 .guide-nav {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-1);
   width: 100%;
   min-width: 0;
   max-height: calc(100vh - var(--guide-sidebar-offset) - var(--space-24) - var(--space-6));
@@ -257,7 +257,7 @@
 }
 
 .guide-nav-title {
-  margin: 0 0 var(--space-1);
+  margin: 0;
   font-size: var(--text-base);
   font-weight: var(--font-weight-semibold);
   line-height: 1.3;
@@ -318,6 +318,11 @@
   opacity: 1;
 }
 
+.guide-nav-group > .guide-nav-collapse[data-open="true"] {
+  margin-top: var(--space-0-5);
+  margin-bottom: var(--space-2);
+}
+
 .guide-nav-collapse__inner {
   min-height: 0;
   overflow: hidden;
@@ -326,8 +331,8 @@
 }
 
 .guide-nav-group > .guide-nav-collapse > .guide-nav-collapse__inner {
-  margin-inline-start: var(--space-2);
-  padding-inline-start: var(--space-2);
+  margin-inline-start: var(--space-1-5);
+  padding-inline-start: var(--space-1-5);
   border-inline-start: 1px solid var(--line-faint);
 }
 
@@ -392,17 +397,14 @@
   background-color: var(--interaction-active-surface);
   color: var(--interaction-active-text);
   font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.01em;
 }
 
 .guide-subsections {
   list-style: none;
-  margin: var(--space-1) 0 var(--space-2) var(--space-3);
-  padding-inline-start: var(--space-2);
+  margin: var(--space-0-5) 0 var(--space-1-5) var(--space-2);
+  padding-inline-start: var(--space-1-5);
   border-inline-start: 1px solid var(--line-faint);
-}
-
-.guide-subsections a {
-  font-weight: var(--font-weight-regular);
 }
 
 .guide-mobile-nav-shell {
@@ -1087,6 +1089,11 @@ body[data-page="guide"] {
   .guide-page[data-guide-view="hub"] :is(.guide-section-bar, .guide-content, .guide-reading-settings, .guide-subsections, .guide-nav-item__toggle, .guide-nav-group__toggle > .guide-nav-chevron),
   .guide-page[data-guide-view="section"] .guide-sidebar {
     display: none;
+  }
+
+  .guide-page[data-guide-view="hub"] .guide-nav-group > .guide-nav-collapse[data-open="true"] {
+    margin-top: 0;
+    margin-bottom: 0;
   }
 
   .guide-page[data-guide-view="hub"] .guide-nav-group > .guide-nav-collapse > .guide-nav-collapse__inner {
