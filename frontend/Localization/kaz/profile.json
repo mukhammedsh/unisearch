@@ -178,7 +178,6 @@
   "profile.option.study_mode_any": "Барлық формат",
   "profile.option.study_mode_oncampus": "Кампуста оқу",
   "profile.option.study_mode_online": "Онлайн / қашықтан оқу",
-  "profile.overview.catalog": "Университеттерге",
   "profile.overview.empty.basics": "Оқу деңгейі, бағыт және қызығушылықтар",
   "profile.overview.empty.languages": "Тілдер, деңгейлер және сертификаттар",
   "profile.overview.empty.preferences": "Жылдық бюджет",
@@ -188,7 +187,6 @@
     "one": "тағы {count} нәтиже",
     "other": "тағы {count} нәтиже"
   },
-  "profile.overview.results": "Нәтижелерге оралу",
   "profile.overview.specific": "Жекелеген университеттер үшін",
   "profile.overview.storage": "Профиль деректері осы құрылғыда сақталады.",
   "profile.overview.study": "Оқу",

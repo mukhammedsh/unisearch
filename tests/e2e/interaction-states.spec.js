@@ -612,7 +612,7 @@ test("shared .ui-btn and .ui-segmented primitives unify heights and radii across
     };
   }));
   expect(profileMetrics).toEqual([
-    { height: 44, radius: "12px" },
+    { height: 32, radius: "8px" },
     { height: 44, radius: "12px" },
   ]);
   await page.locator("#saveProfileBtn").click();

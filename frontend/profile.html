@@ -58,9 +58,14 @@
     <section class="profile-shell" id="profileModal" data-profile-view="overview" aria-label="Applicant Profile" data-i18n-aria-label="profile.aria.applicant_profile">
 
       <header class="profile-page-header">
-        <h1 class="profile-page-title" data-i18n="profile.title">Profile</h1>
-        <button class="ui-btn ui-btn--lg ui-btn--ghost" id="profileCloseBtn" type="button" data-i18n="profile.overview.catalog">Universities</button>
-        <p class="profile-page-intro" data-i18n="profile.ux2.intro">UniFit uses these details to sort universities in the catalog.</p>
+        <button class="ui-btn ui-btn--sm ui-btn--subtle profile-page-back" id="profileCloseBtn" type="button">
+          <span data-heroicon="arrow-left" data-icon-size="16" aria-hidden="true"></span>
+          <span data-i18n="profile.action.back">Back</span>
+        </button>
+        <div class="profile-page-heading">
+          <h1 class="profile-page-title" data-i18n="profile.title">Profile</h1>
+          <p class="profile-page-intro" data-i18n="profile.ux2.intro">UniFit uses these details to sort universities in the catalog.</p>
+        </div>
       </header>
 
       <div class="profile-workspace-layout" id="mainContent" tabindex="-1">

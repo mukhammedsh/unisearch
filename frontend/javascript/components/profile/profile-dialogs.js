@@ -6,7 +6,7 @@ import { isProfileEditorHistoryEntry } from "./profile-sections.js";
 
 const PROFILE_RETURN_URL_KEY = "unisearch_profile_return_url";
 
-export const getProfileReturnUrl = () => {
+const getProfileReturnUrl = () => {
     const candidates = [safeSessionStorage.get(PROFILE_RETURN_URL_KEY, ""), document.referrer];
     for (const candidate of candidates) {
         if (!candidate) continue;

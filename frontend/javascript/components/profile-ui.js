@@ -17,7 +17,7 @@ import {
 import { applyTranslations, t } from "../i18n.js";
 import { translateProgramName } from "../university-translations.js";
 import { hydrateHeroIcons } from "../icons.js";
-import { isProfilePath, isUniversitiesListPath } from "../routes.js";
+import { isProfilePath } from "../routes.js";
 import { bindDialogDismiss } from "./dialog.js";
 import { bindProfileSections } from "./profile/profile-sections.js";
 import { renderAdmissionEvidence } from "./profile/admission-evidence.js";
@@ -36,7 +36,6 @@ import {
   stableProfileSignature,
 } from "./profile/profile-utils.js";
 import {
-  getProfileReturnUrl,
   closeImmediately,
   closeResetDialog,
   closeUnsavedDialog,
@@ -683,11 +682,6 @@ export function initProfileUI() {
     hydrateHeroIcons(modal);
 
     const els = queryProfileElements(modal);
-    const returnUrl = getProfileReturnUrl();
-    if (els.closeBtn && returnUrl) {
-        const fromCatalog = isUniversitiesListPath(returnUrl.pathname);
-        els.closeBtn.dataset.i18n = fromCatalog ? "profile.overview.results" : "profile.action.back";
-    }
 
     const state = {
         isDedicatedPage,

@@ -53,8 +53,8 @@ test.describe("Profile page icons and navigation", () => {
     await markTourAsSeen(page);
     await page.goto("/profile.html");
 
-    // Verify back and save buttons do not have icons (clean text buttons)
-    expect(await page.locator("#profileCloseBtn svg").count()).toBe(0);
+    // Verify back button uses a left arrow icon and save button stays clean text
+    expect(await page.locator("#profileCloseBtn svg").count()).toBe(1);
     expect(await page.locator("#saveProfileBtn svg").count()).toBe(0);
 
     // Switch to scores tab to verify compact GPA block (tooltip sits by the hint, not the title)
@@ -104,6 +104,7 @@ test.describe("Profile page icons and navigation", () => {
     // Verify we are on profile page
     await expect(page).toHaveURL(/profile/);
     await expect(page.locator(selectors.profileModal)).toBeVisible();
+    await expect(page.locator(selectors.profileCloseBtn)).toHaveText("Back");
 
     // Click back button
     await page.click(selectors.profileCloseBtn);
@@ -137,6 +138,7 @@ test.describe("Profile page icons and navigation", () => {
     await page.goto("/profile.html");
 
     await expect(page.locator(selectors.profileModal)).toBeVisible();
+    await expect(page.locator(selectors.profileCloseBtn)).toHaveText("Back");
     await page.click(selectors.profileCloseBtn);
 
     // Fallback should be the root catalog route.

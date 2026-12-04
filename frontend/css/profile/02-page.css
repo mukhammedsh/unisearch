@@ -38,15 +38,23 @@ body[data-page="profile"] {
    Profile Page Header
    -------------------------------------------------------------------------- */
 .profile-page-header {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas:
-    "title action"
-    "intro action";
-  align-items: center;
-  gap: var(--space-1) var(--space-3);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
   padding: var(--space-3) var(--space-5);
   border-block-end: 1px solid var(--line-faint);
+}
+
+.profile-page-heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.profile-page-back {
+  gap: var(--space-1-5);
 }
 
 .profile-section-back {
@@ -54,7 +62,6 @@ body[data-page="profile"] {
 }
 
 .profile-page-title {
-  grid-area: title;
   margin: 0;
   color: var(--text);
   font-size: var(--text-lg);
@@ -63,12 +70,7 @@ body[data-page="profile"] {
   text-wrap: balance;
 }
 
-.profile-page-header > .ui-btn {
-  grid-area: action;
-}
-
 .profile-page-intro {
-  grid-area: intro;
   max-width: 68ch;
   margin: 0;
   color: var(--text-muted);
@@ -1219,14 +1221,6 @@ body[data-page="profile"] .toast-container {
 }
 
 @media (max-width: 640px) {
-  .profile-page-header {
-    grid-template-areas:
-      "title action"
-      "intro intro";
-    row-gap: 0;
-    padding: var(--space-1-5) var(--space-4) var(--space-3);
-  }
-
   .profile-action-bar > .ui-btn {
     inline-size: 100%;
   }
