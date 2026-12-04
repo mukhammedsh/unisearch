@@ -109,7 +109,7 @@ Good references:
 - `frontend/css/universities/*` catalog toolbar, filters, and university cards.
 - `frontend/css/guide.css` guide sidebar and content sections.
 
-Guide articles use a constrained reading column and mark the current contents link with a selected surface and a stronger font weight. Underline links to related articles in the body text so they remain identifiable without color.
+Guide articles default to a 44rem column and offer a 52rem wide option where space allows. Reading settings sit to the right from 1400px and open above the article at narrower widths. Text size and article width are remembered in the browser. The active article's subsection links appear under its topic in both the desktop contents and the mobile sheet. Mark the current topic and subsection with a selected surface and a stronger font weight. Underline links to related articles in the body text so they remain identifiable without color.
 
 ### Information Pages
 
@@ -290,7 +290,7 @@ Use the shared calendar stylesheet for month grids, weekday labels, day states, 
 - Open tooltip bubbles enter the browser top layer as `popover="manual"` (with `--z-tooltip` as the non-popover fallback) and position against the viewport, flipping above their trigger when space below is tight so scroll containers, masks, sticky headers, and open `<dialog>` modals never clip them.
 - On mouse pointers (`pointerType === "mouse"`), tooltips open transiently via `:hover` (and `:focus-within` for keyboard navigation) without pinning `.is-open` or pressing on click, and clicking a tooltip trigger on a catalog or map-list university card passes through to open or focus that university; touch and stylus taps (`pointerType === "touch" | "pen"`) toggle `.is-open` without navigating and dismiss on outside tap or `Escape`.
 - Icon links with tooltips open the hint on hover or keyboard focus. Activating the link goes directly to its destination.
-- On touchscreens, profile help icons use a flat 32px trigger with an extended 44px hit area. Profile score fields keep native numeric input and validation with the browser stepper hidden.
+- On touchscreens, profile help icons use a flat 32px trigger with an extended 44px hit area. GPA and exam scores with a defined step use Heroicon buttons to change the native numeric value within its bounds.
 - Modals and drawers are floating layers: they may use stronger shadows and backdrop blur.
 
 ### Dialogs

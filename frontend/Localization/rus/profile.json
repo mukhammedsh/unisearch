@@ -156,6 +156,8 @@
   "profile.exam_total_placeholder": "Общий балл",
   "profile.exam_updated": "Обновлено: {exam}, балл {score}",
   "profile.exam_updated_value": "Обновлён {exam}: {value}",
+  "profile.number_step.increase": "Увеличить значение",
+  "profile.number_step.decrease": "Уменьшить значение",
   "profile.gpa_info_title": "Как GPA работает здесь",
   "profile.gpa_info_tooltip": "Выберите шкалу оценок: 4.0 или 5.0. Исходный балл и шкала сохраняются. Минимумы GPA проверяются в соответствующей шкале; отдельные академические требования программы могут нуждаться в дополнительных данных.",
   "profile.gpa_must_number": "GPA должен быть числом",

@@ -156,6 +156,8 @@
   "profile.exam_total_placeholder": "Жалпы балл",
   "profile.exam_updated": "{exam} балы {score} болып жаңартылды",
   "profile.exam_updated_value": "{exam} жаңартылды: {value}",
+  "profile.number_step.increase": "Мәнді арттыру",
+  "profile.number_step.decrease": "Мәнді азайту",
   "profile.gpa_info_title": "GPA қалай есептеледі",
   "profile.gpa_info_tooltip": "Баға шкаласын таңдаңыз: 4.0 немесе 5.0. Бастапқы балл мен шкала сақталады. Жарияланған GPA шектері тиісті шкалада тексеріледі; бағдарламаның бөлек академиялық талаптарына қосымша дерек қажет болуы мүмкін.",
   "profile.gpa_must_number": "GPA санмен енгізілуі керек",

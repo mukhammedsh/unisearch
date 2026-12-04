@@ -156,6 +156,8 @@
   "profile.exam_total_placeholder": "Overall total",
   "profile.exam_updated": "Updated {exam} to {score}",
   "profile.exam_updated_value": "Updated {exam}: {value}",
+  "profile.number_step.increase": "Increase value",
+  "profile.number_step.decrease": "Decrease value",
   "profile.gpa_info_title": "How GPA works here",
   "profile.gpa_info_tooltip": "Choose your grading scale: 4.0 or 5.0. Your original value and scale are preserved. Published GPA minimums require matching scales; program-specific academic requirements may need separate evidence.",
   "profile.gpa_must_number": "GPA must be a number",

@@ -246,6 +246,34 @@ body[data-page="profile"] {
   margin: 0;
 }
 
+.profile-number-field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-inline-size: 100%;
+}
+
+.profile-number-field > .profile-input {
+  min-inline-size: 0;
+}
+
+.profile-number-steps {
+  display: grid;
+  flex: none;
+}
+
+.profile-number-field:has(> input[step="any"]) .profile-number-steps {
+  display: none;
+}
+
+.ui-btn.profile-number-step {
+  min-inline-size: var(--control-height-sm);
+  min-block-size: var(--space-6);
+  inline-size: var(--control-height-sm);
+  block-size: var(--space-6);
+  border-radius: var(--radius-sm);
+}
+
 .profile-section-head .profile-hint,
 .profile-section-fields .profile-hint,
 .profile-admission-evidence .profile-hint,

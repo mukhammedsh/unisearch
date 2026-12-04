@@ -339,6 +339,17 @@ const bindProfileEvents = (els, state) => {
         target.addEventListener(type, handler);
         globalListenerDisposers.push(() => target.removeEventListener(type, handler));
     };
+    listenGlobal(els.modal, "click", (event) => {
+        if (!(event.target instanceof Element)) return;
+        const button = event.target.closest("[data-number-step]");
+        if (!button) return;
+        const input = button.closest(".profile-number-field")?.querySelector('input[type="number"]');
+        if (!(input instanceof HTMLInputElement) || input.disabled || input.readOnly || input.step === "any") return;
+        const previous = input.value;
+        if (button.getAttribute("data-number-step") === "1") input.stepUp();
+        else input.stepDown();
+        if (input.value !== previous) input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
     let pendingNavigationPromise = null;
     let resolvePendingNavigation = null;
     const settleNavigationClose = (allowed) => {
