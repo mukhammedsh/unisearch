@@ -39,7 +39,7 @@ All notable changes to UniSearch are documented here.
 - Scale headings, step cards, notes, formulas, and action buttons in Guide articles when changing the reading text size setting.
 - Open mobile Guide reading settings as a floating panel directly below the sticky section bar so it stays visible while scrolled, dismisses on outside tap or Escape, and no longer pushes article text down.
 - Support browser Back navigation between Guide articles on desktop and replace the mobile topic-list CSS arrow with a consistent chevron icon.
-- Fade the top and bottom edges of the Guide contents list while scrolling, keep active subsection titles on one line, extend the active highlight across the expand button, and tighten spacing between collapsed sections.
+- Fade the top and bottom edges of the Guide contents list while scrolling, keep active subsection titles on one line, extend the active highlight across the expand button, tighten spacing between collapsed sections, and keep the mobile Guide topic list free of active-section highlights.
 
 ## 10.11.4 (2026-12-02) - University discovery, video galleries, and interface improvements
 

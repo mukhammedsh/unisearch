@@ -1215,7 +1215,8 @@ body[data-page="guide"] {
     font-size: var(--text-sm);
   }
 
-  .guide-mobile-nav-shell .guide-nav-item {
+  .guide-mobile-nav-shell .guide-nav-item,
+  .guide-mobile-nav-shell .guide-nav-item:has(> a[aria-current="page"]) {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
     background-color: transparent;
