@@ -1,4 +1,11 @@
 {
+  "guide.reading.title": "Настройки чтения",
+  "guide.reading.text_size": "Размер текста",
+  "guide.reading.small": "Мелкий",
+  "guide.reading.standard": "Стандартный",
+  "guide.reading.large": "Крупный",
+  "guide.reading.width": "Ширина статьи",
+  "guide.reading.wide": "Широко",
   "guide.academic_exams.title": "Академические экзамены и оценки",
   "guide.academic.act": "Вступительный тест, который оценивает академическую подготовку, в том числе по английскому языку и математике.",
   "guide.academic.alevelcert": "Предметные оценки A-Level. Введите оценки в формате A*AA. UniSearch переводит три лучших результата в общий балл.",

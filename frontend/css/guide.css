@@ -37,13 +37,75 @@
 .guide-layout {
   --guide-article-width: 44rem;
   --guide-sidebar-width: 250px;
+  --guide-reading-text: var(--text-md);
   display: grid;
   grid-template-columns: var(--guide-sidebar-width) minmax(0, var(--guide-article-width));
   gap: var(--space-6);
   align-items: start;
   justify-content: center;
+  row-gap: var(--space-2);
 }
 
+.guide-page[data-text-size="small"] .guide-layout {
+  --guide-reading-text: var(--text-base);
+}
+
+.guide-page[data-text-size="large"] .guide-layout {
+  --guide-reading-text: var(--text-lg);
+}
+
+@media (min-width: 769px) {
+  .guide-page[data-article-width="wide"] .guide-layout {
+    --guide-article-width: 52rem;
+  }
+}
+
+.guide-reading-settings {
+  min-width: 0;
+  color: var(--text);
+  font-size: var(--text-base);
+}
+
+.guide-reading-settings summary,
+.guide-reading-settings label {
+  cursor: pointer;
+  min-height: 44px;
+  align-content: center;
+}
+
+.guide-reading-settings summary {
+  padding-inline: var(--space-2);
+  font-weight: var(--font-weight-semibold);
+}
+
+.guide-reading-settings fieldset {
+  min-inline-size: 0;
+  margin: var(--space-2) 0;
+  padding: 0 var(--space-2);
+  border: 0;
+}
+
+.guide-reading-settings legend {
+  padding: 0;
+  color: var(--text-muted);
+}
+
+.guide-reading-settings label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.guide-reading-settings input {
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+@media (max-width: 768px) {
+  .guide-reading-width {
+    display: none;
+  }
+}
 /* --------------------------------------------------------------------------
    Sidebar & Navigation (Wiki-style Topic Tree, UniSearch Tokens)
    -------------------------------------------------------------------------- */
@@ -115,10 +177,17 @@
     color var(--motion-fast) var(--motion-ease-standard);
 }
 
-.guide-nav a[aria-current="page"] {
+.guide-nav a:is([aria-current="page"], [aria-current="location"]) {
   background: var(--interaction-active-surface);
   color: var(--interaction-active-text);
   font-weight: var(--font-weight-semibold);
+}
+
+.guide-subsections {
+  list-style: none;
+  margin: var(--space-1) 0 var(--space-2) var(--space-3);
+  padding-inline-start: var(--space-2);
+  border-inline-start: 1px solid var(--line-faint);
 }
 
 .guide-mobile-nav-shell {
@@ -245,7 +314,7 @@
    -------------------------------------------------------------------------- */
 .guide-doc {
   width: 100%;
-  font-size: var(--text-md);
+  font-size: var(--guide-reading-text);
   line-height: 1.6;
   color: var(--text);
 }
@@ -357,7 +426,7 @@
 .guide-list {
   margin: var(--space-2) 0 var(--space-3);
   padding-left: var(--space-5);
-  font-size: var(--text-md);
+  font-size: inherit;
   line-height: 1.6;
 }
 
@@ -540,13 +609,34 @@ body[data-page="guide"] {
     --guide-sidebar-width: 220px;
     gap: var(--space-5);
   }
+}
 
-  .guide-doc {
-    font-size: var(--text-md);
+@media (min-width: 1025px) {
+  .guide-sidebar {
+    grid-column: 1;
+    grid-row: 1 / span 2;
   }
 
-  .guide-list {
-    font-size: var(--text-md);
+  .guide-content,
+  .guide-reading-settings {
+    grid-column: 2;
+  }
+}
+
+@media (min-width: 1400px) {
+  .guide-layout {
+    grid-template-columns: var(--guide-sidebar-width) minmax(0, var(--guide-article-width)) var(--guide-sidebar-width);
+  }
+
+  .guide-reading-settings {
+    grid-area: 1 / 3;
+    position: sticky;
+    top: var(--guide-sidebar-offset);
+  }
+
+  .guide-sidebar,
+  .guide-content {
+    grid-row: 1;
   }
 }
 
@@ -575,7 +665,7 @@ body[data-page="guide"] {
   }
 
   /* One view at a time: the topic list, or one section with its bar. */
-  .guide-page[data-guide-view="hub"] :is(.guide-section-bar, .guide-content),
+  .guide-page[data-guide-view="hub"] :is(.guide-section-bar, .guide-content, .guide-reading-settings, .guide-subsections),
   .guide-page[data-guide-view="section"] .guide-sidebar {
     display: none;
   }
@@ -797,12 +887,10 @@ body[data-page="guide"] {
 
 @media (max-width: 640px) {
   .guide-doc {
-    font-size: var(--text-base);
     line-height: 1.5;
   }
 
   .guide-list {
-    font-size: var(--text-base);
     padding-left: var(--space-4);
   }
 }

@@ -27,6 +27,64 @@ test.describe("guide navigation", () => {
     await expect(page.locator(".guide-content")).toBeVisible();
   });
 
+  test("jumps to nested subsections and follows the reader's scroll position", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const contents = page.locator("#guideNav");
+    const topic = contents.getByRole("link", { name: "UniFit", exact: true });
+    await topic.click();
+    const budget = contents.getByRole("link", { name: "Annual budget" });
+    await budget.click();
+    await expect(page).toHaveURL(/#guide-unifit-budget$/);
+    await expect(page.getByRole("heading", { name: "Annual budget" })).toBeFocused();
+    await expect(budget).toHaveAttribute("aria-current", "location");
+
+    await page.getByRole("heading", { name: "Preference sliders" }).evaluate((heading) => {
+      heading.scrollIntoView({ block: "start", behavior: "instant" });
+    });
+    await expect(contents.getByRole("link", { name: "Preference sliders" })).toHaveAttribute("aria-current", "location");
+    await expect(page).toHaveURL(/#guide-unifit-budget$/);
+    await topic.click();
+    await expect(page).toHaveURL(/#guide-unifit$/);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole("button", { name: "Contents: UniFit" }).click();
+    const sheet = page.getByRole("dialog", { name: "Contents" });
+    await sheet.getByRole("link", { name: "Preference sliders" }).click();
+    await expect(sheet).toBeHidden();
+    await expect(page).toHaveURL(/#guide-unifit-preferences$/);
+    await expect(page.getByRole("heading", { name: "Preference sliders" })).toBeFocused();
+  });
+
+  test("applies and remembers reading settings across desktop and phone layouts", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/guide.html#guide-unifit");
+    const article = page.locator("#guide-unifit .guide-doc");
+    const reading = page.locator("#guideReadingSettings");
+    await expect(reading.getByRole("radio", { name: "Large" })).toBeVisible();
+    await expect(article).toHaveCSS("width", "656px");
+    await reading.getByRole("radio", { name: "Large" }).check();
+    await reading.getByRole("radio", { name: "Wide" }).check();
+    await expect(article).toHaveCSS("font-size", "18px");
+    await expect.poll(async () => (await article.boundingBox())?.width ?? 0).toBeGreaterThan(656);
+    await expect.poll(async () => {
+      const panel = await reading.boundingBox();
+      const body = await article.boundingBox();
+      return Boolean(panel && body && panel.x >= body.x + body.width);
+    }).toBe(true);
+    await page.reload();
+    await expect(reading.getByRole("radio", { name: "Large" })).toBeChecked();
+    await expect(reading.getByRole("radio", { name: "Wide" })).toBeChecked();
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await reading.getByText("Reading settings", { exact: true }).click();
+    await expect(reading.getByRole("radio", { name: "Large" })).toBeChecked();
+    await expect(reading.getByRole("group", { name: "Article width" })).toBeHidden();
+    await reading.getByRole("radio", { name: "Small" }).check();
+    await expect(article).toHaveCSS("font-size", "14px");
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  });
+
   test("opens topics from a list on mobile and switches them from the contents sheet", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
 

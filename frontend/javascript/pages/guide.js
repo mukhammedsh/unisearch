@@ -12,6 +12,7 @@ import { navigateToAppRoute, routeUniversities } from "../routes.js";
 import { bindGuideExternalUpdates, requestUniversitiesTourOpen } from "./shared/cache.js";
 import { sectionsInNavOrder, setupGuideSectionNavigation } from "./guide-navigation.js";
 import { bindGuideLinkPreviews } from "./guide-link-preview.js";
+import { setupGuideReadingSettings } from "./guide-reading-settings.js";
 
 function normalizeExamId(value) {
   return String(value || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -279,6 +280,7 @@ export function initGuidePage() {
   });
 
   syncGuideSidebarOffset(page);
+  setupGuideReadingSettings(page, signal);
   updateGuideNavHrefs(navLinks);
   renderAll();
   const linkPreviews = bindGuideLinkPreviews({

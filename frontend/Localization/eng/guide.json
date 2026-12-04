@@ -1,4 +1,11 @@
 {
+  "guide.reading.title": "Reading settings",
+  "guide.reading.text_size": "Text size",
+  "guide.reading.small": "Small",
+  "guide.reading.standard": "Standard",
+  "guide.reading.large": "Large",
+  "guide.reading.width": "Article width",
+  "guide.reading.wide": "Wide",
   "guide.academic_exams.title": "Academic exams and grades",
   "guide.academic.act": "An admissions test that assesses academic skills, including English and mathematics.",
   "guide.academic.alevelcert": "A-Level subject grades. Enter them in a format such as A*AA. UniSearch converts the three highest grades to a combined score.",

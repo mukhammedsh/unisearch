@@ -1,4 +1,11 @@
 {
+  "guide.reading.title": "Оқу баптаулары",
+  "guide.reading.text_size": "Мәтін өлшемі",
+  "guide.reading.small": "Кіші",
+  "guide.reading.standard": "Стандартты",
+  "guide.reading.large": "Үлкен",
+  "guide.reading.width": "Мақала ені",
+  "guide.reading.wide": "Кең",
   "guide.academic_exams.title": "Академиялық емтихандар мен бағалар",
   "guide.academic.act": "Академиялық дайындықты, соның ішінде ағылшын тілі мен математика дағдыларын бағалайтын қабылдау тесті.",
   "guide.academic.alevelcert": "A-Level пәндік бағалары. Бағаларды A*AA үлгісінде енгізіңіз. UniSearch үздік үш бағаны жиынтық балға айналдырады.",

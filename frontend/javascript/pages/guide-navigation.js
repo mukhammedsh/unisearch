@@ -3,6 +3,7 @@ import { t, tFormat } from "../i18n.js";
 import { heroIcon } from "../icons.js";
 import { bindDialogDismiss, closeDialog, openDialog } from "../components/dialog.js";
 import { bindGuideHashChange } from "./shared/cache.js";
+import { setupGuideSubsections } from "./guide-subsections.js";
 
 function createSectionNavigationElements(guideContent) {
   const sectionNavigation = document.createElement("nav");
@@ -68,6 +69,7 @@ export function setupGuideSectionNavigation({
   const barTitle = document.getElementById("guideSectionBarTitle");
 
   const { sectionNavigation, previousSectionButton, nextSectionButton } = createSectionNavigationElements(guideContent);
+  const subsections = setupGuideSubsections(listenerSignal);
   let activeGuideId = sections[0]?.id || "";
 
   const previousGuideId = (id) => {
@@ -153,6 +155,12 @@ export function setupGuideSectionNavigation({
     }
   };
 
+  /** @param {HTMLElement | undefined} section @param {boolean} changed @param {HTMLElement | null} anchor */
+  const syncSubsections = (section, changed, anchor) => {
+    if (section && changed) subsections.show(section, navLinkFor(section.id));
+    if (anchor) subsections.markCurrent(anchor);
+  };
+
   /**
    * @param {string} id
    * @param {{ historyMode?: "push" | "replace" | null, scroll?: boolean, scrollBehavior?: ScrollBehavior | null, view?: GuideView, anchor?: HTMLElement | null }} [options]
@@ -206,6 +214,7 @@ export function setupGuideSectionNavigation({
         history.replaceState(history.state, "", url);
       }
     }
+    syncSubsections(targetSection, sectionChanged || viewChanged, anchor);
     activeGuideId = nextId;
     syncMobileNavigation(nextId);
     updateSectionNavigation(nextId);
@@ -227,7 +236,7 @@ export function setupGuideSectionNavigation({
         const navHeight = navbar instanceof HTMLElement ? Math.ceil(navbar.getBoundingClientRect().height) : 70;
         const top = Math.max(0, guideLayout.getBoundingClientRect().top + window.scrollY - navHeight - 12);
         window.scrollTo({ top, left: 0, behavior });
-      } else if (historyMode === "push") {
+      } else if (historyMode) {
         window.scrollTo({ top: 0, left: 0, behavior });
       }
     }
@@ -276,28 +285,24 @@ export function setupGuideSectionNavigation({
   const isPlainClick = (event) => !(event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
 
   // Event Listeners
-  navLinks.forEach((link) => {
-    link.addEventListener("click", (event) => {
-      event.preventDefault();
-      const targetId = String(link.dataset.guideHash || link.getAttribute("href") || "").replace("#", "");
-      if (compactLayout.matches && currentView() === "hub") {
-        // Opening a topic from the list adds a history entry, so the phone's Back returns to the list.
-        moveToSection(targetId, "push");
-        return;
-      }
-      if (navSheet instanceof HTMLDialogElement && navSheet.open) {
-        // Closing the sheet returns focus to its button; move it on to the section just chosen.
-        void closeDialog(navSheet).then(() => {
-          if (!disposed) moveToSection(targetId);
-        });
-        return;
-      }
-      activateSection(targetId, {
-        historyMode: "replace",
-        scroll: true,
+  guideNav?.addEventListener("click", (event) => {
+    if (!isPlainClick(event) || !(event.target instanceof Element)) return;
+    const link = event.target.closest("a");
+    const target = link && resolveTarget(link.hash);
+    if (!link || !target) return;
+    event.preventDefault();
+    const historyMode = target.anchor || (compactLayout.matches && currentView() === "hub") ? "push" : "replace";
+    if (navSheet instanceof HTMLDialogElement && navSheet.open) {
+      // Closing the sheet returns focus to its button; then move it to the chosen heading.
+      void closeDialog(navSheet).then(() => {
+        if (!disposed) moveToSection(link.hash, historyMode);
       });
-    }, { signal: listenerSignal });
-  });
+    } else if (target.anchor || historyMode === "push") {
+      moveToSection(link.hash, historyMode);
+    } else {
+      activateSection(target.sectionId, { historyMode, scroll: true });
+    }
+  }, { signal: listenerSignal });
 
   guideContent?.addEventListener("click", (event) => {
     if (!isPlainClick(event)) return;
@@ -326,7 +331,9 @@ export function setupGuideSectionNavigation({
       placeNav();
       openDialog(navSheet);
       mobileNavToggle.setAttribute("aria-expanded", "true");
-      guideNav?.querySelector('a[aria-current="page"]')?.scrollIntoView({ block: "nearest" });
+      const current = guideNav?.querySelector('a[aria-current="location"]')
+        || guideNav?.querySelector('a[aria-current="page"]');
+      current?.scrollIntoView({ block: "nearest" });
     }, { signal: listenerSignal });
     navSheet.addEventListener("close", () => {
       mobileNavToggle.setAttribute("aria-expanded", "false");
@@ -387,6 +394,8 @@ export function setupGuideSectionNavigation({
     getActiveGuideId: () => activeGuideId,
     refreshLabels: () => {
       if (disposed) return;
+      const activeArticle = sectionById.get(activeGuideId);
+      if (activeArticle) subsections.show(activeArticle, navLinkFor(activeGuideId));
       syncMobileNavigation(activeGuideId);
       updateSectionNavigation(activeGuideId);
     },

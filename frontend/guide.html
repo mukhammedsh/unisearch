@@ -104,6 +104,20 @@
         <div class="ui-dialog__body guide-nav-sheet__body" id="guideNavSheetBody"></div>
       </dialog>
 
+      <details class="guide-reading-settings" id="guideReadingSettings">
+        <summary data-i18n="guide.reading.title">Reading settings</summary>
+        <fieldset>
+          <legend data-i18n="guide.reading.text_size">Text size</legend>
+          <label><input type="radio" name="textSize" value="small"> <span data-i18n="guide.reading.small">Small</span></label>
+          <label><input type="radio" name="textSize" value="standard" checked> <span data-i18n="guide.reading.standard">Standard</span></label>
+          <label><input type="radio" name="textSize" value="large"> <span data-i18n="guide.reading.large">Large</span></label>
+        </fieldset>
+        <fieldset class="guide-reading-width">
+          <legend data-i18n="guide.reading.width">Article width</legend>
+          <label><input type="radio" name="articleWidth" value="standard" checked> <span data-i18n="guide.reading.standard">Standard</span></label>
+          <label><input type="radio" name="articleWidth" value="wide"> <span data-i18n="guide.reading.wide">Wide</span></label>
+        </fieldset>
+      </details>
       <div class="guide-content">
         <section id="guide-start" class="guide-section">
           <h2 data-i18n="guide.start.title">How to use UniSearch</h2>
@@ -111,15 +125,15 @@
             <p data-i18n="guide.start.intro">Browse UniSearch to find study programs, admission requirements, application deadlines, and costs. You can use the catalog without completing a profile.</p>
             <div class="guide-steps">
               <div class="guide-step-card">
-                <h3 data-i18n="guide.start.step1.title">1. Add your details in Profile</h3>
+                <h3 id="guide-start-profile" data-i18n="guide.start.step1.title">1. Add your details in Profile</h3>
                 <p data-i18n-html="guide.start.step1.desc">For personalized results, enter your study level and subject, annual budget, grade average, and <a href="guide.html#guide-academic-exams">exam results</a> such as IELTS, SAT, UNT, or NUET. Fill in the fields for which you have information.</p>
               </div>
               <div class="guide-step-card">
-                <h3 data-i18n="guide.start.step2.title">2. Set filters and select UniFit sorting</h3>
+                <h3 id="guide-start-filters" data-i18n="guide.start.step2.title">2. Set filters and select UniFit sorting</h3>
                 <p data-i18n-html="guide.start.step2.desc">Filters narrow the list. <a href="guide.html#guide-unifit">UniFit</a> orders it using your profile. <a href="guide.html#guide-tags">Card badges</a> show which minimums you meet, which results are missing, and whether the known cost fits your budget.</p>
               </div>
               <div class="guide-step-card">
-                <h3 data-i18n="guide.start.step3.title">3. Review a university or compare two options</h3>
+                <h3 id="guide-start-compare" data-i18n="guide.start.step3.title">3. Review a university or compare two options</h3>
                 <p data-i18n="guide.start.step3.desc">Open a university page to check application requirements, deadlines, costs, and official sources. To review two universities side by side, select both on the Universities page.</p>
               </div>
             </div>
