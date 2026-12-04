@@ -3,6 +3,16 @@ import { t } from "../i18n.js";
 
 const historyKey = "unisearchSettings";
 const defaultSection = "appearance";
+let settingsHistoryUrl = "";
+
+function settingsEntry(state = window.history.state) {
+  const entry = state?.[historyKey];
+  return entry && entry.routeIndex === state?.appRouteHistoryIndex ? entry : null;
+}
+
+export function isSettingsHistoryNavigation(state) {
+  return Boolean(settingsEntry(state)) || window.location.href === settingsHistoryUrl;
+}
 
 /**
  * Use the same sections in a two-pane dialog and a compact menu.
@@ -19,10 +29,6 @@ export function bindSettingsNavigation(modal, prepareOpen) {
   const buttons = Array.from(menu.querySelectorAll("[data-settings-section]"));
   const panels = Array.from(list.querySelectorAll(".settings-group"));
   const eraseDialog = document.getElementById("settingsClearAllModal");
-  const currentEntry = (state = window.history.state) => {
-    const entry = state?.[historyKey];
-    return entry && entry.routeIndex === state?.appRouteHistoryIndex ? entry : null;
-  };
 
   let section = "";
   let dismissing = null;
@@ -49,30 +55,39 @@ export function bindSettingsNavigation(modal, prepareOpen) {
       }
     });
     list.scrollTop = 0;
-    if (!focus) return;
-    const previousButton = !activeSection && buttons.find((button) => button.getAttribute("data-settings-section") === previous);
-    (previousButton || (!compact.matches && heading) || title).focus({ preventScroll: true });
+    if (focus) {
+      const previousButton = !activeSection && buttons.find((button) => button.getAttribute("data-settings-section") === previous);
+      (previousButton || (!compact.matches && heading) || title).focus({ preventScroll: true });
+    }
+    return heading;
   };
 
   const writeView = (nextSection, replace = false) => {
     const state = window.history.state;
+    settingsHistoryUrl = window.location.href;
     window.history[replace ? "replaceState" : "pushState"]({
       ...state,
       [historyKey]: { section: nextSection, routeIndex: state?.appRouteHistoryIndex },
     }, "");
   };
 
-  const open = () => {
+  const open = (initialSection = "") => {
     if (modal.open) return;
     prepareOpen();
-    if (compact.matches && !currentEntry()) writeView("");
-    render(currentEntry()?.section || "");
+    const entry = settingsEntry();
+    if (entry) settingsHistoryUrl = window.location.href;
+    if (compact.matches && !entry) {
+      writeView("");
+      if (initialSection) writeView(initialSection);
+    }
+    const heading = render(entry?.section || initialSection);
     openDialog(modal);
     if (compact.matches) title.focus({ preventScroll: true });
+    else if (initialSection) heading?.focus({ preventScroll: true });
   };
 
   const dismiss = () => {
-    const entry = currentEntry();
+    const entry = settingsEntry();
     if (!entry) return closeDialog(modal);
     if (!dismissing) {
       dismissing = new Promise((resolve) => {
@@ -96,9 +111,12 @@ export function bindSettingsNavigation(modal, prepareOpen) {
   }));
   back.addEventListener("click", () => window.history.back());
   bindDialogDismiss(modal, { onDismiss: () => { void dismiss(); } });
+  modal.addEventListener("close", () => {
+    settingsHistoryUrl = "";
+  });
 
   window.addEventListener("popstate", (event) => {
-    const entry = currentEntry(event.state);
+    const entry = settingsEntry(event.state);
     if (eraseDialog instanceof HTMLDialogElement && eraseDialog.open) void closeDialog(eraseDialog);
     if (!entry) {
       if (modal.open && !dismissing) void closeDialog(modal);
@@ -111,7 +129,7 @@ export function bindSettingsNavigation(modal, prepareOpen) {
   compact.addEventListener("change", () => {
     if (!modal.open) return;
     if (compact.matches) {
-      const entry = currentEntry();
+      const entry = settingsEntry();
       if (!entry) writeView("");
       if (section && section !== entry?.section) writeView(section, Boolean(entry?.section));
     }

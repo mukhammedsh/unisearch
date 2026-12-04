@@ -16,7 +16,7 @@ import { heroIcon } from "./icons.js";
 import {
   loadUniversityTranslationsForLanguage,
 } from "./university-translations.js";
-import { routeAbout, routeProfile, routeUniversities } from "./routes.js";
+import { routeProfile, routeUniversities } from "./routes.js";
 import {
   bindThemeUiSync,
   NAV_LOGO_DARK,
@@ -575,7 +575,7 @@ export function addFooterProductLinks() {
               <span class="footer-divider" aria-hidden="true">&bull;</span>
               <a href="about.html" data-route="about" data-i18n="nav.about">About Us</a>
               <span class="footer-divider" aria-hidden="true">&bull;</span>
-              <a href="${routeAbout()}#accessibility" data-i18n="settings.accessibility.footer">Accessibility</a>
+              <button class="ui-btn ui-btn--ghost footer-settings-trigger" type="button" aria-haspopup="dialog" aria-controls="settingsModal" data-i18n="settings.accessibility.footer">Accessibility settings</button>
             </nav>
             <span class="footer-divider" aria-hidden="true">&bull;</span>
         `);

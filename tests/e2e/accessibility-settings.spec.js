@@ -12,10 +12,16 @@ for (const [layout, viewport, colorScheme] of [
     await page.goto("/index.html?lang=eng");
     await expect(page.locator("#siteInitialLoader")).toBeHidden();
     const root = page.locator("html");
-    const footerLink = page.locator(".site-footer").getByRole("link", { name: "Accessibility", exact: true });
+    const footer = page.locator(".site-footer");
+    const footerLink = footer.getByRole("link", { name: "About Us", exact: true });
+    const footerSettings = footer.getByRole("button", { name: "Accessibility settings", exact: true });
+    const modal = page.locator("#settingsModal");
+    const currentUrl = page.url();
     await expect(footerLink).toHaveCSS("text-decoration-line", "none");
-    await page.locator("#settingsBtn").click();
-    await page.getByRole("button", { name: "Accessibility", exact: true }).click();
+    if (layout === "desktop") await footerSettings.press("Enter");
+    else await footerSettings.click();
+    await expect(page).toHaveURL(currentUrl);
+    await expect(modal.getByRole("heading", { name: "Accessibility", exact: true, level: layout === "phone" ? 2 : 3 })).toBeFocused();
 
     const group = page.getByRole("region", { name: "Accessibility", exact: true });
     const resetBtn = group.getByRole("button", { name: "Reset accessibility settings" });
@@ -44,6 +50,8 @@ for (const [layout, viewport, colorScheme] of [
       return nextMuted !== prevMuted && nextMuted !== primaryText;
     }, defaultMuted)).toBe(true);
     await page.locator("#settingsCloseBtn").click();
+    await expect(modal).toBeHidden();
+    await expect(footerSettings).toBeFocused();
     await expect(footerLink).toHaveCSS("text-decoration-line", "underline");
 
     await page.reload({ waitUntil: "domcontentloaded" });
@@ -55,10 +63,21 @@ for (const [layout, viewport, colorScheme] of [
     await firstUniversity.locator(".uni-card-link-overlay").press("Enter", { timeout: 12_000 });
     await expect(page).toHaveURL(/university/);
     await expect(root).toHaveAttribute("data-reduced-motion", "");
-    await page.goto("/index.html?lang=eng", { waitUntil: "domcontentloaded" });
-    await expect(page.locator("#siteInitialLoader")).toBeHidden();
+    const universityUrl = page.url();
+    await footerSettings.click();
+    await expect(group).toBeVisible();
+    await expect(page).toHaveURL(universityUrl);
+    if (layout === "phone") {
+      await page.goBack();
+      await expect(modal.locator('[data-settings-section="accessibility"]')).toBeFocused();
+      await page.goBack();
+    } else {
+      await page.keyboard.press("Escape");
+    }
+    await expect(modal).toBeHidden();
+    await expect(page).toHaveURL(universityUrl);
     await footerLink.click();
-    await expect(page).toHaveURL(/about(?:\.html)?(?:\?.*)?#accessibility$/);
+    await expect(page).toHaveURL(/about(?:\.html)?(?:\?.*)?$/);
     const reportLink = page.getByRole("link", { name: "Report an accessibility barrier" });
     await expect(reportLink).toBeVisible();
     await expect(reportLink).toHaveAttribute("href", "mailto:unisearch.sup@gmail.com");

@@ -401,7 +401,13 @@ export function initSettingsUI() {
   writeSettingsArray(readSettingsArray());
   syncAll();
 
-  openBtn.addEventListener("click", navigation.open);
+  openBtn.addEventListener("click", () => navigation.open());
+  document.addEventListener("click", (event) => {
+    const trigger = event.target instanceof Element && event.target.closest(".footer-settings-trigger");
+    if (!(trigger instanceof HTMLButtonElement)) return;
+    trigger.focus({ preventScroll: true });
+    navigation.open("accessibility");
+  });
   modal.addEventListener("close", importController.clear);
 
   settingInputs.forEach((input) => {

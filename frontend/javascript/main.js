@@ -2,6 +2,7 @@ import { addFooterProductLinks, loadGlobalLayout, renderErrorScreen } from "./co
 import { wakeBackend } from "./components/backend-wake.js";
 import { syncBottomNav } from "./components/bottom-nav.js";
 import { classifyError, initNetworkStatusMonitor } from "./components/network-status.js";
+import { isSettingsHistoryNavigation } from "./components/settings-navigation.js";
 import { API_BASE, aiName, bindImageFallbacks, initTheme, ensureExamConfig, ensureLanguageConfig, ensureCityDatabase, initGlobalApiLoadingIndicator, frontendStaticAsset, prefersReducedMotion } from "./utils.js";
 import { applyTranslations, ensureNamespaces, getCurrentLanguage, initI18n, namespacesForPage } from "./i18n.js";
 import { hydrateHeroIcons } from "./icons.js";
@@ -990,7 +991,7 @@ function installClientRouter() {
   window.addEventListener("popstate", (event) => {
     const targetHistoryIndex = Number.isInteger(event.state?.appRouteHistoryIndex) ? event.state.appRouteHistoryIndex : null;
     if (targetHistoryIndex === activeAppRouteHistoryIndex) {
-      if (window.location.href === lastLoadedAppRouteUrl) return;
+      if (window.location.href === lastLoadedAppRouteUrl || isSettingsHistoryNavigation(event.state)) return;
       const prevUrl = safeParseUrl(lastLoadedAppRouteUrl);
       if (
         prevUrl

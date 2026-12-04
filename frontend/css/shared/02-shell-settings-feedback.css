@@ -1793,13 +1793,20 @@ noscript:has(.javascript-notice) ~ :is(main, .site-initial-loader) {
     gap: var(--space-1-5) var(--space-3);
 }
 
-.footer-legal-links a {
+.footer-legal-links :is(a, .footer-settings-trigger) {
     font-size: var(--text-sm);
     font-weight: var(--font-weight-medium);
     color: var(--text-muted);
     line-height: 1.4;
     text-decoration: none;
     transition: color var(--motion-fast) var(--motion-ease-standard);
+}
+
+.footer-legal-links .footer-settings-trigger {
+    min-block-size: 0;
+    padding: 0;
+    white-space: normal;
+    text-align: start;
 }
 
 .footer-divider {
@@ -1898,7 +1905,7 @@ noscript:has(.javascript-notice) ~ :is(main, .site-initial-loader) {
     color: var(--interaction-hover-text);
   }
 
-  .footer-legal-links a:hover {
+  .footer-legal-links :is(a, .footer-settings-trigger):hover {
     color: var(--interaction-hover-text);
   }
 

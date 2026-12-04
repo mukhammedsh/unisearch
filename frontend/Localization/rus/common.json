@@ -200,7 +200,7 @@
   "ranking.source_tooltip_unranked": "Нет позиции ({source}) · Проверено: {verified_at}",
   "settings.accessibility.contrast": "Контраст",
   "settings.accessibility.contrast_standard": "Обычный",
-  "settings.accessibility.footer": "Доступность",
+  "settings.accessibility.footer": "Настройки доступности",
   "settings.accessibility.more": "Повышенный контраст",
   "settings.accessibility.motion": "Движение",
   "settings.accessibility.motion_standard": "Обычное",
