@@ -18,6 +18,7 @@ for (const [layout, viewport, colorScheme] of [
     const modal = page.locator("#settingsModal");
     const currentUrl = page.url();
     await expect(footerLink).toHaveCSS("text-decoration-line", "none");
+    await expect(footerSettings).toHaveCSS("text-decoration-line", "none");
     if (layout === "desktop") await footerSettings.press("Enter");
     else await footerSettings.click();
     await expect(page).toHaveURL(currentUrl);
@@ -53,6 +54,7 @@ for (const [layout, viewport, colorScheme] of [
     await expect(modal).toBeHidden();
     await expect(footerSettings).toBeFocused();
     await expect(footerLink).toHaveCSS("text-decoration-line", "underline");
+    await expect(footerSettings).toHaveCSS("text-decoration-line", "underline");
 
     await page.reload({ waitUntil: "domcontentloaded" });
     await expect(root).toHaveAttribute("data-reduced-motion", "");

@@ -728,7 +728,7 @@ a {
   a.overview-summary__link,
   a.u-unifit-context__link,
   .about-contact-item a,
-  .footer-legal-links a,
+  .footer-legal-links :is(a, .footer-settings-trigger),
   .footer-attribution a,
   .settings-attribution a,
   .d-facts-sources a
