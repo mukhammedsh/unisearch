@@ -248,6 +248,46 @@
   overflow-y: auto;
   padding-bottom: var(--space-2);
   padding-inline: var(--space-2);
+  scroll-padding-block: var(--space-8);
+}
+
+/* Edge fades hint at more topics above and below; each fades out once its scroll end is reached. */
+@supports (animation-timeline: scroll()) {
+  @property --guide-nav-fade-top {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px; /* spacing-exception: registered length must carry a unit */
+  }
+
+  @property --guide-nav-fade-bottom {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px; /* spacing-exception: registered length must carry a unit */
+  }
+
+  .guide-nav {
+    mask:
+      linear-gradient(var(--surface-solid), var(--surface-solid)) no-clip subtract,
+      linear-gradient(to bottom, var(--surface-solid), transparent) 0 0 / 100% var(--guide-nav-fade-top) no-repeat no-clip,
+      linear-gradient(to bottom, transparent, var(--surface-solid)) 0 100% / 100% var(--guide-nav-fade-bottom) no-repeat no-clip;
+    animation-name: guide-nav-fade-top, guide-nav-fade-bottom;
+    animation-timing-function: var(--motion-ease-linear);
+    animation-fill-mode: both;
+    animation-timeline: scroll(self block);
+    animation-range: 0 var(--space-8), calc(100% - var(--space-8)) 100%;
+  }
+
+  @keyframes guide-nav-fade-top {
+    to {
+      --guide-nav-fade-top: var(--space-8);
+    }
+  }
+
+  @keyframes guide-nav-fade-bottom {
+    from {
+      --guide-nav-fade-bottom: var(--space-8);
+    }
+  }
 }
 
 .guide-nav-group {
