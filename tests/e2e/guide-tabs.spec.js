@@ -196,6 +196,38 @@ test.describe("guide navigation", () => {
     expect(reducedState.navDuration).toBe("0s");
   });
 
+  test("scales headings, step cards, and action buttons with the Guide text size setting", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/guide.html#guide-start");
+    await page.waitForSelector("#guide-start.is-active");
+
+    const measure = () =>
+      page.evaluate(() => {
+        const read = (selector) => parseFloat(getComputedStyle(document.querySelector(selector)).fontSize);
+        return {
+          heading: read("#guide-start h2"),
+          intro: read("#guide-start .guide-doc > p"),
+          stepTitle: read("#guide-start .guide-step-card h3"),
+          stepBody: read("#guide-start .guide-step-card p"),
+          action: read("#guide-start .guide-start-actions .ui-btn"),
+        };
+      });
+
+    const reading = page.locator("#guideReadingSettings");
+    const standardSizes = await measure();
+
+    await reading.locator('input[name="textSize"][value="small"]').check();
+    const smallSizes = await measure();
+
+    await reading.locator('input[name="textSize"][value="large"]').check();
+    const largeSizes = await measure();
+
+    for (const key of Object.keys(standardSizes)) {
+      expect(smallSizes[key], `${key} should shrink in small mode`).toBeLessThan(standardSizes[key]);
+      expect(largeSizes[key], `${key} should grow in large mode`).toBeGreaterThan(standardSizes[key]);
+    }
+  });
+
   test("reclaims both desktop side columns and leaves icon buttons available", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const reading = page.locator("#guideReadingSettings");
