@@ -39,6 +39,7 @@ test.describe("Settings Modal — Multi-Currency Controls", () => {
       await expect(modal).not.toHaveCSS("background-color", profileSurface);
       const header = modal.locator(".ui-dialog__header");
       await expect(header).toHaveCSS("border-block-end-width", "1px");
+      await expect(header).toHaveCSS("padding-block-start", "8px");
       await expect(appearance).toHaveAttribute("aria-current", "true");
       await expect(content).toHaveAccessibleName("Appearance");
       const menuBox = await menu.boundingBox();

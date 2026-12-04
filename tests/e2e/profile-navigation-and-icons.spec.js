@@ -2,6 +2,44 @@ const { test, expect } = require("./helpers/coverage-test.cjs");
 const { markTourAsSeen } = require("./helpers/personas");
 const { openProfileTab, selectors } = require("./helpers/selectors");
 
+test.describe("Compact profile controls on touchscreens", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test("help icons stay compact and scores keep native numeric editing", async ({ page }) => {
+    await page.goto("/profile.html?lang=eng");
+    await openProfileTab(page, "scores");
+
+    const help = page.getByRole("button", { name: "How GPA works here" });
+    const guide = page.getByRole("link", { name: "Which grades and exams are supported" });
+    await expect(help).toHaveCSS("width", "32px");
+    await expect(guide).toHaveCSS("width", "32px");
+    await expect(help).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+
+    const box = await help.boundingBox();
+    await page.touchscreen.tap(box.x - 4, box.y + box.height / 2);
+    await expect(help).toHaveAttribute("aria-expanded", "true");
+    await page.keyboard.press("Escape");
+    await expect(help).toHaveAttribute("aria-expanded", "false");
+
+    // Some WebKit touch clicks report a mouse pointer type.
+    await help.dispatchEvent("pointerdown", { pointerType: "touch" });
+    await help.dispatchEvent("click", { pointerType: "mouse", detail: 1 });
+    await expect(help).toHaveAttribute("aria-expanded", "true");
+    await page.keyboard.press("Escape");
+
+    const gpa = page.locator("#gpaInput");
+    const score = page.locator("#examScoreInput");
+    for (const field of [gpa, score]) {
+      await expect(field).toHaveAttribute("type", "number");
+      await expect(field).toHaveAttribute("inputmode", "decimal");
+      await expect(field).toHaveCSS("appearance", "textfield");
+    }
+    await gpa.fill("3.82");
+    await gpa.press("ArrowUp");
+    await expect(gpa).toHaveValue("3.83");
+  });
+});
+
 test.describe("Profile page icons and navigation", () => {
   test("top back button protects unsaved changes", async ({ page }) => {
     await markTourAsSeen(page);

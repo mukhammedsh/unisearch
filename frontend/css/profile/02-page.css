@@ -17,7 +17,7 @@ body[data-page="profile"] {
   width: 100%;
   max-width: 1000px;
   margin-inline: auto;
-  padding: var(--space-6) var(--layout-page-gutter);
+  padding: var(--space-4) var(--layout-page-gutter) var(--space-6);
   box-sizing: border-box;
 }
 
@@ -42,7 +42,7 @@ body[data-page="profile"] {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-2) var(--space-3);
-  padding: var(--space-4) var(--space-5);
+  padding: var(--space-2) var(--space-5);
   border-block-end: 1px solid var(--line-faint);
 }
 
@@ -97,7 +97,7 @@ body[data-page="profile"] {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  padding: var(--space-5) var(--space-6);
+  padding: var(--space-3) var(--space-6) var(--space-5);
 }
 
 /* --------------------------------------------------------------------------
@@ -234,6 +234,16 @@ body[data-page="profile"] {
   font-size: var(--text-base);
   font-weight: var(--font-weight-medium);
   line-height: var(--leading-tight);
+}
+
+.profile-input[type="number"] {
+  appearance: textfield;
+}
+
+.profile-input[type="number"]::-webkit-inner-spin-button,
+.profile-input[type="number"]::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
 }
 
 .profile-section-head .profile-hint,
@@ -1183,6 +1193,10 @@ body[data-page="profile"] .toast-container {
     border-radius: 0;
   }
 
+  .profile-page-header {
+    padding: var(--space-1-5) var(--space-4);
+  }
+
   .profile-shell[data-profile-view="overview"] .profile-main-content,
   .profile-shell[data-profile-view="editor"] :is(.profile-overview, .profile-page-header),
   body[data-page="profile"]:has(.profile-shell[data-profile-view="editor"]) > .navbar {
@@ -1232,7 +1246,7 @@ body[data-page="profile"] .toast-container {
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: var(--space-2) var(--space-3);
-    padding: calc(var(--space-2) + env(safe-area-inset-top, 0px)) var(--space-4) var(--space-2);
+    padding: calc(var(--space-1-5) + env(safe-area-inset-top, 0px)) var(--space-4) var(--space-1-5);
     border-block-end: 1px solid var(--line-faint);
   }
 
@@ -1247,5 +1261,26 @@ body[data-page="profile"] .toast-container {
 
   .profile-section-head > .profile-hint {
     grid-column: 1 / -1;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .profile-shell .ui-tooltip-trigger--info {
+    position: relative;
+    inline-size: var(--control-height-sm);
+    block-size: var(--control-height-sm);
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .profile-shell .ui-tooltip-trigger--info::after {
+    position: absolute;
+    inset: calc(-1 * var(--space-1-5));
+    content: "";
+  }
+
+  .profile-shell .ui-tooltip-trigger--info:is(:focus-visible, :active),
+  .profile-shell .ui-tooltip-wrap.is-open > .ui-tooltip-trigger--info {
+    background: var(--interaction-active-surface);
   }
 }

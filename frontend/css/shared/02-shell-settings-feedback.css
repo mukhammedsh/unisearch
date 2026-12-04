@@ -747,7 +747,7 @@ dialog.ui-dialog--settings {
 }
 
 .ui-dialog--settings > .ui-dialog__header {
-  padding-block-end: var(--space-2);
+  padding-block: var(--space-2);
   border-block-end: 1px solid var(--line-faint);
 }
 
@@ -1075,7 +1075,7 @@ html.is-reordering-drag :where(button, [data-drag-handle]) {
 
 .settings-section-title {
   margin: 0;
-  padding-block-start: var(--space-4);
+  padding-block-start: var(--space-3);
   padding-inline: var(--space-2);
   color: var(--text);
   font-size: var(--text-md);
@@ -1204,7 +1204,7 @@ html.is-reordering-drag :where(button, [data-drag-handle]) {
   }
 
   .ui-dialog--settings > .ui-dialog__header {
-    padding-block-start: calc(var(--space-2) + env(safe-area-inset-top, 0px));
+    padding-block: calc(var(--space-1-5) + env(safe-area-inset-top, 0px)) var(--space-1-5);
   }
 
   .ui-dialog--settings .ui-dialog__title {
