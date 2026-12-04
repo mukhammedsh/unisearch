@@ -26,7 +26,7 @@ test(`responsive footer keeps links single-line and GitHub aligned on the right 
   expect(visibleDividers).toBe(viewport.expectedVisibleDividers);
 
   // Every footer link stays on a single line (no forced mid-phrase line breaks).
-  const linkLineCounts = await page.locator(".footer-legal-links a").evaluateAll((links) =>
+  const linkLineCounts = await page.locator(".footer-legal-links :is(a, button)").evaluateAll((links) =>
     links.map((link) => {
       const range = document.createRange();
       range.selectNodeContents(link);

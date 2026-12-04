@@ -502,6 +502,10 @@ a.ui-tooltip-trigger[href] {
     background: var(--interaction-hover-surface);
     color: var(--interaction-hover-text);
   }
+
+  .settings-menu__item:hover:not([aria-current]) {
+    background: var(--interaction-hover-surface);
+  }
 }
 
 @media (hover: none), (pointer: coarse) {
@@ -705,12 +709,6 @@ dialog.ui-dialog--settings {
 .settings-menu__item[aria-current] {
   background: var(--interaction-active-surface);
   color: var(--interaction-active-text);
-}
-
-@media (hover: hover) {
-  .settings-menu__item:hover:not([aria-current]) {
-    background: var(--interaction-hover-surface);
-  }
 }
 
 .settings-menu__chevron {

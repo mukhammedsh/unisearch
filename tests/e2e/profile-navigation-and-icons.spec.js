@@ -13,7 +13,7 @@ test.describe("Compact profile controls on touchscreens", () => {
     const guide = page.getByRole("link", { name: "Which grades and exams are supported" });
     await expect(help).toHaveCSS("width", "32px");
     await expect(guide).toHaveCSS("width", "32px");
-    await expect(help).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(help).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
 
     const box = await help.boundingBox();
     await page.touchscreen.tap(box.x - 4, box.y + box.height / 2);
