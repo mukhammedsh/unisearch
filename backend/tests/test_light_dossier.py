@@ -168,11 +168,36 @@ class ActivatedNusTests(unittest.TestCase):
     def test_nus_options_match_published_application_choices(self) -> None:
         institution = admissions_catalog.get_institution(NUS)
         options = {row["id"]: row for row in institution["study_options"]}
-        self.assertEqual(23, len(options))
+        undergraduate = {key: row for key, row in options.items() if "undergraduate" in row["levels"]}
+        postgraduate = {key: row for key, row in options.items() if key.startswith("nus-pg-")}
+        certificates = {key: row for key, row in options.items() if key.startswith("nus-gcert-")}
+        self.assertEqual(324, len(options))
+        self.assertEqual(33, len(undergraduate))
+        self.assertEqual(246, len(postgraduate))
+        self.assertEqual(45, len(certificates))
         self.assertIn("Computer Science", options["nus-ug-common-computer-science"]["attributes"]["search_aliases"])
         self.assertIn("Finance", options["nus-ug-business-administration"]["attributes"]["search_aliases"])
         self.assertIn("Economics", options["nus-ug-humanities-and-sciences"]["attributes"]["search_aliases"])
         self.assertNotIn("nus-ug-software-engineering", options)
+        self.assertTrue(all(row["attributes"].get("course_url", "").startswith("https://") for row in postgraduate.values()))
+        self.assertTrue(all(row["attributes"].get("course_url", "").startswith("https://") for row in certificates.values()))
+        self.assertTrue(all(row["attributes"].get("course_url", "").startswith("https://") for row in undergraduate.values()))
+
+    def test_nus_postgraduate_and_certificate_routes_match_the_official_portals(self) -> None:
+        institution = admissions_catalog.get_institution(NUS)
+        routes = {row["id"]: row for row in institution["application_routes"]}
+        self.assertEqual(18, len(routes))
+        self.assertEqual(235, len(routes["nus-route-pg-gda3"]["option_ids"]))
+        self.assertEqual(45, len(routes["nus-route-graduate-certificates"]["option_ids"]))
+        self.assertIn("TypeOfCourse=Graduate%20Certificate", routes["nus-route-graduate-certificates"]["attributes"]["application_url"])
+        self.assertEqual("graduate", routes["nus-route-pg-gda3"]["applicant_route"])
+        self.assertEqual(7, len(routes["nus-route-ug-scale-cet"]["option_ids"]))
+        self.assertEqual(4, len(routes["nus-route-ug-advance-nus"]["option_ids"]))
+        self.assertIn("nus-ug-engineering-medicine-track", routes["nus-route-ug-engineering-medicine"]["option_ids"])
+        self.assertIn("nus-ug-nus-college", routes["nus-route-ug-nus-college"]["option_ids"])
+        self.assertEqual(["nus-ug-nursing-practice-part-time"], routes["nus-route-ug-nursing-practice"]["option_ids"])
+        self.assertIn("nus-ug-nursing", routes["nus-route-ug-nursing-ccp"]["option_ids"])
+        self.assertEqual("internal", routes["nus-route-ug-nursing-concurrent"]["entry"])
 
     def test_university_record_has_left_the_earlier_format(self) -> None:
         universities = json.loads((BACKEND_DIR / "data" / "universities.json").read_text(encoding="utf-8"))

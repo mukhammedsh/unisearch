@@ -11,7 +11,8 @@ All notable changes to UniSearch are documented here.
 - Add copyable link buttons beside article headings and a See also block of related articles at the end of each Guide section.
 - Highlight UniFit preferences with a one-step tour when someone first selects UniFit sorting. The question mark in the Preferences row can reopen it anytime.
 - Add verified YouTube videos covering campus tours, overviews, student life, admissions, and lectures for all four reviewed universities (MIT, Stanford University, Imperial College London, and Nazarbayev University).
-- Add National University of Singapore's undergraduate application routes, admission requirements, application fees, tuition, living costs, funding, and dates.
+- Expand National University of Singapore's admissions catalog across undergraduate, adult-entry, postgraduate, doctoral, professional and credit-bearing certificate study, with 324 official study options and 18 distinct routes.
+- Add programme links, localized degree labels, graduate and part-time tuition, scholarship facts, and explicit source gaps for fees or specialist intakes that are not yet confirmed.
 
 ### Changed
 - Use clearer catalog card label wording across the catalog and Guide in English, Russian, and Kazakh.

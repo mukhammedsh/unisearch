@@ -1,33 +1,36 @@
 # National University of Singapore (`national-university-of-singapore-sg-singapore`) — Light Dossier Coverage
 
-Status: **The 2027/2028 undergraduate application choices and shared routes were checked against NUS's official programme directory and application guidance on 2026-12-04. Graduate admissions, AY2027/2028 tuition, and detailed programme-specific requirements remain explicit `unknowns`.** Active in runtime through `expand_light_dossier.py --write --cutover --activate`; `dossier.json` is the authoring source. Common-admission programmes explain their preferred-major choices; the SAT/ACT/AP combination is a `manual_minimum` check (no single score passes it).
+Status: **The NUS light dossier is active across the current undergraduate, adult-entry, postgraduate and credit-bearing graduate-certificate catalogs.** It contains 324 study options, 18 routes, and 50 localized facts. Six remaining information gaps are documented with official next steps; they concern unpublished cohort fees or ambiguous specialist routes, not an unlinked program catalog.
 
-## Research basis and anti-bot boundary
+## Catalog scope checked 2026-12-05
 
-Plain HTTP requests (`Invoke-WebRequest`) to `nus.edu.sg` receive an Imperva/Incapsula anti-bot challenge page. Rather than attempting to bypass it, this dossier uses only:
+- **Undergraduate and related pathways (33 options):** 23 OAM single-degree choices; 7 part-time SCALE BIT/BTech options; the part-time Nursing Practice degree; NUS College; and the restricted Engineering and Medicine Track. The 23 single-degree choices include the main NUS programme families; major names and direct multidisciplinary choices are searchable through their home choices and linked current OAM prerequisites. Advance@NUS, SCALE CET, Nursing Career Conversion, and the Nursing concurrent degree are represented as distinct application or progression routes.
+- **Postgraduate degree options (246):** NUS's official postgraduate directory lists 135 Master's by Coursework, 35 Master's by Research, 6 Doctorate by Coursework, and 70 Doctorate by Research/PhD entries across 18 schools and faculties. Every option links to the programme's official page; seven application destinations are represented.
+- **Credit-bearing Graduate Certificates (45):** L3AP listings across eight NUS schools/units are represented as professional non-degree options, with official course pages and an L3AP route. Credit stacking is described only as conditional where NUS publishes that progression.
+- Non-credit short courses and general-interest certificates are outside the admissions study-option catalog. Minors and individual courses are not separate degree options.
 
-1. The host-verified official `nus.edu.sg` and `osa.nus.edu.sg` extract saved on `2026-12-04` at [official_extract_20261204.md](official_extract_20261204.md) (15 official pages and PDFs).
-2. The current NUS Office of Admissions programme directory and application guidance. The dossier now lists the 23 single-degree application choices, with common admissions represented as the parent programme and preferred majors described under that programme. It does not list every major as a separate application choice.
+The central OAM directory lists 60 majors and additional DDP/CDP/double-major choices. Common-admission majors are grouped under the application choice that admits them; the dossier links the qualification-specific prerequisite lists and explains when a major or additional degree choice is made. Current labels and awards are drawn from the NUS Bulletin AY2026/27 and the official faculty pages.
 
-All unverified legacy claims in `backend/data/universities.json` were dropped or corrected:
-- **English minimum corrected:** `official_extract_20261204.md` (`english-test-scores.pdf`, Updated September 2026) establishes **IELTS Academic 6.5 Overall, 6.5 Reading, 6.5 Writing** (replacing the stale `IELTS 7.0` in `universities.json`).
-- **Standardised tests corrected:** `standardised_test.pdf` (Updated December 2025) establishes three combinations: `>= 5 APs` (min 3 each), `SAT` (`RW 600, Math 650`) + `>= 3 APs`, or `ACT with Writing` (`Composite 29, Writing 8`) + `>= 3 APs`, with AP Calculus BC compulsory (Law may take AB) — replacing the unverified `SAT 1450 / GPA 3.8` and `SAT 1550` entries in `universities.json`.
-- **Currency and aid corrected:** All tuition, miscellaneous student fees, and living costs are stored in **SGD** (not USD). Financial aid eligibility reflects need-based (`PCI <= S$1,875/month` for international students; `<= S$3,500/month` for SC/SPR) and non-need-based (HESL Base Provision up to 45% of subsidised tuition) schemes for applicants offered and not rejecting the **MOE Tuition Grant**.
-- **Acceptance rate excluded:** The legacy `8%` figure from `topuniversities.com` (third-party aggregator) is excluded; no institution-wide undergraduate acceptance rate or admitted-grade profile is included (`institution_updates.admission_statistics = null`).
-- **Programme choices corrected:** NUS's current common-admission structure is preserved for Business Administration, Engineering, Common Computer Science Programmes, and Humanities and Sciences. Software Engineering is no longer shown as a separate programme; it is a Computer Science focus area. Data Science and Applied AI is a Humanities and Sciences major from AY2026/2027 onward.
-- **Application fee added:** S$20 for international applicants with international qualifications and S$10 for other applicant groups, inclusive of GST; undergraduate applications for Music are exempt.
+## Evidence files
 
-## Dossier counts (`dossier.json`)
+- `dossier.json` is the authoring source for study options, routes, localized facts, source links, price coverage, and unknowns.
+- `undergraduate_catalog_snapshot_20261205.json` records 23 OAM choices and the associated adult/special pathways.
+- `postgraduate_catalog_snapshot_20261205.json` stores postgraduate titles, host school, admission type, intake/mode, and official programme links.
+- `graduate_certificate_catalog_20261205.json` stores the 45 current credit-bearing Graduate Certificate titles, host units, and official detail links.
+- `official_extract_20261204.md` records the initial admissions research and later catalogue cross-checks.
 
-- **Sources (`sources[]`):** 21 official NUS pages and university-hosted PDFs, all `checked_at: 2026-12-04`, with localized titles (`rus`, `kaz`).
-- **Study options (`study_options[]`):** 23 current undergraduate single-degree application choices from NUS OAM, all linked to the applicable qualification/transfer routes. Common admissions retain their preferred-major structure and aliases.
-- **Routes (`application_routes[]`):** 3 undergraduate routes (`nus-route-ug-international` with `admission_scope: "institution_wide_undergraduate"`, `nus-route-ug-local`, and `nus-route-ug-transfer`).
-- **Facts (`facts[]`):** 18 facts across the closed topics, each with applicant-facing `eng`/`rus`/`kaz` summaries and structured `minimums` (`MinimumRecord`), `windows` (`DateRecord`), and `quotes` (`PriceRecord`).
-- **Unknowns (`unknowns[]`):** 6 explicit unknowns with `reason` + `official_next_step` (`eng`/`rus`/`kaz`) and scope (admission statistics/IGP, graduate admissions, programme-specific awards/durations/prerequisites, supporting document checklist, local/transfer subject and GPA rules, and AY2027/2028 tuition and merit scholarships). The application fee is now recorded in a sourced costs fact.
-- **Structured records:** 55 tuition quotes, 1 living-cost estimate, 16 dates and 1 manual minimum. `price_coverage_exceptions` covers the Engineering common-admission programme because its 11 majors have multiple published tuition groups. `institution_updates` sets `admission_statistics: null`, verified AY housing summary with localized source label, and `drop_outcomes: true`.
+Verified facts use NUS and university-hosted sources only. Each programme keeps its own official page; program-specific academic rules, application dates, and costs are not collapsed into a false university-wide minimum. Admission likelihood is not estimated.
+
+## Remaining verified gaps
+
+- NUS does not publish one institution-wide undergraduate acceptance rate. The official Indicative Grade Profile is included as prior-offer guidance for A-Level and polytechnic applicants, not as a cut-off or probability.
+- AY2027/2028 undergraduate and graduate tuition schedules are not yet published. AY2026/2027 values remain clearly cycle-labelled references; programme-specific fees link to the official page.
+- The part-time Nursing Practice page gives an application period in February–April 2027 but labels it AY2026/2027; confirm the intended intake year with NUS Nursing.
+- NUS Nursing still lists a 4.5-year Nursing (Honours) + MSc Biomedical Informatics concurrent path, but the linked application page shows a 2022 window; confirm current recruitment.
+- Older official SCALE pages mention BTech Computing programmes, but the current undergraduate catalogue and 2026 application guide list BIT and BTech Engineering, not BTech Computing; confirm whether BTech Computing admits a new cohort.
 
 ## Validation
 
-- `python backend/scripts/expand_light_dossier.py national-university-of-singapore-sg-singapore --check` — passed (`options=23, routes=3, facts=18, unknowns=6, structured=73, price_exceptions=1`).
-- Temporary-directory expansion test verified the institution, structured records, all three translation packs, and index output (`55` tuition quotes, `1` living estimate, `3` routes; `315` localized entries and `39` summaries in Russian and Kazakh).
-- `npm run check:encoding` — passed.
+- `python backend/scripts/expand_light_dossier.py national-university-of-singapore-sg-singapore --check` — passed (`options=324, routes=18, facts=50, unknowns=6, structured=85, price_exceptions=294`).
+- Focused backend checks cover dossier expansion, catalogue counts, official links, price coverage, and route-category handling for graduate, non-degree, and adult-entry programmes.
+- `npm run audit:data`, `npm run check:i18n`, `npm run check:version`, `npm run check:encoding`, and `npm run check:tokens` passed after the current runtime build.

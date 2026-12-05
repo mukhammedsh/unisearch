@@ -514,7 +514,7 @@ class DateRecordTests(unittest.TestCase):
             counts[entry["id"]] = len(dates)
             facts = read(DATA / entry["file"])["facts"]
             self.assertEqual([], [row["id"] for row in facts if "deadline_events" in (row.get("attributes") or {})])
-        self.assertEqual({"mit-usa-cambridge": 48, "imperial-college-london-uk": 1340, STANFORD: 73, NU: 46, NUS: 16}, counts)
+        self.assertEqual({"mit-usa-cambridge": 48, "imperial-college-london-uk": 1340, STANFORD: 73, NU: 46, NUS: 18}, counts)
         nu = [record for record in records(NU) if isinstance(record, DateRecord)]
         past = [record for record in nu if record.past_cycle and record.fact_id in {
             "nu-b-msbm-dates", "nu-b-mph-dates", "nu-b-msn-process-dates", "nu-b-md-process-dates"}]

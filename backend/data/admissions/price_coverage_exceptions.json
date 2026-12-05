@@ -799,6 +799,1178 @@
       "nus-ug-engineering": {
         "reason": "several_variants",
         "note": "Engineering common admission covers 11 majors with different tuition fee groups. Check the official NUS fee schedule for the chosen major."
+      },
+      "nus-pg-doctorate-by-research-phd-design-engineering-doctor-of-engineering-biomedical-engineering": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-design-engineering-doctor-of-engineering-built-environment": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-design-engineering-doctor-of-engineering-chemical-and-biomolecular-engineering": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-design-engineering-doctor-of-engineering-civil-and-environmental-engineering": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-design-engineering-doctor-of-engineering-electrical-and-computer-engineering": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-design-engineering-doctor-of-engineering-industrial-systems-engineering-and-management": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-design-engineering-doctor-of-engineering-materials-science-and-engineering": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-design-engineering-doctor-of-engineering-mechanical-engineering": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-coursework-duke-nus-doctor-of-medicine-md": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-coursework-medicine-doctor-of-nursing-practice": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-coursework-science-doctor-of-pharmacy": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-coursework-public-health-doctor-of-public-health": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-duke-nus-duke-nus-master-of-international-translational-medicine": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-aidf-executive-master-in-ai-and-digital-transformation": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-duke-nus-executive-master-in-healthcare-leadership-and-management": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-business-executive-msc-in-management": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-coursework-law-juris-doctor-2-year": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-coursework-law-juris-doctor-3-year": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-law-llm-asian-legal-studies": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-law-llm-corporate-and-financial-services-law": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-law-llm-intellectual-property-and-technology-law": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-law-llm-international-and-comparative-law": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-law-llm-international-arbitration-and-dispute-resolution": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-law-llm-international-business-law": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-law-llm-maritime-law": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-arts-social-sciences-ma-applied-and-public-history": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-design-engineering-ma-architectural-conservation": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-arts-social-sciences-ma-arts-and-cultural-entrepreneurship": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-arts-social-sciences-ma-asian-and-global-history": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-arts-social-sciences-ma-chinese-culture-and-language": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-arts-social-sciences-ma-contemporary-southeast-asia": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-celc-ma-english-communication-teaching": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-arts-social-sciences-ma-english-language-and-linguistics": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-arts-social-sciences-ma-global-sociology-and-anthropology": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-arts-social-sciences-ma-history-nus-lse-double-degree-programme": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-arts-social-sciences-ma-japanese-visual-cultures": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-arts-social-sciences-ma-literary-studies": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-arts-social-sciences-ma-theatre-and-performance-studies": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-design-engineering-ma-urban-design": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-research-design-engineering-ma-by-research-architecture": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-research-arts-social-sciences-ma-by-research-chinese-studies": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-research-arts-social-sciences-ma-by-research-communications-and-new-media": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-research-arts-social-sciences-ma-by-research-english-language-and-linguistics": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-research-arts-social-sciences-ma-by-research-english-literature": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-research-arts-social-sciences-ma-by-research-history": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-research-design-engineering-ma-by-research-industrial-design": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-research-arts-social-sciences-ma-by-research-japanese-studies": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-research-arts-social-sciences-ma-by-research-malay-studies": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-research-arts-social-sciences-ma-by-research-philosophy": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-research-arts-social-sciences-ma-by-research-south-asian-studies": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-research-arts-social-sciences-ma-by-research-southeast-asian-studies": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-research-arts-social-sciences-ma-by-research-theatre-and-performance-studies": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-public-policy-master-in-international-affairs": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-duke-nus-master-in-patient-safety-and-healthcare-quality": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-public-policy-master-in-public-administration": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-public-policy-master-in-public-administration-and-management-chinese": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-public-policy-master-in-public-policy": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-design-engineering-master-of-architecture": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-music-master-of-audio-arts-and-sciences": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-design-engineering-master-of-cities": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-medicine-master-of-clinical-investigation": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-medicine-master-of-clinical-mental-health-and-psychotherapy": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-arts-social-sciences-master-of-communication": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-medicine-master-of-community-health": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-computing-master-of-computing": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-computing-master-of-computing-artificial-intelligence": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-dentistry-master-of-dental-surgery": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-design-engineering-master-of-design-in-integrated-design": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-arts-social-sciences-master-of-economics": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-design-engineering-master-of-landscape-architecture": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-law-master-of-laws-llm": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-music-master-of-music": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-music-master-of-music-leadership": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-science-master-of-pharmacy-clinical-pharmacy": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-arts-social-sciences-master-of-psychology-clinical": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-public-health-master-of-public-health": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-arts-social-sciences-master-of-social-work": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-design-engineering-master-of-urban-planning": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-research-design-engineering-meng-by-research-biomedical-engineering": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-research-design-engineering-meng-by-research-chemical-and-biomolecular-engineering": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-research-design-engineering-meng-by-research-civil-and-environmental-engineering": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-research-design-engineering-meng-by-research-electrical-and-computer-engineering": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-research-design-engineering-meng-by-research-industrial-systems-engineering-and-management": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-research-design-engineering-meng-by-research-materials-science-and-engineering": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-research-design-engineering-meng-by-research-mechanical-engineering": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-business-msc-accounting-and-financial-analytics": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-science-msc-ai-for-science": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-medicine-msc-applied-biomedicine": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-arts-social-sciences-msc-applied-geographic-information-systems": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-multidisciplinary-msc-artificial-intelligence-and-innovation": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-medicine-msc-audiology": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-medicine-msc-behavioural-and-implementation-sciences-in-health": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-science-msc-biodiversity-conservation-and-sustainability": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-design-engineering-msc-biomedical-engineering": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-medicine-msc-biomedical-informatics": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-science-msc-biotechnology": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-design-engineering-msc-building-performance-and-sustainability": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-computing-msc-business-analytics": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-design-engineering-msc-chemical-engineering": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-science-msc-chemical-sciences": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-design-engineering-msc-civil-engineering": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-arts-social-sciences-msc-climate-change-and-sustainability": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-design-engineering-msc-computer-engineering": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-medicine-msc-critical-care-nursing": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-science-msc-data-science-and-machine-learning": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-science-msc-data-science-for-sustainability": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-computing-msc-digital-financial-technology": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-design-engineering-msc-electrical-engineering": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-design-engineering-msc-energy-systems": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-design-engineering-msc-engineering-design-and-innovation": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-design-engineering-msc-environmental-engineering": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-multidisciplinary-msc-environmental-management-and-sustainability": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-business-msc-finance": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-nus-rmi-msc-financial-engineering": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-science-msc-food-science-and-human-nutrition": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-science-msc-forensic-science": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-public-health-msc-health-economics-and-outcomes-research": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-business-msc-human-capital-management-and-analytics": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-medicine-msc-human-potential-and-performance": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-design-engineering-msc-industrial-and-systems-engineering": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-medicine-msc-infection-prevention-and-control": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-medicine-msc-infectious-disease-emergencies": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-design-engineering-msc-integrated-sustainable-design": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-business-msc-management-cems-mim": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-design-engineering-msc-management-of-technology-and-innovation": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-business-msc-management": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-design-engineering-msc-maritime-technology-and-management": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-business-msc-marketing-analytics-and-insights-cems-mim": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-business-msc-marketing-analytics-and-insights": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-design-engineering-msc-materials-for-energy-innovation-and-sustainability": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-design-engineering-msc-materials-science-and-engineering": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-science-msc-mathematics": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-design-engineering-msc-mechanical-engineering": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-medicine-msc-medical-pharmacology": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-medicine-msc-nutrition-and-lifestyle-medicine": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-science-msc-pharmaceutical-science-and-technology": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-science-msc-physics-for-technology": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-science-msc-physics": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-medicine-msc-precision-health-and-medicine": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-design-engineering-msc-project-management": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-science-msc-quantitative-finance": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-business-msc-real-estate": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-design-engineering-msc-robotics": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-design-engineering-msc-safety-health-and-environmental-technology": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-design-engineering-msc-semiconductor-technology-and-operations": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-multidisciplinary-msc-smart-industries-and-digital-transformation": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-multidisciplinary-msc-social-analytics-and-artificial-intelligence": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-multidisciplinary-msc-social-impact-nonprofit-leadership": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-medicine-msc-speech-and-language-pathology": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-science-msc-statistics": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-business-msc-strategic-analysis-and-innovation": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-design-engineering-msc-supply-chain-management": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-business-msc-sustainable-and-green-finance": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-science-msc-sustainable-chemistry-for-energy-and-environment": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-medicine-msc-sustainable-healthcare": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-multidisciplinary-msc-venture-creation": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-research-design-engineering-msc-by-research-built-environment": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-research-science-msc-by-research-chemistry": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-research-dentistry-msc-by-research-dentistry": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-research-arts-social-sciences-msc-by-research-geography": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-research-medicine-msc-by-research-medicine": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-research-medicine-msc-by-research-nursing": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-research-science-msc-by-research-pharmacy-and-pharmaceutical-sciences": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-research-science-msc-by-research-physics": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-research-public-health-msc-by-research-public-health": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-arts-social-sciences-msocsc-geopolitics-of-south-asia": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-research-arts-social-sciences-msocsc-by-research-economics": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-research-arts-social-sciences-msocsc-by-research-geography": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-research-arts-social-sciences-msocsc-by-research-political-science": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-research-arts-social-sciences-msocsc-by-research-psychology": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-research-arts-social-sciences-msocsc-by-research-social-work": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-research-arts-social-sciences-msocsc-by-research-sociology": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-nus-iss-mtech-artificial-intelligence-systems": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-nus-iss-mtech-digital-leadership": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-nus-iss-mtech-enterprise-business-analytics": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-nus-iss-mtech-software-engineering": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-business-nus-executive-mba-chinese": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-business-nus-executive-mba-english": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-business-nus-mba": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-graduate-school-nus-phd-data-science-programme": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-business-nus-hec-mba": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-business-nus-peking-university-mba": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-science-nus-sjtu-msc-quantitative-finance": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-design-engineering-phd-in-architecture": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-science-phd-in-biological-sciences": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-design-engineering-phd-in-biomedical-engineering": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-design-engineering-phd-in-built-environment": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-medicine-phd-in-cancer-biology": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-design-engineering-phd-in-chemical-and-biomolecular-engineering": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-science-phd-in-chemistry": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-arts-social-sciences-phd-in-chinese-studies": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-design-engineering-phd-in-civil-and-environmental-engineering": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-duke-nus-phd-in-clinical-and-translational-sciences": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-arts-social-sciences-phd-in-communications-and-new-media": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-arts-social-sciences-phd-in-comparative-asian-studies": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-computing-phd-in-computer-science": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-arts-social-sciences-phd-in-cultural-studies-in-asia": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-dentistry-phd-in-dentistry": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-graduate-school-phd-in-digital-financial-technology": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-arts-social-sciences-phd-in-economics": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-design-engineering-phd-in-electrical-and-computer-engineering": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-arts-social-sciences-phd-in-english-language-and-linguistics": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-arts-social-sciences-phd-in-english-literature": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-science-phd-in-food-science-and-technology": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-arts-social-sciences-phd-in-geography": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-arts-social-sciences-phd-in-history": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-design-engineering-phd-in-industrial-design": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-design-engineering-phd-in-industrial-systems-engineering-and-management": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-computing-phd-in-information-systems": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-duke-nus-phd-in-integrated-biology-and-medicine": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-graduate-school-phd-in-integrative-sciences-and-engineering-programme": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-arts-social-sciences-phd-in-japanese-studies": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-law-phd-in-law": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-arts-social-sciences-phd-in-malay-studies": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-business-phd-in-management-accounting": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-business-phd-in-management-analytics-and-operations": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-business-phd-in-management-finance": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-business-phd-in-management-management-and-organisation": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-business-phd-in-management-marketing": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-business-phd-in-management-real-estate": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-business-phd-in-management-strategy-and-policy": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-design-engineering-phd-in-materials-science-and-engineering": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-science-phd-in-mathematics": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-design-engineering-phd-in-mechanical-engineering": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-science-phd-in-mechanobiology": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-medicine-phd-in-medicine": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-music-phd-in-music-practices": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-medicine-phd-in-nursing": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-business-phd-in-operations-research-and-analytics": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-science-phd-in-pharmacy-and-pharmaceutical-sciences": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-arts-social-sciences-phd-in-philosophy": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-science-phd-in-physics": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-arts-social-sciences-phd-in-political-science": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-arts-social-sciences-phd-in-psychology": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-public-health-phd-in-public-health": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-public-policy-phd-in-public-policy": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-duke-nus-phd-in-quantitative-biology-and-medicine": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-graduate-school-phd-in-quantum-technologies": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-arts-social-sciences-phd-in-social-work": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-arts-social-sciences-phd-in-sociology-anthropology": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-arts-social-sciences-phd-in-south-asian-studies": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-arts-social-sciences-phd-in-southeast-asian-studies": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-science-phd-in-statistics-and-data-science": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-doctorate-by-research-phd-arts-social-sciences-phd-in-theatre-and-performance-studies": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-science-tum-nus-msc-industrial-chemistry": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-pg-master-s-by-coursework-business-ucla-nus-executive-mba": {
+        "reason": "several_variants",
+        "note": "AY2026/2027 postgraduate tuition varies by programme, study mode and applicable fee status or subsidy. Check the linked official programme page and NUS Registrar graduate-fees page for the applicable amount."
+      },
+      "nus-gcert-duke-nus-medical-school-graduate-certificate-in-medical-technology-regulation": {
+        "reason": "several_variants",
+        "note": "Each Graduate Certificate has its own fee; the amount can also vary by participant category and funding eligibility. Check the linked official course page for the current fee."
+      },
+      "nus-gcert-duke-nus-medical-school-graduate-certificate-in-health-economic-evaluation": {
+        "reason": "several_variants",
+        "note": "Each Graduate Certificate has its own fee; the amount can also vary by participant category and funding eligibility. Check the linked official course page for the current fee."
+      },
+      "nus-gcert-duke-nus-medical-school-graduate-certificate-in-health-services-innovation": {
+        "reason": "several_variants",
+        "note": "Each Graduate Certificate has its own fee; the amount can also vary by participant category and funding eligibility. Check the linked official course page for the current fee."
+      },
+      "nus-gcert-yong-loo-lin-school-of-medicine-som-graduate-certificate-in-healthy-longevity-medicine": {
+        "reason": "several_variants",
+        "note": "Each Graduate Certificate has its own fee; the amount can also vary by participant category and funding eligibility. Check the linked official course page for the current fee."
+      },
+      "nus-gcert-yong-siew-toh-conservatory-of-music-ystcm-graduate-certificate-in-music-perspectives-and-practices": {
+        "reason": "several_variants",
+        "note": "Each Graduate Certificate has its own fee; the amount can also vary by participant category and funding eligibility. Check the linked official course page for the current fee."
+      },
+      "nus-gcert-duke-nus-medical-school-graduate-certificate-in-pharmaceutical-regulation": {
+        "reason": "several_variants",
+        "note": "Each Graduate Certificate has its own fee; the amount can also vary by participant category and funding eligibility. Check the linked official course page for the current fee."
+      },
+      "nus-gcert-yong-loo-lin-school-of-medicine-som-graduate-certificate-in-sustainable-healthcare": {
+        "reason": "several_variants",
+        "note": "Each Graduate Certificate has its own fee; the amount can also vary by participant category and funding eligibility. Check the linked official course page for the current fee."
+      },
+      "nus-gcert-college-of-design-and-engineering-cde-gd-cert-architectural-conservation": {
+        "reason": "several_variants",
+        "note": "Each Graduate Certificate has its own fee; the amount can also vary by participant category and funding eligibility. Check the linked official course page for the current fee."
+      },
+      "nus-gcert-college-of-design-and-engineering-cde-graduate-certificate": {
+        "reason": "several_variants",
+        "note": "Each Graduate Certificate has its own fee; the amount can also vary by participant category and funding eligibility. Check the linked official course page for the current fee."
+      },
+      "nus-gcert-college-of-design-and-engineering-cde-graduate-certificate-in-advanced-medical-device-regulation": {
+        "reason": "several_variants",
+        "note": "Each Graduate Certificate has its own fee; the amount can also vary by participant category and funding eligibility. Check the linked official course page for the current fee."
+      },
+      "nus-gcert-saw-swee-hock-school-of-public-health-sshsph-graduate-certificate-in-assessment-and-control-of-occupational-health-hazards": {
+        "reason": "several_variants",
+        "note": "Each Graduate Certificate has its own fee; the amount can also vary by participant category and funding eligibility. Check the linked official course page for the current fee."
+      },
+      "nus-gcert-school-of-computing-soc-graduate-certificate-in-big-data-management-and-analytics": {
+        "reason": "several_variants",
+        "note": "Each Graduate Certificate has its own fee; the amount can also vary by participant category and funding eligibility. Check the linked official course page for the current fee."
+      },
+      "nus-gcert-college-of-design-and-engineering-cde-graduate-certificate-in-chemical-engineering-and-energy-systems-with-ai": {
+        "reason": "several_variants",
+        "note": "Each Graduate Certificate has its own fee; the amount can also vary by participant category and funding eligibility. Check the linked official course page for the current fee."
+      },
+      "nus-gcert-college-of-design-and-engineering-cde-graduate-certificate-in-coastal-protection-and-flood-management": {
+        "reason": "several_variants",
+        "note": "Each Graduate Certificate has its own fee; the amount can also vary by participant category and funding eligibility. Check the linked official course page for the current fee."
+      },
+      "nus-gcert-school-of-computing-soc-graduate-certificate-in-computing-foundations-i": {
+        "reason": "several_variants",
+        "note": "Each Graduate Certificate has its own fee; the amount can also vary by participant category and funding eligibility. Check the linked official course page for the current fee."
+      },
+      "nus-gcert-school-of-computing-soc-graduate-certificate-in-computing-foundations-ii": {
+        "reason": "several_variants",
+        "note": "Each Graduate Certificate has its own fee; the amount can also vary by participant category and funding eligibility. Check the linked official course page for the current fee."
+      },
+      "nus-gcert-college-of-design-and-engineering-cde-graduate-certificate-in-decarbonisation-analytics": {
+        "reason": "several_variants",
+        "note": "Each Graduate Certificate has its own fee; the amount can also vary by participant category and funding eligibility. Check the linked official course page for the current fee."
+      },
+      "nus-gcert-school-of-computing-soc-graduate-certificate-in-digital-business": {
+        "reason": "several_variants",
+        "note": "Each Graduate Certificate has its own fee; the amount can also vary by participant category and funding eligibility. Check the linked official course page for the current fee."
+      },
+      "nus-gcert-college-of-design-and-engineering-cde-graduate-certificate-in-digital-water": {
+        "reason": "several_variants",
+        "note": "Each Graduate Certificate has its own fee; the amount can also vary by participant category and funding eligibility. Check the linked official course page for the current fee."
+      },
+      "nus-gcert-college-of-design-and-engineering-cde-graduate-certificate-in-digitalization-and-technology-for-construction": {
+        "reason": "several_variants",
+        "note": "Each Graduate Certificate has its own fee; the amount can also vary by participant category and funding eligibility. Check the linked official course page for the current fee."
+      },
+      "nus-gcert-yong-loo-lin-school-of-medicine-som-graduate-certificate-in-emergency-research-and-laboratory-preparedness": {
+        "reason": "several_variants",
+        "note": "Each Graduate Certificate has its own fee; the amount can also vary by participant category and funding eligibility. Check the linked official course page for the current fee."
+      },
+      "nus-gcert-centre-for-english-language-communcation-graduate-certificate-in-english-communication-teaching-gradcert-in-ect": {
+        "reason": "several_variants",
+        "note": "Each Graduate Certificate has its own fee; the amount can also vary by participant category and funding eligibility. Check the linked official course page for the current fee."
+      },
+      "nus-gcert-college-of-design-and-engineering-cde-graduate-certificate-in-geotechnical-engineering": {
+        "reason": "several_variants",
+        "note": "Each Graduate Certificate has its own fee; the amount can also vary by participant category and funding eligibility. Check the linked official course page for the current fee."
+      },
+      "nus-gcert-duke-nus-medical-school-graduate-certificate-in-global-health-innovation": {
+        "reason": "several_variants",
+        "note": "Each Graduate Certificate has its own fee; the amount can also vary by participant category and funding eligibility. Check the linked official course page for the current fee."
+      },
+      "nus-gcert-duke-nus-medical-school-graduate-certificate-in-global-health-practice-in-asia": {
+        "reason": "several_variants",
+        "note": "Each Graduate Certificate has its own fee; the amount can also vary by participant category and funding eligibility. Check the linked official course page for the current fee."
+      },
+      "nus-gcert-saw-swee-hock-school-of-public-health-sshsph-graduate-certificate-in-health-informatics": {
+        "reason": "several_variants",
+        "note": "Each Graduate Certificate has its own fee; the amount can also vary by participant category and funding eligibility. Check the linked official course page for the current fee."
+      },
+      "nus-gcert-yong-loo-lin-school-of-medicine-som-graduate-certificate-in-immunotherapy-approaches-and-technologies-gc-iat": {
+        "reason": "several_variants",
+        "note": "Each Graduate Certificate has its own fee; the amount can also vary by participant category and funding eligibility. Check the linked official course page for the current fee."
+      },
+      "nus-gcert-college-of-design-and-engineering-cde-graduate-certificate-in-industrial-hygiene": {
+        "reason": "several_variants",
+        "note": "Each Graduate Certificate has its own fee; the amount can also vary by participant category and funding eligibility. Check the linked official course page for the current fee."
+      },
+      "nus-gcert-yong-loo-lin-school-of-medicine-som-graduate-certificate-in-integrated-health": {
+        "reason": "several_variants",
+        "note": "Each Graduate Certificate has its own fee; the amount can also vary by participant category and funding eligibility. Check the linked official course page for the current fee."
+      },
+      "nus-gcert-faculty-of-law-fol-graduate-certificate-in-international-arbitration": {
+        "reason": "several_variants",
+        "note": "Each Graduate Certificate has its own fee; the amount can also vary by participant category and funding eligibility. Check the linked official course page for the current fee."
+      },
+      "nus-gcert-duke-nus-medical-school-graduate-certificate-in-international-translational-medicine": {
+        "reason": "several_variants",
+        "note": "Each Graduate Certificate has its own fee; the amount can also vary by participant category and funding eligibility. Check the linked official course page for the current fee."
+      },
+      "nus-gcert-school-of-computing-soc-graduate-certificate-in-machine-learning-and-applications": {
+        "reason": "several_variants",
+        "note": "Each Graduate Certificate has its own fee; the amount can also vary by participant category and funding eligibility. Check the linked official course page for the current fee."
+      },
+      "nus-gcert-college-of-design-and-engineering-cde-graduate-certificate-in-mechanical-engineering": {
+        "reason": "several_variants",
+        "note": "Each Graduate Certificate has its own fee; the amount can also vary by participant category and funding eligibility. Check the linked official course page for the current fee."
+      },
+      "nus-gcert-college-of-design-and-engineering-cde-graduate-certificate-in-medical-device-regulatory-affairs": {
+        "reason": "several_variants",
+        "note": "Each Graduate Certificate has its own fee; the amount can also vary by participant category and funding eligibility. Check the linked official course page for the current fee."
+      },
+      "nus-gcert-duke-nus-medical-school-graduate-certificate-in-patient-safety-and-healthcare-quality": {
+        "reason": "several_variants",
+        "note": "Each Graduate Certificate has its own fee; the amount can also vary by participant category and funding eligibility. Check the linked official course page for the current fee."
+      },
+      "nus-gcert-school-of-computing-soc-graduate-certificate-in-principles-and-practice-of-secure-systems": {
+        "reason": "several_variants",
+        "note": "Each Graduate Certificate has its own fee; the amount can also vary by participant category and funding eligibility. Check the linked official course page for the current fee."
+      },
+      "nus-gcert-college-of-design-and-engineering-cde-graduate-certificate-in-process-safety": {
+        "reason": "several_variants",
+        "note": "Each Graduate Certificate has its own fee; the amount can also vary by participant category and funding eligibility. Check the linked official course page for the current fee."
+      },
+      "nus-gcert-college-of-design-and-engineering-cde-graduate-certificate-in-project-management": {
+        "reason": "several_variants",
+        "note": "Each Graduate Certificate has its own fee; the amount can also vary by participant category and funding eligibility. Check the linked official course page for the current fee."
+      },
+      "nus-gcert-college-of-design-and-engineering-cde-graduate-certificate-in-robot-design": {
+        "reason": "several_variants",
+        "note": "Each Graduate Certificate has its own fee; the amount can also vary by participant category and funding eligibility. Check the linked official course page for the current fee."
+      },
+      "nus-gcert-college-of-design-and-engineering-cde-graduate-certificate-in-robotics-science-and-engineering": {
+        "reason": "several_variants",
+        "note": "Each Graduate Certificate has its own fee; the amount can also vary by participant category and funding eligibility. Check the linked official course page for the current fee."
+      },
+      "nus-gcert-college-of-design-and-engineering-cde-graduate-certificate-in-structural-engineering": {
+        "reason": "several_variants",
+        "note": "Each Graduate Certificate has its own fee; the amount can also vary by participant category and funding eligibility. Check the linked official course page for the current fee."
+      },
+      "nus-gcert-college-of-design-and-engineering-cde-graduate-certificate-in-supply-chain-analytics": {
+        "reason": "several_variants",
+        "note": "Each Graduate Certificate has its own fee; the amount can also vary by participant category and funding eligibility. Check the linked official course page for the current fee."
+      },
+      "nus-gcert-college-of-design-and-engineering-cde-graduate-certificate-in-technology-for-environmental-sustainability": {
+        "reason": "several_variants",
+        "note": "Each Graduate Certificate has its own fee; the amount can also vary by participant category and funding eligibility. Check the linked official course page for the current fee."
+      },
+      "nus-gcert-saw-swee-hock-school-of-public-health-sshsph-graduate-certificate-in-workplace-occupational-health-systems-and-programmes": {
+        "reason": "several_variants",
+        "note": "Each Graduate Certificate has its own fee; the amount can also vary by participant category and funding eligibility. Check the linked official course page for the current fee."
+      },
+      "nus-gcert-college-of-design-and-engineering-cde-graduate-certificate-in-workplace-risk-and-safety-management": {
+        "reason": "several_variants",
+        "note": "Each Graduate Certificate has its own fee; the amount can also vary by participant category and funding eligibility. Check the linked official course page for the current fee."
+      },
+      "nus-ug-nus-college": {
+        "reason": "several_variants",
+        "note": "NUS College is an enrichment curriculum paired with a degree-bearing NUS programme; tuition follows the selected degree and there is no separate stand-alone degree fee."
+      },
+      "nus-ug-engineering-medicine-track": {
+        "reason": "several_variants",
+        "note": "Tuition follows the selected Engineering degree. A later Doctor of Medicine application is separate and, if admitted, has its own fees; there is no single combined-track quote."
       }
     }
   }

@@ -4,7 +4,7 @@ This file contains current scope, open decisions, and unfinished work. Completed
 
 ## Current scope and decisions
 
-- The catalog plan covers the first ten universities in local catalog order, then the forty after them. The original deep-reviewed runtime batch is Massachusetts Institute of Technology, Imperial College London, Stanford University, and Nazarbayev University. NU is outside the first-ten ordering and was accepted separately. National University of Singapore is now active as the first light-dossier conversion; its remaining coverage gaps are explicit in its dossier.
+- The catalog plan covers the first ten universities in local catalog order, then the forty after them. The original deep-reviewed runtime batch is Massachusetts Institute of Technology, Imperial College London, Stanford University, and Nazarbayev University. NU is outside the first-ten ordering and was accepted separately. National University of Singapore is now integrated in the new light-dossier model across 324 options and 18 routes; its six evidenced fee/source/intake gaps are listed in its dossier coverage.
 - Six first-ten institutions remain: Oxford, Harvard, and Cambridge research is paused; ETH Zurich, California Institute of Technology, and the University of Chicago are the next research batch after a bounded handoff.
 - Forty institutions follow the first-ten cohort; NU is already accepted within that later cohort. In total, 45 catalog institutions still use the earlier admissions presentation.
 - Keep unaccepted data outside runtime. Resume Oxford, Harvard, or Cambridge only after an explicit user request. Do not force MIT's structure onto another university.

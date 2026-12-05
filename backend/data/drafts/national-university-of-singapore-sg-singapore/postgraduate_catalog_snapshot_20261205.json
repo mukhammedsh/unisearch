@@ -1,0 +1,2222 @@
+{
+  "source": "https://study.nus.edu.sg/programme",
+  "checked_at": "2026-12-05",
+  "academic_catalog": "NUS postgraduate programme directory, checked on 2026-12-05",
+  "listed_programmes": 246,
+  "entries": [
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "DESIGN & ENGINEERING",
+      "title": "Doctor of Engineering (Biomedical Engineering)",
+      "intake": "Aug",
+      "mode": "Full-Time",
+      "program_url": "https://cde.nus.edu.sg/bme/graduate-research-programmes/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "DESIGN & ENGINEERING",
+      "title": "Doctor of Engineering (Built Environment)",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/dbe/graduate/phd-msc-building/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "DESIGN & ENGINEERING",
+      "title": "Doctor of Engineering (Chemical and Biomolecular Engineering)",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/chbe/research-degrees-meng-phd-engd/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "DESIGN & ENGINEERING",
+      "title": "Doctor of Engineering (Civil and Environmental Engineering)",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/cee/graduate/research-based-programmes/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "DESIGN & ENGINEERING",
+      "title": "Doctor of Engineering (Electrical and Computer Engineering)",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/ece/graduate/research-based-programmes/doctor-of-engineering-engd/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "DESIGN & ENGINEERING",
+      "title": "Doctor of Engineering (Industrial Systems Engineering and Management)",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/isem/graduate/research-degrees/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "DESIGN & ENGINEERING",
+      "title": "Doctor of Engineering (Materials Science and Engineering)",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/mse/graduates/doctor-of-engineering-engd-programme/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "DESIGN & ENGINEERING",
+      "title": "Doctor of Engineering (Mechanical Engineering)",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/me/graduate/research-degrees/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY COURSEWORK",
+      "school": "DUKE-NUS",
+      "title": "Doctor of Medicine (MD)",
+      "intake": "Jul",
+      "mode": "Full-Time",
+      "program_url": "https://www.duke-nus.edu.sg/education/our-programmes/md-programme",
+      "application_url": "https://admissions.duke-nus.edu.sg/apply/"
+    },
+    {
+      "programme_type": "DOCTORATE BY COURSEWORK",
+      "school": "MEDICINE",
+      "title": "Doctor of Nursing Practice",
+      "intake": "Aug",
+      "mode": "Part-Time",
+      "program_url": "https://medicine.nus.edu.sg/nursing/education-programmes/postgraduate/doctorate/doctor-of-nursing-practice-dnp/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY COURSEWORK",
+      "school": "SCIENCE",
+      "title": "Doctor of Pharmacy",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://pharmacy.nus.edu.sg/study/postgraduate-programmes/doctor-of-pharmacy-pharm-d/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY COURSEWORK",
+      "school": "PUBLIC HEALTH",
+      "title": "Doctor of Public Health",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://sph.nus.edu.sg/education/drph/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "DUKE-NUS",
+      "title": "Duke-NUS Master of International Translational Medicine",
+      "intake": "Aug",
+      "mode": "Part-Time",
+      "program_url": "https://www.duke-nus.edu.sg/admissions/masters/mitm",
+      "application_url": "https://myapplications.nus.edu.sg/psc/cssoas/EMPLOYEE/SA/c/N_APPLICATIONS_SELF_SERVICE.N_APP_LOG_AUTH_FL.GBL?_gl=1*105wriv*_gcl_au*MTQyOTc5NTc4NS4xNzcyNjc2MjY1&"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "AIDF",
+      "title": "Executive Master in AI and Digital Transformation",
+      "intake": "Jan",
+      "mode": "Part-Time",
+      "program_url": "https://www.aidf.nus.edu.sg/executive-master-in-ai-and-digital-transformation/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "DUKE-NUS",
+      "title": "Executive Master in Healthcare Leadership and Management",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://www.duke-nus.edu.sg/sdghi/asianheal/executive-master",
+      "application_url": "https://admissions.duke-nus.edu.sg/apply/"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "BUSINESS",
+      "title": "Executive MSc in Management",
+      "intake": "Jan",
+      "mode": "Part-Time",
+      "program_url": "https://emim.nus.edu.sg/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY COURSEWORK",
+      "school": "LAW",
+      "title": "Juris Doctor (2-Year)",
+      "intake": "Aug",
+      "mode": "Full-Time",
+      "program_url": "https://law1a.nus.edu.sg/admissions/jd.html",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY COURSEWORK",
+      "school": "LAW",
+      "title": "Juris Doctor (3-Year)",
+      "intake": "Aug",
+      "mode": "Full-Time",
+      "program_url": "https://law1a.nus.edu.sg/admissions/jd.html",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "LAW",
+      "title": "LLM (Asian Legal Studies)",
+      "intake": "Aug",
+      "mode": "Full-Time",
+      "program_url": "https://law1a.nus.edu.sg/admissions/llm.html",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "LAW",
+      "title": "LLM (Corporate and Financial Services Law)",
+      "intake": "Aug",
+      "mode": "Full-Time",
+      "program_url": "https://law1a.nus.edu.sg/admissions/llm.html",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "LAW",
+      "title": "LLM (Intellectual Property and Technology Law)",
+      "intake": "Aug",
+      "mode": "Full-Time",
+      "program_url": "https://law1a.nus.edu.sg/admissions/llm.html",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "LAW",
+      "title": "LLM (International and Comparative Law)",
+      "intake": "Aug",
+      "mode": "Full-Time",
+      "program_url": "https://law1a.nus.edu.sg/admissions/llm.html",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "LAW",
+      "title": "LLM (International Arbitration and Dispute Resolution)",
+      "intake": "Aug",
+      "mode": "Full-Time",
+      "program_url": "https://law1a.nus.edu.sg/admissions/llm.html",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "LAW",
+      "title": "LLM (International Business Law)",
+      "intake": "Aug",
+      "mode": "Full-Time",
+      "program_url": "https://law1a.nus.edu.sg/admissions/llm.html",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "LAW",
+      "title": "LLM (Maritime Law)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://law1a.nus.edu.sg/admissions/llm.html",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "MA (Applied and Public History)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/hist/maph/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "DESIGN & ENGINEERING",
+      "title": "MA (Architectural Conservation)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/arch/programmes/master-of-arts-in-architectural-conservation/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "MA (Arts and Cultural Entrepreneurship)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/cnm/ace-master",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "MA (Asian and Global History)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/hist/magh/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "MA (Chinese Culture and Language)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/cs/masters-coursework/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "MA (Contemporary Southeast Asia)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/sea/masters-by-coursework/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "CELC",
+      "title": "MA (English Communication Teaching)",
+      "intake": "Jan",
+      "mode": "Part-Time",
+      "program_url": "https://www.nus.edu.sg/celc/ma-in-ect/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "MA (English Language and Linguistics)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/elts/ma-by-coursework-el/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "MA (Global Sociology and Anthropology)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/socanth/graduate-coursework-programme-master-of-arts-global-sociology-and-anthropology/#:~:text=The%20Master%20of%20Arts%20(Global,and%20Anthropological%20theories%20and%20methods.",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "MA (History) NUS-LSE Double Degree Programme",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/hist/ma-ddp-lse/",
+      "application_url": "https://evision.lse.ac.uk/urd/sits.urd/run/siw_ipp_lgn.login"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "MA (Japanese Visual Cultures)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/jps/majvc/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "MA (Literary Studies)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/elts/ma-by-coursework-en/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "MA (Theatre and Performance Studies)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/elts/ma-by-coursework-tps/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "DESIGN & ENGINEERING",
+      "title": "MA (Urban Design)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/arch/programmes/master-of-arts-in-urban-design/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY RESEARCH",
+      "school": "DESIGN & ENGINEERING",
+      "title": "MA by Research (Architecture)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/arch/programmes/maarchbyresearch-phdbyresearch/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY RESEARCH",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "MA by Research (Chinese Studies)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/cs/masters-research",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY RESEARCH",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "MA by Research (Communications and New Media)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/cnm/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY RESEARCH",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "MA by Research (English Language and Linguistics)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/elts/ma-by-research-el/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY RESEARCH",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "MA by Research (English Literature)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/elts/ma-by-research-en/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY RESEARCH",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "MA by Research (History)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/hist/masters-by-research/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY RESEARCH",
+      "school": "DESIGN & ENGINEERING",
+      "title": "MA by Research (Industrial Design)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/did/postgraduate/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY RESEARCH",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "MA by Research (Japanese Studies)",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/jps/masters-phd",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY RESEARCH",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "MA by Research (Malay Studies)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/mls/masters/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY RESEARCH",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "MA by Research (Philosophy)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/philo/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY RESEARCH",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "MA by Research (South Asian Studies)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/sas/masters-by-research/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY RESEARCH",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "MA by Research (Southeast Asian Studies)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/sea/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY RESEARCH",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "MA by Research (Theatre and Performance Studies)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/elts/ma-by-research-ts/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "PUBLIC POLICY",
+      "title": "Master in International Affairs",
+      "intake": "Aug",
+      "mode": "Full-Time",
+      "program_url": "https://lkyspp.nus.edu.sg/graduate-programmes/master-in-international-affairs-mia",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "DUKE-NUS",
+      "title": "Master in Patient Safety and Healthcare Quality",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://www.duke-nus.edu.sg/cll/allcourses/master-s-in-patient-safety-and-healthcare-quality",
+      "application_url": "https://admissions.duke-nus.edu.sg/apply/"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "PUBLIC POLICY",
+      "title": "Master in Public Administration",
+      "intake": "Aug",
+      "mode": "Full-Time",
+      "program_url": "https://lkyspp.nus.edu.sg/graduate-programmes/master-in-public-administration-mpa",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "PUBLIC POLICY",
+      "title": "Master in Public Administration and Management (Chinese)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://lkyspp.nus.edu.sg/graduate-programmes/mpam",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "PUBLIC POLICY",
+      "title": "Master in Public Policy",
+      "intake": "Aug",
+      "mode": "Full-Time",
+      "program_url": "https://lkyspp.nus.edu.sg/graduate-programmes/master-in-public-policy-mpp",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "DESIGN & ENGINEERING",
+      "title": "Master of Architecture",
+      "intake": "Aug",
+      "mode": "Full-Time",
+      "program_url": "https://cde.nus.edu.sg/arch/programmes/master-of-architecture/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "MUSIC",
+      "title": "Master of Audio Arts and Sciences",
+      "intake": "Aug",
+      "mode": "Full-Time",
+      "program_url": "https://www.ystmusic.nus.edu.sg/programmes-master-of-audio-arts-and-sciences/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "DESIGN & ENGINEERING",
+      "title": "Master of Cities",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time",
+      "program_url": "https://cde.nus.edu.sg/nuscities/master-of-cities/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "MEDICINE",
+      "title": "Master of Clinical Investigation",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://medicine.nus.edu.sg/graduatestudies/education/master-of-clinical-investigation/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "MEDICINE",
+      "title": "Master of Clinical Mental Health and Psychotherapy",
+      "intake": "Jan",
+      "mode": "Full-Time",
+      "program_url": "https://medicine.nus.edu.sg/nmsc/mcmhp/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "Master of Communication",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/cnm/master-of-communication/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "MEDICINE",
+      "title": "Master of Community Health",
+      "intake": "Aug",
+      "mode": "Part-Time",
+      "program_url": "https://medicine.nus.edu.sg/nursing/education-admissions/postgraduate/masters/master-of-community-health/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "COMPUTING",
+      "title": "Master of Computing",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://www.comp.nus.edu.sg/programmes/#graduate",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "COMPUTING",
+      "title": "Master of Computing (Artificial Intelligence)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://www.comp.nus.edu.sg/programmes/#graduate",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "DENTISTRY",
+      "title": "Master of Dental Surgery",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://www.dentistry.nus.edu.sg/gs/prospective-graduate-students/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "DESIGN & ENGINEERING",
+      "title": "Master of Design in Integrated Design",
+      "intake": "Aug",
+      "mode": "Full-Time",
+      "program_url": "https://cde.nus.edu.sg/did/mdes/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "Master of Economics",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/ecs/master-of-economics/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "DESIGN & ENGINEERING",
+      "title": "Master of Landscape Architecture",
+      "intake": "Aug",
+      "mode": "Full-Time",
+      "program_url": "https://cde.nus.edu.sg/arch/programmes/master-of-landscape-architecture/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "LAW",
+      "title": "Master of Laws (LLM)",
+      "intake": "Aug",
+      "mode": "Full-Time",
+      "program_url": "https://law1a.nus.edu.sg/admissions/llm.html",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "MUSIC",
+      "title": "Master of Music",
+      "intake": "Aug",
+      "mode": "Full-Time",
+      "program_url": "https://www.ystmusic.nus.edu.sg/programmes-master-of-music/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "MUSIC",
+      "title": "Master of Music Leadership",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://www.ystmusic.nus.edu.sg/musicleaders/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "SCIENCE",
+      "title": "Master of Pharmacy (Clinical Pharmacy)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://pharmacy.nus.edu.sg/study/postgraduate-programmes/master-of-pharmacy-clinical-pharmacy-programme/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "Master of Psychology (Clinical)",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/psy/master-of-psychology-clinical/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "PUBLIC HEALTH",
+      "title": "Master of Public Health",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://sph.nus.edu.sg/education/mph/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "Master of Social Work",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/swk/master-of-social-work-coursework/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "DESIGN & ENGINEERING",
+      "title": "Master of Urban Planning",
+      "intake": "Aug",
+      "mode": "Full-Time",
+      "program_url": "https://cde.nus.edu.sg/arch/programmes/master-of-urban-planning/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY RESEARCH",
+      "school": "DESIGN & ENGINEERING",
+      "title": "MEng by Research (Biomedical Engineering)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/bme/graduate-research-programmes/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY RESEARCH",
+      "school": "DESIGN & ENGINEERING",
+      "title": "MEng by Research (Chemical and Biomolecular Engineering)",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/chbe/research-degrees-meng-phd-engd/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY RESEARCH",
+      "school": "DESIGN & ENGINEERING",
+      "title": "MEng by Research (Civil and Environmental Engineering)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/cee/graduate/research-based-programmes/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY RESEARCH",
+      "school": "DESIGN & ENGINEERING",
+      "title": "MEng by Research (Electrical and Computer Engineering)",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/ece/graduate/research-based-programmes/phd-m-eng/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY RESEARCH",
+      "school": "DESIGN & ENGINEERING",
+      "title": "MEng by Research (Industrial Systems Engineering and Management)",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/isem/graduate/research-degrees/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY RESEARCH",
+      "school": "DESIGN & ENGINEERING",
+      "title": "MEng by Research (Materials Science and Engineering)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/mse/graduates/master-of-engineering-meng-doctor-of-philosophy-phd/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY RESEARCH",
+      "school": "DESIGN & ENGINEERING",
+      "title": "MEng by Research (Mechanical Engineering)",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/me/graduate/research-degrees/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "BUSINESS",
+      "title": "MSc (Accounting and Financial Analytics)",
+      "intake": "Aug",
+      "mode": "Full-Time",
+      "program_url": "https://mscacc.nus.edu.sg/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "SCIENCE",
+      "title": "MSc (AI for Science)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://www.physics.nus.edu.sg/student/msc-ai-for-science/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "MEDICINE",
+      "title": "MSc (Applied Biomedicine)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://medicine.nus.edu.sg/graduatestudies/education/msc-in-applied-biomedicine/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "MSc (Applied Geographic Information Systems)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/geog/msc-in-applied-gis/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "MULTIDISCIPLINARY",
+      "title": "MSc (Artificial Intelligence and Innovation)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://scale.nus.edu.sg/programmes/graduate/msc-(artificial-intelligence-innovation)",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "MEDICINE",
+      "title": "MSc (Audiology)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://blog.nus.edu.sg/audiology/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "MEDICINE",
+      "title": "MSc (Behavioural and Implementation Sciences in Health)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://medicine.nus.edu.sg/bisi/master-of-science-in-behavioural-and-implementation-sciences-in-health/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "SCIENCE",
+      "title": "MSc (Biodiversity Conservation and Sustainability)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://www.dbs.nus.edu.sg/education/graduates/masters-by-coursework/biodiversity-conservation-sustainability/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "DESIGN & ENGINEERING",
+      "title": "MSc (Biomedical Engineering)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/bme/master-of-science-msc-in-biomedical-engineering/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "MEDICINE",
+      "title": "MSc (Biomedical Informatics)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://medicine.nus.edu.sg/dbmi/msc-in-biomedical-informatics-coursework/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "SCIENCE",
+      "title": "MSc (Biotechnology)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://www.dbs.nus.edu.sg/education/graduates/masters-by-coursework/biotechnology/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "DESIGN & ENGINEERING",
+      "title": "MSc (Building Performance and Sustainability)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/dbe/graduate/msc-building-performance-and-sustainability/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "COMPUTING",
+      "title": "MSc (Business Analytics)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://msba.nus.edu.sg/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "DESIGN & ENGINEERING",
+      "title": "MSc (Chemical Engineering)",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/chbe/masters-of-science-chemical-engineering/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "SCIENCE",
+      "title": "MSc (Chemical Sciences)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://chemistry.nus.edu.sg/education/graduate/msc-in-chemical-sciences/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "DESIGN & ENGINEERING",
+      "title": "MSc (Civil Engineering)",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/cee/graduate/coursework-based-programmes/msc-ce/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "MSc (Climate Change and Sustainability)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/geog/graduate-programme-in-climate-change-and-sustainability/msc-in-climate-change-and-sustainability/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "DESIGN & ENGINEERING",
+      "title": "MSc (Computer Engineering)",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/ece/graduate/msc-computer-engineering/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "MEDICINE",
+      "title": "MSc (Critical Care Nursing)",
+      "intake": "Aug",
+      "mode": "Part-Time",
+      "program_url": "https://medicine.nus.edu.sg/nursing/education-programmes/postgraduate/masters/master-of-science-critical-care-nursing/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "SCIENCE",
+      "title": "MSc (Data Science and Machine Learning)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://www.math.nus.edu.sg/cdsml/ms-dsml/dsml-prospective-students/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "SCIENCE",
+      "title": "MSc (Data Science for Sustainability)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://www.stat.nus.edu.sg/prospective-students/graduate-programme/msc-in-data-science-for-sustainability/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "COMPUTING",
+      "title": "MSc (Digital Financial Technology)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://www.comp.nus.edu.sg/programmes/pg/mdft/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "DESIGN & ENGINEERING",
+      "title": "MSc (Electrical Engineering)",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/ece/graduate/msc-electrical-engineering/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "DESIGN & ENGINEERING",
+      "title": "MSc (Energy Systems)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/chbe/masters-of-science-energy-systems/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "DESIGN & ENGINEERING",
+      "title": "MSc (Engineering Design and Innovation)",
+      "intake": "Aug",
+      "mode": "Full-Time",
+      "program_url": "https://cde.nus.edu.sg/edic/msc/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "DESIGN & ENGINEERING",
+      "title": "MSc (Environmental Engineering)",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/cee/graduate/coursework-based-programmes/msc-eve/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "MULTIDISCIPLINARY",
+      "title": "MSc (Environmental Management and Sustainability)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://scale.nus.edu.sg/programmes/graduate/msc-(environmental-management)",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "BUSINESS",
+      "title": "MSc (Finance)",
+      "intake": "Aug",
+      "mode": "Full-Time",
+      "program_url": "https://mscfin.nus.edu.sg/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "NUS RMI",
+      "title": "MSc (Financial Engineering)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://rmi.nus.edu.sg/mfe-program/introduction/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "SCIENCE",
+      "title": "MSc (Food Science and Human Nutrition)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://www.fst.nus.edu.sg/education/postgraduate-programme/admission-information/msc-in-food-science-human-nutrition/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "SCIENCE",
+      "title": "MSc (Forensic Science)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://www.dbs.nus.edu.sg/education/master-of-science-in-forensic-science/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "PUBLIC HEALTH",
+      "title": "MSc (Health Economics and Outcomes Research)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://sph.nus.edu.sg/education/mscheor/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "BUSINESS",
+      "title": "MSc (Human Capital Management and Analytics)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://mschcma.nus.edu.sg/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "MEDICINE",
+      "title": "MSc (Human Potential and Performance)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://medicine.nus.edu.sg/graduatestudies/education/msc-in-human-potential-and-performance/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "DESIGN & ENGINEERING",
+      "title": "MSc (Industrial and Systems Engineering)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/isem/graduate/coursework/masters-of-science-industrial-and-systems-engineering-programme/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "MEDICINE",
+      "title": "MSc (Infection Prevention and Control)",
+      "intake": "Aug",
+      "mode": "Part-Time",
+      "program_url": "https://medicine.nus.edu.sg/nursing/education-programmes/postgraduate/masters/master-of-science-infection-prevention-and-control/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "MEDICINE",
+      "title": "MSc (Infectious Disease Emergencies)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://medicine.nus.edu.sg/cider/education/msc-infectious-disease-emergencies/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "DESIGN & ENGINEERING",
+      "title": "MSc (Integrated Sustainable Design)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/arch/programmes/master-of-science-integrated-sustainable-design/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "BUSINESS",
+      "title": "MSc (Management + CEMS MIM)",
+      "intake": "Jan",
+      "mode": "Full-Time",
+      "program_url": "https://mim.nus.edu.sg/cems-mim/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "DESIGN & ENGINEERING",
+      "title": "MSc (Management of Technology and Innovation)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/isem/masters-of-science-management-of-technology-and-innovation-programme/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "BUSINESS",
+      "title": "MSc (Management)",
+      "intake": "Jan",
+      "mode": "Full-Time",
+      "program_url": "https://mim.nus.edu.sg/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "DESIGN & ENGINEERING",
+      "title": "MSc (Maritime Technology and Management)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/isem/graduate/coursework/masters-of-science-maritime-technology-management-programme/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "BUSINESS",
+      "title": "MSc (Marketing Analytics and Insights + CEMS MIM)",
+      "intake": "Aug",
+      "mode": "Full-Time",
+      "program_url": "https://mscmarketing.nus.edu.sg/cems-mim/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "BUSINESS",
+      "title": "MSc (Marketing Analytics and Insights)",
+      "intake": "Aug",
+      "mode": "Full-Time",
+      "program_url": "https://mscmarketing.nus.edu.sg/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "DESIGN & ENGINEERING",
+      "title": "MSc (Materials for Energy Innovation and Sustainability)",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/mse/graduates/master-of-science-msc-energy-and-sustainability/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "DESIGN & ENGINEERING",
+      "title": "MSc (Materials Science and Engineering)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/mse/graduates/master-of-science-msc/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "SCIENCE",
+      "title": "MSc (Mathematics)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://www.math.nus.edu.sg/pg/msc-cwk/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "DESIGN & ENGINEERING",
+      "title": "MSc (Mechanical Engineering)",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/me/graduate/msc-me/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "MEDICINE",
+      "title": "MSc (Medical Pharmacology)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://medicine.nus.edu.sg/graduatestudies/education/msc-in-medical-pharmacology/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "MEDICINE",
+      "title": "MSc (Nutrition and Lifestyle Medicine)",
+      "intake": "Jan",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://medicine.nus.edu.sg/graduatestudies/education/msc-in-nutrition-and-lifestyle-medicine/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "SCIENCE",
+      "title": "MSc (Pharmaceutical Science and Technology)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://pharmacy.nus.edu.sg/study/postgraduate-programmes/msc-pharmaceutical-science-technology-programme/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "SCIENCE",
+      "title": "MSc (Physics for Technology)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://www.physics.nus.edu.sg/student/master-in-physics-technology/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "SCIENCE",
+      "title": "MSc (Physics)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://www.physics.nus.edu.sg/student/master-of-science-by-coursework/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "MEDICINE",
+      "title": "MSc (Precision Health and Medicine)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://medicine.nus.edu.sg/bch/msc-phm/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "DESIGN & ENGINEERING",
+      "title": "MSc (Project Management)",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/dbe/graduate/msc-project-management/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "SCIENCE",
+      "title": "MSc (Quantitative Finance)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://www.math.nus.edu.sg/graduates/mqf/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "BUSINESS",
+      "title": "MSc (Real Estate)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://mscre.nus.edu.sg/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "DESIGN & ENGINEERING",
+      "title": "MSc (Robotics)",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/me/graduate/msc-robotics/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "DESIGN & ENGINEERING",
+      "title": "MSc (Safety, Health and Environmental Technology)",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/chbe/masters-of-science-safety-health-environmental-technology/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "DESIGN & ENGINEERING",
+      "title": "MSc (Semiconductor Technology and Operations)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/ece/graduate/msc_sto/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "MULTIDISCIPLINARY",
+      "title": "MSc (Smart Industries and Digital Transformation)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://scale.nus.edu.sg/programmes/graduate/msc-(smart-industries-and-digital-transformation)",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "MULTIDISCIPLINARY",
+      "title": "MSc (Social Analytics and Artificial Intelligence)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://scale.nus.edu.sg/programmes/graduate/msc-(social-analytics-and-ai)",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "MULTIDISCIPLINARY",
+      "title": "MSc (Social Impact & Nonprofit Leadership)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://scale.nus.edu.sg/programmes/graduate/msc-(social-impact---nonprofit-leadership)",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "MEDICINE",
+      "title": "MSc (Speech and Language Pathology)",
+      "intake": "Jan",
+      "mode": "Full-Time",
+      "program_url": "https://medicine.nus.edu.sg/dgms/SLP/home.html",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "SCIENCE",
+      "title": "MSc (Statistics)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://www.stat.nus.edu.sg/prospective-students/graduate-programme/msc_in_statistics/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "BUSINESS",
+      "title": "MSc (Strategic Analysis and Innovation)",
+      "intake": "Aug",
+      "mode": "Full-Time",
+      "program_url": "https://mscstrategy.nus.edu.sg/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "DESIGN & ENGINEERING",
+      "title": "MSc (Supply Chain Management)",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/isem/graduate/coursework/masters-of-science-supply-chain-management-programme/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "BUSINESS",
+      "title": "MSc (Sustainable and Green Finance)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://msgfin.nus.edu.sg/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "SCIENCE",
+      "title": "MSc (Sustainable Chemistry for Energy and Environment)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://chemistry.nus.edu.sg/education/graduate/msc-sce/",
+      "application_url": "https://chemistry.nus.edu.sg/education/graduate/msc-sce/application/"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "MEDICINE",
+      "title": "MSc (Sustainable Healthcare)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://medicine.nus.edu.sg/cosm/education/msc/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "MULTIDISCIPLINARY",
+      "title": "MSc (Venture Creation)",
+      "intake": "Aug",
+      "mode": "Full-Time",
+      "program_url": "https://scale.nus.edu.sg/programmes/graduate/msc-in-venture-creation",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY RESEARCH",
+      "school": "DESIGN & ENGINEERING",
+      "title": "MSc by Research (Built Environment)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/dbe/graduate/phd-msc-building/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY RESEARCH",
+      "school": "SCIENCE",
+      "title": "MSc by Research (Chemistry)",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://chemistry.nus.edu.sg/education/graduate/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY RESEARCH",
+      "school": "DENTISTRY",
+      "title": "MSc by Research (Dentistry)",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://www.dentistry.nus.edu.sg/research/gdr/#msc",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY RESEARCH",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "MSc by Research (Geography)",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/geog/application/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY RESEARCH",
+      "school": "MEDICINE",
+      "title": "MSc by Research (Medicine)",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://medicine.nus.edu.sg/graduatestudies/education/master-of-science/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY RESEARCH",
+      "school": "MEDICINE",
+      "title": "MSc by Research (Nursing)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://medicine.nus.edu.sg/nursing/education-programmes/postgraduate/masters/master-of-science-nursing/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY RESEARCH",
+      "school": "SCIENCE",
+      "title": "MSc by Research (Pharmacy and Pharmaceutical Sciences)",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://pharmacy.nus.edu.sg/study/postgraduate-programmes/phd-and-msc-programmes/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY RESEARCH",
+      "school": "SCIENCE",
+      "title": "MSc by Research (Physics)",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://www.physics.nus.edu.sg/student/prospective-master-of-science-by-research/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY RESEARCH",
+      "school": "PUBLIC HEALTH",
+      "title": "MSc by Research (Public Health)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://sph.nus.edu.sg/education/grp/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "MSocSc (Geopolitics of South Asia)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/sas/masters-by-coursework/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY RESEARCH",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "MSocSc by Research (Economics)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/ecs/master-of-social-sciences-research/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY RESEARCH",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "MSocSc by Research (Geography)",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/geog/graduate-introduction/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY RESEARCH",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "MSocSc by Research (Political Science)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/pol/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY RESEARCH",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "MSocSc by Research (Psychology)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/psy/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY RESEARCH",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "MSocSc by Research (Social Work)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/swk/master-of-social-sciences-research",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY RESEARCH",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "MSocSc by Research (Sociology)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/socanth/programmes-master/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "NUS-ISS",
+      "title": "MTech (Artificial Intelligence Systems)",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://www.iss.nus.edu.sg/graduate-programmes/programme/detail/master-of-technology-in-artificial-intelligence-systems",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "NUS-ISS",
+      "title": "MTech (Digital Leadership)",
+      "intake": "Jan",
+      "mode": "Part-Time",
+      "program_url": "https://www.iss.nus.edu.sg/graduate-programmes/programme/detail/master-of-technology-in-digital-leadership",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "NUS-ISS",
+      "title": "MTech (Enterprise Business Analytics)",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://www.iss.nus.edu.sg/graduate-programmes/programme/detail/master-of-technology-in-enterprise-business-analytics",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "NUS-ISS",
+      "title": "MTech (Software Engineering)",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://www.iss.nus.edu.sg/graduate-programmes/programme/detail/master-of-technology-in-software-engineering",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "BUSINESS",
+      "title": "NUS Executive MBA (Chinese)",
+      "intake": "Sep",
+      "mode": "Part-Time",
+      "program_url": "https://embac.nus.edu.sg/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "BUSINESS",
+      "title": "NUS Executive MBA (English)",
+      "intake": "May",
+      "mode": "Part-Time",
+      "program_url": "https://emba.nus.edu.sg/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "BUSINESS",
+      "title": "NUS MBA",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://mba.nus.edu.sg/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "GRADUATE SCHOOL",
+      "title": "NUS PhD (Data Science) programme",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time",
+      "program_url": "https://isep.nus.edu.sg/nus-phd-data-science/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "BUSINESS",
+      "title": "NUS-HEC MBA",
+      "intake": "Aug",
+      "mode": "Full-Time",
+      "program_url": "https://mba.nus.edu.sg/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "BUSINESS",
+      "title": "NUS-Peking University MBA",
+      "intake": "Aug",
+      "mode": "Full-Time",
+      "program_url": "https://mba.nus.edu.sg/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "SCIENCE",
+      "title": "NUS-SJTU MSc (Quantitative Finance)",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://www.math.nus.edu.sg/pg/nus-sjtu-mqf/prospective-students/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "DESIGN & ENGINEERING",
+      "title": "PhD in Architecture",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/arch/programmes/maarchbyresearch-phdbyresearch/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "SCIENCE",
+      "title": "PhD in Biological Sciences",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://www.dbs.nus.edu.sg/education/graduates/doctor-of-philosophy/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "DESIGN & ENGINEERING",
+      "title": "PhD in Biomedical Engineering",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/bme/graduate/admission-requirements/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "DESIGN & ENGINEERING",
+      "title": "PhD in Built Environment",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/dbe/graduate/phd-msc-building/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "MEDICINE",
+      "title": "PhD in Cancer Biology",
+      "intake": "Aug",
+      "mode": "Full-Time",
+      "program_url": "https://csi.nus.edu.sg/training-program/graduate-program/for-prospective-graduates/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "DESIGN & ENGINEERING",
+      "title": "PhD in Chemical and Biomolecular Engineering",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/chbe/research-degrees-meng-phd-engd/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "SCIENCE",
+      "title": "PhD in Chemistry",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://chemistry.nus.edu.sg/education/graduate/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "PhD in Chinese Studies",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/cs/phd",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "DESIGN & ENGINEERING",
+      "title": "PhD in Civil and Environmental Engineering",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/cee/graduate/research-based-programmes/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "DUKE-NUS",
+      "title": "PhD in Clinical and Translational Sciences",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://www.duke-nus.edu.sg/education/our-programmes/phd/cts-phd",
+      "application_url": "https://admissions.duke-nus.edu.sg/apply/"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "PhD in Communications and New Media",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/cnm/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "PhD in Comparative Asian Studies",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/cas/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "COMPUTING",
+      "title": "PhD in Computer Science",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://www.comp.nus.edu.sg/programmes/pg/phdcs/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "PhD in Cultural Studies in Asia",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/cnm/phd-cultural-studies-in-asia/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "DENTISTRY",
+      "title": "PhD in Dentistry",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://www.dentistry.nus.edu.sg/research/gdr/#phd",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "GRADUATE SCHOOL",
+      "title": "PhD in Digital Financial Technology",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://www.aidf.nus.edu.sg/education/phd-in-digital-finance-technology/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "PhD in Economics",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/ecs/doctor-of-philosophy-economics/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "DESIGN & ENGINEERING",
+      "title": "PhD in Electrical and Computer Engineering",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/ece/graduate/research-based-programmes/phd-m-eng/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "PhD in English Language and Linguistics",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/elts/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "PhD in English Literature",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/elts/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "SCIENCE",
+      "title": "PhD in Food Science and Technology",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://www.fst.nus.edu.sg/education/postgraduate-programme/admission-information/admission-information/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "PhD in Geography",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/geog/graduate-introduction/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "PhD in History",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/hist/phd/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "DESIGN & ENGINEERING",
+      "title": "PhD in Industrial Design",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/did/postgraduate/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "DESIGN & ENGINEERING",
+      "title": "PhD in Industrial Systems Engineering and Management",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/isem/graduate/research-degrees/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "COMPUTING",
+      "title": "PhD in Information Systems",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://www.comp.nus.edu.sg/programmes/pg/phdis/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "DUKE-NUS",
+      "title": "PhD in Integrated Biology and Medicine",
+      "intake": "Aug",
+      "mode": "Full-Time",
+      "program_url": "https://www.duke-nus.edu.sg/education/our-programmes/phd/ibm-phd",
+      "application_url": "https://admissions.duke-nus.edu.sg/apply/"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "GRADUATE SCHOOL",
+      "title": "PhD in Integrative Sciences and Engineering Programme",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://isep.nus.edu.sg/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "PhD in Japanese Studies",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/jps/masters-phd",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "LAW",
+      "title": "PhD in Law",
+      "intake": "Aug",
+      "mode": "Full-Time",
+      "program_url": "https://law1a.nus.edu.sg/admissions/research_prog.html",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "PhD in Malay Studies",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/mls/phd/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "BUSINESS",
+      "title": "PhD in Management - Accounting",
+      "intake": "Aug",
+      "mode": "Full-Time",
+      "program_url": "https://bschool.nus.edu.sg/phd/programme-details/phd-in-management/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "BUSINESS",
+      "title": "PhD in Management - Analytics and Operations",
+      "intake": "Aug",
+      "mode": "Full-Time",
+      "program_url": "https://bschool.nus.edu.sg/phd/programme-details/phd-in-management/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "BUSINESS",
+      "title": "PhD in Management - Finance",
+      "intake": "Aug",
+      "mode": "Full-Time",
+      "program_url": "https://bschool.nus.edu.sg/phd/programme-details/phd-in-management/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "BUSINESS",
+      "title": "PhD in Management - Management and Organisation",
+      "intake": "Aug",
+      "mode": "Full-Time",
+      "program_url": "https://bschool.nus.edu.sg/phd/programme-details/phd-in-management/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "BUSINESS",
+      "title": "PhD in Management - Marketing",
+      "intake": "Aug",
+      "mode": "Full-Time",
+      "program_url": "https://bschool.nus.edu.sg/phd/programme-details/phd-in-management/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "BUSINESS",
+      "title": "PhD in Management - Real Estate",
+      "intake": "Aug",
+      "mode": "Full-Time",
+      "program_url": "https://bschool.nus.edu.sg/phd/programme-details/phd-in-management/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "BUSINESS",
+      "title": "PhD in Management - Strategy and Policy",
+      "intake": "Aug",
+      "mode": "Full-Time",
+      "program_url": "https://bschool.nus.edu.sg/phd/programme-details/phd-in-management/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "DESIGN & ENGINEERING",
+      "title": "PhD in Materials Science and Engineering",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/mse/graduates/master-of-engineering-meng-doctor-of-philosophy-phd/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "SCIENCE",
+      "title": "PhD in Mathematics",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://www.math.nus.edu.sg/pg/phd/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "DESIGN & ENGINEERING",
+      "title": "PhD in Mechanical Engineering",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://cde.nus.edu.sg/me/graduate/research-degrees/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "SCIENCE",
+      "title": "PhD in Mechanobiology",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://www.mbi.nus.edu.sg/education/graduate-program/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "MEDICINE",
+      "title": "PhD in Medicine",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://medicine.nus.edu.sg/graduatestudies/education/doctor-of-philosophy/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "MUSIC",
+      "title": "PhD in Music Practices",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time",
+      "program_url": "https://www.ystmusic.nus.edu.sg/programmes-phd-music-practices/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "MEDICINE",
+      "title": "PhD in Nursing",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://medicine.nus.edu.sg/nursing/education-programmes/postgraduate/doctorate/doctor-of-philosophy/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "BUSINESS",
+      "title": "PhD in Operations Research and Analytics",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://iora.nus.edu.sg/about-the-programme/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "SCIENCE",
+      "title": "PhD in Pharmacy and Pharmaceutical Sciences",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://pharmacy.nus.edu.sg/study/postgraduate-programmes/phd-and-msc-programmes/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "PhD in Philosophy",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/philo/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "SCIENCE",
+      "title": "PhD in Physics",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://www.physics.nus.edu.sg/student/prospective-doctor-of-philosophy-research/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "PhD in Political Science",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/pol/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "PhD in Psychology",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/psy/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "PUBLIC HEALTH",
+      "title": "PhD in Public Health",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://sph.nus.edu.sg/education/grp/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "PUBLIC POLICY",
+      "title": "PhD in Public Policy",
+      "intake": "Aug",
+      "mode": "Full-Time",
+      "program_url": "https://lkyspp.nus.edu.sg/graduate-programmes/phd-in-public-policy",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "DUKE-NUS",
+      "title": "PhD in Quantitative Biology and Medicine",
+      "intake": "Aug",
+      "mode": "Full-Time",
+      "program_url": "https://www.duke-nus.edu.sg/education/our-programmes/phd/qbm-phd",
+      "application_url": "https://admissions.duke-nus.edu.sg/apply/"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "GRADUATE SCHOOL",
+      "title": "PhD in Quantum Technologies",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://www.cqt.sg/students/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "PhD in Social Work",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/swk/phd-social-work-research/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "PhD in Sociology/Anthropology",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/socanth/programmes-phd/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "PhD in South Asian Studies",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/sas/phd/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "PhD in Southeast Asian Studies",
+      "intake": "Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/sea/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "SCIENCE",
+      "title": "PhD in Statistics and Data Science",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://www.stat.nus.edu.sg/prospective-students/graduate-programme/phd_in_statistics/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "DOCTORATE BY RESEARCH/ PHD",
+      "school": "ARTS & SOCIAL SCIENCES",
+      "title": "PhD in Theatre and Performance Studies",
+      "intake": "Jan; Aug",
+      "mode": "Full-Time; Part-Time",
+      "program_url": "https://fass.nus.edu.sg/elts/",
+      "application_url": "https://gradapp.nus.edu.sg/portal/app_manage"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "SCIENCE",
+      "title": "TUM-NUS MSc (Industrial Chemistry)",
+      "intake": "Aug",
+      "mode": "Full-Time",
+      "program_url": "https://tum-asia.edu.sg/graduate-studies/master-industrial-chemistry/",
+      "application_url": "https://tumasia.powerappsportals.com/en-US"
+    },
+    {
+      "programme_type": "MASTER'S BY COURSEWORK",
+      "school": "BUSINESS",
+      "title": "UCLA-NUS Executive MBA",
+      "intake": "May",
+      "mode": "Part-Time",
+      "program_url": "https://ucla.nus.edu.sg/",
+      "application_url": "https://apply.nus.anderson.ucla.edu/apply/"
+    }
+  ]
+}
