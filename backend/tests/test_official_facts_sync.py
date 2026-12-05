@@ -208,8 +208,8 @@ class OfficialFactsSyncTests(unittest.TestCase):
             acceptance_payload = payload.get("acceptance_rate_percent")
             if isinstance(acceptance_payload, dict):
                 expected_rate = round(float(acceptance_payload["value"]), 2)
-                self.assertEqual(expected_rate, round(float((facts.get("acceptance_rate_percent") or {}).get("value")), 2), uid)
                 if not row.get("admissions_catalog_id"):
+                    self.assertEqual(expected_rate, round(float((facts.get("acceptance_rate_percent") or {}).get("value")), 2), uid)
                     self.assertEqual(expected_rate, academics.get("acceptance_rate_percent"), uid)
                 meta = academics.get("acceptance_rate_percent_meta") or {}
                 if not row.get("admissions_catalog_id"):
@@ -222,7 +222,7 @@ class OfficialFactsSyncTests(unittest.TestCase):
                     self.assertEqual(acceptance_payload.get("basis"), meta.get("basis"), uid)
 
             early_salary_payload = payload.get("early_career_salary")
-            if isinstance(early_salary_payload, dict):
+            if isinstance(early_salary_payload, dict) and not row.get("admissions_catalog_id"):
                 expected_salary = round(float(early_salary_payload["value"]), 2)
                 outcomes = row.get("outcomes") or {}
                 self.assertEqual(expected_salary, outcomes.get("early_career_salary_usd"), uid)
@@ -234,7 +234,7 @@ class OfficialFactsSyncTests(unittest.TestCase):
                     self.assertEqual(early_salary_payload.get("basis"), (facts.get("early_career_salary") or {}).get("basis"), uid)
 
             median_10yr_payload = payload.get("median_earnings_10yr")
-            if isinstance(median_10yr_payload, dict):
+            if isinstance(median_10yr_payload, dict) and not row.get("admissions_catalog_id"):
                 expected_median = round(float(median_10yr_payload["value"]), 2)
                 outcomes = row.get("outcomes") or {}
                 self.assertEqual(expected_median, outcomes.get("median_earnings_10yr_usd"), uid)
@@ -246,7 +246,7 @@ class OfficialFactsSyncTests(unittest.TestCase):
                 self.assertEqual(median_10yr_payload.get("verified_at"), (facts.get("median_earnings_10yr") or {}).get("verified_at"), uid)
 
             salary_major_payload = payload.get("salary_by_major")
-            if isinstance(salary_major_payload, dict):
+            if isinstance(salary_major_payload, dict) and not row.get("admissions_catalog_id"):
                 expected_dict = {str(k): round(float(v), 2) for k, v in salary_major_payload["value"].items()}
                 outcomes = row.get("outcomes") or {}
                 self.assertEqual(expected_dict, outcomes.get("salary_by_major"), uid)

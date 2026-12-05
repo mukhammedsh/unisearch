@@ -794,6 +794,12 @@
         "reason": "past_intake",
         "note": "Reviewed micro-credential admission window/tariff covers a completed prior cohort with no active 2026-27/2027-28 fee schedule."
       }
+    },
+    "national-university-of-singapore-sg-singapore": {
+      "nus-ug-engineering": {
+        "reason": "several_variants",
+        "note": "Engineering common admission covers 11 majors with different tuition fee groups. Check the official NUS fee schedule for the chosen major."
+      }
     }
   }
 }

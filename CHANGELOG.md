@@ -11,9 +11,11 @@ All notable changes to UniSearch are documented here.
 - Add copyable link buttons beside article headings and a See also block of related articles at the end of each Guide section.
 - Highlight UniFit preferences with a one-step tour when someone first selects UniFit sorting. The question mark in the Preferences row can reopen it anytime.
 - Add verified YouTube videos covering campus tours, overviews, student life, admissions, and lectures for all four reviewed universities (MIT, Stanford University, Imperial College London, and Nazarbayev University).
+- Add National University of Singapore's undergraduate application routes, admission requirements, application fees, tuition, living costs, funding, and dates.
 
 ### Changed
 - Use clearer catalog card label wording across the catalog and Guide in English, Russian, and Kazakh.
+- Clarify shared-admission guidance so applicants know which programme choices and requirements still apply.
 - Collapse the Guide contents and reading settings into compact buttons, and show the selected reading options more clearly.
 - Browse Settings by category on any screen. Phones and tablets show one screen at a time, and wider windows keep the category list beside the selected settings. Accessibility has a person-shaped icon.
 - Open accessibility settings directly from the footer on any page.

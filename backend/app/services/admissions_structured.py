@@ -48,7 +48,19 @@ _BILLING_WORDS = {
     "term": re.compile(r"quarter|term|semester", re.I),
     "month": re.compile(r"month", re.I),
 }
-_CURRENCY_MARKS = {"GBP": ("GBP", "£"), "USD": ("USD", "$"), "KZT": ("KZT", "₸", "tenge"), "EUR": ("EUR", "€")}
+_CURRENCY_MARKS = {
+    "GBP": ("GBP", "£"),
+    "USD": ("USD", "$"),
+    "KZT": ("KZT", "₸", "tenge"),
+    "EUR": ("EUR", "€"),
+    "CHF": ("CHF", "Fr."),
+    "SGD": ("SGD", "S$"),
+    "AUD": ("AUD", "A$"),
+    "CAD": ("CAD", "C$"),
+    "HKD": ("HKD", "HK$"),
+    "JPY": ("JPY", "¥"),
+    "CNY": ("CNY", "¥"),
+}
 _NUMBER_RE = re.compile(r"\d[\d,]*(?:\.\d+)?")
 _YEAR_RE = re.compile(r"(20\d{2})(?:\s*[-/–]\s*(20\d{2}|\d{2})(?!\d))?")
 

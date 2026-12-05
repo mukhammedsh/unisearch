@@ -43,7 +43,7 @@ import {
 
 const label = (key) => t(`universities.compare.reviewed.${key}`);
 const catalogLabel = (key) => t(`university.admissions.catalog.${key}`);
-const PICKER_LEVELS = ["preparation", "undergraduate", "masters", "doctoral", "professional"];
+const PICKER_LEVELS = ["preparation", "undergraduate", "masters", "doctoral", "professional", "residency", "non_degree"];
 
 // One column read. A path that publishes a single entry cycle is read for it, as on the university page, so its minimums
 // are compared with the reader's results; the cycle is used only for this read and is never saved.

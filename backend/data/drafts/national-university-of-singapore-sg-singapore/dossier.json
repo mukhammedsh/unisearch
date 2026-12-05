@@ -1,0 +1,4448 @@
+{
+  "schema_version": "admissions-light-dossier-1.0",
+  "institution": {
+    "id": "national-university-of-singapore-sg-singapore",
+    "official_name": "National University of Singapore",
+    "attributes": {}
+  },
+  "snapshot": {
+    "checked_at": "2026-12-04",
+    "cycle": "AY2027/2028",
+    "status": "partially_verified",
+    "reviewed_at": "2026-12-04"
+  },
+  "sources": [
+    {
+      "id": "nus-src-important-dates",
+      "url": "https://www.nus.edu.sg/oam/admissions/important-dates",
+      "title": "Important Dates | NUS Office of Admissions",
+      "checked_at": "2026-12-04",
+      "translations": {
+        "rus": "Важные даты | Приёмная комиссия НУС",
+        "kaz": "Маңызды күндер | NUS қабылдау кеңсесі"
+      },
+      "attributes": {}
+    },
+    {
+      "id": "nus-src-intl-admission-requirements",
+      "url": "https://www.nus.edu.sg/oam/admissions/international-qualifications-for-foreigners/admission-requirements",
+      "title": "Admission Requirements (International Qualifications for Foreigners) | NUS Office of Admissions",
+      "checked_at": "2026-12-04",
+      "translations": {
+        "rus": "Требования к поступлению (международные квалификации) | Приёмная комиссия НУС",
+        "kaz": "Қабылдау талаптары (халықаралық біліктіліктер) | NUS қабылдау кеңсесі"
+      },
+      "attributes": {}
+    },
+    {
+      "id": "nus-src-ib-requirements",
+      "url": "https://www.nus.edu.sg/oam/admissions/ib-diploma/admission-requirements",
+      "title": "Admission Requirements (IB Diploma) | NUS Office of Admissions",
+      "checked_at": "2026-12-04",
+      "translations": {
+        "rus": "Требования к поступлению (IB Diploma) | Приёмная комиссия НУС",
+        "kaz": "Қабылдау талаптары (IB Diploma) | NUS қабылдау кеңсесі"
+      },
+      "attributes": {}
+    },
+    {
+      "id": "nus-src-intl-alevel",
+      "url": "https://www.nus.edu.sg/oam/admissions/international-qualifications-for-foreigners/international-qualifications/international-a-level",
+      "title": "International A-Level | NUS Office of Admissions",
+      "checked_at": "2026-12-04",
+      "translations": {
+        "rus": "International A-Level | Приёмная комиссия НУС",
+        "kaz": "International A-Level | NUS қабылдау кеңсесі"
+      },
+      "attributes": {}
+    },
+    {
+      "id": "nus-src-us-high-school",
+      "url": "https://www.nus.edu.sg/oam/admissions/international-qualifications-for-foreigners/international-qualifications/american-high-school-diploma",
+      "title": "American High School Diploma | NUS Office of Admissions",
+      "checked_at": "2026-12-04",
+      "translations": {
+        "rus": "American High School Diploma | Приёмная комиссия НУС",
+        "kaz": "American High School Diploma | NUS қабылдау кеңсесі"
+      },
+      "attributes": {}
+    },
+    {
+      "id": "nus-src-other-high-school",
+      "url": "https://www.nus.edu.sg/oam/admissions/international-qualifications-for-foreigners/international-qualifications/other-high-school-qualifications",
+      "title": "Other High School Qualifications | NUS Office of Admissions",
+      "checked_at": "2026-12-04",
+      "translations": {
+        "rus": "Иные школьные квалификации | Приёмная комиссия НУС",
+        "kaz": "Басқа орта білім біліктіліктері | NUS қабылдау кеңсесі"
+      },
+      "attributes": {}
+    },
+    {
+      "id": "nus-src-standardised-test-pdf",
+      "url": "https://www.nus.edu.sg/oam/docs/default-source/default-document-library/standardised_test.pdf?sfvrsn=7cbaf22d_8",
+      "title": "Standardised Test Requirements (Updated December 2025) | NUS Office of Admissions",
+      "checked_at": "2026-12-04",
+      "translations": {
+        "rus": "Требования к стандартизированным тестам (обновлено в декабре 2025) | Приёмная комиссия НУС",
+        "kaz": "Стандартталған тест талаптары (2025 ж. желтоқсанда жаңартылған) | NUS қабылдау кеңсесі"
+      },
+      "attributes": {}
+    },
+    {
+      "id": "nus-src-english-test-pdf",
+      "url": "https://www.nus.edu.sg/oam/docs/default-source/default-document-library/english-test-scores.pdf?sfvrsn=316d6c_9",
+      "title": "English Language Test Scores (Updated September 2026) | NUS Office of Admissions",
+      "checked_at": "2026-12-04",
+      "translations": {
+        "rus": "Минимальные баллы тестов по английскому языку (обновлено в сентябре 2026) | Приёмная комиссия НУС",
+        "kaz": "Ағылшын тілі тесттерінің ең төменгі баллдары (2026 ж. қыркүйекте жаңартылған) | NUS қабылдау кеңсесі"
+      },
+      "attributes": {}
+    },
+    {
+      "id": "nus-src-undergraduate-fees",
+      "url": "https://www.nus.edu.sg/registrar/administrative-policies-procedures/undergraduate/undergraduate-fees",
+      "title": "Undergraduate Fees | NUS Registrar",
+      "checked_at": "2026-12-04",
+      "translations": {
+        "rus": "Стоимость обучения в бакалавриате | Регистратура НУС",
+        "kaz": "Бакалавриат оқу ақысы | NUS тіркеу кеңсесі"
+      },
+      "attributes": {}
+    },
+    {
+      "id": "nus-src-ug-tuition-pdf",
+      "url": "https://www.nus.edu.sg/registrar/docs/default-source/administrative-policies-procedures/ugtuitioncurrent.pdf",
+      "title": "UNDERGRADUATE STUDENTS Tuition Fees Per Annum (applicable for Academic Year 2026/2027, March 2026) | NUS Registrar",
+      "checked_at": "2026-12-04",
+      "translations": {
+        "rus": "Ежегодная плата за обучение на бакалавриате на 2026/2027 учебный год (март 2026) | Регистратура НУС",
+        "kaz": "2026/2027 оқу жылына арналған жылдық бакалавриат оқу ақысы (2026 ж. наурыз) | NUS тіркеу кеңсесі"
+      },
+      "attributes": {}
+    },
+    {
+      "id": "nus-src-ug-msf-pdf",
+      "url": "https://www.nus.edu.sg/registrar/docs/default-source/administrative-policies-procedures/ug-msf.pdf",
+      "title": "Miscellaneous Student Fees (AY2026/2027) | NUS Registrar",
+      "checked_at": "2026-12-04",
+      "translations": {
+        "rus": "Обязательные студенческие сборы (2026/2027 учебный год) | Регистратура НУС",
+        "kaz": "Міндетті студенттік алымдар (2026/2027 оқу жылы) | NUS тіркеу кеңсесі"
+      },
+      "attributes": {}
+    },
+    {
+      "id": "nus-src-living-costs",
+      "url": "https://www.nus.edu.sg/oam/financial-aid/living-costs",
+      "title": "Living Costs | NUS Office of Admissions",
+      "checked_at": "2026-12-04",
+      "translations": {
+        "rus": "Расходы на проживание | Приёмная комиссия НУС",
+        "kaz": "Тұру шығындары | NUS қабылдау кеңсесі"
+      },
+      "attributes": {}
+    },
+    {
+      "id": "nus-src-hostel-rates",
+      "url": "https://osa.nus.edu.sg/accommodation/hostel-application/application-guide-undergraduate/hostel-meal-plan-rates/",
+      "title": "Hostel & Meal Plan Rates | NUS Office of Student Affairs",
+      "checked_at": "2026-12-04",
+      "translations": {
+        "rus": "Стоимость общежитий и планов питания | Управление по делам студентов НУС",
+        "kaz": "Жатақхана және тамақтану жоспарының тарифтері | NUS студенттік істер кеңсесі"
+      },
+      "attributes": {}
+    },
+    {
+      "id": "nus-src-financial-aid-ug",
+      "url": "https://www.nus.edu.sg/oam/financial-aid/overview-eligibility/full-time-undergraduates",
+      "title": "Full-time Undergraduates (Financial Aid Overview & Eligibility) | NUS Office of Admissions",
+      "checked_at": "2026-12-04",
+      "translations": {
+        "rus": "Финансовая помощь для студентов очного бакалавриата | Приёмная комиссия НУС",
+        "kaz": "Күндізгі бакалавриат студенттеріне қаржылық көмек | NUS қабылдау кеңсесі"
+      },
+      "attributes": {}
+    },
+    {
+      "id": "nus-src-financial-aid-application",
+      "url": "https://www.nus.edu.sg/oam/financial-aid/application",
+      "title": "Financial Aid Application | NUS Office of Admissions",
+      "checked_at": "2026-12-04",
+      "translations": {
+        "rus": "Подача заявки на финансовую помощь | Приёмная комиссия НУС",
+        "kaz": "Қаржылық көмекке өтінім беру | NUS қабылдау кеңсесі"
+      },
+      "attributes": {}
+    },
+    {
+      "id": "nus-src-undergraduate-admissions",
+      "url": "https://www.nus.edu.sg/oam/admissions/",
+      "title": "Admissions | NUS Office of Admissions",
+      "checked_at": "2026-12-04",
+      "translations": {
+        "rus": "Поступление | Приёмная комиссия НУС",
+        "kaz": "Қабылдау | NUS қабылдау кеңсесі"
+      },
+      "attributes": {}
+    },
+    {
+      "id": "nus-src-undergraduate-programmes",
+      "url": "https://www.nus.edu.sg/oam/undergraduate-programmes",
+      "title": "Undergraduate Programmes | NUS Office of Admissions",
+      "translations": {
+        "rus": "Программы бакалавриата | Приёмная комиссия НУС",
+        "kaz": "Бакалавриат бағдарламалары | NUS қабылдау кеңсесі"
+      },
+      "checked_at": "2026-12-04",
+      "attributes": {}
+    },
+    {
+      "id": "nus-src-application-choice-form",
+      "url": "https://www.nus.edu.sg/oam/docs/default-source/sample-forms/sg-a-level-sample-application-form.pdf",
+      "title": "Choice of Study (Single Degree Programmes) | NUS Office of Admissions",
+      "translations": {
+        "rus": "Выбор программы (программы одного уровня) | Приёмная комиссия НУС",
+        "kaz": "Оқу бағдарламасын таңдау (бір деңгейлі бағдарламалар) | NUS қабылдау кеңсесі"
+      },
+      "checked_at": "2026-12-04",
+      "attributes": {}
+    },
+    {
+      "id": "nus-src-chs-admissions",
+      "url": "https://chs.nus.edu.sg/prospective-students/",
+      "title": "Prospective Students | NUS College of Humanities and Sciences",
+      "translations": {
+        "rus": "Будущим студентам | Колледж гуманитарных и естественных наук НУС",
+        "kaz": "Болашақ студенттерге | NUS Гуманитарлық және жаратылыстану ғылымдары колледжі"
+      },
+      "checked_at": "2026-12-04",
+      "attributes": {}
+    },
+    {
+      "id": "nus-src-cde-admissions",
+      "url": "https://cde.nus.edu.sg/admissions-2027/",
+      "title": "Admissions 2027 | NUS College of Design and Engineering",
+      "translations": {
+        "rus": "Поступление в 2027 году | Колледж дизайна и инженерии НУС",
+        "kaz": "2027 жылғы қабылдау | NUS Дизайн және инженерия колледжі"
+      },
+      "checked_at": "2026-12-04",
+      "attributes": {}
+    },
+    {
+      "id": "nus-src-bba-programmes",
+      "url": "https://bba.nus.edu.sg/curriculum-ay2026-2027-onwards/",
+      "title": "BBA Curriculum from AY2026/2027 | NUS Business School",
+      "translations": {
+        "rus": "Учебный план BBA с 2026/2027 года | Бизнес-школа НУС",
+        "kaz": "2026/2027 оқу жылынан бастап BBA оқу жоспары | NUS Бизнес мектебі"
+      },
+      "checked_at": "2026-12-04",
+      "attributes": {}
+    }
+  ],
+  "study_options": [
+    {
+      "id": "nus-ug-business-administration",
+      "title": "Business Administration",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [],
+      "entry": "external",
+      "source_ids": [
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form",
+        "nus-src-bba-programmes",
+        "nus-src-undergraduate-fees",
+        "nus-src-ug-tuition-pdf"
+      ],
+      "route_ids": [
+        "nus-route-ug-international",
+        "nus-route-ug-local",
+        "nus-route-ug-transfer"
+      ],
+      "parent_option_id": null,
+      "translations": {
+        "rus": "Бизнес-администрирование",
+        "kaz": "Бизнес әкімшілігі"
+      },
+      "format": {
+        "mode": "on-campus",
+        "language": [
+          "English"
+        ]
+      },
+      "search_aliases": [
+        "Finance"
+      ],
+      "overview": {
+        "eng": "Business Administration is a common-admission programme. You can indicate a preferred primary major, such as Finance, in your application; the preference is non-binding.",
+        "rus": "Business Administration — программа с общим конкурсом. При подаче можно указать желаемый основной major, например Finance; этот выбор не обязателен.",
+        "kaz": "Business Administration — ортақ қабылдау бағдарламасы. Өтініш бергенде Finance сияқты негізгі мамандыққа басымдықты көрсетуге болады; бұл таңдау міндетті емес."
+      }
+    },
+    {
+      "id": "nus-ug-business-analytics",
+      "title": "Business Analytics",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [],
+      "entry": "external",
+      "source_ids": [
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form",
+        "nus-src-undergraduate-fees",
+        "nus-src-ug-tuition-pdf"
+      ],
+      "route_ids": [
+        "nus-route-ug-international",
+        "nus-route-ug-local",
+        "nus-route-ug-transfer"
+      ],
+      "parent_option_id": null,
+      "translations": {
+        "rus": "Бизнес-аналитика",
+        "kaz": "Бизнес-аналитика"
+      },
+      "format": {
+        "mode": "on-campus",
+        "language": [
+          "English"
+        ]
+      }
+    },
+    {
+      "id": "nus-ug-business-ai-systems",
+      "title": "Business Artificial Intelligence Systems",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [],
+      "entry": "external",
+      "source_ids": [
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form",
+        "nus-src-undergraduate-fees",
+        "nus-src-ug-tuition-pdf"
+      ],
+      "route_ids": [
+        "nus-route-ug-international",
+        "nus-route-ug-local",
+        "nus-route-ug-transfer"
+      ],
+      "parent_option_id": null,
+      "translations": {
+        "rus": "Бизнес-системы с искусственным интеллектом",
+        "kaz": "Жасанды интеллекті бар бизнес жүйелері"
+      },
+      "format": {
+        "mode": "on-campus",
+        "language": [
+          "English"
+        ]
+      }
+    },
+    {
+      "id": "nus-ug-computer-engineering",
+      "title": "Computer Engineering",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [],
+      "entry": "external",
+      "source_ids": [
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form",
+        "nus-src-cde-admissions",
+        "nus-src-undergraduate-fees",
+        "nus-src-ug-tuition-pdf"
+      ],
+      "route_ids": [
+        "nus-route-ug-international",
+        "nus-route-ug-local",
+        "nus-route-ug-transfer"
+      ],
+      "parent_option_id": null,
+      "translations": {
+        "rus": "Компьютерная инженерия",
+        "kaz": "Компьютерлік инженерия"
+      },
+      "format": {
+        "mode": "on-campus",
+        "language": [
+          "English"
+        ]
+      }
+    },
+    {
+      "id": "nus-ug-common-computer-science",
+      "title": "Common Computer Science Programmes",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [],
+      "entry": "external",
+      "source_ids": [
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form",
+        "nus-src-undergraduate-fees",
+        "nus-src-ug-tuition-pdf"
+      ],
+      "route_ids": [
+        "nus-route-ug-international",
+        "nus-route-ug-local",
+        "nus-route-ug-transfer"
+      ],
+      "parent_option_id": null,
+      "translations": {
+        "rus": "Общие программы по компьютерным наукам",
+        "kaz": "Компьютерлік ғылымдар бойынша ортақ бағдарламалар"
+      },
+      "format": {
+        "mode": "on-campus",
+        "language": [
+          "English"
+        ]
+      },
+      "search_aliases": [
+        "Computer Science",
+        "Artificial Intelligence",
+        "Software Engineering"
+      ],
+      "overview": {
+        "eng": "This is a common-admission programme. Applicants indicate Computer Science or Artificial Intelligence as a preferred major in the application. Software Engineering is a focus area within Computer Science, not a separate degree choice.",
+        "rus": "Это программа с общим конкурсом. При подаче можно указать Computer Science или Artificial Intelligence как предпочтительное направление. Software Engineering — специализация внутри Computer Science, а не отдельная программа поступления.",
+        "kaz": "Бұл — ортақ қабылдау бағдарламасы. Өтініште Computer Science немесе Artificial Intelligence бағытын таңдауға болады. Software Engineering — Computer Science ішіндегі бағыт, жеке қабылдау бағдарламасы емес."
+      }
+    },
+    {
+      "id": "nus-ug-information-security",
+      "title": "Information Security",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [],
+      "entry": "external",
+      "source_ids": [
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form",
+        "nus-src-undergraduate-fees",
+        "nus-src-ug-tuition-pdf"
+      ],
+      "route_ids": [
+        "nus-route-ug-international",
+        "nus-route-ug-local",
+        "nus-route-ug-transfer"
+      ],
+      "parent_option_id": null,
+      "translations": {
+        "rus": "Информационная безопасность",
+        "kaz": "Ақпараттық қауіпсіздік"
+      },
+      "format": {
+        "mode": "on-campus",
+        "language": [
+          "English"
+        ]
+      }
+    },
+    {
+      "id": "nus-ug-dentistry",
+      "title": "Dentistry",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [],
+      "entry": "external",
+      "source_ids": [
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form",
+        "nus-src-intl-alevel",
+        "nus-src-undergraduate-fees",
+        "nus-src-ug-tuition-pdf"
+      ],
+      "route_ids": [
+        "nus-route-ug-international",
+        "nus-route-ug-local",
+        "nus-route-ug-transfer"
+      ],
+      "parent_option_id": null,
+      "translations": {
+        "rus": "Стоматология",
+        "kaz": "Стоматология"
+      },
+      "format": {
+        "mode": "on-campus",
+        "language": [
+          "English"
+        ]
+      }
+    },
+    {
+      "id": "nus-ug-architecture",
+      "title": "Architecture",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [],
+      "entry": "external",
+      "source_ids": [
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form",
+        "nus-src-cde-admissions",
+        "nus-src-undergraduate-fees",
+        "nus-src-ug-tuition-pdf"
+      ],
+      "route_ids": [
+        "nus-route-ug-international",
+        "nus-route-ug-local",
+        "nus-route-ug-transfer"
+      ],
+      "parent_option_id": null,
+      "translations": {
+        "rus": "Архитектура",
+        "kaz": "Сәулет"
+      },
+      "format": {
+        "mode": "on-campus",
+        "language": [
+          "English"
+        ]
+      }
+    },
+    {
+      "id": "nus-ug-engineering",
+      "title": "Engineering",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [],
+      "entry": "external",
+      "source_ids": [
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form",
+        "nus-src-cde-admissions"
+      ],
+      "route_ids": [
+        "nus-route-ug-international",
+        "nus-route-ug-local",
+        "nus-route-ug-transfer"
+      ],
+      "parent_option_id": null,
+      "translations": {
+        "rus": "Инженерия",
+        "kaz": "Инженерия"
+      },
+      "format": {
+        "mode": "on-campus",
+        "language": [
+          "English"
+        ]
+      },
+      "search_aliases": [
+        "Biomedical Engineering",
+        "Chemical Engineering",
+        "Civil Engineering",
+        "Electrical Engineering",
+        "Engineering Science",
+        "Environmental and Sustainability Engineering",
+        "Industrial and Systems Engineering",
+        "Infrastructure and Project Management",
+        "Materials Science and Engineering",
+        "Mechanical Engineering",
+        "Robotics and Machine Intelligence"
+      ],
+      "overview": {
+        "eng": "Engineering is a common-admission programme with 11 majors. You can indicate a preferred major in your application or choose one at matriculation; NUS guarantees a place in the major you choose.",
+        "rus": "Engineering — программа с общим конкурсом и 11 направлениями. Предпочтительное направление можно указать при подаче или выбрать при зачислении; NUS гарантирует место по выбранному направлению.",
+        "kaz": "Engineering — 11 бағыты бар ортақ қабылдау бағдарламасы. Қалаған бағытты өтініште көрсетуге немесе оқуға қабылданғанда таңдауға болады; NUS таңдаған бағыт бойынша орынға кепілдік береді."
+      }
+    },
+    {
+      "id": "nus-ug-industrial-design",
+      "title": "Industrial Design",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [],
+      "entry": "external",
+      "source_ids": [
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form",
+        "nus-src-cde-admissions",
+        "nus-src-undergraduate-fees",
+        "nus-src-ug-tuition-pdf"
+      ],
+      "route_ids": [
+        "nus-route-ug-international",
+        "nus-route-ug-local",
+        "nus-route-ug-transfer"
+      ],
+      "parent_option_id": null,
+      "translations": {
+        "rus": "Промышленный дизайн",
+        "kaz": "Өнеркәсіптік дизайн"
+      },
+      "format": {
+        "mode": "on-campus",
+        "language": [
+          "English"
+        ]
+      }
+    },
+    {
+      "id": "nus-ug-landscape-architecture",
+      "title": "Landscape Architecture",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [],
+      "entry": "external",
+      "source_ids": [
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form",
+        "nus-src-cde-admissions",
+        "nus-src-undergraduate-fees",
+        "nus-src-ug-tuition-pdf"
+      ],
+      "route_ids": [
+        "nus-route-ug-international",
+        "nus-route-ug-local",
+        "nus-route-ug-transfer"
+      ],
+      "parent_option_id": null,
+      "translations": {
+        "rus": "Ландшафтная архитектура",
+        "kaz": "Ландшафтық сәулет"
+      },
+      "format": {
+        "mode": "on-campus",
+        "language": [
+          "English"
+        ]
+      }
+    },
+    {
+      "id": "nus-ug-data-science-economics",
+      "title": "Data Science and Economics",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [],
+      "entry": "external",
+      "source_ids": [
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form",
+        "nus-src-chs-admissions",
+        "nus-src-undergraduate-fees",
+        "nus-src-ug-tuition-pdf"
+      ],
+      "route_ids": [
+        "nus-route-ug-international",
+        "nus-route-ug-local",
+        "nus-route-ug-transfer"
+      ],
+      "parent_option_id": "nus-ug-humanities-and-sciences",
+      "translations": {
+        "rus": "Аналитика данных и экономика",
+        "kaz": "Деректер ғылымы және экономика"
+      },
+      "format": {
+        "mode": "on-campus",
+        "language": [
+          "English"
+        ]
+      }
+    },
+    {
+      "id": "nus-ug-environmental-studies",
+      "title": "Environmental Studies",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [],
+      "entry": "external",
+      "source_ids": [
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form",
+        "nus-src-chs-admissions",
+        "nus-src-undergraduate-fees",
+        "nus-src-ug-tuition-pdf"
+      ],
+      "route_ids": [
+        "nus-route-ug-international",
+        "nus-route-ug-local",
+        "nus-route-ug-transfer"
+      ],
+      "parent_option_id": "nus-ug-humanities-and-sciences",
+      "translations": {
+        "rus": "Изучение окружающей среды",
+        "kaz": "Қоршаған орта зерттеулері"
+      },
+      "format": {
+        "mode": "on-campus",
+        "language": [
+          "English"
+        ]
+      }
+    },
+    {
+      "id": "nus-ug-food-science-technology",
+      "title": "Food Science and Technology",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [],
+      "entry": "external",
+      "source_ids": [
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form",
+        "nus-src-chs-admissions",
+        "nus-src-undergraduate-fees",
+        "nus-src-ug-tuition-pdf"
+      ],
+      "route_ids": [
+        "nus-route-ug-international",
+        "nus-route-ug-local",
+        "nus-route-ug-transfer"
+      ],
+      "parent_option_id": "nus-ug-humanities-and-sciences",
+      "translations": {
+        "rus": "Пищевая наука и технология",
+        "kaz": "Тағам ғылымы мен технологиясы"
+      },
+      "format": {
+        "mode": "on-campus",
+        "language": [
+          "English"
+        ]
+      }
+    },
+    {
+      "id": "nus-ug-geospatial-intelligence",
+      "title": "Geospatial Intelligence",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [],
+      "entry": "external",
+      "source_ids": [
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form",
+        "nus-src-chs-admissions",
+        "nus-src-undergraduate-fees",
+        "nus-src-ug-tuition-pdf"
+      ],
+      "route_ids": [
+        "nus-route-ug-international",
+        "nus-route-ug-local",
+        "nus-route-ug-transfer"
+      ],
+      "parent_option_id": "nus-ug-humanities-and-sciences",
+      "translations": {
+        "rus": "Геопространственная аналитика",
+        "kaz": "Геокеңістіктік талдау"
+      },
+      "format": {
+        "mode": "on-campus",
+        "language": [
+          "English"
+        ]
+      }
+    },
+    {
+      "id": "nus-ug-humanities-and-sciences",
+      "title": "Humanities and Sciences",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [],
+      "entry": "external",
+      "source_ids": [
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form",
+        "nus-src-chs-admissions",
+        "nus-src-undergraduate-fees",
+        "nus-src-ug-tuition-pdf"
+      ],
+      "route_ids": [
+        "nus-route-ug-international",
+        "nus-route-ug-local",
+        "nus-route-ug-transfer"
+      ],
+      "parent_option_id": null,
+      "translations": {
+        "rus": "Гуманитарные и естественные науки",
+        "kaz": "Гуманитарлық және жаратылыстану ғылымдары"
+      },
+      "format": {
+        "mode": "on-campus",
+        "language": [
+          "English"
+        ]
+      },
+      "search_aliases": [
+        "Economics",
+        "Psychology",
+        "Data Science and Applied AI",
+        "Data Science and Analytics (AY2025/2026 and earlier)"
+      ],
+      "overview": {
+        "eng": "Humanities and Sciences is a common-admission programme. You indicate a preferred major in the application, but admission is to the programme, not the major. Open majors such as Economics, Psychology and Data Science and Applied AI can be chosen after admission.",
+        "rus": "Humanities and Sciences — программа с общим конкурсом. При подаче указывают желаемый major, но зачисляют на программу, а не на major. Открытые major, например Economics, Psychology и Data Science and Applied AI, выбирают после зачисления.",
+        "kaz": "Humanities and Sciences — ортақ қабылдау бағдарламасы. Өтініште қалаған мамандық көрсетіледі, бірақ талапкер бағдарламаға қабылданады. Economics, Psychology және Data Science and Applied AI сияқты ашық мамандықтарды оқуға қабылданғаннан кейін таңдауға болады."
+      }
+    },
+    {
+      "id": "nus-ug-philosophy-politics-economics",
+      "title": "Philosophy, Politics and Economics",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [],
+      "entry": "external",
+      "source_ids": [
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form",
+        "nus-src-chs-admissions",
+        "nus-src-undergraduate-fees",
+        "nus-src-ug-tuition-pdf"
+      ],
+      "route_ids": [
+        "nus-route-ug-international",
+        "nus-route-ug-local",
+        "nus-route-ug-transfer"
+      ],
+      "parent_option_id": "nus-ug-humanities-and-sciences",
+      "translations": {
+        "rus": "Философия, политика и экономика",
+        "kaz": "Философия, саясат және экономика"
+      },
+      "format": {
+        "mode": "on-campus",
+        "language": [
+          "English"
+        ]
+      }
+    },
+    {
+      "id": "nus-ug-pharmaceutical-science",
+      "title": "Pharmaceutical Science",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [],
+      "entry": "external",
+      "source_ids": [
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form",
+        "nus-src-chs-admissions",
+        "nus-src-undergraduate-fees",
+        "nus-src-ug-tuition-pdf"
+      ],
+      "route_ids": [
+        "nus-route-ug-international",
+        "nus-route-ug-local",
+        "nus-route-ug-transfer"
+      ],
+      "parent_option_id": "nus-ug-humanities-and-sciences",
+      "translations": {
+        "rus": "Фармацевтические науки",
+        "kaz": "Фармацевтикалық ғылымдар"
+      },
+      "format": {
+        "mode": "on-campus",
+        "language": [
+          "English"
+        ]
+      }
+    },
+    {
+      "id": "nus-ug-law",
+      "title": "Law",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [],
+      "entry": "external",
+      "source_ids": [
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form",
+        "nus-src-standardised-test-pdf",
+        "nus-src-intl-alevel",
+        "nus-src-undergraduate-fees",
+        "nus-src-ug-tuition-pdf"
+      ],
+      "route_ids": [
+        "nus-route-ug-international",
+        "nus-route-ug-local",
+        "nus-route-ug-transfer"
+      ],
+      "parent_option_id": null,
+      "translations": {
+        "rus": "Право",
+        "kaz": "Құқық"
+      },
+      "format": {
+        "mode": "on-campus",
+        "language": [
+          "English"
+        ]
+      }
+    },
+    {
+      "id": "nus-ug-medicine",
+      "title": "Medicine",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [],
+      "entry": "external",
+      "source_ids": [
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form",
+        "nus-src-intl-alevel",
+        "nus-src-undergraduate-fees",
+        "nus-src-ug-tuition-pdf"
+      ],
+      "route_ids": [
+        "nus-route-ug-international",
+        "nus-route-ug-local",
+        "nus-route-ug-transfer"
+      ],
+      "parent_option_id": null,
+      "translations": {
+        "rus": "Медицина",
+        "kaz": "Медицина"
+      },
+      "format": {
+        "mode": "on-campus",
+        "language": [
+          "English"
+        ]
+      }
+    },
+    {
+      "id": "nus-ug-music",
+      "title": "Music",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [],
+      "entry": "external",
+      "source_ids": [
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form",
+        "nus-src-undergraduate-fees",
+        "nus-src-ug-tuition-pdf"
+      ],
+      "route_ids": [
+        "nus-route-ug-international",
+        "nus-route-ug-local",
+        "nus-route-ug-transfer"
+      ],
+      "parent_option_id": null,
+      "translations": {
+        "rus": "Музыка",
+        "kaz": "Музыка"
+      },
+      "format": {
+        "mode": "on-campus",
+        "language": [
+          "English"
+        ]
+      }
+    },
+    {
+      "id": "nus-ug-nursing",
+      "title": "Nursing",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [],
+      "entry": "external",
+      "source_ids": [
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form",
+        "nus-src-undergraduate-fees",
+        "nus-src-ug-tuition-pdf"
+      ],
+      "route_ids": [
+        "nus-route-ug-international",
+        "nus-route-ug-local",
+        "nus-route-ug-transfer"
+      ],
+      "parent_option_id": null,
+      "translations": {
+        "rus": "Сестринское дело",
+        "kaz": "Мейіргер ісі"
+      },
+      "format": {
+        "mode": "on-campus",
+        "language": [
+          "English"
+        ]
+      }
+    },
+    {
+      "id": "nus-ug-pharmacy",
+      "title": "Pharmacy",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [],
+      "entry": "external",
+      "source_ids": [
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form",
+        "nus-src-undergraduate-fees",
+        "nus-src-ug-tuition-pdf"
+      ],
+      "route_ids": [
+        "nus-route-ug-international",
+        "nus-route-ug-local",
+        "nus-route-ug-transfer"
+      ],
+      "parent_option_id": null,
+      "translations": {
+        "rus": "Фармация",
+        "kaz": "Фармация"
+      },
+      "format": {
+        "mode": "on-campus",
+        "language": [
+          "English"
+        ]
+      }
+    }
+  ],
+  "application_routes": [
+    {
+      "id": "nus-route-ug-international",
+      "title": "Undergraduate Admission (International Qualifications)",
+      "translations": {
+        "rus": "Поступление на бакалавриат (международные квалификации)",
+        "kaz": "Бакалавриатқа түсу (халықаралық біліктіліктер)"
+      },
+      "classification": "institution_wide",
+      "entry": "external",
+      "applicant_route": "first_year",
+      "admission_scope": "institution_wide_undergraduate",
+      "application_url": "https://www.nus.edu.sg/oam/admissions/international-qualifications-for-foreigners/admission-requirements",
+      "target": "NUS undergraduate admission for applicants with IB Diploma, International A-Level, US High School Diploma, or other international school qualifications",
+      "destination": "NUS Office of Admissions Applicant Portal",
+      "option_ids": [
+        "nus-ug-business-administration",
+        "nus-ug-business-analytics",
+        "nus-ug-business-ai-systems",
+        "nus-ug-computer-engineering",
+        "nus-ug-common-computer-science",
+        "nus-ug-information-security",
+        "nus-ug-dentistry",
+        "nus-ug-architecture",
+        "nus-ug-engineering",
+        "nus-ug-industrial-design",
+        "nus-ug-landscape-architecture",
+        "nus-ug-data-science-economics",
+        "nus-ug-environmental-studies",
+        "nus-ug-food-science-technology",
+        "nus-ug-geospatial-intelligence",
+        "nus-ug-humanities-and-sciences",
+        "nus-ug-philosophy-politics-economics",
+        "nus-ug-pharmaceutical-science",
+        "nus-ug-law",
+        "nus-ug-medicine",
+        "nus-ug-music",
+        "nus-ug-nursing",
+        "nus-ug-pharmacy"
+      ],
+      "source_ids": [
+        "nus-src-intl-admission-requirements",
+        "nus-src-important-dates",
+        "nus-src-ib-requirements",
+        "nus-src-intl-alevel",
+        "nus-src-us-high-school",
+        "nus-src-other-high-school",
+        "nus-src-standardised-test-pdf",
+        "nus-src-english-test-pdf",
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form"
+      ]
+    },
+    {
+      "id": "nus-route-ug-local",
+      "title": "Undergraduate Admission (Singapore Qualifications)",
+      "translations": {
+        "rus": "Поступление на бакалавриат (квалификации Сингапура)",
+        "kaz": "Бакалавриатқа түсу (Сингапур біліктіліктері)"
+      },
+      "classification": "institution_wide",
+      "entry": "external",
+      "applicant_route": "first_year",
+      "application_url": "https://www.nus.edu.sg/oam/admissions/important-dates",
+      "target": "NUS undergraduate admission for Singapore-Cambridge GCE A-Level, Singapore Polytechnic Diploma, and NUS High School Diploma holders",
+      "destination": "NUS Office of Admissions Applicant Portal",
+      "option_ids": [
+        "nus-ug-business-administration",
+        "nus-ug-business-analytics",
+        "nus-ug-business-ai-systems",
+        "nus-ug-computer-engineering",
+        "nus-ug-common-computer-science",
+        "nus-ug-information-security",
+        "nus-ug-dentistry",
+        "nus-ug-architecture",
+        "nus-ug-engineering",
+        "nus-ug-industrial-design",
+        "nus-ug-landscape-architecture",
+        "nus-ug-data-science-economics",
+        "nus-ug-environmental-studies",
+        "nus-ug-food-science-technology",
+        "nus-ug-geospatial-intelligence",
+        "nus-ug-humanities-and-sciences",
+        "nus-ug-philosophy-politics-economics",
+        "nus-ug-pharmaceutical-science",
+        "nus-ug-law",
+        "nus-ug-medicine",
+        "nus-ug-music",
+        "nus-ug-nursing",
+        "nus-ug-pharmacy"
+      ],
+      "source_ids": [
+        "nus-src-important-dates",
+        "nus-src-intl-admission-requirements",
+        "nus-src-undergraduate-fees",
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form"
+      ]
+    },
+    {
+      "id": "nus-route-ug-transfer",
+      "title": "Undergraduate Transfer Admission",
+      "translations": {
+        "rus": "Перевод на бакалавриат (Transfer)",
+        "kaz": "Бакалавриатқа ауысу (Transfer)"
+      },
+      "classification": "restricted_special_admission",
+      "entry": "external_restricted",
+      "applicant_route": "transfer",
+      "application_url": "https://www.nus.edu.sg/oam/admissions/important-dates",
+      "target": "Current Singapore Autonomous University (AU) undergraduates and eligible Singapore Citizen / Permanent Resident (SC/SPR) university students and graduates",
+      "destination": "NUS Office of Admissions Transfer Portal",
+      "option_ids": [
+        "nus-ug-business-administration",
+        "nus-ug-business-analytics",
+        "nus-ug-business-ai-systems",
+        "nus-ug-computer-engineering",
+        "nus-ug-common-computer-science",
+        "nus-ug-information-security",
+        "nus-ug-dentistry",
+        "nus-ug-architecture",
+        "nus-ug-engineering",
+        "nus-ug-industrial-design",
+        "nus-ug-landscape-architecture",
+        "nus-ug-data-science-economics",
+        "nus-ug-environmental-studies",
+        "nus-ug-food-science-technology",
+        "nus-ug-geospatial-intelligence",
+        "nus-ug-humanities-and-sciences",
+        "nus-ug-philosophy-politics-economics",
+        "nus-ug-pharmaceutical-science",
+        "nus-ug-law",
+        "nus-ug-medicine",
+        "nus-ug-music",
+        "nus-ug-nursing",
+        "nus-ug-pharmacy"
+      ],
+      "source_ids": [
+        "nus-src-important-dates",
+        "nus-src-intl-admission-requirements",
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form"
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "id": "nus-fact-intl-eligibility",
+      "topic": "eligibility",
+      "scope": {
+        "option_ids": [],
+        "route_ids": [
+          "nus-route-ug-international"
+        ],
+        "levels": [
+          "undergraduate"
+        ],
+        "applicant_categories": [
+          "first_year"
+        ],
+        "applicant_categories_translations": {
+          "rus": [
+            "Первокурсники"
+          ],
+          "kaz": [
+            "Бірінші курс"
+          ]
+        },
+        "cycle": "AY2027/2028",
+        "cycle_translations": {
+          "rus": "2027/2028 учебный год",
+          "kaz": "2027/2028 оқу жылы"
+        },
+        "fee_status": [],
+        "additional_dimensions": {}
+      },
+      "publication_status": "published",
+      "review_status": "verified",
+      "checked_at": "2026-12-04",
+      "period": "AY2027/2028",
+      "period_translations": {
+        "rus": "2027/2028 учебный год",
+        "kaz": "2027/2028 оқу жылы"
+      },
+      "source_ids": [
+        "nus-src-intl-admission-requirements",
+        "nus-src-ib-requirements",
+        "nus-src-intl-alevel",
+        "nus-src-us-high-school",
+        "nus-src-other-high-school"
+      ],
+      "summary": {
+        "eng": "Applicants need at least 12 years of general education by July of the entry year plus programme prerequisites. Accepted tracks include IB Diploma (with English), International A-Level (good pass in 4+ subjects, up to 2 sessions/boards in 12 months), US High School Diploma, and other national diplomas. SC/SPR must meet Mother Tongue Language. Foreign university students are reviewed holistically with no credit transfer.",
+        "rus": "Требуется не менее 12 лет школьного образования к июлю года поступления и выполнение пререквизитов программы. Принимаются IB Diploma (с английским), International A-Level (хорошие оценки по 4+ предметам, до 2 сессий/экзаменационных советов за 12 месяцев), аттестат США и др. Граждане и PR Сингапура (SC/SPR) должны сдать родной язык (MTL). Иностранные студенты вузов оцениваются целостно без перезачёта кредитов.",
+        "kaz": "Қабылдану жылының шілдесіне дейін кемінде 12 жылдық жалпы білім және бағдарлама пререквизиттері талап етіледі. IB Diploma (ағылшын тілімен), International A-Level (12 ай ішінде 2 сессия/2 кеңеске дейін 4+ пәннен жақсы баға), АҚШ дипломы және т.б. қабылданады. SC/SPR үміткерлері MTL талабын орындауы тиіс. Шетелдік ЖОО студенттері кредит аударусыз кешенді қаралады."
+      },
+      "conditions": [
+        "At least 12 years of general education must be completed by July in the year of application, plus programme prerequisites.",
+        "Singapore Citizens and Permanent Residents (SC/SPR) must fulfil the Mother Tongue Language (MTL) requirement.",
+        "Foreign applicants currently or previously at a university are evaluated holistically (high school and university performance) with no direct credit transfer to accelerate studies."
+      ],
+      "conditions_translations": {
+        "rus": [
+          "К июлю года поступления необходимо завершить не менее 12 лет школьного образования и выполнить пререквизиты программы.",
+          "Граждане и постоянные резиденты Сингапура (SC/SPR) должны выполнить требование по родному языку (Mother Tongue Language, MTL).",
+          "Иностранные заявители, обучающиеся или обучавшиеся в вузе, оцениваются целостно (по школе и вузу) без прямого перезачёта кредитов для ускорения обучения."
+        ],
+        "kaz": [
+          "Өтінім беру жылының шілдесіне дейін кемінде 12 жылдық жалпы білім аяқталып, бағдарлама пререквизиттері орындалуы тиіс.",
+          "Сингапур азаматтары мен тұрақты тұрғындары (SC/SPR) ана тілі (Mother Tongue Language, MTL) талабын орындауы қажет.",
+          "Қазір немесе бұрын университетте оқыған шетелдік үміткерлер оқуды жеделдетуге кредит тікелей аударусыз (мектеп пен ЖОО үлгерімі бойынша) кешенді қаралады."
+        ]
+      }
+    },
+    {
+      "id": "nus-fact-intl-academic-tests",
+      "topic": "academic_tests",
+      "scope": {
+        "option_ids": [],
+        "route_ids": [
+          "nus-route-ug-international"
+        ],
+        "levels": [
+          "undergraduate"
+        ],
+        "applicant_categories": [
+          "first_year"
+        ],
+        "applicant_categories_translations": {
+          "rus": [
+            "Первокурсники"
+          ],
+          "kaz": [
+            "Бірінші курс"
+          ]
+        },
+        "cycle": "AY2027/2028",
+        "cycle_translations": {
+          "rus": "2027/2028 учебный год",
+          "kaz": "2027/2028 оқу жылы"
+        },
+        "fee_status": [],
+        "additional_dimensions": {}
+      },
+      "publication_status": "published",
+      "review_status": "verified",
+      "checked_at": "2026-12-04",
+      "period": "Updated December 2025 (AY2027/2028)",
+      "period_translations": {
+        "rus": "Обновлено в декабре 2025 (набор 2027/2028)",
+        "kaz": "2025 ж. желтоқсанда жаңартылған (2027/2028 қабылдау)"
+      },
+      "source_ids": [
+        "nus-src-standardised-test-pdf",
+        "nus-src-intl-alevel",
+        "nus-src-us-high-school",
+        "nus-src-other-high-school",
+        "nus-src-ib-requirements"
+      ],
+      "summary": {
+        "eng": "US High School and most other high school applicants (plus International A-Level candidates finishing finals after the deadline) need one standardised test path: 5+ APs (min 3 each); SAT (RW 600, Math 650, one sitting) + 3+ APs; or ACT with Writing (29 composite, Writing 8, one sitting) + 3+ APs. AP Calculus BC is compulsory (Law accepts AB); up to 2 sittings. Completed International A-Level (4+ subjects) and IB Diploma require no SAT/ACT/AP.",
+        "rus": "Для аттестата США и большинства иных аттестатов (а также International A-Level со сдачей после дедлайна) нужна одна связка: 5+ AP (от 3 баллов каждый); SAT (RW 600, Math 650, за 1 сдачу) + 3+ AP; или ACT с эссе (29 общий, Writing 8, за 1 сдачу) + 3+ AP. AP Calculus BC обязателен (для права допустим AB); до 2 попыток. Завершённые International A-Level (4+ предмета) и IB Diploma не требуют SAT/ACT/AP.",
+        "kaz": "АҚШ дипломы және өзге де аттестаттар (сондай-ақ емтиханы мерзімнен кейін аяқталатын International A-Level) үшін мына нұсқалардың бірі қажет: 5+ AP (әрқайсысы 3+); SAT (RW 600, Math 650, 1 тапсырыста) + 3+ AP; не жазба бөлімі бар ACT (29 жалпы, Writing 8, 1 тапсырыста) + 3+ AP. AP Calculus BC міндетті (Құқық үшін AB жарайды); 2 тапсырысқа дейін. Аяқталған International A-Level (4+ пән) мен IB Diploma үшін SAT/ACT/AP талап етілмейді."
+      },
+      "value": {
+        "standardised_test_combinations": [
+          "At least 5 AP Courses (minimum score 3 in each AP course)",
+          "ACT with Writing (Composite 29, Writing 8; all sections in one sitting; valid 5 years; Code 5286) + at least 3 AP Courses (minimum score 3 each)",
+          "SAT (Reading and Writing 600, Mathematics 650; all sections in one sitting; valid 5 years; Code 3720) + at least 3 AP Courses (minimum score 3 each)"
+        ],
+        "ap_rules": "AP Calculus BC compulsory for all programmes except Law (Law may take AP Calculus AB); up to 2 sittings; Institute Code 3720.",
+        "exempt_tracks": "IB Diploma (with English) and International A-Level with completed final exams (good pass in at least 4 subjects across up to 2 sessions and up to 2 boards within 12 months) do not require SAT/ACT/AP."
+      },
+      "minimums": {
+        "checks": [
+          {
+            "id": "standardised-tests",
+            "kind": "manual_minimum"
+          }
+        ],
+        "remaining_conditions": [
+          "IB Diploma and completed International A-Level (good pass in 4+ subjects within 12 months across up to 2 sessions and 2 boards) do not require SAT, ACT, or AP.",
+          "US High School Diploma, other non-exempt qualifications, and International A-Level applicants finishing final exams after the closing date must submit one of: 5+ AP courses (score 3+ each), SAT (RW 600, Math 650) + 3+ AP courses, or ACT with Writing (Composite 29, Writing 8) + 3+ AP courses.",
+          "SAT and ACT with Writing must each be taken in one sitting and are valid for 5 years; AP courses may be taken across up to 2 sittings.",
+          "AP Calculus BC (min score 3) is compulsory for all programmes except Law, which may take AP Calculus AB (min score 3)."
+        ],
+        "remaining_conditions_translations": {
+          "rus": [
+            "Обладателям IB Diploma и завершённого International A-Level (хорошие оценки по 4+ предметам за 12 месяцев, до 2 сессий и 2 экзаменационных советов) SAT, ACT и AP не требуются.",
+            "Для аттестата США, ряда национальных аттестатов и International A-Level со сдачей экзаменов после дедлайна нужна одна из комбинаций: 5+ AP (от 3 баллов каждый), SAT (RW 600, Math 650) + 3+ AP или ACT с Writing (29 общий, Writing 8) + 3+ AP.",
+            "SAT и ACT с эссе сдаются за одну попытку и действуют 5 лет; экзамены AP можно сдавать максимум в 2 сессии.",
+            "AP Calculus BC (от 3 баллов) обязателен для всех программ, кроме права (Law допускает AP Calculus AB от 3 баллов)."
+          ],
+          "kaz": [
+            "IB Diploma және аяқталған International A-Level (12 ай ішінде 2 сессия мен 2 кеңеске дейін 4+ пәннен жақсы баға) иегерлеріне SAT, ACT және AP қажет емес.",
+            "АҚШ дипломы, өзге аттестаттар және емтиханы мерзімнен кейін аяқталатын International A-Level үшін мыналардың бірі міндетті: 5+ AP (әрқайсысы 3+), SAT (RW 600, Math 650) + 3+ AP немесе Writing бөлімі бар ACT (29 жалпы, Writing 8) + 3+ AP.",
+            "SAT пен жазба бөлімі бар ACT бір отырыста тапсырылып 5 жыл жарамды; AP емтихандарын 2 сессияға дейін тапсыруға болады.",
+            "Құқық (Law) бағдарламасынан басқа барлық бағдарлама үшін AP Calculus BC (кемі 3 балл) міндетті; Law үшін AP Calculus AB (кемі 3 балл) жарайды."
+          ]
+        }
+      }
+    },
+    {
+      "id": "nus-fact-intl-programme-exceptions",
+      "topic": "eligibility",
+      "scope": {
+        "option_ids": [
+          "nus-ug-dentistry",
+          "nus-ug-law",
+          "nus-ug-medicine"
+        ],
+        "route_ids": [
+          "nus-route-ug-international"
+        ],
+        "levels": [
+          "undergraduate"
+        ],
+        "applicant_categories": [
+          "first_year"
+        ],
+        "applicant_categories_translations": {
+          "rus": [
+            "Первокурсники"
+          ],
+          "kaz": [
+            "Бірінші курс"
+          ]
+        },
+        "cycle": "AY2027/2028",
+        "cycle_translations": {
+          "rus": "2027/2028 учебный год",
+          "kaz": "2027/2028 оқу жылы"
+        },
+        "fee_status": [],
+        "additional_dimensions": {}
+      },
+      "publication_status": "published",
+      "review_status": "verified",
+      "checked_at": "2026-12-04",
+      "period": "AY2027/2028",
+      "period_translations": {
+        "rus": "2027/2028 учебный год",
+        "kaz": "2027/2028 оқу жылы"
+      },
+      "source_ids": [
+        "nus-src-intl-alevel",
+        "nus-src-standardised-test-pdf"
+      ],
+      "summary": {
+        "eng": "Programme-specific rules for international applicants: International A-Level candidates completing final examinations after the application closing date are not eligible for Dentistry, Law, or Medicine. For AP standardised tests, AP Calculus BC is compulsory across all programmes except Law, where AP Calculus AB is accepted.",
+        "rus": "Особые правила для отдельных программ: кандидаты International A-Level, сдающие выпускные экзамены после закрытия приёма, не допускаются на программы Dentistry, Law и Medicine. В комбинациях AP обязателен AP Calculus BC для всех программ, кроме Law, где допускается AP Calculus AB.",
+        "kaz": "Жеке бағдарламалар бойынша ережелер: өтінім жабылу мерзімінен кейін қорытынды емтихан тапсыратын International A-Level үміткерлері Dentistry, Law және Medicine бағдарламаларына қабылданбайды. AP комбинацияларында Law бағдарламасынан басқа барлық бағдарламаға AP Calculus BC міндетті (Law үшін AP Calculus AB жарайды)."
+      }
+    },
+    {
+      "id": "nus-fact-intl-language-tests",
+      "topic": "language_tests",
+      "scope": {
+        "option_ids": [],
+        "route_ids": [
+          "nus-route-ug-international"
+        ],
+        "levels": [
+          "undergraduate"
+        ],
+        "applicant_categories": [
+          "first_year"
+        ],
+        "applicant_categories_translations": {
+          "rus": [
+            "Первокурсники"
+          ],
+          "kaz": [
+            "Бірінші курс"
+          ]
+        },
+        "cycle": "AY2027/2028",
+        "cycle_translations": {
+          "rus": "2027/2028 учебный год",
+          "kaz": "2027/2028 оқу жылы"
+        },
+        "fee_status": [],
+        "additional_dimensions": {}
+      },
+      "publication_status": "published",
+      "review_status": "verified",
+      "checked_at": "2026-12-04",
+      "period": "Updated September 2026",
+      "period_translations": {
+        "rus": "Обновлено в сентябре 2026",
+        "kaz": "2026 ж. қыркүйекте жаңартылған"
+      },
+      "source_ids": [
+        "nus-src-english-test-pdf",
+        "nus-src-ib-requirements",
+        "nus-src-intl-alevel",
+        "nus-src-us-high-school",
+        "nus-src-other-high-school"
+      ],
+      "summary": {
+        "eng": "English tests are required for tracks such as Gaokao and for IB Diploma with 3+ non-English subjects (not required for International A-Level or US High School Diploma). Minimums (2-year validity): IELTS Academic 6.5 overall, 6.5 Reading, 6.5 Writing (no Indicator/One Skill Retake); TOEFL iBT 4.5 overall, Reading & Writing (1–6 scale, one sitting); C1 Advanced 180; PTE Academic/Online 62 overall, Reading, Writing; TOEFL Essentials 10.",
+        "rus": "Тест по английскому нужен для Gaokao и IB Diploma с 3+ предметами не на английском (не требуется для International A-Level и диплома США). Минимумы (срок 2 года): IELTS Academic 6.5 общий, 6.5 Reading, 6.5 Writing (без Indicator и One Skill Retake); TOEFL iBT 4.5 общий, Reading и Writing (шкала 1–6, за 1 сдачу); C1 Advanced 180; PTE 62 общий, Reading, Writing; TOEFL Essentials 10.",
+        "kaz": "Ағылшын тілі тесті Gaokao және ағылшын тілінде оқытылмайтын 3+ пәні бар IB Diploma үшін қажет (International A-Level мен АҚШ дипломына талап етілмейді). Минимумдар (2 жыл жарамды): IELTS Academic 6.5 жалпы, 6.5 Reading, 6.5 Writing (Indicator/One Skill Retake жарамайды); TOEFL iBT 4.5 жалпы, Reading, Writing (1–6 шкаласы, 1 тапсырыс); C1 Advanced 180; PTE 62 жалпы, Reading, Writing; TOEFL Essentials 10."
+      }
+    },
+    {
+      "id": "nus-fact-intl-documents",
+      "topic": "documents",
+      "scope": {
+        "option_ids": [],
+        "route_ids": [
+          "nus-route-ug-international"
+        ],
+        "levels": [
+          "undergraduate"
+        ],
+        "applicant_categories": [
+          "first_year"
+        ],
+        "applicant_categories_translations": {
+          "rus": [
+            "Первокурсники"
+          ],
+          "kaz": [
+            "Бірінші курс"
+          ]
+        },
+        "cycle": "AY2027/2028",
+        "cycle_translations": {
+          "rus": "2027/2028 учебный год",
+          "kaz": "2027/2028 оқу жылы"
+        },
+        "fee_status": [],
+        "additional_dimensions": {}
+      },
+      "publication_status": "partially_published",
+      "review_status": "verified_with_limits",
+      "checked_at": "2026-12-04",
+      "period": "AY2027/2028",
+      "period_translations": {
+        "rus": "2027/2028 учебный год",
+        "kaz": "2027/2028 оқу жылы"
+      },
+      "source_ids": [
+        "nus-src-important-dates",
+        "nus-src-ib-requirements",
+        "nus-src-standardised-test-pdf"
+      ],
+      "summary": {
+        "eng": "Submit qualifications and scores via the NUS Applicant Portal. Official score reporting codes: IB Institute Code 000690 (mandatory IB transcript release), College Board Code 3720 for SAT and AP, and ACT Code 5286. Final 2027 results for AP, Gaokao, HKDSE, Indian Standard 12 (CBSE/ISC), and STPM must be submitted within 3 days upon release.",
+        "rus": "Квалификации и баллы тестов подаются через NUS Applicant Portal. Официальные коды отправки: IB — 000690 (обязательный выпуск транскрипта IB), SAT и AP (College Board) — 3720, ACT — 5286. Итоговые результаты 2027 года (AP, Gaokao, HKDSE, индийский Standard 12 CBSE/ISC, STPM) нужно подать через портал в течение 3 дней после публикации.",
+        "kaz": "Біліктілік құжаттары мен тест баллдары NUS Applicant Portal арқылы тапсырылады. Ресми жіберу кодтары: IB — 000690 (міндетті IB транскриптін жіберу), SAT пен AP (College Board) — 3720, ACT — 5286. 2027 жылғы қорытынды нәтижелерді (AP, Gaokao, HKDSE, Үндістан Standard 12 CBSE/ISC, STPM) жарияланған соң 3 күн ішінде тапсыру қажет."
+      },
+      "required_documents": [
+        "Official school qualifications / final examination results submitted via NUS Applicant Portal",
+        "Mandatory IB transcript release using Institute Code 000690 (for IB Diploma applicants)",
+        "Official SAT / AP score report (College Board Code 3720) or ACT score report (Code 5286) where required",
+        "Approved English language test score report where required"
+      ],
+      "required_documents_translations": {
+        "rus": [
+          "Официальные школьные аттестаты и итоговые результаты экзаменов через NUS Applicant Portal",
+          "Обязательная отправка транскрипта IB через код института 000690 (для IB Diploma)",
+          "Официальные баллы SAT / AP (код College Board 3720) или ACT (код 5286), если требуются",
+          "Сертификат экзамена по английскому языку, если требуется по квалификации"
+        ],
+        "kaz": [
+          "NUS Applicant Portal арқылы ресми мектеп біліктілігі мен қорытынды емтихан нәтижелері",
+          "IB Diploma үміткерлері үшін 000690 институционалдық коды арқылы міндетті IB транскриптін жіберу",
+          "Қажет болған жағдайда SAT / AP (College Board 3720) немесе ACT (5286) ресми есебі",
+          "Талап етілген жағдайда ресми ағылшын тілі тестінің нәтижесі"
+        ]
+      },
+      "conditions": [
+        "Check the NUS Office of Admissions page for your qualification for any additional identity and transcript documents."
+      ],
+      "conditions_translations": {
+        "rus": [
+          "Дополнительные документы (удостоверение личности, транскрипты) для вашей квалификации проверяйте на странице приёмной комиссии НУС."
+        ],
+        "kaz": [
+          "Біліктілігіңізге қатысты қосымша құжаттарды (жеке басты куәландыратын құжат, транскрипт) NUS қабылдау кеңсесінің бетінен тексеріңіз."
+        ]
+      }
+    },
+    {
+      "id": "nus-fact-intl-process",
+      "topic": "application_process",
+      "scope": {
+        "option_ids": [],
+        "route_ids": [
+          "nus-route-ug-international"
+        ],
+        "levels": [
+          "undergraduate"
+        ],
+        "applicant_categories": [
+          "first_year"
+        ],
+        "applicant_categories_translations": {
+          "rus": [
+            "Первокурсники"
+          ],
+          "kaz": [
+            "Бірінші курс"
+          ]
+        },
+        "cycle": "AY2027/2028",
+        "cycle_translations": {
+          "rus": "2027/2028 учебный год",
+          "kaz": "2027/2028 оқу жылы"
+        },
+        "fee_status": [],
+        "additional_dimensions": {}
+      },
+      "publication_status": "partially_published",
+      "review_status": "verified_with_limits",
+      "checked_at": "2026-12-04",
+      "period": "AY2027/2028",
+      "period_translations": {
+        "rus": "2027/2028 учебный год",
+        "kaz": "2027/2028 оқу жылы"
+      },
+      "source_ids": [
+        "nus-src-intl-admission-requirements",
+        "nus-src-important-dates",
+        "nus-src-financial-aid-application"
+      ],
+      "summary": {
+        "eng": "Apply online through the NUS Office of Admissions track for your high school qualification (IB Diploma, International A-Level, US High School, or Other International Qualifications), submit official results via the Applicant Portal, and file a separate Financial Aid application afterwards if applying for aid. Check NUS OAM for the current application fee.",
+        "rus": "Подайте онлайн-заявку через приёмную комиссию НУС по треку вашей школьной квалификации (IB Diploma, International A-Level, диплом США или иные международные аттестаты), загрузите официальные результаты в Applicant Portal и затем подайте отдельную заявку на финансовую помощь (если нужна). Размер регистрационного сбора уточняйте на сайте OAM.",
+        "kaz": "Орта білім біліктілігіңізге сәйкес (IB Diploma, International A-Level, АҚШ дипломы немесе басқа халықаралық біліктілік) NUS Office of Admissions арқылы онлайн өтінім беріңіз, ресми нәтижелерді Applicant Portal-ға жүктеп, қажет болса қаржылық көмекке бөлек өтінім жіберіңіз. Өтінім жарнасын OAM сайтынан тексеріңіз."
+      }
+    },
+    {
+      "id": "nus-fact-intl-windows",
+      "topic": "application_windows",
+      "scope": {
+        "option_ids": [],
+        "route_ids": [
+          "nus-route-ug-international"
+        ],
+        "levels": [
+          "undergraduate"
+        ],
+        "applicant_categories": [
+          "first_year"
+        ],
+        "applicant_categories_translations": {
+          "rus": [
+            "Первокурсники"
+          ],
+          "kaz": [
+            "Бірінші курс"
+          ]
+        },
+        "cycle": "AY2027/2028",
+        "cycle_translations": {
+          "rus": "2027/2028 учебный год",
+          "kaz": "2027/2028 оқу жылы"
+        },
+        "fee_status": [],
+        "additional_dimensions": {}
+      },
+      "publication_status": "published",
+      "review_status": "verified",
+      "checked_at": "2026-12-04",
+      "period": "AY2027/2028",
+      "period_translations": {
+        "rus": "2027/2028 учебный год",
+        "kaz": "2027/2028 оқу жылы"
+      },
+      "source_ids": [
+        "nus-src-important-dates",
+        "nus-src-financial-aid-application"
+      ],
+      "summary": {
+        "eng": "For AY2027/2028, both IB Diploma and all other International Qualifications open on 16 December 2026 and close on 17 February 2027. Financial aid applications are submitted after the admission application, with a 15 April priority date for earlier release before the tuition payment deadline. Final 2027 exam results (AP, Gaokao, HKDSE, CBSE/ISC, STPM) are due within 3 days of release.",
+        "rus": "На 2027/2028 учебный год приём для IB Diploma и всех остальных международных квалификаций открыт с 16 декабря 2026 по 17 февраля 2027 года. Заявка на финансовую помощь подаётся после заявки на поступление (приоритетная дата — 15 апреля для более раннего ответа до срока оплаты). Итоговые результаты 2027 года (AP, Gaokao, HKDSE, CBSE/ISC, STPM) сдаются в течение 3 дней после выхода.",
+        "kaz": "2027/2028 оқу жылына IB Diploma және басқа барлық халықаралық біліктіліктер бойынша өтінімдер 2026 жылғы 16 желтоқсаннан 2027 жылғы 17 ақпанға дейін қабылданады. Қаржылық көмекке өтінім оқуға түсу өтінімінен кейін беріледі (оқу ақысы мерзімінен бұрын ерте жауап алу үшін басым күн — 15 сәуір). 2027 жылғы қорытынды нәтижелер 3 күн ішінде тапсырылады."
+      },
+      "value": {
+        "cycle": "AY2027/2028",
+        "ib_diploma": "16 December 2026 to 17 February 2027",
+        "international_qualifications_except_ib": "16 December 2026 to 17 February 2027",
+        "final_results_submission": "AP, Gaokao, HKDSE, Indian Standard 12 CBSE/ISC, STPM in 2027 within 3 days upon release via Applicant Portal",
+        "financial_aid_priority_date": "15 April (for earlier release before tuition payment deadline)"
+      },
+      "windows": [
+        {
+          "name": "IB Diploma",
+          "name_translations": {
+            "rus": "IB Diploma",
+            "kaz": "IB Diploma"
+          },
+          "event": "opens",
+          "date": "2026-12-16",
+          "cycle": "AY2027/2028",
+          "group": "events"
+        },
+        {
+          "name": "IB Diploma",
+          "name_translations": {
+            "rus": "IB Diploma",
+            "kaz": "IB Diploma"
+          },
+          "event": "application",
+          "date": "2027-02-17",
+          "cycle": "AY2027/2028",
+          "group": "rounds"
+        },
+        {
+          "name": "International Qualifications (except IB Diploma)",
+          "name_translations": {
+            "rus": "Международные квалификации (кроме IB Diploma)",
+            "kaz": "Халықаралық біліктіліктер (IB Diploma-дан басқа)"
+          },
+          "event": "opens",
+          "date": "2026-12-16",
+          "cycle": "AY2027/2028",
+          "group": "events"
+        },
+        {
+          "name": "International Qualifications (except IB Diploma)",
+          "name_translations": {
+            "rus": "Международные квалификации (кроме IB Diploma)",
+            "kaz": "Халықаралық біліктіліктер (IB Diploma-дан басқа)"
+          },
+          "event": "application",
+          "date": "2027-02-17",
+          "cycle": "AY2027/2028",
+          "group": "rounds"
+        },
+        {
+          "name": "International Qualifications (AY2027/2028)",
+          "name_translations": {
+            "rus": "Международные квалификации (2027/2028)",
+            "kaz": "Халықаралық біліктіліктер (2027/2028)"
+          },
+          "event": "application",
+          "text": "16 December 2026 to 17 February 2027",
+          "text_translations": {
+            "rus": "16 декабря 2026 – 17 февраля 2027",
+            "kaz": "2026 ж. 16 желтоқсан – 2027 ж. 17 ақпан"
+          },
+          "cycle": "AY2027/2028",
+          "group": "period"
+        },
+        {
+          "name": "Financial Aid",
+          "name_translations": {
+            "rus": "Приоритетная дата финансовой помощи",
+            "kaz": "Қаржылық көмектің басым күні"
+          },
+          "event": "funding",
+          "month_day": "04-15",
+          "text": "15 April (for earlier release before tuition payment deadline)",
+          "text_translations": {
+            "rus": "15 апреля (для более раннего ответа до срока оплаты обучения)",
+            "kaz": "15 сәуір (оқу ақысы мерзімінен бұрын ерте жауап алу үшін)"
+          },
+          "group": "aid_priority"
+        }
+      ]
+    },
+    {
+      "id": "nus-fact-undergraduate-application-fee",
+      "topic": "costs",
+      "scope": {
+        "option_ids": [],
+        "route_ids": [
+          "nus-route-ug-international",
+          "nus-route-ug-local",
+          "nus-route-ug-transfer"
+        ],
+        "levels": [
+          "undergraduate"
+        ],
+        "applicant_categories": [],
+        "fee_status": [],
+        "additional_dimensions": {}
+      },
+      "publication_status": "published",
+      "review_status": "verified",
+      "checked_at": "2026-12-04",
+      "period": null,
+      "source_ids": [
+        "nus-src-undergraduate-admissions"
+      ],
+      "summary": {
+        "eng": "The undergraduate application fee is S$20 for international applicants with international qualifications and S$10 for other applicant groups, including GST. NUS undergraduate applications for Music are exempt from the fee.",
+        "rus": "Сбор за подачу заявки на бакалавриат — S$20 для иностранных абитуриентов с международной квалификацией и S$10 для остальных групп (с учётом GST). Подача заявки на Music бесплатна.",
+        "kaz": "Бакалавриатқа өтініш беру ақысы халықаралық біліктілігі бар шетелдік талапкерлер үшін S$20, басқа топтар үшін S$10 (GST қосылған). Music бағдарламасына өтініш беру ақысыз."
+      },
+      "value": "Undergraduate application fee: S$20 for International Students with International Qualifications; S$10 for all other applicants, inclusive of prevailing GST. NUS undergraduate programmes except Music."
+    },
+    {
+      "id": "nus-fact-ug-tuition",
+      "topic": "tuition",
+      "scope": {
+        "option_ids": [],
+        "route_ids": [
+          "nus-route-ug-international",
+          "nus-route-ug-local",
+          "nus-route-ug-transfer"
+        ],
+        "levels": [
+          "undergraduate"
+        ],
+        "applicant_categories": [
+          "first_year",
+          "transfer"
+        ],
+        "applicant_categories_translations": {
+          "rus": [
+            "Первокурсники",
+            "Перевод"
+          ],
+          "kaz": [
+            "Бірінші курс",
+            "Ауысу"
+          ]
+        },
+        "cycle": "AY2026/2027",
+        "cycle_translations": {
+          "rus": "2026/2027 учебный год",
+          "kaz": "2026/2027 оқу жылы"
+        },
+        "fee_status": [],
+        "additional_dimensions": {}
+      },
+      "publication_status": "published",
+      "review_status": "verified",
+      "checked_at": "2026-12-04",
+      "period": "Academic Year 2026/2027 (per annum)",
+      "period_translations": {
+        "rus": "2026/2027 учебный год (в год)",
+        "kaz": "2026/2027 оқу жылы (жылына)"
+      },
+      "source_ids": [
+        "nus-src-undergraduate-fees",
+        "nus-src-ug-tuition-pdf"
+      ],
+      "summary": {
+        "eng": "NUS uses fixed cohort-based annual tuition (SGD). For AY2026/2027 new students (incl. 9% GST for international students): MOE Tuition Grant fees are S$18,050–S$40,100 (ASEAN) or S$21,400–S$56,850 (other international students) for most programmes, and S$74,100–S$87,800 for Dentistry/Medicine. Without the grant, fees range from S$33,400 (Business) and S$36,650 (Humanities and Sciences) to S$190,150 (Dentistry/Medicine); Engineering fees vary by major, including S$34,250–S$39,700.",
+        "rus": "NUS устанавливает годовую стоимость для каждого набора (SGD). Для набора 2026/2027 (включая GST 9% для иностранных студентов): с MOE Tuition Grant стоимость большинства программ — S$18 050–S$40 100 для ASEAN или S$21 400–S$56 850 для других иностранных студентов, а Dentistry/Medicine — S$74 100–S$87 800. Без гранта стоимость начинается от S$33 400 (Business) и S$36 650 (Humanities and Sciences) и достигает S$190 150 (Dentistry/Medicine); в Engineering она зависит от major и составляет S$34 250–S$39 700.",
+        "kaz": "NUS әр қабылдау легіне жылдық оқу ақысын бекітеді (SGD). 2026/2027 оқу жылына қабылданғандар үшін (шетелдік студенттерге 9% GST қосылған): MOE Tuition Grant-пен көпшілік бағдарлама құны ASEAN студенттеріне S$18 050–S$40 100, басқа шетелдік студенттерге S$21 400–S$56 850, ал Dentistry/Medicine үшін S$74 100–S$87 800. Грантсыз оқу ақысы Business үшін S$33 400, Humanities and Sciences үшін S$36 650 мөлшерінен басталып, Dentistry/Medicine үшін S$190 150-ге жетеді; Engineering құны major-ға қарай S$34 250–S$39 700 аралығында."
+      },
+      "value": {
+        "currency": "SGD",
+        "period": "Academic Year 2026/2027 (per annum)",
+        "fee_categories": [
+          "Singapore Citizen (excl. GST)",
+          "Singapore Permanent Resident (excl. GST)",
+          "International Student (ASEAN, MOE TG subsidised, incl. 9% GST)",
+          "International Student (Other, MOE TG subsidised, incl. 9% GST)",
+          "Non-subsidised (no MOE Tuition Grant, incl. 9% GST)"
+        ],
+        "table": {
+          "Business": [
+            9700,
+            13550,
+            21150,
+            22200,
+            33400
+          ],
+          "Computing": [
+            8300,
+            11600,
+            18050,
+            21400,
+            39700
+          ],
+          "Dentistry": [
+            32750,
+            48450,
+            74100,
+            84550,
+            190150
+          ],
+          "Design and Engineering": [
+            8300,
+            11600,
+            18050,
+            21400,
+            39700
+          ],
+          "Design and Engineering (Built Environment)": [
+            8300,
+            11600,
+            18050,
+            21400,
+            34250
+          ],
+          "Design and Engineering (Architecture, Landscape Architecture)": [
+            8950,
+            12500,
+            19500,
+            22750,
+            40450
+          ],
+          "Humanities and Sciences": [
+            8300,
+            11600,
+            18050,
+            21400,
+            36650
+          ],
+          "Law": [
+            12750,
+            17800,
+            27750,
+            30450,
+            44450
+          ],
+          "Medicine (Nursing)": [
+            9050,
+            12700,
+            19800,
+            22500,
+            38750
+          ],
+          "Medicine (except Nursing)": [
+            33200,
+            48900,
+            74700,
+            87800,
+            190150
+          ],
+          "Music": [
+            17500,
+            26200,
+            40100,
+            56850,
+            147850
+          ],
+          "Science (Pharmacy)": [
+            9200,
+            12900,
+            20100,
+            23650,
+            43050
+          ]
+        },
+        "note": "Cohort-based fee system fixed throughout candidature. MOE Tuition Grant carries a 3-year Singapore work bond for SPR/IS (4–6 year MOH bond for Medicine/Dentistry)."
+      },
+      "quotes": [
+        {
+          "basis": "tuition",
+          "amount": 9700,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "Singapore Citizen (excl. GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Гражданин Сингапура (без GST)",
+            "kaz": "Сингапур азаматы (GST-сіз)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-business-administration"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 13550,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "Singapore Permanent Resident (excl. GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Постоянный резидент Сингапура (без GST)",
+            "kaz": "Сингапур тұрақты тұрғыны (GST-сіз)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-business-administration"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 21150,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "International Student (ASEAN, MOE TG subsidised, incl. 9% GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Иностранный студент (АСЕАН, с грантом MOE TG, вкл. 9% GST)",
+            "kaz": "Шетелдік студент (АСЕАН, MOE TG грантымен, 9% GST қоса)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-business-administration"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 22200,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "International Student (Other, MOE TG subsidised, incl. 9% GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Иностранный студент (прочие страны, с грантом MOE TG, вкл. 9% GST)",
+            "kaz": "Шетелдік студент (басқа елдер, MOE TG грантымен, 9% GST қоса)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-business-administration"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 33400,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "Non-subsidised (no MOE Tuition Grant, incl. 9% GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Без субсидии (без гранта MOE TG, вкл. 9% GST)",
+            "kaz": "Субсидиясыз (MOE TG грантынсыз, 9% GST қоса)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-business-administration"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 8300,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "Singapore Citizen (excl. GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Гражданин Сингапура (без GST)",
+            "kaz": "Сингапур азаматы (GST-сіз)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-business-analytics",
+            "nus-ug-business-ai-systems",
+            "nus-ug-common-computer-science",
+            "nus-ug-information-security"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 11600,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "Singapore Permanent Resident (excl. GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Постоянный резидент Сингапура (без GST)",
+            "kaz": "Сингапур тұрақты тұрғыны (GST-сіз)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-business-analytics",
+            "nus-ug-business-ai-systems",
+            "nus-ug-common-computer-science",
+            "nus-ug-information-security"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 18050,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "International Student (ASEAN, MOE TG subsidised, incl. 9% GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Иностранный студент (АСЕАН, с грантом MOE TG, вкл. 9% GST)",
+            "kaz": "Шетелдік студент (АСЕАН, MOE TG грантымен, 9% GST қоса)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-business-analytics",
+            "nus-ug-business-ai-systems",
+            "nus-ug-common-computer-science",
+            "nus-ug-information-security"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 21400,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "International Student (Other, MOE TG subsidised, incl. 9% GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Иностранный студент (прочие страны, с грантом MOE TG, вкл. 9% GST)",
+            "kaz": "Шетелдік студент (басқа елдер, MOE TG грантымен, 9% GST қоса)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-business-analytics",
+            "nus-ug-business-ai-systems",
+            "nus-ug-common-computer-science",
+            "nus-ug-information-security"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 39700,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "Non-subsidised (no MOE Tuition Grant, incl. 9% GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Без субсидии (без гранта MOE TG, вкл. 9% GST)",
+            "kaz": "Субсидиясыз (MOE TG грантынсыз, 9% GST қоса)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-business-analytics",
+            "nus-ug-business-ai-systems",
+            "nus-ug-common-computer-science",
+            "nus-ug-information-security"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 32750,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "Singapore Citizen (excl. GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Гражданин Сингапура (без GST)",
+            "kaz": "Сингапур азаматы (GST-сіз)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-dentistry"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 48450,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "Singapore Permanent Resident (excl. GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Постоянный резидент Сингапура (без GST)",
+            "kaz": "Сингапур тұрақты тұрғыны (GST-сіз)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-dentistry"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 74100,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "International Student (ASEAN, MOE TG subsidised, incl. 9% GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Иностранный студент (АСЕАН, с грантом MOE TG, вкл. 9% GST)",
+            "kaz": "Шетелдік студент (АСЕАН, MOE TG грантымен, 9% GST қоса)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-dentistry"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 84550,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "International Student (Other, MOE TG subsidised, incl. 9% GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Иностранный студент (прочие страны, с грантом MOE TG, вкл. 9% GST)",
+            "kaz": "Шетелдік студент (басқа елдер, MOE TG грантымен, 9% GST қоса)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-dentistry"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 190150,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "Non-subsidised (no MOE Tuition Grant, incl. 9% GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Без субсидии (без гранта MOE TG, вкл. 9% GST)",
+            "kaz": "Субсидиясыз (MOE TG грантынсыз, 9% GST қоса)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-dentistry"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 8300,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "Singapore Citizen (excl. GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Гражданин Сингапура (без GST)",
+            "kaz": "Сингапур азаматы (GST-сіз)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-computer-engineering",
+            "nus-ug-industrial-design"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 11600,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "Singapore Permanent Resident (excl. GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Постоянный резидент Сингапура (без GST)",
+            "kaz": "Сингапур тұрақты тұрғыны (GST-сіз)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-computer-engineering",
+            "nus-ug-industrial-design"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 18050,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "International Student (ASEAN, MOE TG subsidised, incl. 9% GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Иностранный студент (АСЕАН, с грантом MOE TG, вкл. 9% GST)",
+            "kaz": "Шетелдік студент (АСЕАН, MOE TG грантымен, 9% GST қоса)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-computer-engineering",
+            "nus-ug-industrial-design"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 21400,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "International Student (Other, MOE TG subsidised, incl. 9% GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Иностранный студент (прочие страны, с грантом MOE TG, вкл. 9% GST)",
+            "kaz": "Шетелдік студент (басқа елдер, MOE TG грантымен, 9% GST қоса)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-computer-engineering",
+            "nus-ug-industrial-design"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 39700,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "Non-subsidised (no MOE Tuition Grant, incl. 9% GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Без субсидии (без гранта MOE TG, вкл. 9% GST)",
+            "kaz": "Субсидиясыз (MOE TG грантынсыз, 9% GST қоса)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-computer-engineering",
+            "nus-ug-industrial-design"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 8950,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "Singapore Citizen (excl. GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Гражданин Сингапура (без GST)",
+            "kaz": "Сингапур азаматы (GST-сіз)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-architecture",
+            "nus-ug-landscape-architecture"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 12500,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "Singapore Permanent Resident (excl. GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Постоянный резидент Сингапура (без GST)",
+            "kaz": "Сингапур тұрақты тұрғыны (GST-сіз)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-architecture",
+            "nus-ug-landscape-architecture"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 19500,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "International Student (ASEAN, MOE TG subsidised, incl. 9% GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Иностранный студент (АСЕАН, с грантом MOE TG, вкл. 9% GST)",
+            "kaz": "Шетелдік студент (АСЕАН, MOE TG грантымен, 9% GST қоса)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-architecture",
+            "nus-ug-landscape-architecture"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 22750,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "International Student (Other, MOE TG subsidised, incl. 9% GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Иностранный студент (прочие страны, с грантом MOE TG, вкл. 9% GST)",
+            "kaz": "Шетелдік студент (басқа елдер, MOE TG грантымен, 9% GST қоса)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-architecture",
+            "nus-ug-landscape-architecture"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 40450,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "Non-subsidised (no MOE Tuition Grant, incl. 9% GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Без субсидии (без гранта MOE TG, вкл. 9% GST)",
+            "kaz": "Субсидиясыз (MOE TG грантынсыз, 9% GST қоса)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-architecture",
+            "nus-ug-landscape-architecture"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 8300,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "Singapore Citizen (excl. GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Гражданин Сингапура (без GST)",
+            "kaz": "Сингапур азаматы (GST-сіз)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-data-science-economics",
+            "nus-ug-environmental-studies",
+            "nus-ug-food-science-technology",
+            "nus-ug-geospatial-intelligence",
+            "nus-ug-humanities-and-sciences",
+            "nus-ug-philosophy-politics-economics",
+            "nus-ug-pharmaceutical-science"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 11600,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "Singapore Permanent Resident (excl. GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Постоянный резидент Сингапура (без GST)",
+            "kaz": "Сингапур тұрақты тұрғыны (GST-сіз)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-data-science-economics",
+            "nus-ug-environmental-studies",
+            "nus-ug-food-science-technology",
+            "nus-ug-geospatial-intelligence",
+            "nus-ug-humanities-and-sciences",
+            "nus-ug-philosophy-politics-economics",
+            "nus-ug-pharmaceutical-science"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 18050,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "International Student (ASEAN, MOE TG subsidised, incl. 9% GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Иностранный студент (АСЕАН, с грантом MOE TG, вкл. 9% GST)",
+            "kaz": "Шетелдік студент (АСЕАН, MOE TG грантымен, 9% GST қоса)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-data-science-economics",
+            "nus-ug-environmental-studies",
+            "nus-ug-food-science-technology",
+            "nus-ug-geospatial-intelligence",
+            "nus-ug-humanities-and-sciences",
+            "nus-ug-philosophy-politics-economics",
+            "nus-ug-pharmaceutical-science"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 21400,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "International Student (Other, MOE TG subsidised, incl. 9% GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Иностранный студент (прочие страны, с грантом MOE TG, вкл. 9% GST)",
+            "kaz": "Шетелдік студент (басқа елдер, MOE TG грантымен, 9% GST қоса)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-data-science-economics",
+            "nus-ug-environmental-studies",
+            "nus-ug-food-science-technology",
+            "nus-ug-geospatial-intelligence",
+            "nus-ug-humanities-and-sciences",
+            "nus-ug-philosophy-politics-economics",
+            "nus-ug-pharmaceutical-science"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 36650,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "Non-subsidised (no MOE Tuition Grant, incl. 9% GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Без субсидии (без гранта MOE TG, вкл. 9% GST)",
+            "kaz": "Субсидиясыз (MOE TG грантынсыз, 9% GST қоса)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-data-science-economics",
+            "nus-ug-environmental-studies",
+            "nus-ug-food-science-technology",
+            "nus-ug-geospatial-intelligence",
+            "nus-ug-humanities-and-sciences",
+            "nus-ug-philosophy-politics-economics",
+            "nus-ug-pharmaceutical-science"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 12750,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "Singapore Citizen (excl. GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Гражданин Сингапура (без GST)",
+            "kaz": "Сингапур азаматы (GST-сіз)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-law"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 17800,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "Singapore Permanent Resident (excl. GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Постоянный резидент Сингапура (без GST)",
+            "kaz": "Сингапур тұрақты тұрғыны (GST-сіз)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-law"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 27750,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "International Student (ASEAN, MOE TG subsidised, incl. 9% GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Иностранный студент (АСЕАН, с грантом MOE TG, вкл. 9% GST)",
+            "kaz": "Шетелдік студент (АСЕАН, MOE TG грантымен, 9% GST қоса)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-law"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 30450,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "International Student (Other, MOE TG subsidised, incl. 9% GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Иностранный студент (прочие страны, с грантом MOE TG, вкл. 9% GST)",
+            "kaz": "Шетелдік студент (басқа елдер, MOE TG грантымен, 9% GST қоса)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-law"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 44450,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "Non-subsidised (no MOE Tuition Grant, incl. 9% GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Без субсидии (без гранта MOE TG, вкл. 9% GST)",
+            "kaz": "Субсидиясыз (MOE TG грантынсыз, 9% GST қоса)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-law"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 9050,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "Singapore Citizen (excl. GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Гражданин Сингапура (без GST)",
+            "kaz": "Сингапур азаматы (GST-сіз)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-nursing"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 12700,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "Singapore Permanent Resident (excl. GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Постоянный резидент Сингапура (без GST)",
+            "kaz": "Сингапур тұрақты тұрғыны (GST-сіз)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-nursing"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 19800,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "International Student (ASEAN, MOE TG subsidised, incl. 9% GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Иностранный студент (АСЕАН, с грантом MOE TG, вкл. 9% GST)",
+            "kaz": "Шетелдік студент (АСЕАН, MOE TG грантымен, 9% GST қоса)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-nursing"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 22500,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "International Student (Other, MOE TG subsidised, incl. 9% GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Иностранный студент (прочие страны, с грантом MOE TG, вкл. 9% GST)",
+            "kaz": "Шетелдік студент (басқа елдер, MOE TG грантымен, 9% GST қоса)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-nursing"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 38750,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "Non-subsidised (no MOE Tuition Grant, incl. 9% GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Без субсидии (без гранта MOE TG, вкл. 9% GST)",
+            "kaz": "Субсидиясыз (MOE TG грантынсыз, 9% GST қоса)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-nursing"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 33200,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "Singapore Citizen (excl. GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Гражданин Сингапура (без GST)",
+            "kaz": "Сингапур азаматы (GST-сіз)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-medicine"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 48900,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "Singapore Permanent Resident (excl. GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Постоянный резидент Сингапура (без GST)",
+            "kaz": "Сингапур тұрақты тұрғыны (GST-сіз)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-medicine"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 74700,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "International Student (ASEAN, MOE TG subsidised, incl. 9% GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Иностранный студент (АСЕАН, с грантом MOE TG, вкл. 9% GST)",
+            "kaz": "Шетелдік студент (АСЕАН, MOE TG грантымен, 9% GST қоса)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-medicine"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 87800,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "International Student (Other, MOE TG subsidised, incl. 9% GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Иностранный студент (прочие страны, с грантом MOE TG, вкл. 9% GST)",
+            "kaz": "Шетелдік студент (басқа елдер, MOE TG грантымен, 9% GST қоса)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-medicine"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 190150,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "Non-subsidised (no MOE Tuition Grant, incl. 9% GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Без субсидии (без гранта MOE TG, вкл. 9% GST)",
+            "kaz": "Субсидиясыз (MOE TG грантынсыз, 9% GST қоса)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-medicine"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 17500,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "Singapore Citizen (excl. GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Гражданин Сингапура (без GST)",
+            "kaz": "Сингапур азаматы (GST-сіз)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-music"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 26200,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "Singapore Permanent Resident (excl. GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Постоянный резидент Сингапура (без GST)",
+            "kaz": "Сингапур тұрақты тұрғыны (GST-сіз)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-music"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 40100,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "International Student (ASEAN, MOE TG subsidised, incl. 9% GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Иностранный студент (АСЕАН, с грантом MOE TG, вкл. 9% GST)",
+            "kaz": "Шетелдік студент (АСЕАН, MOE TG грантымен, 9% GST қоса)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-music"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 56850,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "International Student (Other, MOE TG subsidised, incl. 9% GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Иностранный студент (прочие страны, с грантом MOE TG, вкл. 9% GST)",
+            "kaz": "Шетелдік студент (басқа елдер, MOE TG грантымен, 9% GST қоса)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-music"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 147850,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "Non-subsidised (no MOE Tuition Grant, incl. 9% GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Без субсидии (без гранта MOE TG, вкл. 9% GST)",
+            "kaz": "Субсидиясыз (MOE TG грантынсыз, 9% GST қоса)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-music"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 9200,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "Singapore Citizen (excl. GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Гражданин Сингапура (без GST)",
+            "kaz": "Сингапур азаматы (GST-сіз)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-pharmacy"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 12900,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "Singapore Permanent Resident (excl. GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Постоянный резидент Сингапура (без GST)",
+            "kaz": "Сингапур тұрақты тұрғыны (GST-сіз)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-pharmacy"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 20100,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "International Student (ASEAN, MOE TG subsidised, incl. 9% GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Иностранный студент (АСЕАН, с грантом MOE TG, вкл. 9% GST)",
+            "kaz": "Шетелдік студент (АСЕАН, MOE TG грантымен, 9% GST қоса)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-pharmacy"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 23650,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "International Student (Other, MOE TG subsidised, incl. 9% GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Иностранный студент (прочие страны, с грантом MOE TG, вкл. 9% GST)",
+            "kaz": "Шетелдік студент (басқа елдер, MOE TG грантымен, 9% GST қоса)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-pharmacy"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        },
+        {
+          "basis": "tuition",
+          "amount": 43050,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic Year 2026/2027",
+          "source_year": "2026/2027",
+          "fee_category": {
+            "code": null,
+            "label": "Non-subsidised (no MOE Tuition Grant, incl. 9% GST)"
+          },
+          "fee_category_translations": {
+            "rus": "Без субсидии (без гранта MOE TG, вкл. 9% GST)",
+            "kaz": "Субсидиясыз (MOE TG грантынсыз, 9% GST қоса)"
+          },
+          "exclusions": [
+            "living",
+            "one_time_fees"
+          ],
+          "study_modes": [
+            "on-campus"
+          ],
+          "option_ids": [
+            "nus-ug-pharmacy"
+          ],
+          "period_label_translations": {
+            "rus": "2026/2027 учебный год",
+            "kaz": "2026/2027 оқу жылы"
+          }
+        }
+      ],
+      "conditions": [
+        "Tuition fees follow a cohort-based system and remain fixed throughout candidature.",
+        "Accepting the MOE Tuition Grant entails a 3-year Singapore work bond for SPR and international students (4–6 year MOH bond for Medicine and Dentistry).",
+        "Rates shown are for AY2026/2027 new students; AY2027/2028 tuition schedules are published separately by NUS Registrar."
+      ],
+      "conditions_translations": {
+        "rus": [
+          "Плата за обучение фиксируется по когорте на весь срок обучения.",
+          "Принятие гранта MOE Tuition Grant накладывает обязательство отработки в Сингапуре: 3 года (или 4–6 лет по линии Минздрава для медицины и стоматологии).",
+          "Указаны ставки для нового набора AY2026/2027; тарифы на AY2027/2028 публикуются Регистратурой НУС дополнительно."
+        ],
+        "kaz": [
+          "Оқу ақысы түскен когорта үшін бүкіл оқу мерзіміне бекітіледі.",
+          "MOE Tuition Grant алу Сингапурда 3 жыл (медицина мен стоматология үшін ДСМ жүйесінде 4–6 жыл) жұмыс істеу міндеттемесін жүктейді.",
+          "Көрсетілген мөлшерлемелер AY2026/2027 қабылдауына арналған; AY2027/2028 тарифтері NUS Тіркеу кеңсесімен бөлек жарияланады."
+        ]
+      }
+    },
+    {
+      "id": "nus-fact-ug-msf",
+      "topic": "costs",
+      "scope": {
+        "option_ids": [],
+        "route_ids": [
+          "nus-route-ug-international",
+          "nus-route-ug-local",
+          "nus-route-ug-transfer"
+        ],
+        "levels": [
+          "undergraduate"
+        ],
+        "applicant_categories": [
+          "first_year",
+          "transfer"
+        ],
+        "applicant_categories_translations": {
+          "rus": [
+            "Первокурсники",
+            "Перевод"
+          ],
+          "kaz": [
+            "Бірінші курс",
+            "Ауысу"
+          ]
+        },
+        "cycle": "AY2026/2027",
+        "cycle_translations": {
+          "rus": "2026/2027 учебный год",
+          "kaz": "2026/2027 оқу жылы"
+        },
+        "fee_status": [],
+        "additional_dimensions": {}
+      },
+      "publication_status": "published",
+      "review_status": "verified",
+      "checked_at": "2026-12-04",
+      "period": "Academic Year 2026/2027 (per semester)",
+      "period_translations": {
+        "rus": "2026/2027 учебный год (за семестр)",
+        "kaz": "2026/2027 оқу жылы (семестр сайын)"
+      },
+      "source_ids": [
+        "nus-src-ug-msf-pdf"
+      ],
+      "summary": {
+        "eng": "Mandatory Miscellaneous Student Fees for AY2026/2027 (per semester, incl. 9% GST, in SGD): Student Services Fee (SSF) is S$112.50 full-time / S$52.50 part-time for lab-based programmes, or S$95.00 full-time for non-lab-based programmes. Health Service Fee (HSF) is S$67.50 per semester for local students and S$160.00 per semester for international students.",
+        "rus": "Обязательные студенческие сборы (Miscellaneous Student Fees) на 2026/2027 год за семестр (вкл. 9% GST, в SGD): Student Services Fee (SSF) — 112,50 S$ (очно) / 52,50 S$ (заочно) для лабораторных программ или 95,00 S$ (очно) для нелабораторных; Health Service Fee (HSF) — 67,50 S$ для местных и 160,00 S$ для иностранных студентов.",
+        "kaz": "2026/2027 оқу жылына арналған міндетті студенттік алымдар (семестр сайын, 9% GST қоса, SGD): Student Services Fee (SSF) зертханалық бағдарламалар үшін толық оқуда 112,50 S$ / ішінара оқуда 52,50 S$, зертханалық емес бағдарламаларда 95,00 S$; Health Service Fee (HSF) жергілікті студенттерге 67,50 S$, шетелдік студенттерге 160,00 S$."
+      },
+      "value": {
+        "currency": "SGD",
+        "period": "AY2026/2027, per semester, incl. 9% GST",
+        "ssf_lab_full_time": 112.5,
+        "ssf_lab_part_time": 52.5,
+        "ssf_non_lab_full_time": 95.0,
+        "hsf_local": 67.5,
+        "hsf_international": 160.0
+      }
+    },
+    {
+      "id": "nus-fact-ug-living-costs",
+      "topic": "costs",
+      "scope": {
+        "option_ids": [],
+        "route_ids": [
+          "nus-route-ug-international",
+          "nus-route-ug-local",
+          "nus-route-ug-transfer"
+        ],
+        "levels": [
+          "undergraduate"
+        ],
+        "applicant_categories": [
+          "first_year",
+          "transfer"
+        ],
+        "applicant_categories_translations": {
+          "rus": [
+            "Первокурсники",
+            "Перевод"
+          ],
+          "kaz": [
+            "Бірінші курс",
+            "Ауысу"
+          ]
+        },
+        "cycle": null,
+        "fee_status": [],
+        "additional_dimensions": {}
+      },
+      "publication_status": "published_with_limits",
+      "review_status": "verified_with_limits",
+      "checked_at": "2026-12-04",
+      "period": "Academic year (excluding vacation)",
+      "period_translations": {
+        "rus": "Учебный год (без учёта каникул)",
+        "kaz": "Оқу жылы (демалыссыз)"
+      },
+      "source_ids": [
+        "nus-src-living-costs",
+        "nus-src-hostel-rates"
+      ],
+      "summary": {
+        "eng": "Estimated living expenses per academic year (excluding vacation) in SGD: meals S$2,600, personal S$2,200, transport S$800, books/supplies S$400 (S$6,000 excluding housing). On-campus accommodation adds S$4,000–S$10,290 (total S$10,000–S$16,290/yr); Sem 1 is 18 weeks and Sem 2 is 17 weeks, with compulsory meal plans at Halls, RCs, and NUSC. Off-campus housing is at market rate.",
+        "rus": "Оценка расходов на проживание за учебный год (без каникул, в SGD): питание — 2 600 S$, личные расходы — 2 200 S$, транспорт — 800 S$, книги — 400 S$ (итого 6 000 S$ без жилья). Общежитие на кампусе стоит 4 000–10 290 S$ (итого 10 000–16 290 S$/год); 1-й семестр — 18 недель, 2-й — 17 недель, в Halls, RC и NUSC обязателен план питания. Вне кампуса — по рыночным ценам.",
+        "kaz": "Оқу жылына (демалыссыз) болжамды тұру шығындары (SGD): тамақ — 2 600 S$, жеке шығындар — 2 200 S$, көлік — 800 S$, кітаптар — 400 S$ (тұрғын үйсіз 6 000 S$). Кампустағы жатақхана 4 000–10 290 S$ қосады (барлығы жылына 10 000–16 290 S$); 1-семестр 18 апта, 2-семестр 17 апта, Halls, RC және NUSC-та тамақтану жоспары міндетті. Кампустан тыс жалдау нарықтық бағамен."
+      },
+      "value": {
+        "currency": "SGD",
+        "period": "Average Expense per Academic Year (excluding vacation)",
+        "meals": 2600,
+        "personal_expenses": 2200,
+        "transportation": 800,
+        "books_supplies": 400,
+        "total_excluding_accommodation": 6000,
+        "on_campus_accommodation_min": 4000,
+        "on_campus_accommodation_max": 10290,
+        "total_with_on_campus_accommodation_min": 10000,
+        "total_with_on_campus_accommodation_max": 16290,
+        "hostel_note": "Sem 1 = 18 weeks, Sem 2 = 17 weeks. Halls, RCs, and NUSC require meal plans. Off-campus accommodation is at market rate."
+      },
+      "quotes": [
+        {
+          "basis": "living",
+          "amount": 10000,
+          "amount_max": 16290,
+          "currency": "SGD",
+          "billing_period": "academic_year",
+          "period_label": "Academic year (excluding vacation)",
+          "period_label_translations": {
+            "rus": "Учебный год (без учёта каникул)",
+            "kaz": "Оқу жылы (демалыссыз)"
+          }
+        }
+      ]
+    },
+    {
+      "id": "nus-fact-ug-funding",
+      "topic": "funding",
+      "scope": {
+        "option_ids": [],
+        "route_ids": [
+          "nus-route-ug-international",
+          "nus-route-ug-local",
+          "nus-route-ug-transfer"
+        ],
+        "levels": [
+          "undergraduate"
+        ],
+        "applicant_categories": [
+          "first_year",
+          "transfer"
+        ],
+        "applicant_categories_translations": {
+          "rus": [
+            "Первокурсники",
+            "Перевод"
+          ],
+          "kaz": [
+            "Бірінші курс",
+            "Ауысу"
+          ]
+        },
+        "cycle": "AY2026/2027",
+        "cycle_translations": {
+          "rus": "2026/2027 учебный год",
+          "kaz": "2026/2027 оқу жылы"
+        },
+        "fee_status": [],
+        "additional_dimensions": {}
+      },
+      "publication_status": "published",
+      "review_status": "verified",
+      "checked_at": "2026-12-04",
+      "period": "AY2026/2027 and standing policy",
+      "period_translations": {
+        "rus": "2026/2027 учебный год и действующие правила",
+        "kaz": "2026/2027 оқу жылы және қолданыстағы ережелер"
+      },
+      "source_ids": [
+        "nus-src-financial-aid-ug",
+        "nus-src-financial-aid-application",
+        "nus-src-undergraduate-fees"
+      ],
+      "summary": {
+        "eng": "Financial aid depends on Tuition Grant status and applicant category. For international students with the MOE Tuition Grant, the Higher Education Student Loan (HESL) Base Provision may cover up to 45% of subsidised tuition regardless of financial need. International students with monthly household PCI up to S$1,875 may also qualify for need-based aid, including a living allowance loan up to S$4,100 per year. International students offered admission without the Tuition Grant or who reject it are not eligible for NUS financial aid or NUS/MOE scholarships. Singapore Citizens and Permanent Residents have a separate PCI threshold of S$3,500; check NUS for scheme details.",
+        "rus": "Финансовая помощь зависит от MOE Tuition Grant и категории абитуриента. Для иностранных студентов с этим грантом базовый займ HESL может покрыть до 45% субсидированной платы независимо от дохода. Иностранные студенты с PCI семьи до S$1 875 в месяц также могут претендовать на помощь по нуждаемости, включая займ на проживание до S$4 100 в год. Иностранные студенты, которым не предложили Tuition Grant или которые от него отказались, не могут получить финансовую помощь и стипендии NUS/MOE. Для граждан и постоянных жителей Сингапура действует отдельный порог PCI — S$3 500; условия схем уточняйте у NUS.",
+        "kaz": "Қаржылық көмек Tuition Grant мәртебесі мен талапкер санатына байланысты. MOE Tuition Grant алған шетелдік студенттер үшін HESL негізгі қарызы субсидияланған оқу ақысының 45%-на дейін жабуы мүмкін; бұл үшін табысқа қарай іріктеу қолданылмайды. Отбасының айлық PCI көрсеткіші S$1 875-ке дейінгі шетелдік студенттер тұрғын үйге жылына S$4 100-ге дейінгі қарызды қоса алғанда, мұқтаждыққа негізделген көмекке де үміткер бола алады. Tuition Grant ұсынылмаған немесе одан бас тартқан шетелдік студенттер NUS/MOE қаржылық көмегі мен шәкіртақыларына құқылы емес. Сингапур азаматтары мен тұрақты тұрғындары үшін PCI шегі бөлек — S$3 500; бағдарламалардың толық шарттарын NUS-тен қараңыз."
+      },
+      "international_need": "International students offered the MOE Tuition Grant may apply for the non-means-tested HESL Base Provision (up to 45% of subsidised tuition). Need-based support, including the HESL Living Allowance, depends on financial-aid eligibility (monthly household PCI up to S$1,875). International students offered admission without a Tuition Grant or who reject it cannot receive NUS financial aid or NUS/MOE scholarships.",
+      "international_need_translations": {
+        "rus": "Иностранные студенты, которым предложили MOE Tuition Grant и которые его приняли, могут получить базовый займ HESL (до 45% субсидированной платы; он не зависит от дохода). Другая помощь по нуждаемости, включая займ на проживание HESL, требует соответствия условиям финансовой помощи (PCI семьи до S$1 875 в месяц). Иностранные студенты без Tuition Grant не могут получить финансовую помощь и стипендии NUS/MOE.",
+        "kaz": "MOE Tuition Grant ұсынылып, оны қабылдаған шетелдік студенттер HESL негізгі қарызын (субсидияланған оқу ақысының 45%-на дейін) табысқа қарай іріктеусіз ала алады. HESL тұрғын үй қарызы сияқты мұқтаждыққа негізделген көмек қаржылық көмек шарттарына (отбасының айлық PCI көрсеткіші S$1 875-ке дейін) тәуелді. Tuition Grant ұсынылмаған немесе одан бас тартқан шетелдік студенттер NUS/MOE қаржылық көмегі мен шәкіртақыларына құқылы емес."
+      },
+      "funding_program": "MOE Tuition Grant, HESL & NUS Financial Aid",
+      "funding_program_translations": {
+        "rus": "MOE Tuition Grant, HESL и финансовая помощь НУС",
+        "kaz": "MOE Tuition Grant, HESL және NUS қаржылық көмегі"
+      },
+      "availability": "Separate application after admission submission (priority date 15 April)",
+      "eligibility_note": "Must be offered and not reject MOE Tuition Grant (3-year work bond; 4–6 years for Medicine/Dentistry). SC/SPR PCI <= S$3,500/mo; International PCI <= S$1,875/mo.",
+      "eligibility_note_translations": {
+        "rus": "Требуется наличие и принятие MOE Tuition Grant (отработка 3 года; 4–6 лет для медицины/стоматологии). Лимит дохода PCI: <= 3 500 S$/мес для SC/SPR; <= 1 875 S$/мес для иностранцев.",
+        "kaz": "MOE Tuition Grant ұсынылып, одан бас тартпау шарт (3 жыл жұмыс өтеу; медицина/стоматологияда 4–6 жыл). PCI шегі: SC/SPR <= 3 500 S$/ай; шетелдіктер <= 1 875 S$/ай."
+      }
+    },
+    {
+      "id": "nus-fact-intl-offer-enrollment",
+      "topic": "offer_enrollment",
+      "scope": {
+        "option_ids": [],
+        "route_ids": [
+          "nus-route-ug-international"
+        ],
+        "levels": [
+          "undergraduate"
+        ],
+        "applicant_categories": [
+          "first_year"
+        ],
+        "applicant_categories_translations": {
+          "rus": [
+            "Первокурсники"
+          ],
+          "kaz": [
+            "Бірінші курс"
+          ]
+        },
+        "cycle": "AY2027/2028",
+        "cycle_translations": {
+          "rus": "2027/2028 учебный год",
+          "kaz": "2027/2028 оқу жылы"
+        },
+        "fee_status": [],
+        "additional_dimensions": {}
+      },
+      "publication_status": "published_with_limits",
+      "review_status": "verified_with_limits",
+      "checked_at": "2026-12-04",
+      "period": "AY2027/2028",
+      "period_translations": {
+        "rus": "2027/2028 учебный год",
+        "kaz": "2027/2028 оқу жылы"
+      },
+      "source_ids": [
+        "nus-src-important-dates",
+        "nus-src-intl-admission-requirements",
+        "nus-src-undergraduate-fees"
+      ],
+      "summary": {
+        "eng": "Most IB Diploma applicants receive outcomes by the 3rd week of May 2027 (May 2027 IB exam takers by the 3rd week of July 2027); other international applicants typically receive outcomes online between mid-May and end-July 2027. Final 2027 results must be uploaded within 3 days of release. Taking an MOE Tuition Grant carries a 3-year Singapore work bond (4–6 year MOH bond for Medicine/Dentistry).",
+        "rus": "Большинство поступающих с IB Diploma получают решение к 3-й неделе мая 2027 (сдающие IB в мае 2027 — к 3-й неделе июля 2027), остальные международные кандидаты — онлайн с середины мая до конца июля 2027. Итоговые результаты 2027 года нужно подать в течение 3 дней после публикации. Принятие MOE Tuition Grant влечёт 3-летнюю отработку в Сингапуре (4–6 лет для медицины/стоматологии).",
+        "kaz": "IB Diploma үміткерлерінің көбі жауапты 2027 жылғы мамырдың 3-аптасында (мамыр емтиханын тапсырушылар 2027 шілденің 3-аптасында), ал өзге халықаралық үміткерлер мамыр ортасынан шілде соңына дейін онлайн алады. 2027 жылғы қорытынды нәтижелер шыққан соң 3 күн ішінде жүктелуі тиіс. MOE Tuition Grant алу Сингапурда 3 жыл (медицина/стоматологияда 4–6 жыл) жұмыс міндеттемесін жүктейді."
+      }
+    },
+    {
+      "id": "nus-fact-local-eligibility",
+      "topic": "eligibility",
+      "scope": {
+        "option_ids": [],
+        "route_ids": [
+          "nus-route-ug-local"
+        ],
+        "levels": [
+          "undergraduate"
+        ],
+        "applicant_categories": [
+          "first_year"
+        ],
+        "applicant_categories_translations": {
+          "rus": [
+            "Первокурсники"
+          ],
+          "kaz": [
+            "Бірінші курс"
+          ]
+        },
+        "cycle": "AY2027/2028",
+        "cycle_translations": {
+          "rus": "2027/2028 учебный год",
+          "kaz": "2027/2028 оқу жылы"
+        },
+        "fee_status": [],
+        "additional_dimensions": {}
+      },
+      "publication_status": "partially_published",
+      "review_status": "verified_with_limits",
+      "checked_at": "2026-12-04",
+      "period": "AY2027/2028",
+      "period_translations": {
+        "rus": "2027/2028 учебный год",
+        "kaz": "2027/2028 оқу жылы"
+      },
+      "source_ids": [
+        "nus-src-important-dates",
+        "nus-src-intl-admission-requirements"
+      ],
+      "summary": {
+        "eng": "This route serves applicants presenting Singapore qualifications: NUS High School Diploma, Polytechnic Diploma from Singapore, and Singapore-Cambridge GCE A-Level. Singapore Citizens and Permanent Residents (SC/SPR) must fulfil the Mother Tongue Language (MTL) requirement. Check the respective NUS OAM qualification pages for subject and grade requirements.",
+        "rus": "Маршрут предназначен для местных квалификаций Сингапура: диплома NUS High School, диплома сингапурского политехникума и Singapore-Cambridge GCE A-Level. Граждане и PR Сингапура (SC/SPR) должны выполнить требование по родному языку (MTL). Подробные требования по предметам и оценкам смотрите на соответствующих страницах OAM.",
+        "kaz": "Бұл бағыт Сингапур біліктіліктеріне арналған: NUS High School дипломы, Сингапур политехникалық дипломы және Singapore-Cambridge GCE A-Level. SC/SPR үміткерлері ана тілі (MTL) талабын орындауы тиіс. Толық пән мен баға талаптарын NUS OAM беттерінен қараңыз."
+      }
+    },
+    {
+      "id": "nus-fact-local-windows",
+      "topic": "application_windows",
+      "scope": {
+        "option_ids": [],
+        "route_ids": [
+          "nus-route-ug-local"
+        ],
+        "levels": [
+          "undergraduate"
+        ],
+        "applicant_categories": [
+          "first_year"
+        ],
+        "applicant_categories_translations": {
+          "rus": [
+            "Первокурсники"
+          ],
+          "kaz": [
+            "Бірінші курс"
+          ]
+        },
+        "cycle": "AY2027/2028",
+        "cycle_translations": {
+          "rus": "2027/2028 учебный год",
+          "kaz": "2027/2028 оқу жылы"
+        },
+        "fee_status": [],
+        "additional_dimensions": {}
+      },
+      "publication_status": "published",
+      "review_status": "verified",
+      "checked_at": "2026-12-04",
+      "period": "AY2027/2028",
+      "period_translations": {
+        "rus": "2027/2028 учебный год",
+        "kaz": "2027/2028 оқу жылы"
+      },
+      "source_ids": [
+        "nus-src-important-dates"
+      ],
+      "summary": {
+        "eng": "AY2027/2028 local qualification windows: NUS High School Diploma runs 16 December 2026 to 4 January 2027; Polytechnic Diploma from Singapore runs 16 December 2026 to 3 February 2027; Singapore-Cambridge GCE A-Level runs 18 February 2027 (Late Afternoon) to 19 March 2027.",
+        "rus": "Окна приёма на 2027/2028 учебный год для местных квалификаций: NUS High School Diploma — 16 декабря 2026 – 4 января 2027; Polytechnic Diploma (Сингапур) — 16 декабря 2026 – 3 февраля 2027; Singapore-Cambridge GCE A-Level — 18 февраля 2027 (после полудня) – 19 марта 2027.",
+        "kaz": "2027/2028 оқу жылына жергілікті біліктіліктердің өтінім мерзімдері: NUS High School дипломы — 2026 ж. 16 желтоқсан – 2027 ж. 4 қаңтар; Сингапур политехникалық дипломы — 2026 ж. 16 желтоқсан – 2027 ж. 3 ақпан; Singapore-Cambridge GCE A-Level — 2027 ж. 18 ақпан (түстен кейін) – 19 наурыз."
+      },
+      "value": {
+        "cycle": "AY2027/2028",
+        "nus_high_school_diploma": "16 December 2026 to 4 January 2027",
+        "polytechnic_diploma_from_singapore": "16 December 2026 to 3 February 2027",
+        "singapore_cambridge_gce_a_level": "18 February 2027 (Late Afternoon) to 19 March 2027"
+      },
+      "windows": [
+        {
+          "name": "NUS High School Diploma",
+          "name_translations": {
+            "rus": "NUS High School Diploma",
+            "kaz": "NUS High School Diploma"
+          },
+          "event": "opens",
+          "date": "2026-12-16",
+          "cycle": "AY2027/2028",
+          "group": "events"
+        },
+        {
+          "name": "NUS High School Diploma",
+          "name_translations": {
+            "rus": "NUS High School Diploma",
+            "kaz": "NUS High School Diploma"
+          },
+          "event": "application",
+          "date": "2027-01-04",
+          "cycle": "AY2027/2028",
+          "group": "rounds"
+        },
+        {
+          "name": "Polytechnic Diploma from Singapore",
+          "name_translations": {
+            "rus": "Диплом политехникума Сингапура",
+            "kaz": "Сингапур политехникалық дипломы"
+          },
+          "event": "opens",
+          "date": "2026-12-16",
+          "cycle": "AY2027/2028",
+          "group": "events"
+        },
+        {
+          "name": "Polytechnic Diploma from Singapore",
+          "name_translations": {
+            "rus": "Диплом политехникума Сингапура",
+            "kaz": "Сингапур политехникалық дипломы"
+          },
+          "event": "application",
+          "date": "2027-02-03",
+          "cycle": "AY2027/2028",
+          "group": "rounds"
+        },
+        {
+          "name": "Singapore-Cambridge GCE A-Level",
+          "name_translations": {
+            "rus": "Singapore-Cambridge GCE A-Level",
+            "kaz": "Singapore-Cambridge GCE A-Level"
+          },
+          "event": "opens",
+          "date": "2027-02-18",
+          "time_text": "Late Afternoon",
+          "cycle": "AY2027/2028",
+          "group": "events"
+        },
+        {
+          "name": "Singapore-Cambridge GCE A-Level",
+          "name_translations": {
+            "rus": "Singapore-Cambridge GCE A-Level",
+            "kaz": "Singapore-Cambridge GCE A-Level"
+          },
+          "event": "application",
+          "date": "2027-03-19",
+          "cycle": "AY2027/2028",
+          "group": "rounds"
+        }
+      ]
+    },
+    {
+      "id": "nus-fact-transfer-eligibility",
+      "topic": "eligibility",
+      "scope": {
+        "option_ids": [],
+        "route_ids": [
+          "nus-route-ug-transfer"
+        ],
+        "levels": [
+          "undergraduate"
+        ],
+        "applicant_categories": [
+          "transfer"
+        ],
+        "applicant_categories_translations": {
+          "rus": [
+            "Перевод"
+          ],
+          "kaz": [
+            "Ауысу"
+          ]
+        },
+        "cycle": "AY2026/2027 Sem 2 & AY2027/2028 Sem 1",
+        "cycle_translations": {
+          "rus": "AY2026/2027 Sem 2 и AY2027/2028 Sem 1",
+          "kaz": "AY2026/2027 Sem 2 және AY2027/2028 Sem 1"
+        },
+        "fee_status": [],
+        "additional_dimensions": {}
+      },
+      "publication_status": "published",
+      "review_status": "verified",
+      "checked_at": "2026-12-04",
+      "period": "AY2026/2027 Sem 2 & AY2027/2028 Sem 1",
+      "period_translations": {
+        "rus": "AY2026/2027 Sem 2 и AY2027/2028 Sem 1",
+        "kaz": "AY2026/2027 Sem 2 және AY2027/2028 Sem 1"
+      },
+      "source_ids": [
+        "nus-src-important-dates",
+        "nus-src-intl-admission-requirements"
+      ],
+      "summary": {
+        "eng": "Transfer windows serve current Singapore Autonomous University (AU) undergraduates, current overseas university SC/SPR (Sem 2 & Sem 1), and former undergraduates or university graduates who are SC/SPR (Sem 1 only). Foreign applicants currently or previously at a university cannot transfer credits directly to accelerate studies and apply via International Qualifications for holistic review.",
+        "rus": "Трансферные окна открыты для текущих студентов автономных вузов Сингапура (AU), граждан/PR Сингапура (SC/SPR) из зарубежных вузов (Sem 2 и Sem 1), а также бывших студентов и выпускников вузов категории SC/SPR (только Sem 1). Иностранные студенты вузов не получают прямого перезачёта кредитов и подаются через International Qualifications на целостную оценку.",
+        "kaz": "Ауысу мерзімдері Сингапурдың автономды университеттерінің (AU) студенттеріне, шетелдік ЖОО-да оқитын SC/SPR-ға (Sem 2 және Sem 1) және бұрынғы студенттер не ЖОО түлектері SC/SPR санатына (тек Sem 1) арналған. Шетелдік ЖОО студенттеріне тікелей кредит аудару берілмейді — олар International Qualifications арқылы өтінім береді."
+      }
+    },
+    {
+      "id": "nus-fact-transfer-windows",
+      "topic": "application_windows",
+      "scope": {
+        "option_ids": [],
+        "route_ids": [
+          "nus-route-ug-transfer"
+        ],
+        "levels": [
+          "undergraduate"
+        ],
+        "applicant_categories": [
+          "transfer"
+        ],
+        "applicant_categories_translations": {
+          "rus": [
+            "Перевод"
+          ],
+          "kaz": [
+            "Ауысу"
+          ]
+        },
+        "cycle": "AY2026/2027 Sem 2 & AY2027/2028 Sem 1",
+        "cycle_translations": {
+          "rus": "AY2026/2027 Sem 2 и AY2027/2028 Sem 1",
+          "kaz": "AY2026/2027 Sem 2 және AY2027/2028 Sem 1"
+        },
+        "fee_status": [],
+        "additional_dimensions": {}
+      },
+      "publication_status": "published",
+      "review_status": "verified",
+      "checked_at": "2026-12-04",
+      "period": "AY2026/2027 Sem 2 & AY2027/2028 Sem 1",
+      "period_translations": {
+        "rus": "AY2026/2027 Sem 2 и AY2027/2028 Sem 1",
+        "kaz": "AY2026/2027 Sem 2 және AY2027/2028 Sem 1"
+      },
+      "source_ids": [
+        "nus-src-important-dates"
+      ],
+      "summary": {
+        "eng": "Transfer windows: AY2026/2027 Semester 2 (current AU undergraduates; current overseas university SC/SPR) runs 27 October 2026 (10:00 SGT) to 10 November 2026, with outcomes by December. AY2027/2028 Semester 1 (adding former undergraduates SC/SPR and university graduates SC/SPR) runs 2 February 2027 to 14 February 2027, with outcomes by June.",
+        "rus": "Окна перевода: AY2026/2027 Semester 2 (текущие студенты AU; SC/SPR в зарубежных вузах) — с 27 октября 2026 (10:00 SGT) по 10 ноября 2026 (решение к декабрю); AY2027/2028 Semester 1 (включая бывших студентов и выпускников вузов SC/SPR) — с 2 по 14 февраля 2027 (решение к июню).",
+        "kaz": "Ауысу мерзімдері: AY2026/2027 Semester 2 (қазіргі AU студенттері; шетелдік ЖОО-дағы SC/SPR) — 2026 ж. 27 қазан (10:00 SGT) – 10 қараша (нәтиже желтоқсанға дейін); AY2027/2028 Semester 1 (бұрынғы студенттер мен ЖОО түлектері SC/SPR қоса) — 2027 ж. 2–14 ақпан (нәтиже маусымға дейін)."
+      },
+      "value": {
+        "past_cycle": "AY2026/2027 Semester 2",
+        "past_window": "27 October 2026 (10am SGT) to 10 November 2026; outcome by December",
+        "future_cycle": "AY2027/2028 Semester 1",
+        "future_window": "2 February 2027 to 14 February 2027; outcome by June"
+      },
+      "windows": [
+        {
+          "name": "AY2026/2027 Semester 2",
+          "name_translations": {
+            "rus": "AY2026/2027 Семестр 2",
+            "kaz": "AY2026/2027 2-семестр"
+          },
+          "event": "opens",
+          "date": "2026-10-27",
+          "time": "10:00",
+          "timezone": "Asia/Singapore",
+          "timezone_label": "SGT",
+          "cycle": "AY2026/2027 Semester 2",
+          "group": "events",
+          "past_cycle": true
+        },
+        {
+          "name": "AY2026/2027 Semester 2",
+          "name_translations": {
+            "rus": "AY2026/2027 Семестр 2",
+            "kaz": "AY2026/2027 2-семестр"
+          },
+          "event": "application",
+          "date": "2026-11-10",
+          "cycle": "AY2026/2027 Semester 2",
+          "group": "rounds",
+          "past_cycle": true
+        },
+        {
+          "name": "AY2027/2028 Semester 1",
+          "name_translations": {
+            "rus": "AY2027/2028 Семестр 1",
+            "kaz": "AY2027/2028 1-семестр"
+          },
+          "event": "opens",
+          "date": "2027-02-02",
+          "cycle": "AY2027/2028 Semester 1",
+          "group": "events"
+        },
+        {
+          "name": "AY2027/2028 Semester 1",
+          "name_translations": {
+            "rus": "AY2027/2028 Семестр 1",
+            "kaz": "AY2027/2028 1-семестр"
+          },
+          "event": "application",
+          "date": "2027-02-14",
+          "cycle": "AY2027/2028 Semester 1",
+          "group": "rounds"
+        }
+      ]
+    },
+    {
+      "id": "nus-fact-transfer-offer",
+      "topic": "offer_enrollment",
+      "scope": {
+        "option_ids": [],
+        "route_ids": [
+          "nus-route-ug-transfer"
+        ],
+        "levels": [
+          "undergraduate"
+        ],
+        "applicant_categories": [
+          "transfer"
+        ],
+        "applicant_categories_translations": {
+          "rus": [
+            "Перевод"
+          ],
+          "kaz": [
+            "Ауысу"
+          ]
+        },
+        "cycle": "AY2026/2027 Sem 2 & AY2027/2028 Sem 1",
+        "cycle_translations": {
+          "rus": "AY2026/2027 Sem 2 и AY2027/2028 Sem 1",
+          "kaz": "AY2026/2027 Sem 2 және AY2027/2028 Sem 1"
+        },
+        "fee_status": [],
+        "additional_dimensions": {}
+      },
+      "publication_status": "published_with_limits",
+      "review_status": "verified_with_limits",
+      "checked_at": "2026-12-04",
+      "period": "AY2026/2027 Sem 2 & AY2027/2028 Sem 1",
+      "period_translations": {
+        "rus": "AY2026/2027 Sem 2 и AY2027/2028 Sem 1",
+        "kaz": "AY2026/2027 Sem 2 және AY2027/2028 Sem 1"
+      },
+      "source_ids": [
+        "nus-src-important-dates",
+        "nus-src-intl-admission-requirements"
+      ],
+      "summary": {
+        "eng": "Transfer outcomes are released by December for AY2026/2027 Semester 2 and by June for AY2027/2028 Semester 1. Foreign university students applying through International Qualifications receive no direct credit transfer to accelerate degree completion.",
+        "rus": "Решения по переводу выходят к декабрю для AY2026/2027 Semester 2 и к июню для AY2027/2028 Semester 1. Иностранным студентам вузов при поступлении через International Qualifications прямой перезачёт кредитов для ускорения обучения не предоставляется.",
+        "kaz": "Ауысу шешімдері AY2026/2027 Semester 2 үшін желтоқсанға дейін, ал AY2027/2028 Semester 1 үшін маусымға дейін жарияланады. International Qualifications арқылы тапсырған шетелдік ЖОО студенттеріне оқуды жеделдету үшін кредиттер тікелей аударылмайды."
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "id": "nus-unk-admission-statistics",
+      "reason": {
+        "eng": "An institution-wide undergraduate acceptance rate and programme-level admitted-grade profiles are not included here.",
+        "rus": "Общеуниверситетский процент зачисления на бакалавриат и профили оценок зачисленных по программам здесь не приведены.",
+        "kaz": "Бакалавриатқа жалпы университеттік қабылдау пайызы мен бағдарламалар бойынша қабылданғандардың баға бейіндері мұнда берілмеген."
+      },
+      "official_next_step": {
+        "eng": "Check the NUS Office of Admissions pages (https://www.nus.edu.sg/oam).",
+        "rus": "Проверьте страницы приёмной комиссии НУС (https://www.nus.edu.sg/oam).",
+        "kaz": "NUS қабылдау кеңсесінің беттерін қараңыз (https://www.nus.edu.sg/oam)."
+      },
+      "scope": {
+        "option_ids": [],
+        "route_ids": [
+          "nus-route-ug-international",
+          "nus-route-ug-local",
+          "nus-route-ug-transfer"
+        ],
+        "levels": [
+          "undergraduate"
+        ],
+        "applicant_categories": [],
+        "cycle": null,
+        "fee_status": [],
+        "additional_dimensions": {}
+      },
+      "source_ids": [
+        "nus-src-intl-admission-requirements"
+      ],
+      "checked_at": "2026-12-04",
+      "publication_status": "not_found",
+      "review_status": "verified"
+    },
+    {
+      "id": "nus-unk-graduate-admissions",
+      "reason": {
+        "eng": "Master's, doctoral, and professional postgraduate programmes, application routes, entry requirements, deadlines, and tuition fees are not yet included for NUS.",
+        "rus": "Программы магистратуры, докторантуры (PhD) и послевузовского профессионального образования, их маршруты поступления, требования, дедлайны и стоимость обучения в НУС пока не добавлены.",
+        "kaz": "NUS магистратурасы, докторантурасы (PhD) және кәсіби жоғары оқу орнынан кейінгі бағдарламалары, қабылдау бағыттары, талаптары, мерзімдері және оқу ақысы әлі енгізілмеген."
+      },
+      "official_next_step": {
+        "eng": "Check NUS Graduate School (https://nusgs.nus.edu.sg/) and NUS Registrar graduate fee schedules.",
+        "rus": "Проверьте портал NUS Graduate School (https://nusgs.nus.edu.sg/) и раздел тарифов магистратуры и докторантуры Регистратуры НУС.",
+        "kaz": "NUS Graduate School (https://nusgs.nus.edu.sg/) порталын және NUS Тіркеу кеңсесінің жоғары оқу орнынан кейінгі оқу ақысы бөлімін тексеріңіз."
+      },
+      "scope": {
+        "option_ids": [],
+        "route_ids": [],
+        "levels": [
+          "masters",
+          "doctoral",
+          "professional"
+        ],
+        "applicant_categories": [],
+        "cycle": null,
+        "fee_status": [],
+        "additional_dimensions": {}
+      },
+      "source_ids": [],
+      "checked_at": "2026-12-04",
+      "publication_status": "unknown",
+      "review_status": "not_recorded"
+    },
+    {
+      "id": "nus-unk-ug-program-details",
+      "reason": {
+        "eng": "Exact degree awards, durations, detailed subject prerequisites, and interview requirements differ by programme and are not listed individually here. Common-admission programmes also have preferred-major choices; the overview explains these where relevant.",
+        "rus": "Точные названия степеней, длительность, подробные предметные требования и условия интервью различаются по программам и здесь не перечислены отдельно. В программах с общим конкурсом также есть выбор предпочтительного major; это поясняется в описаниях соответствующих программ.",
+        "kaz": "Дәреже атаулары, оқу ұзақтығы, пәндік пререквизиттер мен сұхбат талаптары бағдарламаға қарай өзгереді және мұнда жеке берілмеген. Ортақ қабылдау бағдарламаларында басым major таңдау керек; бұл тиісті бағдарлама сипаттамасында түсіндіріледі."
+      },
+      "official_next_step": {
+        "eng": "Check NUS Office of Admissions programme prerequisites and individual faculty websites on https://www.nus.edu.sg/oam.",
+        "rus": "Уточните пререквизиты и учебные планы конкретной программы на сайте приёмной комиссии НУС (https://www.nus.edu.sg/oam).",
+        "kaz": "Нақты бағдарламаның пререквизиттері мен оқу жоспарын NUS қабылдау кеңсесінің сайтынан тексеріңіз (https://www.nus.edu.sg/oam)."
+      },
+      "scope": {
+        "option_ids": [],
+        "route_ids": [
+          "nus-route-ug-international",
+          "nus-route-ug-local",
+          "nus-route-ug-transfer"
+        ],
+        "levels": [
+          "undergraduate"
+        ],
+        "applicant_categories": [],
+        "cycle": null,
+        "fee_status": [],
+        "additional_dimensions": {}
+      },
+      "source_ids": [
+        "nus-src-ug-tuition-pdf"
+      ],
+      "checked_at": "2026-12-04",
+      "publication_status": "unknown",
+      "review_status": "not_recorded"
+    },
+    {
+      "id": "nus-unk-application-fee-and-checklist",
+      "reason": {
+        "eng": "The full list of supporting documents, the offer-acceptance deadline, and the enrolment deposit are not covered here.",
+        "rus": "Здесь не приведены полный список документов, срок принятия предложения о зачислении и депозит при зачислении.",
+        "kaz": "Мұнда құжаттардың толық тізімі, оқуға қабылдау ұсынысын қабылдау мерзімі және тіркелу депозиті қамтылмаған."
+      },
+      "official_next_step": {
+        "eng": "Check the NUS OAM International Qualifications admission requirements and application guides (https://www.nus.edu.sg/oam/admissions/international-qualifications-for-foreigners/admission-requirements).",
+        "rus": "Проверьте руководства по подаче документов и зачислению на странице приёмной комиссии НУС (https://www.nus.edu.sg/oam/admissions/international-qualifications-for-foreigners/admission-requirements).",
+        "kaz": "Құжат тапсыру және оқуға қабылдану жөніндегі толық нұсқаулықты NUS OAM бетінен тексеріңіз (https://www.nus.edu.sg/oam/admissions/international-qualifications-for-foreigners/admission-requirements)."
+      },
+      "scope": {
+        "option_ids": [],
+        "route_ids": [
+          "nus-route-ug-international",
+          "nus-route-ug-local",
+          "nus-route-ug-transfer"
+        ],
+        "levels": [
+          "undergraduate"
+        ],
+        "applicant_categories": [],
+        "cycle": null,
+        "fee_status": [],
+        "additional_dimensions": {}
+      },
+      "source_ids": [
+        "nus-src-intl-admission-requirements"
+      ],
+      "checked_at": "2026-12-04",
+      "publication_status": "unknown",
+      "review_status": "not_recorded"
+    },
+    {
+      "id": "nus-unk-local-and-transfer-academic-rules",
+      "reason": {
+        "eng": "Detailed subject and grade rules for Singapore-Cambridge GCE A-Level (GP/PW), Singapore Polytechnic Diplomas, NUS High School Diploma, and Transfer GPA assessment are not yet listed here.",
+        "rus": "Подробные требования к предметам и оценкам для Singapore-Cambridge GCE A-Level (GP/PW), дипломов политехникумов Сингапура, NUS High School и GPA при переводе пока не включены.",
+        "kaz": "Singapore-Cambridge GCE A-Level (GP/PW), Сингапур политехникалық дипломдары, NUS High School және ауысу кезіндегі GPA талаптарының егжей-тегжейлі ережелері әлі енгізілмеген."
+      },
+      "official_next_step": {
+        "eng": "Check the Singapore A-Level, Polytechnic, NUS High, and Transfer sections on NUS OAM (https://www.nus.edu.sg/oam/admissions/important-dates).",
+        "rus": "Проверьте разделы для местных квалификаций и перевода на сайте приёмной комиссии НУС (https://www.nus.edu.sg/oam/admissions/important-dates).",
+        "kaz": "Жергілікті біліктіліктер мен ауысу бөлімдерін NUS OAM сайтынан қараңыз (https://www.nus.edu.sg/oam/admissions/important-dates)."
+      },
+      "scope": {
+        "option_ids": [],
+        "route_ids": [
+          "nus-route-ug-local",
+          "nus-route-ug-transfer"
+        ],
+        "levels": [
+          "undergraduate"
+        ],
+        "applicant_categories": [],
+        "cycle": null,
+        "fee_status": [],
+        "additional_dimensions": {}
+      },
+      "source_ids": [
+        "nus-src-important-dates"
+      ],
+      "checked_at": "2026-12-04",
+      "publication_status": "unknown",
+      "review_status": "not_recorded"
+    },
+    {
+      "id": "nus-unk-ay2027-tuition-and-merit-scholarships",
+      "reason": {
+        "eng": "AY2027/2028 undergraduate tuition schedules and merit scholarship terms/deadlines (such as ASEAN Undergraduate Scholarship and Science & Technology Scholarship) are not yet included; AY2026/2027 cohort tuition rates are shown for reference.",
+        "rus": "Тарифы обучения на 2027/2028 год, а также условия и дедлайны академических стипендий (например, ASEAN и Science & Technology) пока не добавлены; для ориентира указаны ставки набора 2026/2027 года.",
+        "kaz": "2027/2028 оқу жылына арналған оқу ақысы мен академиялық стипендиялардың (мысалы, ASEAN және Science & Technology) шарттары мен мерзімдері әлі енгізілмеген; бағдар ретінде 2026/2027 жылғы тарифтер берілген."
+      },
+      "official_next_step": {
+        "eng": "Check NUS Registrar Undergraduate Fees (https://www.nus.edu.sg/registrar/administrative-policies-procedures/undergraduate/undergraduate-fees) and NUS OAM Scholarships.",
+        "rus": "Следите за обновлениями тарифов на сайте Регистратуры НУС (https://www.nus.edu.sg/registrar/administrative-policies-procedures/undergraduate/undergraduate-fees) и стипендий на сайте OAM.",
+        "kaz": "AY2027/2028 тарифтерін NUS Тіркеу кеңсесінен (https://www.nus.edu.sg/registrar/administrative-policies-procedures/undergraduate/undergraduate-fees) және стипендияларды NUS OAM сайтынан тексеріңіз."
+      },
+      "scope": {
+        "option_ids": [],
+        "route_ids": [
+          "nus-route-ug-international",
+          "nus-route-ug-local",
+          "nus-route-ug-transfer"
+        ],
+        "levels": [
+          "undergraduate"
+        ],
+        "applicant_categories": [],
+        "cycle": null,
+        "fee_status": [],
+        "additional_dimensions": {}
+      },
+      "source_ids": [
+        "nus-src-undergraduate-fees"
+      ],
+      "checked_at": "2026-12-04",
+      "publication_status": "unknown",
+      "review_status": "not_recorded"
+    }
+  ],
+  "price_coverage_exceptions": {
+    "nus-ug-engineering": {
+      "reason": "several_variants",
+      "note": "Engineering common admission covers 11 majors with different tuition fee groups. Check the official NUS fee schedule for the chosen major."
+    }
+  },
+  "institution_updates": {
+    "admission_statistics": null,
+    "housing": {
+      "undergraduate_housing_note": "On-campus accommodation is estimated at S$4,000–S$10,290 per academic year depending on hostel and room type (Semester 1 is 18 weeks and Semester 2 is 17 weeks; Halls, Residential Colleges, and NUS College require meal plans). Off-campus housing is at market rate.",
+      "source": "NUS Office of Admissions — Living Costs & OSA Hostel Rates",
+      "source_url": "https://www.nus.edu.sg/oam/financial-aid/living-costs",
+      "checked_at": "2026-12-04"
+    },
+    "drop_outcomes": true,
+    "fact_source_translations": {
+      "rus": {
+        "NUS Office of Admissions — Living Costs & OSA Hostel Rates": "Приёмная комиссия НУС — Стоимость проживания и тарифы общежитий OSA"
+      },
+      "kaz": {
+        "NUS Office of Admissions — Living Costs & OSA Hostel Rates": "NUS қабылдау кеңсесі — Тұру шығындары және OSA жатақхана тарифтері"
+      }
+    }
+  }
+}

@@ -464,7 +464,7 @@ def _empty_sources() -> CurrentSources:
     )
 
 
-@lru_cache(maxsize=16)
+@lru_cache(maxsize=128)
 def _collect_institution_sources_cached(institution_id: str, _cache_key: str) -> CurrentSources:
     notes = admissions_editorial._load()
     eng_clauses = notes["clauses"]["eng"]
@@ -505,7 +505,7 @@ def collect_institution_sources(institution_id: str) -> CurrentSources:
 
 
 def collect_current_sources() -> CurrentSources:
-    """Return all currently active English originals and hashes across the 4 reviewed universities."""
+    """Return all currently active English originals and hashes across active reviewed universities."""
     cache_key = _sources_cache_key()
     with _SOURCES_LOCK:
         return _collect_current_sources_cached(cache_key)
@@ -536,7 +536,7 @@ def _read_json(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-@lru_cache(maxsize=24)
+@lru_cache(maxsize=384)
 def _load_pack_cached(path_str: str, mtime: float | None) -> dict[str, Any]:
     path = Path(path_str)
     if mtime is None or not path.exists():
@@ -584,7 +584,7 @@ def _clean_for_lang(
     return admissions_editorial.clean_text(text, clauses, rewrites)
 
 
-@lru_cache(maxsize=24)
+@lru_cache(maxsize=384)
 def _build_institution_runtime_pack_cached(
     institution_id: str,
     lang: str,
@@ -681,7 +681,7 @@ def build_institution_runtime_pack(institution_id: str, lang: str) -> dict[str, 
 
 
 def build_runtime_pack(lang: str) -> dict[str, Any]:
-    """Aggregate verified runtime packs across all 4 reviewed universities (test and tooling helper)."""
+    """Aggregate verified runtime packs across active reviewed universities (test and tooling helper)."""
     entries: dict[str, str] = {}
     fields: dict[str, str] = {}
     summaries: dict[str, dict[str, str]] = {}

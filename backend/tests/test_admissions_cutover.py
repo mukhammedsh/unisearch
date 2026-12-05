@@ -65,11 +65,12 @@ class AdmissionsCutoverTests(unittest.TestCase):
                     self.assertEqual(contract["study_option_count"], len(normalized["study_options"]))
                     self.assertNotIn("finance", payload)
 
-    def test_other_46_keep_native_data_and_explicit_unreviewed_status(self):
+    def test_others_keep_native_data_and_explicit_unreviewed_status(self):
         rows = universities.load_universities()
         self.assertEqual(len(rows), 50)
         legacy = [row for row in rows if row["id"] not in admissions_catalog.institution_ids()]
-        self.assertEqual(len(legacy), 46)
+        self.assertEqual(len(legacy), 50 - len(admissions_catalog.institution_ids()))
+        self.assertEqual(len(legacy), 45)
         for row in legacy:
             self.assertEqual(row["admissions_catalog"]["availability"], "legacy_unreviewed")
             self.assertIsNone(row["admissions_catalog"]["revision"])
