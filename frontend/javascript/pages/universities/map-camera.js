@@ -12,7 +12,7 @@ const MAP_WORLD_WRAP_BOUNDS = [
 ];
 const MAP_MAX_ZOOM = 18;
 export const MAP_FLY_DURATION_S = 0.55;
-const MAP_COVER_TRANSITION_ZOOM = 15;
+export const MAP_COVER_TRANSITION_ZOOM = 15;
 const MAP_COVER_TRANSITION_DURATION_S = 0.45;
 const MAP_COVER_TRANSITION_TIMEOUT_MS = 750;
 const MAP_COVER_CENTER_TOLERANCE_PX = 12;
@@ -145,6 +145,15 @@ export function isPointInsideBounds(item, rect) {
   return inLat && inLon;
 }
 
+/** @returns {boolean} Whether the marker's popup is open; a detached Leaflet marker counts as closed. */
+export function isMarkerPopupOpen(marker) {
+  try {
+    return Boolean(marker && typeof marker.getPopup === "function" && marker.getPopup()?.isOpen());
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Manages map camera framing, programmatic flights, and popup viewport fitting with timer/listener cleanup.
  * @param {{
@@ -154,7 +163,6 @@ export function isPointInsideBounds(item, rect) {
  *   getMapResultsItems: () => Array<Record<string, any>>,
  *   getActiveMapUniId: () => string,
  *   updateSelection: (uniId: string) => void,
- *   setPendingFocusId: (uniId: string) => void,
  *   isMapMode: () => boolean,
  *   isDisposed: () => boolean,
  *   setSuppressCloseClear: (value: boolean) => void,
@@ -162,6 +170,7 @@ export function isPointInsideBounds(item, rect) {
  */
 export function createMapCameraController(deps) {
   let mapFocusSeq = 0;
+  let pendingFocusId = "";
   let activeArrivalCleanup = null;
   const activeTimers = new Set();
 
@@ -184,14 +193,6 @@ export function createMapCameraController(deps) {
   function stopPanAnimation(mapInstance) {
     // Pan-animation internals are version-specific; the flight still works without stopping.
     mapInstance?._panAnim?.stop?.();
-  }
-
-  function isMarkerPopupOpen(marker) {
-    try {
-      return Boolean(marker && typeof marker.getPopup === "function" && marker.getPopup()?.isOpen());
-    } catch {
-      return false;
-    }
   }
 
   function frameToVisibleResults(sourceItems) {
@@ -304,7 +305,7 @@ export function createMapCameraController(deps) {
       const lat = Number(item?.coordinates?.lat);
       const lon = Number(item?.coordinates?.lon);
       if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
-      deps.setPendingFocusId(targetId);
+      pendingFocusId = targetId;
       deps.updateSelection(targetId);
       settleForFlight();
       if (prefersReducedMotion()) {
@@ -345,13 +346,13 @@ export function createMapCameraController(deps) {
     if (dx !== 0 || dy !== 0) mapInstance.panBy([dx, dy], { animate: false });
   }
 
-  function applyPostUpdateFocus({ pendingFocusId, clearPendingFocus, focusUniId, isFocusDone, setFocusDone }) {
+  function applyPostUpdateFocus({ focusUniId, isFocusDone, setFocusDone }) {
     const markersByUniId = deps.getMarkersByUniId();
     const mapInstance = deps.getMapInstance();
     if (pendingFocusId && markersByUniId.has(pendingFocusId)) {
-      clearPendingFocus();
       const pendingMarker = markersByUniId.get(pendingFocusId);
       deps.updateSelection(pendingFocusId);
+      pendingFocusId = "";
       pendingMarker.setZIndexOffset(1200);
       pendingMarker.openPopup();
     }
@@ -465,130 +466,8 @@ export function createMapCameraController(deps) {
     focusUniversity,
     ensurePopupFitsInMap,
     applyPostUpdateFocus,
+    hasPendingFocus: () => Boolean(pendingFocusId),
     prepareForCoverTransition,
     dispose,
   };
-}
-
-/**
- * Tracks map tile and popup cover-transition stand-ins until Leaflet finishes loading tiles and
- * hydrating the restored popup (or the user interacts with the map).
- * @param {{ getMapContainer: () => Element | null | undefined, isDisposed: () => boolean, waitForCoverTransition: () => Promise<void> }} deps
- */
-export function createMapStandInController({ getMapContainer, isDisposed, waitForCoverTransition }) {
-  let tileTimer = 0;
-  let popupTimer = 0;
-  let awaitingPopupUniId = "";
-
-  function removeTileStandIns() {
-    if (tileTimer) {
-      window.clearTimeout(tileTimer);
-      tileTimer = 0;
-    }
-    getMapContainer()?.querySelectorAll?.(".d-cover-handoff--map").forEach((node) => node.remove());
-  }
-
-  function clearTiles() {
-    if (!getMapContainer()?.querySelector?.(".d-cover-handoff--map")) return;
-    void waitForCoverTransition().then(() => {
-      if (isDisposed()) return;
-      if (typeof window.requestAnimationFrame === "function") {
-        window.requestAnimationFrame(() => {
-          if (!isDisposed()) removeTileStandIns();
-        });
-      } else {
-        removeTileStandIns();
-      }
-    });
-  }
-
-  function clearPopup() {
-    awaitingPopupUniId = "";
-    if (popupTimer) {
-      window.clearTimeout(popupTimer);
-      popupTimer = 0;
-    }
-    getMapContainer()?.querySelectorAll?.(".d-cover-handoff--map-popup").forEach((node) => node.remove());
-  }
-
-  function armFallbackTimers() {
-    const container = getMapContainer();
-    if (container?.querySelector?.(".d-cover-handoff--map")) {
-      tileTimer = window.setTimeout(removeTileStandIns, 1500);
-    }
-    if (container?.querySelector?.(".d-cover-handoff--map-popup")) {
-      popupTimer = window.setTimeout(clearPopup, 2500);
-    }
-  }
-
-  function awaitRestoredPopup(uniId) {
-    if (!getMapContainer()?.querySelector?.(".d-cover-handoff--map-popup")) return;
-    awaitingPopupUniId = String(uniId || "").trim();
-  }
-
-  function handlePopupHydrated(uniId) {
-    if (!awaitingPopupUniId || awaitingPopupUniId !== String(uniId || "").trim()) return;
-    awaitingPopupUniId = "";
-    void waitForCoverTransition().then(() => {
-      if (isDisposed()) return;
-      window.requestAnimationFrame(() => {
-        if (!isDisposed()) clearPopup();
-      });
-    });
-  }
-
-  function dispose() {
-    removeTileStandIns();
-    clearPopup();
-  }
-
-  return { clearTiles, clearPopup, armFallbackTimers, awaitRestoredPopup, handlePopupHydrated, dispose };
-}
-
-/**
- * Checks whether a restored catalog map camera differs meaningfully from the zoom-15 morph frame.
- * @param {{ center?: number[], zoom?: number, morphCenter?: number[] | null, morphZoom?: number | null } | null} restore
- * @returns {boolean}
- */
-export function hasDistinctSavedCamera(restore) {
-  if (!restore || !Array.isArray(restore.morphCenter) || !Array.isArray(restore.center)) return false;
-  const zoomDiff = Math.abs((restore.zoom ?? MAP_MIN_ZOOM) - (restore.morphZoom ?? 15));
-  const latDiff = Math.abs(restore.center[0] - restore.morphCenter[0]);
-  const lonDiff = Math.abs(restore.center[1] - restore.morphCenter[1]);
-  return zoomDiff >= 0.05 || latDiff >= 0.001 || lonDiff >= 0.001;
-}
-
-/**
- * Flies or snaps the restored Leaflet map from the zoom-15 morph frame back to the visitor's prior camera.
- */
-export function scheduleSavedCameraRestore({
-  getMapInstance,
-  isReady,
-  consumeSavedCamera,
-  waitForCoverTransition,
-  onDone,
-  setTimer,
-  clearTimer,
-}) {
-  void waitForCoverTransition().then(() => {
-    const mapInstance = getMapInstance();
-    if (!isReady() || !mapInstance) return;
-    const savedCamera = consumeSavedCamera();
-    if (!savedCamera) return;
-    const finishRestore = () => {
-      clearTimer();
-      onDone();
-    };
-    if (prefersReducedMotion()) {
-      mapInstance.setView(savedCamera.center, savedCamera.zoom, { animate: false });
-      finishRestore();
-      return;
-    }
-    mapInstance.once("moveend", finishRestore);
-    setTimer(window.setTimeout(finishRestore, Math.round(MAP_FLY_DURATION_S * 1000) + 250));
-    mapInstance.flyTo(savedCamera.center, savedCamera.zoom, {
-      animate: true,
-      duration: MAP_FLY_DURATION_S,
-    });
-  });
 }

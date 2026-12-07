@@ -447,18 +447,17 @@ describe("map-camera pure geometry and camera controller", () => {
     const origL = global.window.L;
     global.window.L = { latLngBounds: (c) => c };
     const selected = [];
-    let pendingId = "";
+    const markers = new Map([["mit", marker]]);
     let focusDone = false;
 
     try {
       const camera = createMapCameraController({
         getMapInstance: () => mapInstance,
         getMapContainer: () => ({ getBoundingClientRect: () => ({ left: 0, right: 400, top: 0, bottom: 300 }) }),
-        getMarkersByUniId: () => new Map([["mit", marker]]),
+        getMarkersByUniId: () => markers,
         getMapResultsItems: () => [{ id: "nu", coordinates: { lat: 51.09, lon: 71.4 } }],
         getActiveMapUniId: () => "",
         updateSelection: (id) => selected.push(id),
-        setPendingFocusId: (id) => { pendingId = id; },
         isMapMode: () => true,
         isDisposed: () => false,
         setSuppressCloseClear: () => {},
@@ -468,7 +467,7 @@ describe("map-camera pure geometry and camera controller", () => {
       assert.ok(events.some((e) => Array.isArray(e) && e[0] === "setView"));
 
       camera.focusUniversity("nu", { fly: true, zoom: 14 });
-      assert.equal(pendingId, "nu");
+      assert.equal(camera.hasPendingFocus(), true);
       assert.ok(panStopped >= 1);
 
       camera.focusUniversity("mit", { fly: false, openPopup: true });
@@ -482,15 +481,16 @@ describe("map-camera pure geometry and camera controller", () => {
       camera.ensurePopupFitsInMap(marker);
       assert.ok(events.some((e) => Array.isArray(e) && e[0] === "panBy"));
 
+      markers.set("nu", marker);
       camera.applyPostUpdateFocus({
-        pendingFocusId: "mit",
-        clearPendingFocus: () => { pendingId = ""; },
         focusUniId: "mit",
         isFocusDone: () => focusDone,
         setFocusDone: (v) => { focusDone = v; },
       });
       assert.equal(focusDone, true);
       assert.ok(selected.includes("mit"));
+      assert.equal(camera.hasPendingFocus(), false);
+      assert.equal(popupOpened, 3);
     } finally {
       global.window.L = origL;
     }
