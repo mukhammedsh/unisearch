@@ -57,3 +57,11 @@ export function isReviewedAdmissionsId(universityId) {
   if (isStaticSnapshotReady()) return hasStaticReviewedAdmissions(universityId);
   return liveReviewedIds?.has(universityId) ?? observedMembership.get(universityId) ?? false;
 }
+
+/**
+ * Whether a university payload (card, map point or detail) carries the reviewed admissions contract.
+ * @param {{admissions_catalog?: {availability?: string}} | null | undefined} university
+ */
+export function hasReviewedAdmissions(university) {
+  return university?.admissions_catalog?.availability === "reviewed";
+}

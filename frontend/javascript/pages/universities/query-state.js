@@ -10,6 +10,7 @@ import { MAX_COMPARE_UNIVERSITIES } from "../shared/cache.js";
 import { normalizeSortMode } from "../shared/catalog-preferences.js";
 import { applyProfileLevelDefault } from "./profile-filter-defaults.js";
 import { catalogStudyLevelFromProfile } from "./unifit-explanation.js";
+import { hasReviewedAdmissions } from "../../utils/admissions-membership.js";
 
 export { hasProfileForRanking };
 
@@ -602,7 +603,7 @@ export function reconcileFiltersForFocusedUniversity(state, university, {
         }
     }
 
-    if (state.only_reviewed && university.admissions_catalog?.availability !== "reviewed") {
+    if (state.only_reviewed && !hasReviewedAdmissions(university)) {
         state.only_reviewed = false;
         changed = true;
     }

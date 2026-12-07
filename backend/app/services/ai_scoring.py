@@ -11,7 +11,7 @@ from app.core.utils import (
 from app.core.utils import (
     to_float_default as _to_num_default,
 )
-from app.services import admissions_catalog, preference_factors
+from app.services import admissions_source, preference_factors
 from app.services import universities as universities_service
 from app.services.finance_modes import normalize_study_mode as _normalize_study_mode
 from app.services.ml_scoring import get_ml_recommender, get_ml_runtime_status
@@ -21,7 +21,6 @@ from app.services.scoring_costs import (
     _effective_track_cost_details,
     _finance_cost_range,
     _track_cost_range_payload,
-    _university_matches_major,
 )
 from app.services.scoring_profile import (
     _admission_choice_key,
@@ -31,7 +30,6 @@ from app.services.scoring_profile import (
     _normalize_funding_preference,
     _normalize_gpa_score,
     _normalize_selected_admission_choices,
-    _normalize_study_level_str,
     _selected_choice_key_for_university,
     _selected_program_id_for_university,
 )
@@ -49,6 +47,7 @@ from app.services.scoring_requirements import (
     estimate_uni_chance,
     has_admissions_selection,
 )
+from app.services.study_levels import legacy_level
 
 __all__ = [
     "_assess_admissions_selection",
@@ -64,12 +63,10 @@ __all__ = [
     "_normalize_funding_preference",
     "_normalize_gpa_score",
     "_normalize_selected_admission_choices",
-    "_normalize_study_level_str",
     "_preference_mismatch",
     "_selected_choice_key_for_university",
     "_selected_program_id_for_university",
     "_track_cost_range_payload",
-    "_university_matches_major",
     "estimate_uni_chance",
     "has_admissions_selection",
     "sort_universities_ai",
@@ -103,8 +100,8 @@ def _extract_university_factors(university: dict[str, Any], study_level: Any = "
     is unknown for graduate study levels whatever is stored.
     """
     uid = str(university.get("id") or "").strip()
-    target_level = _normalize_study_level_str(study_level)
-    revision = admissions_catalog.get_revision() if uid in admissions_catalog.institution_ids() else "legacy"
+    target_level = legacy_level(study_level)
+    revision = admissions_source.for_university(university).revision
     cache_key = f"{uid}:{target_level}:{revision}"
     if uid and cache_key in _FACTORS_CACHE:
         return _FACTORS_CACHE[cache_key]
@@ -294,12 +291,12 @@ def _resolve_choice_selection_for_sort(
         if canonical_context
         else _get_cached_admission_choices(row, include_funding=True)
     )
-    target_level = _normalize_study_level_str(
+    target_level = legacy_level(
         chance_general["context"].get("study_level")
         if canonical_context
         else profile.get("studyLevel") or profile.get("study_level") or ""
     )
-    target_route = profile.get("applicant_route")
+    target_category = profile.get("applicant_route")
     target_cycle = profile.get("intended_entry_cycle")
     selected_program_id = _selected_program_id_for_university(profile, row)
     selected_program_is_known = (
@@ -310,7 +307,7 @@ def _resolve_choice_selection_for_sort(
         (idx, choice)
         for idx, choice in enumerate(choices)
         if (target_level == "any" or _choice_matches_study_level(choice, target_level))
-        and _choice_matches_applicant_route(choice, target_route)
+        and _choice_matches_applicant_route(choice, target_category)
         and _choice_matches_entry_cycle(choice, target_cycle)
         and (
             not selected_program_id
@@ -391,7 +388,7 @@ def _resolve_choice_selection_for_sort(
 
     return {
         "target_level": target_level,
-        "target_route": target_route,
+        "target_category": target_category,
         "target_cycle": target_cycle,
         "selected_program_id": selected_program_id,
         "eligible_choices": eligible_choices,
@@ -419,7 +416,7 @@ def _compute_sort_budget_outcome(
 ) -> dict[str, Any]:
     """Compute tuition/living cost numbers, budget status, and affordability gap."""
     target_level = selection_state["target_level"]
-    target_route = selection_state["target_route"]
+    target_category = selection_state["target_category"]
     target_cycle = selection_state["target_cycle"]
     selected_program_id = selection_state["selected_program_id"]
     eligible_choices = selection_state["eligible_choices"]
@@ -429,7 +426,7 @@ def _compute_sort_budget_outcome(
     legacy_reference = (row.get("admissions_catalog") or {}).get("availability") == "legacy_unreviewed"
     if canonical_context or (
         not eligible_choices
-        and (target_level != "any" or target_route or target_cycle or selected_program_id)
+        and (target_level != "any" or target_category or target_cycle or selected_program_id)
     ):
         raw_finance = row.get("finance")
         finance: dict[str, Any] = raw_finance if isinstance(raw_finance, dict) else {}
@@ -487,7 +484,7 @@ def _compute_sort_budget_outcome(
     budget_assessment = None
     projected_costs = None
     if canonical_context:
-        projected_costs = admissions_catalog.catalog_costs(row_id, target_level, preferred_mode, profile=profile)
+        projected_costs = admissions_source.for_university(row).costs(target_level, preferred_mode, profile)
         # Preserve price-band annotations from the same scoped catalog projection.
         for basis_key in ("annual_total", "tuition"):
             previous = (row.get("catalog_costs") or {}).get(basis_key) or {}
@@ -554,7 +551,11 @@ def _compute_sort_budget_outcome(
             else "unavailable"
         )
         cost_unavailable = not (
-            full_budget and evidence == "applicable" and bounds is not None and quote["min"] == quote["max"]
+            full_budget
+            and evidence == "applicable"
+            and bounds is not None
+            and quote is not None
+            and quote["min"] == quote["max"]
         )
         if not cost_unavailable and quote is not None and cost_quote is not None:
             cost_native, cost_currency = quote["min"], quote["currency"]
@@ -600,7 +601,8 @@ def _score_university_for_ai(
     use_ml: bool,
 ) -> dict[str, Any]:
     row_id = str(row.get("id") or "").strip()
-    canonical_context = row_id in admissions_catalog.institution_ids()
+    source = admissions_source.for_university(row)
+    canonical_context = source.reviewed
     chance_general = estimate_uni_chance(row, profile_any, user_context=ctx, lang_cfg=lang_cfg)
     selection_state = _resolve_choice_selection_for_sort(
         row,
@@ -616,7 +618,7 @@ def _score_university_for_ai(
     matching_options: list[dict[str, Any]] = []
     unknown_option = False
     if canonical_context:
-        matching_options = admissions_catalog.matching_study_options(row_id, profile_major, target_level)
+        matching_options = source.study_options(profile_major, target_level)
         selected_option_id = chance_general["context"].get("study_option_id")
         selected_option = (chance_general.get("selectedContext") or {}).get("option") or {}
         applicability = chance_general.get("applicability") or {}
@@ -631,7 +633,7 @@ def _score_university_for_ai(
             ]
         missing_program = bool(profile_major) and not matching_options and not unknown_option
     else:
-        missing_program = bool(profile_major) and not _university_matches_major(row, profile_major)
+        missing_program = not source.matches_major(profile_major)
     program_missing_penalty = 0.25 if missing_program else 0.0
 
     row_ml_score = _clamp01(float(ml_scores_by_id.get(row_id, 0.0))) if use_ml else 0.0

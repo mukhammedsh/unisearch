@@ -13,6 +13,7 @@ import {
 } from "../shared/finance.js";
 import { toFiniteNumber } from "../shared/ui-format.js";
 import { billingPeriodLabel } from "../university/admissions-presentation.js";
+import { hasReviewedAdmissions } from "../../utils/admissions-membership.js";
 
 const FEE_STATUS_KEY_MAP = {
   "home fee": "home",
@@ -99,7 +100,7 @@ export function universityCardPriceInfo(university, basis = "annual_total") {
       basis,
     };
   }
-  if (basis === "tuition" || university?.admissions_catalog?.availability === "reviewed") {
+  if (basis === "tuition" || hasReviewedAdmissions(university)) {
     return { amount: null, currency: "", amountUSD: null };
   }
   return resolveUniversityCardPrice(university);
@@ -115,7 +116,7 @@ export function universityCardPriceInfo(university, basis = "annual_total") {
  */
 export function renderUniversityCardCosts(university, basis = "annual_total", scope = "catalog", options = {}) {
   let price = universityCardPriceInfo(university, basis);
-  if (basis === "annual_total" && price.amount === null && university?.admissions_catalog?.availability === "reviewed") {
+  if (basis === "annual_total" && price.amount === null && hasReviewedAdmissions(university)) {
     const tuition = universityCardPriceInfo(university, "tuition");
     if (tuition.amount !== null) price = tuition;
   }

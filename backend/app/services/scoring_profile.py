@@ -623,28 +623,6 @@ def _selected_program_id_for_university(profile: dict[str, Any], university: dic
     return str(selections.get(uni_id, {}).get("programId") or "").strip() if uni_id else ""
 
 
-def _normalize_study_level_str(val: Any) -> str:
-    s = str(val or "").strip().lower()
-    if not s or s == "any":
-        return "any"
-    if any(token in s for token in ("магистрат", "магистр")):
-        return "master"
-    if any(token in s for token in ("бакалавр", "бакалавриат")):
-        return "bachelor"
-    if any(token in s for token in ("докторант", "аспирант", "доктор философии")):
-        return "doctorate"
-    tokens = set(re.sub(r"[^a-z0-9]+", " ", s).split())
-    if "mba" in tokens or "master of business administration" in s:
-        return "mba"
-    if tokens.intersection({"master", "masters", "msc", "ma", "meng", "graduate", "postgrad"}):
-        return "master"
-    if tokens.intersection({"undergrad", "undergraduate", "bachelor", "bsc", "ba"}) or "first-year" in s or "first_year" in s:
-        return "bachelor"
-    if tokens.intersection({"doctor", "doctoral", "doctorate", "phd", "dphil"}):
-        return "doctorate"
-    return s
-
-
 def _has_profile_evidence(ctx: dict[str, Any]) -> bool:
     return bool(ctx["userScores"]) or any(
         isinstance(v, dict) and (bool(v.get("native")) or _to_num(v.get("cefr")) is not None or bool(v.get("exams")))

@@ -21,12 +21,12 @@ from app.services.scoring_profile import (
     _language_rule_assessments,
     _normalize_funding_preference,
     _normalize_gpa_score,
-    _normalize_study_level_str,
     _score_requirement,
     _score_single_language_rule,
     _selected_choice_key_for_university,
     _selected_program_id_for_university,
 )
+from app.services.study_levels import legacy_level
 from app.services.university_tracks import _has_explicit_empty_program_mapping, expand_admission_choices
 
 _EXPANDED_CHOICES_CACHE: dict[tuple[str, bool], tuple[Any, list[dict[str, Any]]]] = {}
@@ -81,8 +81,8 @@ def _assess_admissions_selection(university_id: str, profile: dict[str, Any]) ->
     return result
 
 
-def _choice_matches_applicant_route(choice: dict[str, Any], target_route: Any) -> bool:
-    expected = str(target_route or "").strip().lower()
+def _choice_matches_applicant_route(choice: dict[str, Any], target_category: Any) -> bool:
+    expected = str(target_category or "").strip().lower()
     actual = str(choice.get("applicant_route") or "").strip().lower()
     return not expected or not actual or actual == expected
 
@@ -111,11 +111,11 @@ def _choice_matches_entry_cycle(choice: dict[str, Any], target_cycle: Any) -> bo
 
 
 def _choice_applicability(
-    choice: dict[str, Any], target_route: Any, target_cycle: Any, program_id: str, program_is_known: bool = True
+    choice: dict[str, Any], target_category: Any, target_cycle: Any, program_id: str, program_is_known: bool = True
 ) -> dict[str, str]:
     """Describe whether the selected applicant context is supported by route metadata."""
-    actual_route = str(choice.get("applicant_route") or "").strip().lower()
-    expected_route = str(target_route or "").strip().lower()
+    actual_category = str(choice.get("applicant_route") or "").strip().lower()
+    expected_category = str(target_category or "").strip().lower()
     actual_cycle = _entry_cycle_parts(choice.get("cycle"))
     expected_cycle = _entry_cycle_parts(target_cycle)
     raw_program_ids = choice.get("program_ids")
@@ -126,8 +126,8 @@ def _choice_applicability(
 
     return {
         "route": (
-            "not_selected" if not expected_route else
-            "unknown" if not actual_route else "matched"
+            "not_selected" if not expected_category else
+            "unknown" if not actual_category else "matched"
         ),
         "cycle": (
             "not_selected" if not expected_cycle else
@@ -582,13 +582,13 @@ def _choice_matches_study_level(choice: dict[str, Any], target_level: str) -> bo
     if not target_level or target_level == "any":
         return True
     raw_levels = choice.get("study_levels")
-    levels = [_normalize_study_level_str(x) for x in raw_levels] if isinstance(raw_levels, list) else []
+    levels = [legacy_level(x) for x in raw_levels] if isinstance(raw_levels, list) else []
     if not levels and choice.get("study_level"):
-        levels = [_normalize_study_level_str(choice.get("study_level"))]
+        levels = [legacy_level(choice.get("study_level"))]
     raw_scope = choice.get("scope")
     if isinstance(raw_scope, dict):
         scope_values = [str(value or "") for value in raw_scope.values()]
-        scope_level = _normalize_study_level_str(raw_scope.get("level"))
+        scope_level = legacy_level(raw_scope.get("level"))
     else:
         scope_values = [str(raw_scope or "")]
         scope_text = str(raw_scope or "").strip().lower()
@@ -597,7 +597,7 @@ def _choice_matches_study_level(choice: dict[str, Any], target_level: str) -> bo
         elif scope_text.startswith(("graduate", "postgraduate_taught", "postgraduate taught")):
             scope_level = "master"
         else:
-            scope_level = _normalize_study_level_str(raw_scope)
+            scope_level = legacy_level(raw_scope)
     scope = " ".join(scope_values).strip().lower()
     if scope_level not in {"bachelor", "master", "mba", "doctorate"}:
         scope_level = "any"
@@ -635,7 +635,7 @@ def _choice_matches_study_level(choice: dict[str, Any], target_level: str) -> bo
     if target_level == "doctorate":
         return scope.startswith(("doctoral", "doctorate", "postgraduate_research", "postgraduate research"))
 
-    return bool(scope and _normalize_study_level_str(scope) == target_level)
+    return bool(scope and legacy_level(scope) == target_level)
 
 
 def _load_university_admission_choices(university: dict[str, Any]) -> list[dict[str, Any]]:
@@ -651,10 +651,10 @@ def _filter_admission_entries(
     profile: dict[str, Any],
 ) -> list[dict[str, Any]]:
     entries: list[dict[str, Any]] = [{"choice": choice, "idx": idx} for idx, choice in enumerate(choices)]
-    target_level = _normalize_study_level_str(
+    target_level = legacy_level(
         profile.get("studyLevel") or profile.get("study_level") or ""
     )
-    target_route = profile.get("applicant_route")
+    target_category = profile.get("applicant_route")
     target_cycle = profile.get("intended_entry_cycle")
     selected_program_id = _selected_program_id_for_university(profile, university)
     selected_program_is_known = (
@@ -665,7 +665,7 @@ def _filter_admission_entries(
     return [
         row for row in entries
         if (target_level == "any" or _choice_matches_study_level(row["choice"], target_level))
-        and _choice_matches_applicant_route(row["choice"], target_route)
+        and _choice_matches_applicant_route(row["choice"], target_category)
         and _choice_matches_entry_cycle(row["choice"], target_cycle)
         and (not selected_program_id or not selected_program_is_known or _choice_matches_program(row["choice"], selected_program_id))
     ]
@@ -711,7 +711,7 @@ def _evaluate_per_choice_chance(
     ctx: dict[str, Any],
     lang_cfg: dict[str, Any],
 ) -> list[dict[str, Any]]:
-    target_route = profile.get("applicant_route")
+    target_category = profile.get("applicant_route")
     target_cycle = profile.get("intended_entry_cycle")
     selected_program_id = _selected_program_id_for_university(profile, university)
     selected_program_is_known = (
@@ -724,7 +724,7 @@ def _evaluate_per_choice_chance(
         choice = row["choice"]
         idx = int(row["idx"])
         applicability = _choice_applicability(
-            choice, target_route, target_cycle, selected_program_id, selected_program_is_known
+            choice, target_category, target_cycle, selected_program_id, selected_program_is_known
         )
         no_data_reason = _applicability_unknown_reason(applicability)
         chance_pct, fit_reason, measurable_checks, check_assessments, missing_evidence = _published_requirements_fit(

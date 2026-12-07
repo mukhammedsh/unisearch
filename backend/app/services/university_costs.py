@@ -5,7 +5,6 @@ import re
 from typing import Any
 
 from app.core.utils import to_float as _num_or_none
-from app.services import admissions_catalog
 from app.services.finance_modes import (
     extract_tuition_cost as _extract_tuition_cost,
 )
@@ -175,10 +174,17 @@ def _university_cost_range(u: dict[str, Any]) -> dict[str, Any] | None:
 
 
 def _catalog_costs(u: dict[str, Any], format_preference: Any = "any") -> dict[str, Any]:
+    """The costs a list request attached to the card, else the source's published costs for the study mode."""
     if isinstance(u.get("catalog_costs"), dict):
         return u["catalog_costs"]
-    if u.get("id") in admissions_catalog.institution_ids():
-        return admissions_catalog.catalog_costs(u["id"], study_mode=_normalize_study_mode(format_preference))
+    # admissions_source builds on this module, so it is imported where it is used.
+    from app.services import admissions_source
+
+    return admissions_source.for_university(u).costs(study_mode=_normalize_study_mode(format_preference))
+
+
+def _legacy_published_costs(u: dict[str, Any], format_preference: Any = "any") -> dict[str, Any]:
+    """A legacy record's published annual total and tuition for the study mode, in the catalog cost shape."""
     finance = u.get("finance") or {}
     mode = _normalize_study_mode(format_preference)
     breakdown = _mode_breakdown_from_finance(finance, mode) if mode == "online" else finance.get("costs_breakdown_year_usd")
@@ -214,12 +220,13 @@ def _catalog_costs(u: dict[str, Any], format_preference: Any = "any") -> dict[st
     }
 
 
-def _profiled_legacy_costs(
+def legacy_costs(
     u: dict[str, Any],
     format_preference: Any = "any",
     profile: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    published = _catalog_costs(u, format_preference)
+    """A legacy record's costs, narrowed to the profile's chosen program where the record prices programs."""
+    published = _legacy_published_costs(u, format_preference)
     if profile is None:
         return published
     finance = u.get("finance") or {}

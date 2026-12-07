@@ -8,9 +8,9 @@ from app.services.ai_scoring import (
     estimate_uni_chance as _estimate_uni_chance,
     sort_universities_ai as _sort_universities_ai,
     _choice_matches_study_level,
-    _normalize_study_level_str,
 )
 from app.schemas.payloads import ProfilePayload, to_profile_dict
+from app.services.study_levels import legacy_level
 
 
 def _demo_score_profile(exam_id="GPA", p25=60, median=75, p75=90, acceptance_rate_percent=None):
@@ -2501,7 +2501,8 @@ class AiScoringTests(unittest.TestCase):
         self.assertIn("missing_program", hints["priorityOrder"])
 
     def test_missing_program_hint_and_penalty(self):
-        from app.services.ai_scoring import _build_ui_badge_hints, _university_matches_major
+        from app.services import admissions_source
+        from app.services.ai_scoring import _build_ui_badge_hints
         uni_cs = {
             "academics": {
                 "programs": [
@@ -2509,8 +2510,8 @@ class AiScoringTests(unittest.TestCase):
                 ]
             }
         }
-        self.assertTrue(_university_matches_major(uni_cs, "Computer Science"))
-        self.assertFalse(_university_matches_major(uni_cs, "Medicine"))
+        self.assertTrue(admissions_source.for_university(uni_cs).matches_major("Computer Science"))
+        self.assertFalse(admissions_source.for_university(uni_cs).matches_major("Medicine"))
 
         hints = _build_ui_badge_hints(
             preference_mismatch=0.10,
@@ -2716,7 +2717,7 @@ class AiScoringTests(unittest.TestCase):
         self.assertEqual(res.get("scoreMeaning"), "published_requirements_met_percent")
 
     def test_mba_keeps_distinct_admission_level(self):
-        self.assertEqual("mba", _normalize_study_level_str("MBA"))
+        self.assertEqual("mba", legacy_level("MBA"))
 
 
 if __name__ == "__main__":

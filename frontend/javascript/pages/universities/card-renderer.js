@@ -34,6 +34,7 @@ import {
   reviewedMissingInputs,
   unmetMinimums,
 } from "./unifit-explanation.js";
+import { hasReviewedAdmissions } from "../../utils/admissions-membership.js";
 
 /** Shared badge tone for each catalog card status; the icon and accessible label carry the meaning. */
 const STATUS_BADGE_TONES = Object.freeze({
@@ -331,7 +332,7 @@ export function renderUniversityCard(u, myBudget, idx = 99, options = {}, ctx = 
     countryClass: "uni-loc-country",
     fallbackClass: "uni-loc-line",
   });
-  const reviewedAdmissions = u?.admissions_catalog?.availability === "reviewed";
+  const reviewedAdmissions = hasReviewedAdmissions(u);
   const hasMatchData = Boolean(u?.matchData && typeof u.matchData === "object" && Object.keys(u.matchData).length > 0);
   const match = hasMatchData ? u.matchData : {};
   const priceInfo = universityCardPriceInfo(u, costBasis);

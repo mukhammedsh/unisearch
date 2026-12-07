@@ -43,6 +43,7 @@ import {
 import { modeAwareAnnualCost, normalizeStudyModeForCost } from "../shared/finance.js";
 import { renderInlineIcon, toFiniteNumber } from "../shared/ui-format.js";
 import { safeUrl } from "../shared/urls.js";
+import { hasReviewedAdmissions } from "../../utils/admissions-membership.js";
 
 let detailProfileUpdatedHandler = null;
 let detailLanguageChangedHandler = null;
@@ -306,7 +307,7 @@ function renderDetailName(name) {
 }
 
 function renderReviewedUniversityPage({ id, preserveVisibleContent, university, universityId, cardEl }) {
-  if (university?.admissions_catalog?.availability !== "reviewed") throw new Error("Reviewed university catalog contract is unavailable");
+  if (!hasReviewedAdmissions(university)) throw new Error("Reviewed university catalog contract is unavailable");
   const translatedName = textOrUnknown(trUniversityName(university), "placeholder.field.university_name", "University name");
   renderDetailName(translatedName);
   renderDetailLocation(university, trCity(university?.location?.city), trCountry(university?.location?.country));
@@ -540,7 +541,7 @@ export async function initUniversityPage(options = {}) {
     ]);
     if (pageVersion !== detailPageVersion) return;
     const universityId = String(university.id || id);
-    const reviewed = university.admissions_catalog?.availability === "reviewed";
+    const reviewed = hasReviewedAdmissions(university);
     if (reviewed) {
       await loadAdmissionsTranslationsForUniversity(universityId).catch(() => null);
       if (pageVersion !== detailPageVersion) return;

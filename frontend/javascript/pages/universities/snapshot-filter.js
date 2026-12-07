@@ -6,6 +6,7 @@ import {
   normalizeSearchText,
   tokenizeSearchQuery,
 } from "../../utils/search-match.js";
+import { hasReviewedAdmissions } from "../../utils/admissions-membership.js";
 
 const LEVEL_ALIASES = {
   bachelor: "undergraduate",
@@ -247,7 +248,7 @@ function quoteRangeUsd(quote, convertToUsd) {
 }
 
 function evaluateTuitionFilter(card, catalogCosts, { minTuition, maxTuition, costBasis, convertToUsd }) {
-  const isReviewed = card?.admissions_catalog?.availability === "reviewed";
+  const isReviewed = hasReviewedAdmissions(card);
   let basis = costBasis === "tuition" ? "tuition" : "annual_total";
   let quote = catalogCosts?.[basis];
   let range = quoteRangeUsd(quote, convertToUsd);
@@ -396,7 +397,7 @@ function filterCatalogEntries(catalog, rawParams, { convertToUsd }) {
     if (city && meta.city !== city) continue;
     if (studyLevel && !matchesStudyLevel(entry, studyLevel)) continue;
     if (format) {
-      const isReviewed = card?.admissions_catalog?.availability === "reviewed";
+      const isReviewed = hasReviewedAdmissions(card);
       const formats = Array.isArray(meta.formats) ? meta.formats : [];
       if (!formats.includes(format) && !(isReviewed && formats.length === 0)) continue;
     }

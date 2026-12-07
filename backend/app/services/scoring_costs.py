@@ -16,8 +16,8 @@ from app.services.finance_modes import (
 from app.services.finance_modes import (
     normalize_study_mode as _normalize_study_mode,
 )
-from app.services.scoring_profile import _normalize_study_level_str, _track_study_mode
-from app.services.university_tracks import _canonical_major, _iter_programs, _normalize_major_text
+from app.services.scoring_profile import _track_study_mode
+from app.services.study_levels import legacy_level
 
 
 def _as_dict(value: Any) -> dict[str, Any]:
@@ -39,51 +39,6 @@ def _cost_to_usd(amount: float | None, currency_code: str) -> float:
         return max(0.0, float(convert(amount, code, "USD")))
     except (ValueError, TypeError, LookupError):
         return max(0.0, float(amount))
-
-
-def _university_matches_major(university: dict[str, Any], major: str) -> bool:
-    target_major = str(major or "").strip()
-    if not target_major or not isinstance(university, dict):
-        return True
-    m_exact = _canonical_major(target_major)
-    m_raw = _normalize_major_text(target_major)
-    academics = _as_dict(university.get("academics"))
-    programs = _iter_programs(university)
-
-    for p in programs:
-        if not isinstance(p, dict):
-            continue
-        p_name = _normalize_major_text(p.get("name"))
-        if m_raw and (p_name == m_raw or m_raw in p_name):
-            return True
-        p_tags = p.get("major_tags") or []
-        if isinstance(p_tags, list):
-            for tag in p_tags:
-                tag_exact = _canonical_major(tag)
-                if m_exact and tag_exact == m_exact:
-                    return True
-                if m_raw and _normalize_major_text(tag) == m_raw:
-                    return True
-
-    majors = academics.get("majors") or []
-    if isinstance(majors, list):
-        for m in majors:
-            m_tag = _canonical_major(m)
-            if m_exact and m_tag == m_exact:
-                return True
-            if m_raw and _normalize_major_text(m) == m_raw:
-                return True
-
-    major_tags = academics.get("major_tags") or []
-    if isinstance(major_tags, list):
-        for m in major_tags:
-            m_tag = _canonical_major(m)
-            if m_exact and m_tag == m_exact:
-                return True
-            if m_raw and _normalize_major_text(m) == m_raw:
-                return True
-
-    return False
 
 
 def _finance_cost_range(finance: dict[str, Any]) -> dict[str, Any] | None:
@@ -115,12 +70,12 @@ def _finance_for_cost(university: dict[str, Any], track: dict[str, Any]) -> dict
         else str(raw_scope or "").strip().lower()
     )
     scope_level = (
-        _normalize_study_level_str(raw_scope.get("level"))
+        legacy_level(raw_scope.get("level"))
         if isinstance(raw_scope, dict)
-        else _normalize_study_level_str(raw_scope)
+        else legacy_level(raw_scope)
     )
     graduate_track = (
-        any(_normalize_study_level_str(level) in {"master", "mba", "doctorate"} for level in levels)
+        any(legacy_level(level) in {"master", "mba", "doctorate"} for level in levels)
         or scope_level in {"master", "mba", "doctorate"}
         or scope.startswith(("graduate", "postgraduate", "doctoral"))
     )

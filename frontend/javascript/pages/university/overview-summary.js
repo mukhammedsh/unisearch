@@ -22,6 +22,7 @@ import { admissionsCycleLabel, admissionsProgramLabel, admissionsRouteName } fro
 import { costFact, deadlineFact, fundingPolicyStatement, MARK_ICONS } from "./admissions-key-facts.js";
 import { extractUniversityDeadlines } from "./deadlines-section.js";
 import { getUndergraduateCategories } from "./section-context.js";
+import { hasReviewedAdmissions } from "../../utils/admissions-membership.js";
 
 const label = (key, fallback = "") => t(`university.ux2.${key}`, fallback);
 const MAX_CHECKLIST_ITEMS = 5;
@@ -107,7 +108,7 @@ export function peopleItems(university, { acceptanceRate = null, acceptanceMeta 
       source: source(university.housing.source, university.housing.source_url, "", university.housing.checked_at || university.housing.verified_at) });
   }
   // Reviewed universities show no earnings figure, as in comparison: their reviewed data holds no rechecked outcomes.
-  const reviewed = university?.admissions_catalog?.availability === "reviewed";
+  const reviewed = hasReviewedAdmissions(university);
   for (const [factKey, outcomeKey, kind] of reviewed ? [] : SALARY_FACTS) {
     const value = toFiniteNumber(university?.outcomes?.[outcomeKey]);
     const fact = university?.fact_provenance?.facts?.[factKey];

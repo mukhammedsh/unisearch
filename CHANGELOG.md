@@ -21,6 +21,7 @@ All notable changes to UniSearch are documented here.
 - Add a project glossary and an architecture decision record for where these rules live.
 - Decide which published facts a block shows in one shared module, and build the requirements checklist in one place for the Overview, the Admission tab and the comparison.
 - Make every change to the university page's admission context one tested transition that names its effects, instead of writes spread across the page modules.
+- Answer search, UniFit and cost questions about reviewed and not-yet-reviewed universities through one admissions source, and convert study levels in one place. Search and UniFit now share one rule for whether a university offers a major.
 
 ## 10.11.6 (2026-12-07) - UniFit preferences spotlight alignment
 

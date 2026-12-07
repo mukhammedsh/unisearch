@@ -16,6 +16,7 @@ import { compareLocationText, compareUniversityName, fetchCompareStudyOptions } 
 import { programProfileSuggestions } from "../university/admissions-controller.js";
 import { admissionsProgramLabel } from "../university/admissions-render.js";
 import { catalogLabel, columnScope, hasSelection, isMismatched, label, readColumnContext, routeLabel } from "./compare-reviewed-column.js";
+import { hasReviewedAdmissions } from "../../utils/admissions-membership.js";
 
 const PICKER_LEVELS = ["preparation", "undergraduate", "masters", "doctoral", "professional", "residency", "non_degree"];
 
@@ -125,7 +126,7 @@ export function openUniversitySwapDialog({ currentUni, otherId = "", trigger, re
       entries = rawEntries.filter((entry) => {
         const item = entry?.card;
         if (!item || item.id == null) return false;
-        const isReviewed = item?.admissions_catalog?.availability === "reviewed";
+        const isReviewed = hasReviewedAdmissions(item);
         if (reviewedOnly ? !isReviewed : isReviewed) return false;
         const id = String(item.id);
         return id !== currentId && id !== excludedId;

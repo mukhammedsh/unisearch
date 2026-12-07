@@ -3,20 +3,9 @@
 from typing import Literal
 
 from app.schemas.payloads import OptionalStrippedStr, ProfilePayload
+from app.services.study_levels import catalog_level
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-_STUDY_LEVEL_ALIASES = {
-    "bachelor": "undergraduate",
-    "bachelor's": "undergraduate",
-    "master": "masters",
-    "master's": "masters",
-    "doctorate": "doctoral",
-    "phd": "doctoral",
-    "postgraduate_taught": "masters",
-    "professional graduate": "professional",
-    "foundation": "preparation",
-    "non-degree": "non_degree",
-}
 _STUDY_LEVELS = {"preparation", "undergraduate", "masters", "doctoral", "professional", "residency", "non_degree", "graduate", "mba"}
 
 
@@ -35,10 +24,9 @@ class AdmissionContextInput(BaseModel):
     def _normalize_study_level(cls, value: object) -> str | None:
         if value is None:
             return None
-        level = str(value).strip().lower()
-        if not level:
+        level = catalog_level(value)
+        if level is None:
             return None
-        level = _STUDY_LEVEL_ALIASES.get(level, level)
         if level not in _STUDY_LEVELS:
             raise ValueError("study_level must be a canonical admissions level or supported alias")
         return level

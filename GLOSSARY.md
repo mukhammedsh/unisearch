@@ -4,6 +4,14 @@ UniSearch is a university catalog: applicants find, compare, and save universiti
 
 ## Admissions reading
 
+**Reviewed university**:
+A university whose admissions facts come from the reviewed admissions catalog; every other university is still described by its earlier record, whose prices and programs are shown as reference only.
+_Avoid_: Canonical university, catalog university
+
+**Admissions source**:
+Where one university's admissions facts come from: the reviewed catalog for a **Reviewed university**, its earlier record otherwise. Search, UniFit and costs ask the source the same questions for both.
+_Avoid_: Legacy branch, catalog check
+
 **Study option**:
 One offering a university publishes for a level of study, such as a bachelor's major or a master's program.
 _Avoid_: Program (in data and code), major
