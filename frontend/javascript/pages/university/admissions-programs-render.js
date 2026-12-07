@@ -3,7 +3,9 @@ import { html, raw } from "../../utils/html.js";
 import { renderSearchFieldHtml } from "../../utils/search-field.js";
 import { getCurrentLanguage, t, tFormat } from "../../i18n.js";
 import { heroIcon } from "../../icons.js";
-import { admissionsProgramLabel, renderAdmissionsContext, renderStudyOptionOverview, renderStudyOptionSources, studyOverviewCoverage } from "./admissions-render.js";
+import { admissionsProgramLabel } from "./admissions-labels.js";
+import { renderAdmissionsContext } from "./admissions-render.js";
+import { renderStudyOptionOverview, renderStudyOptionSources, studyOverviewCoverage } from "./admissions-study-overview.js";
 import { programRestriction } from "./admissions-context.js";
 import {
   admissionsLabel,

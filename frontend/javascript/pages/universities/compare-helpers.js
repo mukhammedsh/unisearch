@@ -1,9 +1,11 @@
 import { escapeHtmlAttr } from "../../utils/format.js";
 import { safeLocalStorage } from "../../utils/safe-storage.js";
 import {
-  uniThumbnailSrc,
-  toFiniteNumber,
-  formatUiNumber,
+  COMPARE_ADMISSION_CHOICES_KEY,
+  fetchUniversityDetailCached,
+  shouldOpenUniversitiesInNewTab,
+} from "../shared/cache.js";
+import {
   trUniversityName,
   trCity,
   trState,
@@ -12,18 +14,41 @@ import {
   textOrUnknown,
   unknownFieldText,
   ruPlural,
-  modeAwareAnnualCost,
-  normalizeStudyModeForCost,
   trTrackDescription,
-  COMPARE_ADMISSION_CHOICES_KEY,
   trProgramName,
   trFactSource,
   trFactStatus,
-  campusAreaFact,
-} from "../_shared.js";
+} from "../shared/data-labels.js";
+import { modeAwareAnnualCost, normalizeStudyModeForCost } from "../shared/finance.js";
+import { toFiniteNumber, formatUiNumber, campusAreaFact } from "../shared/ui-format.js";
+import { uniThumbnailSrc } from "../shared/urls.js";
 import { coverCreditHtml } from "../university/cover-credit.js";
 import { loadStaticStudyOptions } from "../../utils/static-snapshot.js";
 import { queryStaticStudyOptions } from "./snapshot-filter.js";
+import { t, tFormat, getCurrentLanguage } from "../../i18n.js";
+import { formatPrice, formatPriceRange } from "../../currency.js";
+import { 
+  nested, 
+  loadProfile, 
+  saveProfile,
+  getExamDisplayName,
+  formatExamValue,
+} from "../../utils.js";
+import { extractAdmissionSelectionTargetFields } from "../../utils/persistence.js";
+import { 
+  translateDataValue, 
+  translateTrackLabel, 
+  translateWord,
+  humanizeMachineLabel 
+} from "../../university-translations.js";
+import { 
+  getAdmissionChoicesFromCategories,
+  getGrantsFromCategories,
+  renderTrackFundingBadge, 
+} from "../../university-detail-helpers.js";
+import { getFinanceForChoice } from "../university/finance-costs.js";
+import { isReviewedAdmissionsId, rememberAdmissionsMembership } from "../../utils/admissions-membership.js";
+import { admissionsRequest } from "../university/admissions-controller.js";
 
 export function compareCampusHtml(id, photos) {
   const credit = photos?.[id];
@@ -38,139 +63,26 @@ export function compareCampusHtml(id, photos) {
   </figure>`;
 }
 
-export async function loadCompareUniversities(ids, options = {}) {
+/** Detail records for a comparison pair; a university whose detail fails to load keeps a minimal stand-in. */
+export async function loadCompareUniversities(ids) {
   const cleanIds = Array.isArray(ids)
     ? ids.map((id) => String(id || "").trim()).filter(Boolean)
     : [];
-  const getRenderedUniversityById = options.getRenderedUniversityById || (() => null);
-  const getUniversityDisplayNameById = options.getUniversityDisplayNameById || ((id) => id);
-  const fetchUniversityDetailCached = options.fetchUniversityDetailCached;
-
-  const fallbackById = new Map(cleanIds.map((id) => [
-    id,
-    getRenderedUniversityById(id) || { id, name: getUniversityDisplayNameById(id) },
-  ]));
-
   const universities = await Promise.all(cleanIds.map(async (id) => {
     try {
-      const detail = await fetchUniversityDetailCached(id);
-      return detail || fallbackById.get(id);
+      return (await fetchUniversityDetailCached(id)) || { id, name: id };
     } catch (error) {
       console.warn("Failed to load university %s for comparison, using fallback:", id, error);
-      return fallbackById.get(id);
+      return { id, name: id };
     }
   }));
 
   universities.forEach(rememberAdmissionsMembership);
-  return universities.filter(Boolean);
+  return universities;
 }
 
-export async function resolveAiSortResult(options = {}) {
-  const canUseFastFallback = Boolean(options.canUseFastFallback);
-  const fetchAi = options.fetchAi;
-  const fetchFallback = options.fetchFallback;
-  const renderData = typeof options.renderData === "function" ? options.renderData : () => {};
-  const isCurrentRun = typeof options.isCurrentRun === "function" ? options.isCurrentRun : () => true;
-  const fastFallbackMs = Number(options.fastFallbackMs || 450);
-  const onAiError = typeof options.onAiError === "function" ? options.onAiError : () => {};
-
-  if (!canUseFastFallback) {
-    try {
-      const aiData = await fetchAi();
-      if (!aiData?.__aborted && isCurrentRun()) {
-        renderData(aiData);
-      }
-      return;
-    } catch (error) {
-      if (error?.name === "AbortError") return;
-      onAiError(error, "direct");
-    }
-    const fallbackData = await fetchFallback();
-    if (!fallbackData?.__aborted && isCurrentRun()) {
-      renderData(fallbackData);
-    }
-    return;
-  }
-
-  let aiResolved = false;
-  let aiDataResult = null;
-
-  const aiPromise = (async () => {
-    try {
-      const data = await fetchAi();
-      aiResolved = true;
-      aiDataResult = data;
-      return data;
-    } catch (error) {
-      aiResolved = true;
-      if (error?.name !== "AbortError") onAiError(error, "fast-fallback");
-      return null;
-    }
-  })();
-
-  const timeoutPromise = new Promise((resolve) => {
-    window.setTimeout(() => resolve("timeout"), fastFallbackMs);
-  });
-
-  const firstResult = await Promise.race([aiPromise, timeoutPromise]);
-
-  if (firstResult !== "timeout") {
-    // AI responded within timeout
-    if (aiDataResult && !aiDataResult.__aborted && isCurrentRun()) {
-      renderData(aiDataResult);
-    }
-    return;
-  }
-
-  // Timeout reached, check if AI is ALREADY resolved (race condition)
-  if (aiResolved) {
-    if (aiDataResult && !aiDataResult.__aborted && isCurrentRun()) {
-      renderData(aiDataResult);
-    }
-    return;
-  }
-
-  // Still no AI, fetch fallback
-  const fallbackData = await fetchFallback();
-  
-  // If AI resolved while we were fetching fallback, or if this run is stale, don't render fallback
-  if (!aiResolved && fallbackData && !fallbackData.__aborted && isCurrentRun()) {
-    renderData(fallbackData);
-  }
-
-  // Wait for late AI anyway to upgrade quality
-  const lateAiData = await aiPromise;
-  if (lateAiData && !lateAiData.__aborted && isCurrentRun()) {
-    renderData(lateAiData);
-  }
-}
-
-import { t, tFormat, getCurrentLanguage } from "../../i18n.js";
-import { formatPrice, formatPriceRange } from "../../currency.js";
-import { 
-  nested, 
-  loadProfile, 
-  saveProfile,
-  getExamDisplayName,
-  formatExamValue,
-} from "../../utils.js";
-import { extractAdmissionSelectionTargetFields } from "../../utils/persistence.js";
-import { 
-  translateDataValue, 
-  translateProgramName, 
-  translateTrackLabel, 
-  translateWord,
-  translateAdmissionText,
-  humanizeMachineLabel 
-} from "../../university-translations.js";
-import { 
-  getAdmissionChoicesFromCategories,
-  getGrantsFromCategories,
-  renderTrackFundingBadge, 
-} from "../../university-detail-helpers.js";
-import { getFinanceForChoice } from "../university/render-sections.js";
-import { isReviewedAdmissionsId, rememberAdmissionsMembership } from "../../utils/admissions-membership.js";
-import { admissionsRequest } from "../university/admissions-controller.js";
+/** Attributes for a link into a university page, following the reader's open-in-new-tab setting. */
+export const universityLinkAttrs = () => (shouldOpenUniversitiesInNewTab() ? ' target="_blank" rel="noopener noreferrer"' : "");
 
 export function hasReviewedAdmissions(u) {
   const availability = u?.admissions_catalog?.availability;
@@ -311,9 +223,7 @@ export function compareBachelorProgramNames(u) {
       .map((program) => {
         const name = String(program?.name || "").trim();
         if (!name) return "";
-        if (typeof trProgramName === "function") return trProgramName(name);
-        if (typeof translateProgramName === "function") return translateProgramName(name, name);
-        return name;
+        return trProgramName(name);
       })
       .filter(Boolean)
   ));
@@ -321,7 +231,7 @@ export function compareBachelorProgramNames(u) {
 
 export function compareProgramSummary(u) {
   const names = compareBachelorProgramNames(u);
-  if (!names.length) return typeof t === "function" ? t("common.na", "N/A") : "N/A";
+  if (!names.length) return t("common.na", "N/A");
   const visible = names.slice(0, 2).join(", ");
   const remaining = names.length - 2;
   const more = remaining > 0 ? ` +${remaining}` : "";
@@ -365,7 +275,7 @@ export function compareAdmissionChoiceOptionLabel(entry, u) {
   let cat = trTrackLabel(catRaw) || translateTrackLabel(catRaw, catRaw);
   let prof = trTrackLabel(profRaw) || translateTrackLabel(profRaw, profRaw);
 
-  const lang = typeof getCurrentLanguage === "function" ? getCurrentLanguage() : "eng";
+  const lang = getCurrentLanguage();
   const isRu = lang === "ru" || lang === "rus";
   const isKaz = lang === "kaz";
 
@@ -675,10 +585,10 @@ export function compareLanguageProofText(u, compareAdmissionChoices) {
 export function compareExtraRequirementsText(u, compareAdmissionChoices) {
   const option = compareSelectedAdmissionOption(u, compareAdmissionChoices);
   const extras = Array.isArray(option?.extra_requirements) ? option.extra_requirements.filter(Boolean) : [];
-  if (!extras.length) return typeof t === "function" ? t("common.na", "N/A") : "N/A";
+  if (!extras.length) return t("common.na", "N/A");
   const visible = extras
     .slice(0, 2)
-    .map((item) => (typeof trTrackDescription === "function" ? trTrackDescription(String(u?.id || ""), option?.id, item) : (typeof translateAdmissionText === "function" ? translateAdmissionText(item, item) : item)))
+    .map((item) => trTrackDescription(String(u?.id || ""), option?.id, item))
     .join("; ");
   const more = extras.length > 2 ? ` +${extras.length - 2}` : "";
   return `${visible}${more}`;
@@ -696,7 +606,7 @@ export function compareSourceText(u, factKey) {
   const translatedSource = source ? trFactSource(source) : "";
   const translatedStatus = status ? trFactStatus(status) : "";
   const parts = [translatedSource, translatedStatus].filter(Boolean);
-  return parts.length ? parts.join(" - ") : (typeof t === "function" ? t("common.na", "N/A") : "N/A");
+  return parts.length ? parts.join(" - ") : t("common.na", "N/A");
 }
 
 export function compareSourceMeta(u, factKey) {

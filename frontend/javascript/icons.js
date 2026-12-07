@@ -734,7 +734,7 @@ export function heroIcon(name, className = "", attributes = {}) {
 }
 
 export function hydrateHeroIcons(root = document) {
-  if (!root || typeof root.querySelectorAll !== "function") return;
+  if (!root) return;
   root.querySelectorAll("[data-heroicon]").forEach((node) => {
     const name = String(node.getAttribute("data-heroicon") || "").trim();
     const size = String(node.getAttribute("data-icon-size") || "").trim();

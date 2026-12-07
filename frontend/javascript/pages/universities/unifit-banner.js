@@ -9,7 +9,7 @@ import { getCurrentLanguage, t, tFormat } from "../../i18n.js";
 import { formatMoney } from "../../currency.js";
 import { routeGuideSection, routeProfile } from "../../routes.js";
 import { translateProgramName } from "../../university-translations.js";
-import { cleanDecoratedText } from "../_shared.js";
+import { cleanDecoratedText } from "../shared/ui-format.js";
 import { describeRankingProfile, summarizeRankingProfile } from "./unifit-explanation.js";
 import { hasProfileEvidence } from "./query-state.js";
 import { setRevealed } from "../../utils/motion-reveal.js";

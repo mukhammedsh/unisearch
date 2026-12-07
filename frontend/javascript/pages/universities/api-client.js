@@ -67,15 +67,11 @@ export function initTranslationDebugLogger() {
   })();
   const logTranslationDebug = (stage, details = {}) => {
     if (!isTranslationDebugEnabled) return;
-    try {
-      // oxlint-disable no-console -- guarded by APP_DEBUG runtime flag
-      console.groupCollapsed(`[UniSearch Translation Debug] ${stage}`);
-      Object.entries(details || {}).forEach(([k, v]) => console.log(`${k}:`, v));
-      console.groupEnd();
-      // oxlint-enable no-console
-    } catch {
-      // ignore logging errors
-    }
+    // oxlint-disable no-console -- guarded by APP_DEBUG runtime flag
+    console.groupCollapsed(`[UniSearch Translation Debug] ${stage}`);
+    Object.entries(details || {}).forEach(([k, v]) => console.log(`${k}:`, v));
+    console.groupEnd();
+    // oxlint-enable no-console
   };
   logTranslationDebug("debug mode enabled", {
     enabled: true,
@@ -343,4 +339,62 @@ export async function fetchUniversitiesAiSort(payload, { apiState, logTranslatio
     state.lastAiFetchAt = now;
   }
   return parsed;
+}
+
+/**
+ * Renders the UniFit-sorted catalog, falling back to the plain list when the AI request fails. On a fast first paint
+ * the fallback is also shown when the AI answer is slower than `fastFallbackMs`; a late AI answer then replaces it.
+ * @param {{
+ *   canUseFastFallback: boolean,
+ *   fastFallbackMs: number,
+ *   fetchAi: () => Promise<any>,
+ *   fetchFallback: () => Promise<any>,
+ *   isCurrentRun: () => boolean,
+ *   renderData: (data: any) => unknown,
+ *   onAiError: (error: unknown, mode: "direct" | "fast-fallback") => void,
+ * }} options
+ */
+export async function resolveAiSortResult({ canUseFastFallback, fastFallbackMs, fetchAi, fetchFallback, isCurrentRun, renderData, onAiError }) {
+  if (!canUseFastFallback) {
+    try {
+      const aiData = await fetchAi();
+      if (!aiData?.__aborted && isCurrentRun()) renderData(aiData);
+      return;
+    } catch (error) {
+      if (error?.name === "AbortError") return;
+      onAiError(error, "direct");
+    }
+    const fallbackData = await fetchFallback();
+    if (!fallbackData?.__aborted && isCurrentRun()) renderData(fallbackData);
+    return;
+  }
+
+  let aiResolved = false;
+  let aiDataResult = null;
+  const aiPromise = (async () => {
+    try {
+      aiDataResult = await fetchAi();
+      return aiDataResult;
+    } catch (error) {
+      if (error?.name !== "AbortError") onAiError(error, "fast-fallback");
+      return null;
+    } finally {
+      aiResolved = true;
+    }
+  })();
+  const renderAiIfCurrent = (data) => {
+    if (data && !data.__aborted && isCurrentRun()) renderData(data);
+  };
+
+  await Promise.race([aiPromise, new Promise((resolve) => { window.setTimeout(resolve, fastFallbackMs); })]);
+  // The AI answer arrived within the window (or exactly as it closed): no fallback is needed.
+  if (aiResolved) {
+    renderAiIfCurrent(aiDataResult);
+    return;
+  }
+
+  const fallbackData = await fetchFallback();
+  // A fallback that arrives after the AI answer is never shown over it.
+  if (!aiResolved && fallbackData && !fallbackData.__aborted && isCurrentRun()) renderData(fallbackData);
+  renderAiIfCurrent(await aiPromise);
 }

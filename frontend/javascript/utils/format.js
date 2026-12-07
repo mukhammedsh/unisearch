@@ -59,7 +59,7 @@ export function registerUiTranslator(translator) {
 export function bindImageFallbacks(root = document) {
   const targetRoot = root || document;
   if (targetRoot === document && imageFallbacksBound) return;
-  if (!targetRoot || typeof targetRoot.addEventListener !== "function") return;
+  if (!targetRoot) return;
 
   targetRoot.addEventListener("error", (event) => {
     const img = event.target;
@@ -387,17 +387,12 @@ export function showToast(message, type = "error") {
   const text = String(message || "").trim();
   if (!text) return;
 
-  const activeToasts = typeof container.querySelectorAll === "function"
-    ? /** @type {ToastElement[]} */ (Array.from(container.querySelectorAll(".toast:not(.is-leaving)")))
-    : [];
+  const activeToasts = /** @type {ToastElement[]} */ (Array.from(container.querySelectorAll(".toast:not(.is-leaving)")));
 
   const exactDuplicate = activeToasts.find((el) => {
-    const textEl = (typeof el.querySelector === "function" && (el.querySelector(".toast-message span:last-child") || el.querySelector(".toast-message"))) || null;
+    const textEl = el.querySelector(".toast-message span:last-child") || el.querySelector(".toast-message");
     const currentText = String(el._toastMessage || textEl?.textContent || el.textContent || "").trim();
-    const sameType = el.classList && typeof el.classList.contains === "function"
-      ? el.classList.contains(type)
-      : String(el.className || "").includes(type);
-    return currentText === text && sameType;
+    return currentText === text && el.classList.contains(type);
   });
 
   if (exactDuplicate) {
@@ -409,14 +404,7 @@ export function showToast(message, type = "error") {
   }
 
   if (type === "error") {
-    activeToasts
-      .filter((el) => {
-        if (el.classList && typeof el.classList.contains === "function") {
-          return el.classList.contains("error");
-        }
-        return String(el.className || "").includes("error");
-      })
-      .forEach((el) => removeToast(el));
+    activeToasts.filter((el) => el.classList.contains("error")).forEach((el) => removeToast(el));
   }
 
   const toast = /** @type {ToastElement} */ (document.createElement("div"));
@@ -434,11 +422,11 @@ export function showToast(message, type = "error") {
     removeToast(toast);
   };
 
-  if (typeof container.addEventListener === "function" && !container.dataset?.toastFocusBound) {
+  if (!container.dataset?.toastFocusBound) {
     if (container.dataset) container.dataset.toastFocusBound = "1";
     container.addEventListener("focusin", (event) => {
       const related = event.relatedTarget;
-      if (related && typeof container.contains === "function" && !container.contains(/** @type {Node} */ (related))) {
+      if (related && !container.contains(/** @type {Node} */ (related))) {
         container._previousFocus = /** @type {HTMLElement} */ (related);
       }
     });
@@ -458,17 +446,15 @@ export function showToast(message, type = "error") {
     toast._dismissTimer = window.setTimeout(dismiss, 3000);
   };
 
-  const closeBtn = typeof toast.querySelector === "function"
-    ? /** @type {HTMLButtonElement | null} */ (toast.querySelector(".toast-close"))
-    : null;
+  const closeBtn = /** @type {HTMLButtonElement | null} */ (toast.querySelector(".toast-close"));
   if (closeBtn) {
     closeBtn.onclick = () => {
-      const hasFocus = typeof toast.contains === "function" && toast.contains(document.activeElement);
-      if (hasFocus && typeof container.querySelectorAll === "function") {
+      const hasFocus = toast.contains(document.activeElement);
+      if (hasFocus) {
         const remaining = Array.from(container.querySelectorAll(".toast:not(.is-leaving)"))
           .find((item) => item !== toast);
         const nextFocus = /** @type {HTMLElement | null} */ (remaining?.querySelector?.(".toast-close") || container._previousFocus || null);
-        if (nextFocus && typeof nextFocus.focus === "function") {
+        if (nextFocus) {
           nextFocus.focus();
         }
         container._previousFocus = null;
@@ -476,27 +462,25 @@ export function showToast(message, type = "error") {
       dismiss();
     };
   }
-  if (typeof toast.addEventListener === "function") {
-    toast.addEventListener("pointerenter", () => {
-      pointerInside = true;
-      pauseAutoDismiss();
-    });
-    toast.addEventListener("pointerleave", () => {
-      pointerInside = false;
-      scheduleAutoDismiss();
-    });
-    toast.addEventListener("focusin", () => {
-      focusInside = true;
-      pauseAutoDismiss();
-    });
-    toast.addEventListener("focusout", (event) => {
-      if (typeof toast.contains === "function" && event.relatedTarget && toast.contains(/** @type {Node} */ (event.relatedTarget))) {
-        return;
-      }
-      focusInside = false;
-      scheduleAutoDismiss();
-    });
-  }
+  toast.addEventListener("pointerenter", () => {
+    pointerInside = true;
+    pauseAutoDismiss();
+  });
+  toast.addEventListener("pointerleave", () => {
+    pointerInside = false;
+    scheduleAutoDismiss();
+  });
+  toast.addEventListener("focusin", () => {
+    focusInside = true;
+    pauseAutoDismiss();
+  });
+  toast.addEventListener("focusout", (event) => {
+    if (event.relatedTarget && toast.contains(/** @type {Node} */ (event.relatedTarget))) {
+      return;
+    }
+    focusInside = false;
+    scheduleAutoDismiss();
+  });
   scheduleAutoDismiss();
 
   const supportsPopover =
@@ -526,15 +510,10 @@ export function removeToast(toast) {
   if (toast.dataset) toast.dataset.dismissing = "1";
 
   const finish = () => {
-    if (typeof toast.remove === "function") {
-      toast.remove();
-    } else if (toast.parentNode && typeof toast.parentNode.removeChild === "function") {
-      toast.parentNode.removeChild(toast);
-    }
+    toast.remove();
     if (
       parentContainer &&
       typeof parentContainer.hidePopover === "function" &&
-      typeof parentContainer.querySelectorAll === "function" &&
       parentContainer.querySelectorAll(".toast").length === 0
     ) {
       setToastPopoverOpen(parentContainer, false);
@@ -548,13 +527,7 @@ export function removeToast(toast) {
     finish();
   };
 
-  if (toast.classList && typeof toast.classList.add === "function") {
-    toast.classList.add("is-leaving");
-  } else {
-    toast.className = `${toast.className || ""} is-leaving`.trim();
-  }
-  if (typeof toast.addEventListener === "function") {
-    toast.addEventListener("animationend", cleanup, { once: true });
-  }
+  toast.classList.add("is-leaving");
+  toast.addEventListener("animationend", cleanup, { once: true });
   window.setTimeout(cleanup, 1000);
 }

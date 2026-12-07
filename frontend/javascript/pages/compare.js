@@ -21,13 +21,12 @@ import {
 import {
   COMPARE_UNIVERSITIES_KEY,
   fetchUniversityDetailCached,
-  modeAwareAnnualCost,
-  normalizeStudyModeForCost,
   readIdListStorage,
-  renderInlineIcon,
   shouldOpenUniversitiesInNewTab,
   writeIdListStorage,
-} from "./_shared.js";
+} from "./shared/cache.js";
+import { modeAwareAnnualCost, normalizeStudyModeForCost } from "./shared/finance.js";
+import { renderInlineIcon } from "./shared/ui-format.js";
 import {
   compareAdmissionChoiceOptionLabel,
   compareAdmissionOptionEntries,
@@ -49,14 +48,16 @@ import {
   hasReviewedAdmissions,
 } from "./universities/compare-helpers.js";
 import {
-  buildCompareDecisionSupportHtml,
   compareMetrics,
   compareRowsHtml,
   compareSlotLabel,
 } from "./universities/compare-specs.js";
-import { getFinanceForChoice, renderAdmissionSection } from "./university/render-sections.js";
+import { buildCompareDecisionSupportHtml } from "./universities/compare-decision.js";
+import { renderAdmissionSection } from "./university/admission-section.js";
+import { getFinanceForChoice } from "./university/finance-costs.js";
 import { loadPhotoCredits } from "./university/cover-credit.js";
-import { mountReviewedComparison, openUniversitySwapDialog } from "./universities/compare-reviewed.js";
+import { openUniversitySwapDialog } from "./universities/compare-pickers.js";
+import { mountReviewedComparison } from "./universities/compare-reviewed.js";
 import { compareShareButtonHtml, handleCompareShareClick } from "./universities/compare-share.js";
 import { initUniversityTranslations } from "../university-translations.js";
 

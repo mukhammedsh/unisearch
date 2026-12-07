@@ -297,14 +297,8 @@ export function extractUniversityIdFromLocation(locationLike = null) {
   const loc = locationLike || (typeof window !== "undefined" ? window.location : null);
   if (!loc) return "";
 
-  try {
-    const search = String(loc.search || "");
-    const params = new URLSearchParams(search);
-    const queryId = String(params.get("id") || "").trim();
-    if (queryId) return queryId;
-  } catch {
-    // continue with path parsing
-  }
+  const queryId = String(new URLSearchParams(String(loc.search || "")).get("id") || "").trim();
+  if (queryId) return queryId;
 
   return getUniversityIdFromPath(String(loc.pathname || ""));
 }
@@ -313,7 +307,7 @@ export function extractUniversityIdFromLocation(locationLike = null) {
  * @param {ParentNode | null | undefined} [root]
  */
 export function applyRouteLinks(root = document) {
-  if (!root || typeof root.querySelectorAll !== "function") return;
+  if (!root) return;
 
   root.querySelectorAll("a[data-route]").forEach((node) => {
     const link = /** @type {HTMLAnchorElement} */ (node);

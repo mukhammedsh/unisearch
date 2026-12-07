@@ -1,17 +1,15 @@
 import { escapeHtml, escapeHtmlAttr } from "../../utils.js";
 import { t } from "../../i18n.js";
 import { translateWord } from "../../university-translations.js";
+import { trFactSource, trStudyMode, trUniversityDescription } from "../shared/data-labels.js";
 import {
   campusAreaFact,
   formatStudentCount,
   formatUiNumber,
   renderInlineIcon,
-  safeUrl,
   toFiniteNumber,
-  trFactSource,
-  trStudyMode,
-  trUniversityDescription,
-} from "../_shared.js";
+} from "../shared/ui-format.js";
+import { safeUrl } from "../shared/urls.js";
 import {
   getProgramLevelKeys,
   renderProgramCoverage,
@@ -296,7 +294,7 @@ export function renderOverviewSection({
   const syncAboutBox = (node) => {
     const box = node?.closest?.(".d-box");
     if (!box) return;
-    const panels = typeof box.querySelectorAll === "function" ? [...box.querySelectorAll(".d-box-text")] : [];
+    const panels = [...box.querySelectorAll(".d-box-text")];
     if (panels.length) box.hidden = panels.every((panel) => panel.hidden);
   };
 
@@ -326,7 +324,7 @@ export function renderExtraSection({ container, university }) {
     container.hidden = false;
     container.innerHTML = description;
   }
-  if (box && typeof box.querySelectorAll === "function") {
+  if (box) {
     const panels = [...box.querySelectorAll(".d-box-text")];
     if (panels.length) box.hidden = panels.every((panel) => panel.hidden);
   }

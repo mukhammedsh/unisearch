@@ -1,7 +1,8 @@
 import { heroIcon } from "../../icons.js";
 import { t, tFormat } from "../../i18n.js";
 import { escapeHtml, escapeHtmlAttr } from "../../utils/format.js";
-import { safeUrl, trFactSource } from "../_shared.js";
+import { trFactSource } from "../shared/data-labels.js";
+import { safeUrl } from "../shared/urls.js";
 import { formatPublishedDate } from "../university/admissions-presentation.js";
 import { isEvidenceReviewed } from "../university/admissions-status.js";
 import { admissionDeadlineTitle } from "../university/admissions-render.js";

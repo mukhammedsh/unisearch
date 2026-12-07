@@ -525,7 +525,7 @@ export function createBudgetSliderController({
             el.maxSlider.addEventListener("focus", () => { preferredThumb = "max"; syncThumbLayer(); }, listenerOpts);
         }
         const sliderContainer = el.budgetSliderContainer || el.track?.parentElement;
-        if (sliderContainer && el.minSlider && el.maxSlider && typeof sliderContainer.addEventListener === "function") {
+        if (sliderContainer && el.minSlider && el.maxSlider) {
             const onTrackPointerDown = createTrackPointerDownHandler({
                 sliderContainer,
                 minSlider: el.minSlider,

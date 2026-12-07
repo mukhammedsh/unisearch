@@ -43,8 +43,6 @@ const {
 } = await import("../../frontend/javascript/pages/universities/compare-helpers.js");
 
 const {
-  buildCompareDecisionSupportHtml,
-  buildCompareDecisionSignals,
   buildCompareSpecs,
   collectCompareExamKeys,
   compareAverageScoreValue,
@@ -56,7 +54,6 @@ const {
   compareLanguageRequirementValue,
   compareMetrics,
   compareOptionFundingDeltaPreview,
-  comparePublishedAdmissionsComparable,
   compareRequirementValue,
   compareRowsHtml,
   compareSectionRow,
@@ -70,6 +67,11 @@ const {
   compareSpecValue,
   compareTrackRequirementValues,
 } = await import("../../frontend/javascript/pages/universities/compare-specs.js");
+const {
+  buildCompareDecisionSupportHtml,
+  buildCompareDecisionSignals,
+  comparePublishedAdmissionsComparable,
+} = await import("../../frontend/javascript/pages/universities/compare-decision.js");
 const { loadProfile, loadProfileForApi, normalizeProfileData, clearProfile } = await import("../../frontend/javascript/utils.js");
 
 function response(body, ok = true, status = ok ? 200 : 500) {

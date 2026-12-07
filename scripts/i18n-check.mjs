@@ -22,7 +22,7 @@ const REQUIRED_PLURAL_CATEGORIES = Object.fromEntries(
 );
 const ALLOWED_EXTRA_KEY_PREFIXES = ["university.description."];
 // Narrow list of dynamic key prefixes that cannot be auto-detected from dot-containing
-// template literals in source code (e.g. `cost_item_${key}` in frontend/javascript/pages/_shared.js).
+// template literals in source code (e.g. `cost_item_${key}` in frontend/javascript/pages/shared/finance.js).
 const DYNAMIC_KEY_PREFIXES = [
   "cost_item_",
 ];

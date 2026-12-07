@@ -6,15 +6,12 @@ import { routeUniversityDetail } from "../../routes.js";
 import { shouldConsumeCardTooltipClick } from "../../tooltip.js";
 import { rememberUniversitySeed } from "../university/seed-preview.js";
 import { hashCardMarkup } from "./catalog-list-view.js";
-import { getCachedUniversityDetailSync } from "../shared/cache.js";
 import {
+  getCachedUniversityDetailSync,
   fetchUniversityDetailCached,
   rememberRecentUniversity,
-  textOrUnknown,
-  trCity,
-  trCountry,
-  trUniversityName,
-} from "../_shared.js";
+} from "../shared/cache.js";
+import { textOrUnknown, trCity, trCountry, trUniversityName } from "../shared/data-labels.js";
 
 /**
  * Maps each university ID in the results panel to its zero-based display index.
@@ -439,7 +436,7 @@ export function bindMapResultsPanelClicks(container, signal, handlers) {
  * @param {(uniId: string) => Record<string, any> | null} findSeedUniversity
  */
 export function bindMapPopupSeedClicks(mapContainer, signal, findSeedUniversity) {
-  if (!mapContainer || typeof mapContainer.addEventListener !== "function") return;
+  if (!mapContainer) return;
   mapContainer.addEventListener("click", (event) => {
     const target = typeof Element !== "undefined" && event.target instanceof Element ? event.target : null;
     const link = target?.closest(".map-card-wrapper a[href]");

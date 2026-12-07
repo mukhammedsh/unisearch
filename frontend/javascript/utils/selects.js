@@ -178,11 +178,6 @@ function setupCustomSelectElements(select, wrapper, selectId, isLanguageSelect) 
  * @returns {boolean} True when the panel should open upward.
  */
 function openAndPositionSelectPanel(trigger, wrapper, panel) {
-  if (typeof trigger.getBoundingClientRect !== "function") {
-    wrapper.classList.add("open");
-    return false;
-  }
-
   const triggerRect = trigger.getBoundingClientRect();
   const viewport = window.visualViewport;
   let top = viewport?.offsetTop ?? 0;
@@ -577,7 +572,7 @@ function setupSelectStateController({ select, wrapper, trigger, customOptions, o
     if (target) {
       target.classList.add("is-highlighted");
       trigger.setAttribute("aria-activedescendant", target.id || "");
-      if (scrollIntoView && typeof target.scrollIntoView === "function") {
+      if (scrollIntoView) {
         target.scrollIntoView({ block: "nearest" });
       }
     }
@@ -778,7 +773,7 @@ export function initCustomSelect(selectId) {
     });
     select.addEventListener("change", state.syncFromNativeSelect);
     select.addEventListener("focus", () => {
-      if (!select.disabled && typeof trigger.focus === "function") {
+      if (!select.disabled) {
         trigger.focus();
       }
     });
@@ -789,7 +784,7 @@ export function initCustomSelect(selectId) {
     if (label.dataset) label.dataset.customSelectLabelBound = "1";
     label.addEventListener("click", (event) => {
       event.preventDefault();
-      if (!select.disabled && typeof trigger.focus === "function") {
+      if (!select.disabled) {
         trigger.focus();
       }
     });

@@ -1,7 +1,7 @@
 import { escapeHtml, escapeHtmlAttr } from "../../utils.js";
 import { t } from "../../i18n.js";
 import { badgeClass } from "../../components/badge.js";
-import { trProgramName, trStudyLevel } from "../_shared.js";
+import { trProgramName, trStudyLevel } from "../shared/data-labels.js";
 
 function normalizeQualificationLevel(value) {
   const key = String(value || "").trim().toLowerCase();

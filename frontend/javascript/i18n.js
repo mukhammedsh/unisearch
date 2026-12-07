@@ -361,7 +361,7 @@ export function applyTokenSubstitutions(text) {
   const chance = escapeHtml(String(aiName("chance")));
   out = out.replaceAll("{fit}", fit);
   out = out.replaceAll("{chance}", chance);
-  const rawCurrency = typeof getPreferredCurrency === "function" ? getPreferredCurrency() : "USD";
+  const rawCurrency = getPreferredCurrency();
   const currency = escapeHtml(String(rawCurrency || "").trim().slice(0, 5));
   out = out.replaceAll("{currency}", currency);
   return stabilizeNumericRanges(out);
@@ -470,7 +470,7 @@ export function sanitizeI18nHtml(rawHtml) {
 export { sanitizeI18nHtml as sanitizeHtml };
 
 export function applyTranslations(root = document) {
-  const scope = root && typeof root.querySelectorAll === "function" ? root : document;
+  const scope = root || document;
 
   scope.querySelectorAll("[data-i18n]").forEach((el) => {
     const key = el.getAttribute("data-i18n");

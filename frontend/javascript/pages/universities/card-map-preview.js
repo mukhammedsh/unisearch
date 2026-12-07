@@ -61,7 +61,7 @@ export function renderCardMapPreviewHtml(coordinates) {
  * @param {ParentNode | null | undefined} root
  */
 export function hydrateCardMapPreviews(root) {
-  if (!root || typeof root.querySelectorAll !== "function") return;
+  if (!root) return;
   for (const node of root.querySelectorAll(".uni-media-map-tiles[data-map-offset-x][data-map-offset-y]")) {
     if (!(node instanceof HTMLElement)) continue;
     const x = Number(node.dataset.mapOffsetX);

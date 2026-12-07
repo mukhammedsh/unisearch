@@ -124,7 +124,7 @@ function legacyCopy(text) {
     return false;
   } finally {
     field.remove();
-    if (previousFocus && typeof previousFocus.focus === "function") {
+    if (previousFocus) {
       previousFocus.focus({ preventScroll: true });
     }
   }

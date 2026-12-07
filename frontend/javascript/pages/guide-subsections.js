@@ -15,6 +15,115 @@ export function setNavCollapseOpen(collapse, toggle, open) {
 }
 
 /**
+ * @typedef {{ target: HTMLElement, link: HTMLAnchorElement }} SubsectionEntry
+ * @typedef {{
+ *   section: HTMLElement,
+ *   link: HTMLAnchorElement,
+ *   row: HTMLElement,
+ *   toggle: HTMLButtonElement,
+ *   collapse: HTMLElement,
+ *   list: HTMLUListElement,
+ *   entries: SubsectionEntry[],
+ * }} SubsectionTree
+ */
+
+/**
+ * Scroll positions at which each subsection becomes the current one.
+ * @param {SubsectionEntry[]} entries
+ * @returns {number[]}
+ */
+function subsectionOffsets(entries) {
+  if (!entries.length) return [];
+  const pageInset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+  const headingInset = parseFloat(getComputedStyle(entries[0].target).scrollMarginTop) || 0;
+  const offsets = entries.map(({ target }) => Math.max(0, window.scrollY + target.getBoundingClientRect().top - pageInset - headingInset));
+  const limit = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+  const last = offsets.at(-1) ?? 0;
+  const first = offsets[0];
+  const maxStart = limit / (entries.length + 2);
+  if (last <= limit && first <= maxStart) return offsets;
+  // Short articles run out of scroll space before headings can reach the header.
+  // Spread those headings over the distance the reader can actually scroll.
+  const start = Math.min(first, maxStart);
+  const end = Math.min(last, limit * 0.9);
+  const span = last - first;
+  return offsets.map((offset) => (span ? start + ((offset - first) / span) * (end - start) : end));
+}
+
+/**
+ * @param {HTMLElement} section
+ * @returns {SubsectionEntry[]}
+ */
+function readSectionEntries(section) {
+  return [...section.querySelectorAll(".guide-doc :is(h3[id], h4[id], .guide-subsection[id])")]
+    .filter((target) => target instanceof HTMLElement)
+    .map((target) => {
+      const heading = target.querySelector("h3, h4") || target;
+      const headingText = Array.from(heading.childNodes)
+        .filter((node) => !(node instanceof HTMLElement && node.classList.contains("guide-anchor-copy")))
+        .map((node) => node.textContent || "")
+        .join("")
+        .trim();
+      const link = document.createElement("a");
+      link.href = `${window.location.pathname}${window.location.search}#${target.id}`;
+      link.textContent = headingText;
+      return { target, link };
+    });
+}
+
+/** @param {SubsectionEntry[]} entries */
+function listItems(entries) {
+  return entries.map(({ link }) => {
+    const item = document.createElement("li");
+    item.append(link);
+    return item;
+  });
+}
+
+/**
+ * Wraps a contents link in a row with a toggle and adds the collapsible subsection list after it.
+ * @param {{ section: HTMLElement, parentLink: HTMLAnchorElement, entries: SubsectionEntry[], toggleLabel: string, signal: AbortSignal }} options
+ * @returns {SubsectionTree}
+ */
+function createTree({ section, parentLink, entries, toggleLabel, signal }) {
+  const row = document.createElement("div");
+  row.className = "guide-nav-item";
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "ui-btn ui-btn--icon ui-btn--ghost guide-nav-item__toggle";
+  toggle.setAttribute("aria-label", toggleLabel);
+  toggle.setAttribute("aria-expanded", "false");
+  toggle.innerHTML = `<span class="guide-nav-chevron" aria-hidden="true">${heroIcon("chevron-down", "ui-icon ui-icon--14")}</span>`;
+
+  const collapse = document.createElement("div");
+  collapse.className = "guide-nav-collapse";
+  const inner = document.createElement("div");
+  inner.className = "guide-nav-collapse__inner";
+  const list = document.createElement("ul");
+  list.className = "guide-subsections";
+  list.replaceChildren(...listItems(entries));
+  inner.append(list);
+  collapse.append(inner);
+
+  parentLink.replaceWith(row);
+  row.append(parentLink, toggle);
+  row.after(collapse);
+
+  toggle.addEventListener("click", () => {
+    setNavCollapseOpen(collapse, toggle, collapse.dataset.open !== "true");
+  }, { signal });
+
+  return { section, link: parentLink, row, toggle, collapse, list, entries };
+}
+
+/** @param {SubsectionTree} tree */
+function removeTree(tree) {
+  tree.collapse.remove();
+  tree.toggle.remove();
+  tree.row.replaceWith(tree.link);
+}
+
+/**
  * Keeps collapsible subsection trees for every Guide article with headings,
  * auto-opening the active article's subsections while keeping manual toggle control.
  * @param {{
@@ -24,18 +133,6 @@ export function setNavCollapseOpen(collapse, toggle, open) {
  * }} options
  */
 export function setupGuideSubsections({ sections, navLinkFor, signal }) {
-  /**
-   * @typedef {{
-   *   section: HTMLElement,
-   *   link: HTMLAnchorElement,
-   *   row: HTMLElement,
-   *   toggle: HTMLButtonElement,
-   *   collapse: HTMLElement,
-   *   list: HTMLUListElement,
-   *   entries: { target: HTMLElement, link: HTMLAnchorElement }[],
-   * }} SubsectionTree
-   */
-
   /** @type {Map<string, SubsectionTree>} */
   const trees = new Map();
   /** @type {HTMLElement | null} */
@@ -57,25 +154,6 @@ export function setupGuideSubsections({ sections, navLinkFor, signal }) {
     }
   }
 
-  function subsectionOffsets() {
-    const entries = activeEntries();
-    if (!entries.length) return [];
-    const pageInset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
-    const headingInset = parseFloat(getComputedStyle(entries[0].target).scrollMarginTop) || 0;
-    const offsets = entries.map(({ target }) => Math.max(0, window.scrollY + target.getBoundingClientRect().top - pageInset - headingInset));
-    const limit = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-    const last = offsets.at(-1) ?? 0;
-    const first = offsets[0];
-    const maxStart = limit / (entries.length + 2);
-    if (last <= limit && first <= maxStart) return offsets;
-    // Short articles run out of scroll space before headings can reach the header.
-    // Spread those headings over the distance the reader can actually scroll.
-    const start = Math.min(first, maxStart);
-    const end = Math.min(last, limit * 0.9);
-    const span = last - first;
-    return offsets.map((offset) => (span ? start + ((offset - first) / span) * (end - start) : end));
-  }
-
   function refreshCurrent() {
     const entries = activeEntries();
     if (frame || !entries.length) return;
@@ -86,27 +164,9 @@ export function setupGuideSubsections({ sections, navLinkFor, signal }) {
         if (window.scrollY <= 0 && document.documentElement.scrollHeight > window.innerHeight) markCurrent(null);
         return;
       }
-      const index = subsectionOffsets().findLastIndex((offset) => offset <= window.scrollY + 1);
+      const index = subsectionOffsets(currentEntries).findLastIndex((offset) => offset <= window.scrollY + 1);
       markCurrent(currentEntries[index]?.target || null);
     });
-  }
-
-  /** @param {HTMLElement} section */
-  function readSectionEntries(section) {
-    return [...section.querySelectorAll(".guide-doc :is(h3[id], h4[id], .guide-subsection[id])")]
-      .filter((target) => target instanceof HTMLElement)
-      .map((target) => {
-        const heading = target.querySelector("h3, h4") || target;
-        const headingText = Array.from(heading.childNodes)
-          .filter((node) => !(node instanceof HTMLElement && node.classList.contains("guide-anchor-copy")))
-          .map((node) => node.textContent || "")
-          .join("")
-          .trim();
-        const link = document.createElement("a");
-        link.href = `${window.location.pathname}${window.location.search}#${target.id}`;
-        link.textContent = headingText;
-        return { target, link };
-      });
   }
 
   /** @param {HTMLElement} section */
@@ -118,9 +178,7 @@ export function setupGuideSubsections({ sections, navLinkFor, signal }) {
 
     if (!entries.length) {
       if (existing) {
-        existing.collapse.remove();
-        existing.toggle.remove();
-        existing.row.replaceWith(existing.link);
+        removeTree(existing);
         trees.delete(section.id);
       }
       return;
@@ -133,53 +191,14 @@ export function setupGuideSubsections({ sections, navLinkFor, signal }) {
       const activeHref = existing.list.querySelector('[aria-current="location"]')?.getAttribute("href") || "";
       existing.entries = entries;
       existing.toggle.setAttribute("aria-label", toggleLabel);
-      existing.list.replaceChildren(...entries.map(({ link }) => {
-        if (activeHref && link.getAttribute("href") === activeHref) {
-          link.setAttribute("aria-current", "location");
-        }
-        const item = document.createElement("li");
-        item.append(link);
-        return item;
-      }));
+      if (activeHref) entries.find(({ link }) => link.getAttribute("href") === activeHref)?.link.setAttribute("aria-current", "location");
+      existing.list.replaceChildren(...listItems(entries));
       return;
     }
 
-    const row = document.createElement("div");
-    row.className = "guide-nav-item";
-    const toggle = document.createElement("button");
-    toggle.type = "button";
-    toggle.className = "ui-btn ui-btn--icon ui-btn--ghost guide-nav-item__toggle";
-    toggle.setAttribute("aria-label", toggleLabel);
-    toggle.setAttribute("aria-expanded", "false");
-    toggle.innerHTML = `<span class="guide-nav-chevron" aria-hidden="true">${heroIcon("chevron-down", "ui-icon ui-icon--14")}</span>`;
-
-    const collapse = document.createElement("div");
-    collapse.className = "guide-nav-collapse";
-    const inner = document.createElement("div");
-    inner.className = "guide-nav-collapse__inner";
-    const list = document.createElement("ul");
-    list.className = "guide-subsections";
-    list.replaceChildren(...entries.map(({ link }) => {
-      const item = document.createElement("li");
-      item.append(link);
-      return item;
-    }));
-    inner.append(list);
-    collapse.append(inner);
-
-    parentLink.replaceWith(row);
-    row.append(parentLink, toggle);
-    row.after(collapse);
-
-    const openByDefault = activeArticle === section;
-    setNavCollapseOpen(collapse, toggle, openByDefault);
-
-    toggle.addEventListener("click", () => {
-      const isOpen = collapse.dataset.open === "true";
-      setNavCollapseOpen(collapse, toggle, !isOpen);
-    }, { signal });
-
-    trees.set(section.id, { section, link: parentLink, row, toggle, collapse, list, entries });
+    const tree = createTree({ section, parentLink, entries, toggleLabel, signal });
+    setNavCollapseOpen(tree.collapse, tree.toggle, activeArticle === section);
+    trees.set(section.id, tree);
   }
 
   function rebuildAll() {
@@ -191,11 +210,7 @@ export function setupGuideSubsections({ sections, navLinkFor, signal }) {
   window.addEventListener("resize", refreshCurrent, { signal });
   signal.addEventListener("abort", () => {
     window.cancelAnimationFrame(frame);
-    for (const tree of trees.values()) {
-      tree.collapse.remove();
-      tree.toggle.remove();
-      tree.row.replaceWith(tree.link);
-    }
+    trees.forEach(removeTree);
     trees.clear();
   }, { once: true });
 
@@ -212,7 +227,7 @@ export function setupGuideSubsections({ sections, navLinkFor, signal }) {
         target.scrollIntoView({ block: "start", behavior });
         return;
       }
-      window.scrollTo({ top: Math.ceil(subsectionOffsets()[index]), behavior });
+      window.scrollTo({ top: Math.ceil(subsectionOffsets(entries)[index]), behavior });
     },
     /** @param {HTMLElement} section */
     show(section) {

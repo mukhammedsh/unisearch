@@ -9,12 +9,12 @@ import { t } from "../../i18n.js";
 import { navigateToAppRoute, routeCompare, routeUniversities } from "../../routes.js";
 import { shouldConsumeCardTooltipClick } from "../../tooltip.js";
 import {
-    MAX_COMPARE_UNIVERSITIES,
-    consumeUniversitiesTourOpenRequest,
-    hasSeenUniversitiesTour,
-    rememberRecentUniversity,
-    shouldOpenUniversitiesInNewTab,
-} from "../_shared.js";
+  MAX_COMPARE_UNIVERSITIES,
+  consumeUniversitiesTourOpenRequest,
+  hasSeenUniversitiesTour,
+  rememberRecentUniversity,
+  shouldOpenUniversitiesInNewTab,
+} from "../shared/cache.js";
 import { bindSavedViewSwitch } from "./saved-view.js";
 import { showUniversitiesTour } from "./tour-modals.js";
 import { bindUnifitPreferencesTip } from "./unifit-preferences-tip.js";

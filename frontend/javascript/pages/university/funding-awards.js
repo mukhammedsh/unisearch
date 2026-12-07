@@ -4,7 +4,9 @@ import { badgeClass } from "../../components/badge.js";
 import { t } from "../../i18n.js";
 import { formatPrice } from "../../currency.js";
 import { translateFundingAwardField, translateWord } from "../../university-translations.js";
-import { renderScholarshipLine, trStudyLevel, translateCostBreakdownLabel } from "../_shared.js";
+import { trStudyLevel } from "../shared/data-labels.js";
+import { translateCostBreakdownLabel } from "../shared/finance.js";
+import { renderScholarshipLine } from "../shared/ui-format.js";
 import { normalizeLevelKey, safeHttpUrl, visibleAdmissionContextByUniversity } from "./section-context.js";
 
 function fundingMetaShortLabel(label) {

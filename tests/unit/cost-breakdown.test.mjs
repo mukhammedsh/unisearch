@@ -17,7 +17,7 @@ const { buildCostBreakdown, renderCostProgressBar } = await import(
   "../../frontend/javascript/pages/university/cost-breakdown.js"
 );
 const { renderFinanceSection } = await import(
-  "../../frontend/javascript/pages/university/render-sections.js"
+  "../../frontend/javascript/pages/university/finance-section.js"
 );
 const { renderApplicantSection } = await import(
   "../../frontend/javascript/pages/university/admissions-presentation.js"

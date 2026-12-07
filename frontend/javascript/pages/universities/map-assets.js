@@ -101,3 +101,39 @@ export function ensureMapLibraries() {
   }
   return mapLibrariesPromise;
 }
+
+/**
+ * Preloads the map libraries once while the browser is idle.
+ * @param {() => void} onReady
+ */
+export function createMapLibrariesWarmup(onReady) {
+  let scheduled = false;
+  let cancelled = false;
+  let handle = 0;
+  const usesIdle = typeof window.requestIdleCallback === "function";
+
+  const start = () => {
+    handle = 0;
+    if (cancelled) return;
+    ensureMapLibraries()
+      .then(() => {
+        if (!cancelled) onReady();
+      })
+      .catch((error) => console.warn("Map warmup failed", error));
+  };
+
+  return {
+    schedule() {
+      if (cancelled || scheduled) return;
+      scheduled = true;
+      handle = usesIdle ? window.requestIdleCallback(start, { timeout: 1000 }) : window.setTimeout(start, 0);
+    },
+    cancel() {
+      cancelled = true;
+      if (!handle) return;
+      if (usesIdle && typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(handle);
+      else window.clearTimeout(handle);
+      handle = 0;
+    },
+  };
+}

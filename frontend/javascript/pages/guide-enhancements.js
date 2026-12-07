@@ -24,16 +24,13 @@ const COPY_FEEDBACK_MS = 2000;
  *   sections: HTMLElement[],
  *   sectionLabel: (id: string) => string,
  *   syncVisitedLinks: () => void,
- *   signal?: AbortSignal,
+ *   signal: AbortSignal,
  * }} options
  */
 export function setupGuideEnhancements({ sections, sectionLabel, syncVisitedLinks, signal }) {
-  const listeners = new AbortController();
-  const listenerSignal = listeners.signal;
   /** @type {WeakMap<HTMLButtonElement, number>} */
   const timers = new WeakMap();
   let lastAnnouncement = "";
-  let disposed = false;
 
   /**
    * @param {HTMLButtonElement} button
@@ -56,10 +53,10 @@ export function setupGuideEnhancements({ sections, sectionLabel, syncVisitedLink
     void button.offsetWidth;
     button.setAttribute(ok ? "data-copied" : "data-failed", "");
     window.requestAnimationFrame(() => {
-      if (!disposed && status instanceof HTMLElement) status.textContent = message;
+      if (!signal.aborted && status instanceof HTMLElement) status.textContent = message;
     });
     const timer = window.setTimeout(() => {
-      if (disposed) return;
+      if (signal.aborted) return;
       button.removeAttribute("data-copied");
       button.removeAttribute("data-failed");
       if (status instanceof HTMLElement) status.textContent = "";
@@ -162,7 +159,6 @@ export function setupGuideEnhancements({ sections, sectionLabel, syncVisitedLink
   };
 
   const refresh = () => {
-    if (disposed) return;
     for (const section of sections) {
       const mainHeading = section.querySelector(":scope > h2, :scope > .guide-heading-anchor > h2");
       if (mainHeading instanceof HTMLElement) {
@@ -189,13 +185,9 @@ export function setupGuideEnhancements({ sections, sectionLabel, syncVisitedLink
     const targetId = String(button.dataset.guideCopyTarget || "").trim();
     if (!targetId) return;
     void copyAnchorLink(button, targetId);
-  }, { signal: listenerSignal });
+  }, { signal });
 
-  const dispose = () => {
-    if (disposed) return;
-    disposed = true;
-    listeners.abort();
-    signal?.removeEventListener("abort", dispose);
+  signal.addEventListener("abort", () => {
     for (const section of sections) {
       section.querySelector(":scope > .guide-see-also")?.remove();
       section.querySelectorAll(".guide-heading-anchor").forEach((wrapper) => {
@@ -203,16 +195,8 @@ export function setupGuideEnhancements({ sections, sectionLabel, syncVisitedLink
         if (heading) wrapper.replaceWith(heading);
       });
     }
-  };
-
-  if (signal) {
-    if (signal.aborted) {
-      dispose();
-      return { refresh, dispose };
-    }
-    signal.addEventListener("abort", dispose, { once: true });
-  }
+  }, { once: true });
 
   refresh();
-  return { refresh, dispose };
+  return { refresh };
 }

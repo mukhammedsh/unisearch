@@ -13,7 +13,11 @@ import { getCurrentLanguage, t, tFormat } from "../../i18n.js";
 import { extractUniversityIdFromLocation, routeUniversities } from "../../routes.js";
 import { initUniversityTranslations, loadAdmissionsTranslationsForUniversity } from "../../university-translations.js";
 import { renderExtraSection, renderOverviewSection, renderProgramsSection, renderQualificationGuidance, resolveProgramByIdentifier, resolveProgramByName } from "./render-content.js";
-import { getAdmissionContextProfile, getFinanceChoicesForStudyLevel, getFinanceForChoice, renderAdmissionSection, renderDeadlinesTabSection, renderFinanceSection, selectAdmissionProgram } from "./render-sections.js";
+import { renderAdmissionSection } from "./admission-section.js";
+import { renderDeadlinesTabSection } from "./deadlines-section.js";
+import { getFinanceChoicesForStudyLevel, getFinanceForChoice } from "./finance-costs.js";
+import { renderFinanceSection } from "./finance-section.js";
+import { getAdmissionContextProfile, selectAdmissionProgram } from "./section-context.js";
 import { mountAdmissionsCatalog } from "./admissions-controller.js";
 import { mountDataReport } from "./data-report.js";
 import { mountTabsNavigation, setupUniversityTabs } from "./tabs-navigation.js";
@@ -24,21 +28,21 @@ import { syncDetailWebsiteLink } from "./seed-preview.js";
 import { heroIcon } from "../../icons.js";
 import {
   fetchUniversityDetailCached,
-  modeAwareAnnualCost,
-  normalizeStudyModeForCost,
   readIdListStorage,
   rememberRecentUniversity,
-  renderInlineIcon,
   SAVED_UNIVERSITIES_KEY,
-  safeUrl,
+  writeIdListStorage,
+} from "../shared/cache.js";
+import {
   textOrUnknown,
-  toFiniteNumber,
   trCity,
   trCountry,
   trUniversityName,
   unknownFieldText,
-  writeIdListStorage,
-} from "../_shared.js";
+} from "../shared/data-labels.js";
+import { modeAwareAnnualCost, normalizeStudyModeForCost } from "../shared/finance.js";
+import { renderInlineIcon, toFiniteNumber } from "../shared/ui-format.js";
+import { safeUrl } from "../shared/urls.js";
 
 let detailProfileUpdatedHandler = null;
 let detailLanguageChangedHandler = null;

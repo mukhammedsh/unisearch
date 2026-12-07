@@ -9,9 +9,9 @@ import {
   moneyOrUnknown,
   originalPriceDisclosure,
   splitPriceDisplay,
-  toFiniteNumber,
   resolveUniversityCardPrice,
-} from "../_shared.js";
+} from "../shared/finance.js";
+import { toFiniteNumber } from "../shared/ui-format.js";
 import { billingPeriodLabel } from "../university/admissions-presentation.js";
 
 const FEE_STATUS_KEY_MAP = {

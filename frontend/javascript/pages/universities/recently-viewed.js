@@ -12,8 +12,8 @@ import {
   readRecentUniversities,
   rememberRecentUniversity,
   removeRecentUniversity,
-  renderInlineIcon,
-} from "../_shared.js";
+} from "../shared/cache.js";
+import { renderInlineIcon } from "../shared/ui-format.js";
 
 const LOCALE_BY_LANG = {
   eng: "en-US",

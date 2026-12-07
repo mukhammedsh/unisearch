@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { EXAM_CONFIG, formatExamValue } from "../../frontend/javascript/utils/config.js";
-import { readSelectedExamPayload } from "../../frontend/javascript/components/profile-ui.js";
+import { readSelectedExamPayload } from "../../frontend/javascript/components/profile/profile-exam-editor.js";
 
 Object.assign(EXAM_CONFIG, JSON.parse(await readFile(new URL("../../backend/data/exams.json", import.meta.url), "utf8")));
 

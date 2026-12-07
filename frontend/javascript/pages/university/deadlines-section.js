@@ -4,7 +4,7 @@ import { t } from "../../i18n.js";
 import { translateAdmissionText } from "../../university-translations.js";
 import { mountDeadlineCalendar } from "./deadline-calendar-view.js";
 import { renderFilterTabs, renderKeepingFocus } from "../../components/tabs.js";
-import { trStudyLevel, trTrackLabel } from "../_shared.js";
+import { trStudyLevel, trTrackLabel } from "../shared/data-labels.js";
 import {
   GENERAL_PROGRAM_KEY,
   admissionStudyLevelSelectionByUniversity,

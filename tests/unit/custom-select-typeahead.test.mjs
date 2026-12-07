@@ -148,6 +148,10 @@ class MockElement {
     this.setAttribute('class', val);
   }
 
+  getBoundingClientRect() {
+    return { top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0 };
+  }
+
   getAttribute(name) {
     if (name === 'id') return this.id || null;
     if (name === 'label') return this.attributes.get('label') || null;
@@ -304,6 +308,7 @@ describe('custom-select-typeahead and optgroups', () => {
   let docElements;
 
   beforeEach(() => {
+    global.window.getComputedStyle = () => ({ marginBlockStart: '0px' });
     docElements = new Map();
     global.document.createElement = (tag) => new MockElement(tag);
     global.document.createDocumentFragment = () => new MockElement('fragment');

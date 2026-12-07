@@ -596,10 +596,8 @@ export async function loadGlobalLayout() {
         initLanguageSwitcher();
         addFooterProductLinks();
         applyTranslations(document);
-        if (typeof initCustomSelect === "function") {
-            initCustomSelect("languageSelect");
-            initCustomSelect("settingLanguage");
-        }
+        initCustomSelect("languageSelect");
+        initCustomSelect("settingLanguage");
         initAdaptiveNavbarLayout();
 
         initSettingsUI();

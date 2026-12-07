@@ -73,14 +73,10 @@ export function sendYouTubeCommand(iframe, func, args = "") {
  * @param {number} widgetId
  */
 export function requestYouTubeListening(iframe, widgetId) {
-  try {
-    iframe?.contentWindow?.postMessage(
-      JSON.stringify({ event: "listening", id: widgetId, channel: "widget" }),
-      YOUTUBE_EMBED_ORIGIN,
-    );
-  } catch {
-    // Cross-origin frame may still be initializing or already closed.
-  }
+  iframe?.contentWindow?.postMessage(
+    JSON.stringify({ event: "listening", id: widgetId, channel: "widget" }),
+    YOUTUBE_EMBED_ORIGIN,
+  );
 }
 
 /**
@@ -281,7 +277,7 @@ export function createScrollMiniPlayer({ slot, shell, onFloatChange }) {
   }
 
   function measureOnceIfNeeded() {
-    if (hasObserved || typeof slot.getBoundingClientRect !== "function") return;
+    if (hasObserved) return;
     navHeight = readNavHeight();
     outOfView = isPastTopEdge(slot.getBoundingClientRect(), navHeight);
   }

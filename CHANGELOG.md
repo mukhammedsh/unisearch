@@ -7,6 +7,11 @@ All notable changes to UniSearch are documented here.
 ### Fixed
 - Keep the UniFit preferences spotlight aligned with the preferences row when updated catalog results resize the layout and shift the filter sidebar.
 
+### Maintenance
+- Split the largest frontend scripts into focused modules without intended changes to how the site behaves.
+- Remove unused fallbacks, empty error handlers, and duplicated logic, and tighten file and function size limits for the cleaned scripts.
+- Refresh outdated Windows screenshots of the university cover and admission requirements.
+
 ## 10.11.5 (2026-12-04) - Settings navigation
 
 ### Added

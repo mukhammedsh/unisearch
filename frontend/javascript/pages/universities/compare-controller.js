@@ -23,16 +23,16 @@ import { normalizeCompareIdList } from "./query-state.js";
 import { createCompareTrayMotion } from "./compare-tray-motion.js";
 import { rememberUniversitySeed } from "../university/seed-preview.js";
 import {
-    COMPARE_UNIVERSITIES_KEY,
-    MAX_COMPARE_UNIVERSITIES,
-    SAVED_UNIVERSITIES_KEY,
-    getDetailCacheEntry,
-    readIdListStorage,
-    renderInlineIcon,
-    shouldOpenUniversitiesInNewTab,
-    trUniversityName,
-    writeIdListStorage,
-} from "../_shared.js";
+  COMPARE_UNIVERSITIES_KEY,
+  MAX_COMPARE_UNIVERSITIES,
+  SAVED_UNIVERSITIES_KEY,
+  getDetailCacheEntry,
+  readIdListStorage,
+  shouldOpenUniversitiesInNewTab,
+  writeIdListStorage,
+} from "../shared/cache.js";
+import { trUniversityName } from "../shared/data-labels.js";
+import { renderInlineIcon } from "../shared/ui-format.js";
 
 function compensateCardAnchorShift(card, beforeTop) {
     if (!(card instanceof Element) || !Number.isFinite(beforeTop)) return;

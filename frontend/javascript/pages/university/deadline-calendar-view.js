@@ -2,9 +2,9 @@ import { escapeHtml, escapeHtmlAttr } from "../../utils/format.js";
 import { replayMotion } from "../../utils/runtime.js";
 import { getCurrentLanguage, t } from "../../i18n.js";
 import { heroIcon } from "../../icons.js";
-import { safeUrl } from "../_shared.js";
+import { safeUrl } from "../shared/urls.js";
 import { createDeadlineIcs, getCalendarCells, parseExactDeadlineDate } from "./deadline-calendar.js";
-import { admissionDeadlineTitle } from "./admissions-render.js";
+import { admissionDeadlineTitle } from "./admissions-labels.js";
 import { renderTermsFor } from "./admissions-glossary.js";
 import { applicantCategoryText } from "./deadline-names.js";
 
