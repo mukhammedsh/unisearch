@@ -1,7 +1,7 @@
 import unittest
 
 from app.services import admissions_catalog as catalog
-from app.services import universities as uni_service
+from app.services import university_localization
 from app.services.query_aliases import MAX_WORD_MATCHES, word_alias_candidates
 
 
@@ -34,7 +34,7 @@ class WordAliasCandidateTests(unittest.TestCase):
 class RussianProgramSearchTests(unittest.TestCase):
     @staticmethod
     def titles(institution_id, query):
-        candidates = uni_service._search_query_candidates(query, search_lang="rus", match_name_words=True)
+        candidates = university_localization.search_query_candidates(query, search_lang="rus", match_name_words=True)
         result = catalog.list_study_options(institution_id, search_candidates=candidates, limit=200)
         return result["total"], {row["id"] for row in result["items"]}
 
@@ -49,7 +49,7 @@ class RussianProgramSearchTests(unittest.TestCase):
 
     def test_university_search_does_not_widen_by_name_words(self):
         # Only the program search opts in; the university search keeps its exact phrase and token lookup.
-        self.assertEqual(["Вычислительные", "dsxbckbntkmyst"], uni_service._search_query_candidates("Вычислительные", search_lang="rus"))
+        self.assertEqual(["Вычислительные", "dsxbckbntkmyst"], university_localization.search_query_candidates("Вычислительные", search_lang="rus"))
 
     def test_unrelated_word_still_finds_nothing(self):
         self.assertEqual(0, self.titles("mit-usa-cambridge", "Кулинарные")[0])

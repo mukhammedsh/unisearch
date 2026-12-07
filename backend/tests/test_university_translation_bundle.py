@@ -51,7 +51,7 @@ class UniversityTranslationBundleTests(unittest.TestCase):
                 }
             },
         }
-        with patch.object(uni_service, "_load_university_translations_raw", return_value=mock_raw):
+        with patch.object(uni_service, "translations_raw", return_value=mock_raw):
             bundle = uni_service.get_university_translation_bundle("rus")
             self.assertEqual("rus", bundle.get("lang"))
             self.assertEqual(42, bundle.get("schema_version"))
@@ -66,7 +66,7 @@ class UniversityTranslationBundleTests(unittest.TestCase):
                 "eng": {"groups": {}},
             }
         }
-        with patch.object(uni_service, "_load_university_translations_raw", return_value=mock_raw):
+        with patch.object(uni_service, "translations_raw", return_value=mock_raw):
             bundle = uni_service.get_university_translation_bundle("eng")
             self.assertEqual("eng", bundle.get("lang"))
             self.assertEqual(1, bundle.get("schema_version"))
@@ -79,7 +79,7 @@ class UniversityTranslationBundleTests(unittest.TestCase):
                 "eng": {"groups": {}},
             },
         }
-        with patch.object(uni_service, "_load_university_translations_raw", return_value=mock_raw):
+        with patch.object(uni_service, "translations_raw", return_value=mock_raw):
             bundle = uni_service.get_university_translation_bundle("kaz")
             self.assertEqual("kaz", bundle.get("lang"))
             self.assertEqual(2, bundle.get("schema_version"))
@@ -90,7 +90,7 @@ class UniversityTranslationBundleTests(unittest.TestCase):
         for bad_languages in non_dict_values:
             with self.subTest(bad_languages=bad_languages):
                 mock_raw = {"schema_version": 1, "languages": bad_languages}
-                with patch.object(uni_service, "_load_university_translations_raw", return_value=mock_raw):
+                with patch.object(uni_service, "translations_raw", return_value=mock_raw):
                     bundle = uni_service.get_university_translation_bundle("eng")
                     self.assertEqual("eng", bundle.get("lang"))
                     self.assertEqual(1, bundle.get("schema_version"))
@@ -101,14 +101,14 @@ class UniversityTranslationBundleTests(unittest.TestCase):
         for bad_pack in non_dict_packs:
             with self.subTest(bad_pack=bad_pack):
                 mock_raw = {"schema_version": 1, "languages": {"eng": bad_pack}}
-                with patch.object(uni_service, "_load_university_translations_raw", return_value=mock_raw):
+                with patch.object(uni_service, "translations_raw", return_value=mock_raw):
                     bundle = uni_service.get_university_translation_bundle("eng")
                     self.assertEqual("eng", bundle.get("lang"))
                     self.assertEqual(1, bundle.get("schema_version"))
                     self.assertEqual({}, bundle.get("data"))
 
     def test_get_university_translation_bundle_mocked_empty_raw_data(self):
-        with patch.object(uni_service, "_load_university_translations_raw", return_value={}):
+        with patch.object(uni_service, "translations_raw", return_value={}):
             bundle = uni_service.get_university_translation_bundle("rus")
             self.assertEqual({
                 "lang": "rus",

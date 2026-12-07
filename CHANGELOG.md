@@ -22,6 +22,7 @@ All notable changes to UniSearch are documented here.
 - Decide which published facts a block shows in one shared module, and build the requirements checklist in one place for the Overview, the Admission tab and the comparison.
 - Make every change to the university page's admission context one tested transition that names its effects, instead of writes spread across the page modules.
 - Answer search, UniFit and cost questions about reviewed and not-yet-reviewed universities through one admissions source, and convert study levels in one place. Search and UniFit now share one rule for whether a university offers a major.
+- Build the Russian and Kazakh search fields of every university in the localization module, which the catalog now uses only through its public functions.
 
 ## 10.11.6 (2026-12-07) - UniFit preferences spotlight alignment
 

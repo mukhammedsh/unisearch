@@ -7,8 +7,13 @@ from typing import Annotated, Literal
 from app.core.http_cache import apply_etag_or_not_modified, resolve_search_lang
 from app.routers._params import LangQuery, UniversityIdPath
 from app.schemas.admissions import AdmissionsContextRequest
-from app.services import admissions_catalog, admissions_editorial, admissions_reading, admissions_translations
-from app.services import universities as university_service
+from app.services import (
+    admissions_catalog,
+    admissions_editorial,
+    admissions_reading,
+    admissions_translations,
+    university_localization,
+)
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 
 router = APIRouter()
@@ -53,7 +58,7 @@ def list_study_options(
         major = (major or "").strip() or None
         result = admissions_catalog.list_study_options(
             university_id,
-            search_candidates=university_service._search_query_candidates(search.strip(), search_lang=language, match_name_words=True),
+            search_candidates=university_localization.search_query_candidates(search.strip(), search_lang=language, match_name_words=True),
             study_level=study_level, page=page, limit=limit, major=major,
         )
         revision = result["revision"]

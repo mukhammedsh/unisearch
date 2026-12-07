@@ -84,11 +84,11 @@ class SearchOptimizationTests(unittest.TestCase):
         ]
 
         for lang, raw_q in test_queries:
-            candidates = university_localization._search_query_candidates(raw_q, search_lang=lang)
+            candidates = university_localization.search_query_candidates(raw_q, search_lang=lang)
             prepared_queries = [pq for q in candidates if (pq := search_service.prepare_query(q))]
             self.assertTrue(prepared_queries, f"No prepared queries for {lang}:{raw_q}")
             for meta_row in meta_list:
-                localized_meta = universities._meta_for_search_lang(meta_row, lang)
+                localized_meta = university_localization.search_meta_for_lang(meta_row, lang)
                 pm_fast = search_service.prepare_search_meta(localized_meta)
                 pm_legacy = copy.deepcopy(pm_fast)
                 pm_legacy.pop("unique_candidates", None)
@@ -144,7 +144,7 @@ class SearchOptimizationTests(unittest.TestCase):
             )
             self.assertIn(
                 "computer science",
-                university_localization._search_query_candidates("Компьютерные науки 1", search_lang="rus"),
+                university_localization.search_query_candidates("Компьютерные науки 1", search_lang="rus"),
             )
 
         with patch.object(university_localization, "_translation_lang_pack", return_value=pack2):
@@ -158,7 +158,7 @@ class SearchOptimizationTests(unittest.TestCase):
             )
             self.assertIn(
                 "computer science",
-                university_localization._search_query_candidates("Компьютерные науки 2", search_lang="rus"),
+                university_localization.search_query_candidates("Компьютерные науки 2", search_lang="rus"),
             )
 
 
