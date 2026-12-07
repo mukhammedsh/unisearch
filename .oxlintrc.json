@@ -140,7 +140,6 @@
     {
       "files": [
         "frontend/javascript/pages/universities/card-renderer.js",
-        "frontend/javascript/pages/university/admissions-programs-panel.js",
         "frontend/javascript/utils/selects.js"
       ],
       "rules": {
