@@ -3,12 +3,12 @@ from unittest.mock import Mock, patch
 
 from app.services import universities as uni_service, admissions_catalog
 from app.services.ai_scoring import (
-    _build_user_context,
-    _effective_track_cost_details,
     estimate_uni_chance as _estimate_uni_chance,
     sort_universities_ai as _sort_universities_ai,
-    _choice_matches_study_level,
 )
+from app.services.scoring_costs import _effective_track_cost_details
+from app.services.scoring_profile import _build_user_context
+from app.services.scoring_requirements import _choice_matches_study_level
 from app.schemas.payloads import ProfilePayload, to_profile_dict
 from app.services.study_levels import legacy_level
 

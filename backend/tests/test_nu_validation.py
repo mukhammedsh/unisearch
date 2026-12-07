@@ -1,6 +1,7 @@
 import unittest
 
-from app.services.ai_scoring import _build_user_context, estimate_uni_chance
+from app.services.ai_scoring import estimate_uni_chance
+from app.services.scoring_profile import _build_user_context
 from app.schemas.payloads import ProfilePayload
 from app.schemas.admissions import AdmissionContextInput
 from app.services.exams import coerce_exam_submission

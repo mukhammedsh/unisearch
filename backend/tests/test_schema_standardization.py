@@ -12,11 +12,8 @@ from app.schemas.payloads import (
     ProfilePayload,
     to_profile_dict,
 )
-from app.services.ai_scoring import (
-    _build_user_context,
-    _chance_locale,
-    _normalize_selected_admission_choices,
-)
+from app.services.scoring_profile import _build_user_context, _normalize_selected_admission_choices
+from app.services.scoring_requirements import _chance_locale
 from app.services import exam_support
 from app.services import exams as exams_service
 from app.services import languages as languages_service

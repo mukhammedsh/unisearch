@@ -16,10 +16,8 @@ from app.services import universities as universities_service
 from app.services.finance_modes import normalize_study_mode as _normalize_study_mode
 from app.services.ml_scoring import get_ml_recommender, get_ml_runtime_status
 from app.services.scoring_costs import (
-    _cost_cycle_mismatch,
     _cost_to_usd,
     _effective_track_cost_details,
-    _finance_cost_range,
     _track_cost_range_payload,
 )
 from app.services.scoring_profile import (
@@ -27,15 +25,10 @@ from app.services.scoring_profile import (
     _build_user_context,
     _get_track_funding_type,
     _language_config,
-    _normalize_funding_preference,
-    _normalize_gpa_score,
-    _normalize_selected_admission_choices,
     _selected_choice_key_for_university,
     _selected_program_id_for_university,
 )
 from app.services.scoring_requirements import (
-    _assess_admissions_selection,
-    _chance_locale,
     _chance_percent_value,
     _choice_matches_applicant_route,
     _choice_matches_entry_cycle,
@@ -45,30 +38,12 @@ from app.services.scoring_requirements import (
     _get_cached_admission_choices,
     _known_program_ids,
     estimate_uni_chance,
-    has_admissions_selection,
 )
 from app.services.study_levels import legacy_level
 
+# UniFit is used through these two functions; the scoring_* modules hold its internals.
 __all__ = [
-    "_assess_admissions_selection",
-    "_build_ui_badge_hints",
-    "_build_user_context",
-    "_chance_locale",
-    "_choice_matches_study_level",
-    "_cost_cycle_mismatch",
-    "_cost_to_usd",
-    "_effective_track_cost_details",
-    "_extract_university_factors",
-    "_finance_cost_range",
-    "_normalize_funding_preference",
-    "_normalize_gpa_score",
-    "_normalize_selected_admission_choices",
-    "_preference_mismatch",
-    "_selected_choice_key_for_university",
-    "_selected_program_id_for_university",
-    "_track_cost_range_payload",
     "estimate_uni_chance",
-    "has_admissions_selection",
     "sort_universities_ai",
 ]
 
