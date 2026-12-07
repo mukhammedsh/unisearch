@@ -1,4 +1,5 @@
 import { loadProfileForApi } from "../../utils.js";
+import { saveSelectedAdmissionChoice } from "../../utils/persistence.js";
 import { updateInPageHistoryState } from "../../utils/runtime.js";
 import { programProfileSuggestions } from "./program-filters.js";
 import {
@@ -7,7 +8,6 @@ import {
   admissionContextIsSaved,
   admissionContextUrl,
   admissionsRequest,
-  applyStudyOptionToContext,
   getApplicationLink,
   hasReadableAdmissionContext,
   normalizeAdmissionCycle,
@@ -22,6 +22,7 @@ import {
   setupReviewedCardHeadings,
 } from "./admissions-sections-mount.js";
 import { mountAdmissionsProgramsPanel } from "./admissions-programs-panel.js";
+import { initialAdmissionState, nextAdmissionState } from "./admission-context-machine.js";
 
 export {
   admissionContextFields,
@@ -43,24 +44,7 @@ export function clearAdmissionsContextCache() {
   clearAdmissionContextReadings();
 }
 
-function createInitialState(institutionId) {
-  return {
-    context: admissionContextFromPage(new URL(window.location.href), loadProfileForApi(), institutionId),
-    resolved: null,
-    calendarState: {},
-    contextAbort: null,
-    disposed: false,
-    contextSelectDisposers: [],
-    saveStatus: "",
-    contextDirty: false,
-    fundingReturnRouteId: "",
-    advancedOpen: false,
-    sharedRoutes: [],
-    preparationEntries: [],
-    // Values the server filled in for the last reading; they are shown but never stored as the reader's choice.
-    autoFilled: {},
-  };
-}
+const contextFromPage = (institutionId) => admissionContextFromPage(new URL(window.location.href), loadProfileForApi(), institutionId);
 
 function dispatchAdmissionContextEvent(institutionId, context, resolved, extra = {}) {
   window.dispatchEvent(new CustomEvent("unisearch:admission-context", {
@@ -68,80 +52,83 @@ function dispatchAdmissionContextEvent(institutionId, context, resolved, extra =
   }));
 }
 
-function createRefreshContext({ institutionId, state, selectionSummary, currentPage, renderAll }) {
-  return async function refreshContext({ revealSelection = false } = {}) {
-    state.calendarState = {};
-    state.contextAbort?.abort();
-    const request = state.contextAbort = new AbortController();
-    renderAll("loading");
+/**
+ * Runs the admission context machine for one page: applies each event, then the effects it asks for.
+ * `state` is replaced only here; `ui` holds what the page draws (open disclosures, the calendar, custom selects).
+ */
+function createAdmissionContextRunner({ institutionId, state, ui, currentPage, selectionSummary, render }) {
+  let contextAbort = null;
+  // Saving the choice updates the profile, which announces itself; that announcement is this page's own save.
+  let savingOwnChoice = false;
+
+  async function read({ revealSelection }) {
+    ui.calendarState = {};
+    contextAbort?.abort();
+    const request = contextAbort = new AbortController();
+    dispatch({ type: "readingStarted" });
     try {
       const reading = await readAdmissionContext(institutionId, state.context, { signal: request.signal });
-      if (request !== state.contextAbort || !currentPage()) return;
-      state.contextAbort = null;
-      state.autoFilled = reading.autoFilled;
-      state.resolved = reading.resolved;
-      renderAll("ready");
-      const readableResolved = hasReadableAdmissionContext(reading.resolved) ? reading.resolved : null;
-      dispatchAdmissionContextEvent(institutionId, state.context, readableResolved);
-      if (revealSelection && readableResolved) selectionSummary?.scrollIntoView({ block: "start" });
+      if (request !== contextAbort || !currentPage()) return;
+      contextAbort = null;
+      dispatch({ type: "readingLoaded", resolved: reading.resolved, autoFilled: reading.autoFilled, revealSelection });
     } catch (error) {
-      if (request.signal.aborted || request !== state.contextAbort || !currentPage()) return;
-      state.contextAbort = null;
+      if (request.signal.aborted || request !== contextAbort || !currentPage()) return;
+      contextAbort = null;
       console.error(error);
-      state.autoFilled = {};
-      state.resolved = null;
-      renderAll("error");
-      dispatchAdmissionContextEvent(institutionId, state.context, null, { failed: true });
+      dispatch({ type: "readingFailed" });
     }
-  };
-}
-
-function createSelectStudyOption({ state, root, getProgramsPanel, pushContextUrl, refreshContext }) {
-  return function selectStudyOption(option, { expand = true } = {}) {
-    const programsPanel = getProgramsPanel();
-    const { previousOption, previousPreview } = programsPanel.prepareSelectionTransition(option, { expand });
-    state.context = applyStudyOptionToContext(state.context, option, {
-      sharedRoutes: state.sharedRoutes,
-      filterLevel: programsPanel.getState().filterLevel,
-    });
-    state.autoFilled = {};
-    state.fundingReturnRouteId = "";
-    state.contextDirty = false;
-    state.advancedOpen = false;
-    root.querySelector("#admissionsAdvanced").open = false;
-    state.saveStatus = "";
-    state.resolved = { selected_option: option, available_routes: [], context_applicability: {} };
-    pushContextUrl();
-    void refreshContext();
-    if (previousPreview) programsPanel.loadPreview(previousOption, previousPreview);
-  };
-}
-
-function handleProgramsLoaded({ state, root, programsPanel, sharedRoutes, preparationEntries, renderControls, renderSections }) {
-  const entryIds = () => [...state.sharedRoutes, ...state.preparationEntries].map((row) => row.id).join(",");
-  const previousSharedIds = entryIds();
-  state.sharedRoutes = sharedRoutes;
-  state.preparationEntries = preparationEntries;
-  const { filterMajor, search } = programsPanel.getState();
-  // The shared paths are offered beside a chosen program too, so they are drawn whenever they arrive after the reading.
-  if (previousSharedIds !== entryIds() || (!state.resolved?.selected_option && filterMajor && !search && !state.sharedRoutes.length)) {
-    renderControls(root.dataset.state);
-    if (root.dataset.state === "ready") renderSections("ready");
   }
+
+  function run(effect) {
+    switch (effect.type) {
+      case "pushUrl": updateInPageHistoryState(admissionContextUrl(window.location.href, state.context)); break;
+      case "read": void read(effect); break;
+      case "render": render(effect.parts); break;
+      case "broadcast":
+        dispatchAdmissionContextEvent(institutionId, state.context,
+          !effect.failed && hasReadableAdmissionContext(state.resolved) ? state.resolved : null, effect.failed ? { failed: true } : {});
+        break;
+      case "reveal": selectionSummary?.scrollIntoView({ block: "start" }); break;
+      case "save": {
+        savingOwnChoice = true;
+        let persisted;
+        try {
+          persisted = saveSelectedAdmissionChoice(institutionId, effect.choice);
+        } finally {
+          savingOwnChoice = false;
+        }
+        dispatch({ type: "saved", persisted });
+        break;
+      }
+      default: throw new TypeError(`Unknown admission context effect: ${effect.type}`);
+    }
+  }
+
+  function dispatch(event) {
+    const next = nextAdmissionState(state, event);
+    Object.assign(state, next.state);
+    next.effects.forEach(run);
+    return state;
+  }
+
+  return {
+    dispatch,
+    isSavingOwnChoice: () => savingOwnChoice,
+    abort: () => contextAbort?.abort(),
+  };
 }
 
-function bindLifecycleAndInitialLoad({ institutionId, root, state, programsPanel, refreshContext, currentPage }) {
+function bindLifecycleAndInitialLoad({ institutionId, state, programsPanel, runner, currentPage }) {
   const onProfile = () => {
-    state.context = admissionContextFromPage(new URL(window.location.href), loadProfileForApi(), institutionId);
-    state.contextDirty = false;
-    state.saveStatus = "";
-    programsPanel.resetForProfileReload(state.context.study_option_id);
-    void refreshContext();
+    const context = contextFromPage(institutionId);
+    programsPanel.resetForProfileReload(context.study_option_id);
+    runner.dispatch({ type: "reload", context });
   };
   const onProfileUpdated = () => {
     clearAdmissionsContextCache();
     programsPanel.syncProfileFilters(loadProfileForApi());
-    onProfile();
+    // The page's own save changes no part of the context; its controls are redrawn by the machine.
+    if (!runner.isSavingOwnChoice()) onProfile();
   };
   const onPopState = () => {
     const tab = window.location.hash.match(/^#(tab-(?:general|programs|admission|deadlines|finance))$/)?.[1];
@@ -149,8 +136,8 @@ function bindLifecycleAndInitialLoad({ institutionId, root, state, programsPanel
     onProfile();
   };
   const onOnlineReconnect = () => {
-    if (!currentPage() || root.dataset.state !== "error") return;
-    void refreshContext();
+    if (!currentPage() || state.reading !== "error") return;
+    runner.dispatch({ type: "retry" });
   };
   window.addEventListener("profileUpdated", onProfileUpdated);
   window.addEventListener("popstate", onPopState);
@@ -160,9 +147,10 @@ function bindLifecycleAndInitialLoad({ institutionId, root, state, programsPanel
   if (new URL(window.location.href).searchParams.has("admission_route")) {
     window.history.replaceState(window.history.state, "", admissionContextUrl(window.location.href, state.context));
   }
-  // The server reads the default shared route when nothing is chosen, so the context no longer waits for the programs.
-  const initialLoad = () => Promise.all([programsPanel.refreshPrograms(), refreshContext()]);
-  void initialLoad().catch((error) => console.error(error));
+  // The server reads the default shared route when nothing is chosen, so the context does not wait for the programs.
+  const programs = programsPanel.refreshPrograms();
+  runner.dispatch({ type: "retry" });
+  void programs.catch((error) => console.error(error));
 
   return () => {
     window.removeEventListener("profileUpdated", onProfileUpdated);
@@ -176,54 +164,32 @@ export function mountAdmissionsCatalog(institutionId) {
   setupReviewedCardHeadings(document.getElementById("detailCard"));
 
   const selectionSummary = document.getElementById("admissionsReferenceSummary");
-  const state = createInitialState(institutionId);
-  const currentPage = () => !state.disposed && hosts.root.isConnected && document.body.dataset.page === "university";
-  const pushContextUrl = () => updateInPageHistoryState(admissionContextUrl(window.location.href, state.context));
+  const state = initialAdmissionState(contextFromPage(institutionId));
+  const ui = { calendarState: {}, advancedOpen: false, contextSelectDisposers: [], disposed: false };
+  const currentPage = () => !ui.disposed && hosts.root.isConnected && document.body.dataset.page === "university";
   let programsPanel = null;
 
-  const commitContextChange = ({ revealSelection = false } = {}) => {
-    state.contextDirty = false;
-    state.saveStatus = "";
-    pushContextUrl();
-    void refreshContext({ revealSelection });
+  const selectStudyOption = (option, { expand = true } = {}) => {
+    const { previousOption, previousPreview } = programsPanel.prepareSelectionTransition(option, { expand });
+    ui.advancedOpen = false;
+    hosts.root.querySelector("#admissionsAdvanced").open = false;
+    runner.dispatch({ type: "chooseOption", option, filterLevel: programsPanel.getState().filterLevel });
+    if (previousPreview) programsPanel.loadPreview(previousOption, previousPreview);
   };
-  const chooseSharedRoute = (routeId, { revealSelection = false } = {}) => {
-    state.context.study_option_id = "";
-    state.context.application_route_id = routeId;
-    state.context.study_level = "undergraduate";
-    commitContextChange({ revealSelection });
+  const actions = {
+    dispatch: (event) => runner.dispatch(event),
+    selectStudyOption,
+    focusProgramSearch: () => programsPanel.focusSearch(),
   };
-  const renderControls = (status = "ready") => mountAdmissionsControls({
-    root: hosts.root,
-    selectionSummary,
-    institutionId,
-    state,
-    items: programsPanel.getState().items,
-    status,
-    actions: { chooseSharedRoute, commitContextChange, refreshContext, focusProgramSearch: () => programsPanel.focusSearch() },
+  const renderControls = () => mountAdmissionsControls({
+    root: hosts.root, selectionSummary, institutionId, state, ui, items: programsPanel.getState().items, status: state.reading, actions,
   });
-  const renderSections = (status) => mountAdmissionsSections({
-    assessmentHost: hosts.assessmentHost,
-    requirementsContent: hosts.requirementsContent,
-    root: hosts.root,
-    programsPanel,
-    state,
-    status,
-    actions: { chooseSharedRoute, commitContextChange, refreshContext, selectStudyOption, focusProgramSearch: () => programsPanel.focusSearch() },
+  const renderSections = () => mountAdmissionsSections({
+    assessmentHost: hosts.assessmentHost, requirementsContent: hosts.requirementsContent, root: hosts.root, programsPanel, state, ui, status: state.reading, actions,
   });
-  const refreshContext = createRefreshContext({
-    institutionId,
-    state,
-    selectionSummary,
-    currentPage,
-    renderAll: (status) => { renderControls(status); renderSections(status); },
-  });
-  const selectStudyOption = createSelectStudyOption({
-    state,
-    root: hosts.root,
-    getProgramsPanel: () => programsPanel,
-    pushContextUrl,
-    refreshContext,
+  const runner = createAdmissionContextRunner({
+    institutionId, state, ui, currentPage, selectionSummary,
+    render: (parts) => { renderControls(); if (parts === "all") renderSections(); },
   });
 
   programsPanel = mountAdmissionsProgramsPanel({
@@ -232,26 +198,27 @@ export function mountAdmissionsCatalog(institutionId) {
     browsing: browsingByInstitution.get(institutionId) || null,
     getContext: () => state.context,
     getResolved: () => state.resolved,
-    getControlState: () => hosts.root.dataset.state,
+    getControlState: () => (state.reading === "idle" ? undefined : state.reading),
     onSelectOption: selectStudyOption,
-    onProgramsLoaded: ({ sharedRoutes, preparationEntries }) => handleProgramsLoaded({
-      state, root: hosts.root, programsPanel, sharedRoutes, preparationEntries, renderControls, renderSections,
-    }),
+    onProgramsLoaded: ({ sharedRoutes, preparationEntries }) => {
+      const { filterMajor, search } = programsPanel.getState();
+      runner.dispatch({ type: "programsLoaded", sharedRoutes, preparationEntries, promptsForMajor: Boolean(filterMajor && !search) });
+    },
     onOpenAdmissionTab: ({ replace }) => {
       openUniversityTab("tab-admission", { replace });
       (selectionSummary && !selectionSummary.hidden ? selectionSummary : hosts.root).scrollIntoView({ block: "start" });
     },
-    onRetryContext: () => void refreshContext(),
+    onRetryContext: () => runner.dispatch({ type: "retry" }),
     isCurrentPage: currentPage,
   });
-  const disposeWindowListeners = bindLifecycleAndInitialLoad({ institutionId, root: hosts.root, state, programsPanel, refreshContext, currentPage });
+  const disposeWindowListeners = bindLifecycleAndInitialLoad({ institutionId, state, programsPanel, runner, currentPage });
 
   return {
     dispose() {
-      state.disposed = true;
-      state.contextAbort?.abort();
-      state.contextSelectDisposers.forEach((disposeSelect) => disposeSelect());
-      state.contextSelectDisposers = [];
+      ui.disposed = true;
+      runner.abort();
+      ui.contextSelectDisposers.forEach((disposeSelect) => disposeSelect());
+      ui.contextSelectDisposers = [];
       browsingByInstitution.set(institutionId, programsPanel.dispose());
       hosts.dispose();
       disposeWindowListeners();

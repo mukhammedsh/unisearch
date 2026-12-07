@@ -40,6 +40,10 @@ _Avoid_: Default (for this sense), inferred value
 The published facts of one **Admission context** that a reader is shown: only facts that apply to it, and only as confirmed as each answer needs (published and reviewed, or published with stated limits). Overview, the Admission tab and the comparison show the same **Route reading**.
 _Avoid_: Visible facts, filtered facts
 
+**Admission context machine**:
+The rules for how an **Admission context** changes when a reader chooses a **Study option**, an **Application route** or a field, opens a **Funding application** and returns from it, or saves the choice.
+_Avoid_: Selection state, admission store
+
 **Requirements checklist**:
 The short list a **Route reading** gives of what to prepare: published minimums with the reader's own status, one English line, one test and the documents.
 _Avoid_: Needs list

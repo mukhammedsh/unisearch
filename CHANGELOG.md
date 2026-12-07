@@ -10,6 +10,8 @@ All notable changes to UniSearch are documented here.
 - Comparison funding now lists the same funding lines as the university page, including support published with stated limits, instead of a lead sentence with nothing after it; paid programs are no longer listed as funding.
 - Dates and funding of a path shared through another shared path now reach the calendar and the comparison, as they already did on the university page.
 - The English line of the requirements checklist follows the same order on the Admission tab and the Overview, so a published English requirement is no longer shown beside a separate recommendation.
+- Returning from a funding application now goes back to the way to apply the page showed, including one filled in because it was the program's only way, and never to a route left over from an earlier choice or another page.
+- Remembering an admission choice no longer reloads the whole admission section; only its controls are redrawn.
 
 ### Changed
 - A way to apply, an entry year or the shared first-year path that is filled in because there is nothing to choose no longer appears in links or saved choices; it is filled in again whenever the page is read.
@@ -18,6 +20,7 @@ All notable changes to UniSearch are documented here.
 - Move the rules for filling in an admission context to the server and read it through one shared reader on the university page, its Overview, program previews and the comparison.
 - Add a project glossary and an architecture decision record for where these rules live.
 - Decide which published facts a block shows in one shared module, and build the requirements checklist in one place for the Overview, the Admission tab and the comparison.
+- Make every change to the university page's admission context one tested transition that names its effects, instead of writes spread across the page modules.
 
 ## 10.11.6 (2026-12-07) - UniFit preferences spotlight alignment
 

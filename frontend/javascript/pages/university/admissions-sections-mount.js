@@ -1,4 +1,4 @@
-import { initCustomSelect, loadProfile, loadProfileForApi, saveSelectedAdmissionChoice } from "../../utils.js";
+import { initCustomSelect, loadProfile, loadProfileForApi } from "../../utils.js";
 import { formatSavedBudget } from "../../utils/persistence.js";
 import { applyPercentWidths } from "../../university-detail-helpers.js";
 import { html, raw, setHtml } from "../../utils/html.js";
@@ -16,7 +16,7 @@ import {
   normalizeAdmissionCycle,
 } from "./admissions-context.js";
 import { updateInPageHistoryState } from "../../utils/runtime.js";
-import { withAutoFilled, withoutAutoFilled } from "./admissions-context-reader.js";
+import { withAutoFilled } from "./admissions-context-reader.js";
 import {
   admissionsLabel,
   renderAdmissionsControlsHtml,
@@ -128,41 +128,30 @@ function bindSelectionSummaryToggle(selectionSummary, root) {
   });
 }
 
-function bindControlsFormAndActions({ root, institutionId, state, canSave, actions }) {
+function bindControlsFormAndActions({ root, institutionId, canSave, actions }) {
+  const { dispatch } = actions;
   root.querySelectorAll("[data-shared-route]").forEach((button) => {
-    button.onclick = () => actions.chooseSharedRoute(button.dataset.sharedRoute, { revealSelection: true });
+    button.onclick = () => dispatch({ type: "chooseSharedRoute", routeId: button.dataset.sharedRoute });
   });
   root.querySelectorAll("[data-preparation-entry]").forEach((button) => {
-    button.onclick = () => {
-      const entry = state.preparationEntries.find((item) => item.id === button.dataset.preparationEntry);
-      if (!entry) return;
-      state.context.study_option_id = entry.id;
-      state.context.application_route_id = (entry.route_ids || []).find((id) => state.sharedRoutes.some((route) => route.id === id)) || "";
-      state.context.study_level = "preparation";
-      actions.commitContextChange({ revealSelection: true });
-    };
+    button.onclick = () => dispatch({ type: "choosePreparation", entryId: button.dataset.preparationEntry });
   });
   root.querySelectorAll("[data-read-route]").forEach((button) => {
-    button.onclick = () => {
-      state.context.application_route_id = button.dataset.readRoute;
-      actions.commitContextChange({ revealSelection: true });
-    };
+    button.onclick = () => dispatch({ type: "pickRoute", routeId: button.dataset.readRoute });
   });
   root.querySelector("#admissionsChooseProgram")?.addEventListener("click", () => {
     openUniversityTab("tab-programs");
     actions.focusProgramSearch();
   });
 
-  // A field still showing the value the server filled in was not chosen by the reader.
-  const readFormContext = () => withoutAutoFilled({
+  // The machine leaves out a field still showing the value the server filled in: the reader did not choose it.
+  const readFormDraft = () => ({
     application_route_id: root.querySelector("#admissionsRoute").value,
     intended_entry_cycle: normalizeAdmissionCycle(root.querySelector("#admissionsCycle").value),
     fee_status_context: root.querySelector("#admissionsFee").value,
-  }, state.autoFilled);
+  });
   const updateDraftState = () => {
-    const draft = readFormContext();
-    state.contextDirty = !Object.entries(draft).every(([key, value]) => value === (state.context[key] || ""));
-    state.saveStatus = state.contextDirty && Boolean(draft.application_route_id) ? "apply_before_save" : "";
+    const state = dispatch({ type: "editDraft", draft: readFormDraft() });
     const saveButton = root.querySelector("#admissionsSaveChoice");
     if (saveButton) {
       saveButton.disabled = !canSave || state.contextDirty
@@ -171,10 +160,7 @@ function bindControlsFormAndActions({ root, institutionId, state, canSave, actio
     const saveStatusNode = root.querySelector("#admissionsSaveStatus");
     if (saveStatusNode) saveStatusNode.textContent = state.saveStatus ? admissionsLabel(state.saveStatus) : "";
   };
-  const applyFormContext = () => {
-    Object.assign(state.context, readFormContext());
-    actions.commitContextChange({ revealSelection: true });
-  };
+  const applyFormContext = () => dispatch({ type: "applyForm", draft: readFormDraft() });
 
   root.querySelector("#admissionsContextForm").onsubmit = (event) => {
     event.preventDefault();
@@ -194,41 +180,18 @@ function bindControlsFormAndActions({ root, institutionId, state, canSave, actio
   updateCycleNotice();
 
   const saveChoiceButton = root.querySelector("#admissionsSaveChoice");
-  if (saveChoiceButton) {
-    saveChoiceButton.onclick = () => {
-      // Saving is a deliberate choice: with nothing chosen it keeps the shared first-year route the page is showing, while
-      // a route filled in for a chosen program stays unsaved and is filled in again on every read.
-      if (!state.context.study_option_id && !state.context.application_route_id) {
-        Object.assign(state.context, withAutoFilled(state.context, state.autoFilled));
-        state.autoFilled = {};
-      }
-      const persisted = saveSelectedAdmissionChoice(institutionId, {
-        studyOptionId: state.context.study_option_id,
-        applicationRouteId: state.context.application_route_id,
-        studyLevel: state.context.study_level,
-        intendedEntryCycle: state.context.intended_entry_cycle,
-        feeStatusContext: state.context.fee_status_context,
-      });
-      state.saveStatus = persisted ? "choice_saved" : "choice_session_only";
-      root.querySelector("#admissionsSaveStatus").textContent = admissionsLabel(state.saveStatus);
-      if (persisted) {
-        root.querySelector("[data-saved-context]")?.remove();
-        saveChoiceButton.disabled = true;
-        saveChoiceButton.textContent = admissionsLabel("saved");
-      }
-    };
-  }
+  if (saveChoiceButton) saveChoiceButton.onclick = () => dispatch({ type: "save" });
   const contextRetry = root.querySelector('[data-admissions-retry="context"]');
-  if (contextRetry) contextRetry.onclick = () => void actions.refreshContext();
+  if (contextRetry) contextRetry.onclick = () => dispatch({ type: "retry" });
 }
 
 /**
  * Renders the admissions context picker, updates the selection summary bar, and binds all control events.
  */
-export function mountAdmissionsControls({ root, selectionSummary, institutionId, state, items, status = "ready", actions }) {
-  state.advancedOpen = root.querySelector("#admissionsAdvanced")?.open ?? state.advancedOpen;
-  state.contextSelectDisposers.forEach((disposeSelect) => disposeSelect());
-  state.contextSelectDisposers = [];
+export function mountAdmissionsControls({ root, selectionSummary, institutionId, state, ui, items, status = "ready", actions }) {
+  ui.advancedOpen = root.querySelector("#admissionsAdvanced")?.open ?? ui.advancedOpen;
+  ui.contextSelectDisposers.forEach((disposeSelect) => disposeSelect());
+  ui.contextSelectDisposers = [];
 
   const shownContext = withAutoFilled(state.context, state.autoFilled);
   const rendered = renderAdmissionsControlsHtml({
@@ -239,7 +202,7 @@ export function mountAdmissionsControls({ root, selectionSummary, institutionId,
     preparationEntries: state.preparationEntries,
     items,
     status,
-    advancedOpen: state.advancedOpen,
+    advancedOpen: ui.advancedOpen,
     saveStatus: state.saveStatus,
     contextDirty: state.contextDirty,
     savedChoice: loadProfileForApi().selectedAdmissionChoices?.[institutionId],
@@ -268,25 +231,19 @@ export function mountAdmissionsControls({ root, selectionSummary, institutionId,
   }
 
   if (status === "loading") root.querySelectorAll("select, input").forEach((element) => { element.disabled = true; });
-  state.contextSelectDisposers = ["admissionsRoute", "admissionsFee"]
+  ui.contextSelectDisposers = ["admissionsRoute", "admissionsFee"]
     .filter((id) => root.querySelector(`#${id}`)?.tagName === "SELECT")
     .map(initCustomSelect);
-  bindControlsFormAndActions({ root, institutionId, state, canSave: rendered.canSave, actions });
+  bindControlsFormAndActions({ root, institutionId, canSave: rendered.canSave, actions });
 }
 
-function bindKeyFactsInteractions(host, root, state, commitContextChange) {
+function bindKeyFactsInteractions(host, root, dispatch) {
   host.querySelectorAll("[data-open-tab]").forEach((button) => {
     button.onclick = () => openUniversityTab(button.dataset.openTab);
   });
   host.querySelectorAll("[data-key-facts-route]").forEach((button) => {
-    button.onclick = () => {
-      const target = button.dataset.keyFactsRoute;
-      const isSupport = (state.resolved?.available_routes || [])
-        .some((route) => route.id === target && route.classification === "financial_support_application");
-      state.fundingReturnRouteId = isSupport ? state.context.application_route_id || "" : "";
-      state.context.application_route_id = target;
-      commitContextChange({ revealSelection: true });
-    };
+    // Opening a funding application remembers the way back; the way back is a route choice like any other.
+    button.onclick = () => dispatch({ type: "pickRoute", routeId: button.dataset.keyFactsRoute });
   });
   host.querySelector("[data-key-facts-fee-status]")?.addEventListener("click", () => {
     openUniversityTab("tab-admission");
@@ -341,7 +298,7 @@ function renderAssessmentHost({ assessmentHost, root, state, status, apiProfile,
   });
   setHtml(assessmentHost, promptResult.markup);
   if (promptResult.kind === "shared") {
-    assessmentHost.querySelector("button").onclick = () => actions.chooseSharedRoute(promptResult.mainRoute.id, { revealSelection: true });
+    assessmentHost.querySelector("button").onclick = () => actions.dispatch({ type: "chooseSharedRoute", routeId: promptResult.mainRoute.id });
     return;
   }
   actions.bindProfileProgramButtons(assessmentHost);
@@ -359,7 +316,7 @@ function renderAssessmentHost({ assessmentHost, root, state, status, apiProfile,
   };
 }
 
-function renderTabTargets({ requirementsContent, root, programsEl, state, status, apiProfile, budgetLabel, programsState, actions }) {
+function renderTabTargets({ requirementsContent, root, programsEl, state, ui, status, apiProfile, budgetLabel, programsState, actions }) {
   const option = state.resolved?.selected_option;
   const readable = hasReadableAdmissionContext(state.resolved);
   for (const [id, domains] of Object.entries(ADMISSIONS_TARGETS)) {
@@ -369,7 +326,7 @@ function renderTabTargets({ requirementsContent, root, programsEl, state, status
     else if (status === "loading") setHtml(target, renderAdmissionsLoadingHtml());
     else if (status === "error") {
       setHtml(target, renderAdmissionsFailureHtml("context"));
-      target.querySelector("button").onclick = () => void actions.refreshContext();
+      target.querySelector("button").onclick = () => actions.dispatch({ type: "retry" });
     } else if (id === "detailRequirements" && !readable) target.replaceChildren();
     else if ((!option && !readable) || !state.resolved?.selected_route) {
       const promptResult = renderTabPromptHtml({
@@ -406,7 +363,7 @@ function renderTabTargets({ requirementsContent, root, programsEl, state, status
       applyPercentWidths(target);
       actions.bindKeyFacts(target);
       if (id === "detailDeadlines") {
-        mountDeadlineCalendar(target.querySelector("[data-reviewed-calendar]"), getReviewedDeadlineEvents(state.resolved), state.calendarState, { emptyNote: false });
+        mountDeadlineCalendar(target.querySelector("[data-reviewed-calendar]"), getReviewedDeadlineEvents(state.resolved), ui.calendarState, { emptyNote: false });
       }
     }
   }
@@ -415,15 +372,15 @@ function renderTabTargets({ requirementsContent, root, programsEl, state, status
 /**
  * Renders the Admissions key facts, study details, program selection state, and Dates/Costs tabs.
  */
-export function mountAdmissionsSections({ assessmentHost, requirementsContent, root, programsPanel, state, status, actions }) {
+export function mountAdmissionsSections({ assessmentHost, requirementsContent, root, programsPanel, state, ui, status, actions }) {
   const apiProfile = loadProfileForApi();
   const budgetLabel = formatSavedBudget();
   const programsState = programsPanel.getState();
   const boundActions = {
     ...actions,
-    bindKeyFacts: (host) => bindKeyFactsInteractions(host, root, state, actions.commitContextChange),
+    bindKeyFacts: (host) => bindKeyFactsInteractions(host, root, actions.dispatch),
     bindSharedRoutePrompt: (host) => host.querySelectorAll("[data-prompt-shared-route]").forEach((button) => {
-      button.onclick = () => actions.chooseSharedRoute(button.dataset.promptSharedRoute);
+      button.onclick = () => actions.dispatch({ type: "chooseSharedRoute", routeId: button.dataset.promptSharedRoute, revealSelection: false });
     }),
     bindProfileProgramButtons: (host) => host.querySelectorAll("[data-prompt-program]").forEach((button) => {
       button.onclick = () => {
@@ -440,6 +397,7 @@ export function mountAdmissionsSections({ assessmentHost, requirementsContent, r
     root,
     programsEl: programsPanel.getElement(),
     state,
+    ui,
     status,
     apiProfile,
     budgetLabel,
