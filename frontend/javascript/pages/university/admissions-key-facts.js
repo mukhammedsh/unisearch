@@ -142,7 +142,7 @@ export function deadlineFact(resolved, now = new Date(), { profileExamIds = [] }
     .map(record => ({ record, ...nextAnnualOccurrence(record, today) }))
     .filter(entry => entry.day);
   if (annual.length) {
-    const next = annual.reduce((first, entry) => entry.day < first.day ? entry : first);
+    const next = annual.reduce((first, entry) => entry.day < first.day ? entry : first, annual[0]);
     const days = Math.round((next.day - today) / DAY_MS);
     const named = entry => ({ name: windowName(entry.record.name), date: formatPublishedDate(publishedDateText(entry.record)) });
     // Windows that passed more recently than the next one's last occurrence are returned for summaries that list them;

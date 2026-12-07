@@ -82,7 +82,7 @@ class ReviewedSource:
     """A university described by the accepted admissions catalog."""
 
     institution_id: str
-    reviewed = True
+    reviewed: bool = True
 
     @property
     def revision(self) -> str:
@@ -126,8 +126,8 @@ class LegacySource:
 
     university: dict[str, Any]
     indexed_subjects: LegacySubjects | None = None
-    reviewed = False
-    revision = LEGACY_REVISION
+    reviewed: bool = False
+    revision: str = LEGACY_REVISION
 
     @cached_property
     def subjects(self) -> LegacySubjects:
