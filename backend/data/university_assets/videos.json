@@ -568,6 +568,218 @@
         "category": "admissions",
         "channel": "WEGLOBAL EDU"
       }
+    ],
+    "national-university-of-singapore-sg-singapore": [
+      {
+        "id": "ZFuvEwcAvbc",
+        "title": "Your next big idea awaits you at NUS!",
+        "languages": ["en"],
+        "category": "overview",
+        "channel": "NUS"
+      },
+      {
+        "id": "hNodrHVHGRM",
+        "title": "NUS120 Anniversary Video",
+        "languages": ["en"],
+        "category": "overview",
+        "channel": "NUS"
+      },
+      {
+        "id": "iMgWJD8a2Xc",
+        "title": "NUS Institutional Video - English",
+        "languages": ["en"],
+        "category": "overview",
+        "channel": "NUScast"
+      },
+      {
+        "id": "7YXoBl-xjfE",
+        "title": "Meet NUS College: NUS Open House 2024",
+        "languages": ["en"],
+        "category": "overview",
+        "channel": "NUS College"
+      },
+      {
+        "id": "DYhF88rJjlw",
+        "title": "The #1 University in Asia! National University of Singapore Campus Tour and Studying in Singapore",
+        "languages": ["en"],
+        "category": "overview",
+        "channel": "educations"
+      },
+      {
+        "id": "LuJKrTGKFpI",
+        "title": "NUS Campus Video",
+        "languages": ["en"],
+        "category": "campus",
+        "channel": "NUScast"
+      },
+      {
+        "id": "fmG_Vukbm9w",
+        "title": "NUS UTown Residence",
+        "languages": ["en"],
+        "category": "campus",
+        "channel": "UTown Residence"
+      },
+      {
+        "id": "rc81xvwq-LU",
+        "title": "NUS Singapore Campus Tour (For both local and international students)",
+        "languages": ["en"],
+        "category": "campus",
+        "channel": "Jeanette Jesslynn"
+      },
+      {
+        "id": "E8WxJQigBSg",
+        "title": "NUS Computing COMPLETE Campus Tour 2024 ✨ | COM1-2-3-4 | Everything You Need To Know About SoC",
+        "languages": ["en"],
+        "category": "campus",
+        "channel": "Hsiao Ting"
+      },
+      {
+        "id": "duCCOIDnwjE",
+        "title": "NO.1 University in Asia - National University of Singapore Tour ~ Singapore Walking Tours [4K]",
+        "languages": ["en"],
+        "category": "campus",
+        "channel": "Travel Tuber"
+      },
+      {
+        "id": "m4QXch3Ze2U",
+        "title": "NUS campus tour with a drone (📍Kent Ridge campus of National University of Singapore )",
+        "languages": ["en"],
+        "category": "campus",
+        "channel": "Bensen Hsu"
+      },
+      {
+        "id": "yU3PgVgUU9E",
+        "title": "Day In The Life Of A Singapore Exchange Student - NUS Dorm/Campus Tour",
+        "languages": ["en"],
+        "category": "student_life",
+        "channel": "Jensen Tung"
+      },
+      {
+        "id": "7q6_w8NzV5A",
+        "title": "college vlog 🏫 | first week of senior year! 👩🏻‍🎓📕 | national university of singapore (NUS)",
+        "languages": ["en"],
+        "category": "student_life",
+        "channel": "zhi's zone"
+      },
+      {
+        "id": "WTxFmDFb7OY",
+        "title": "Day in the life of an NUS student | NUS Open Day 2022",
+        "languages": ["en"],
+        "category": "student_life",
+        "channel": "Nicole Bernadette"
+      },
+      {
+        "id": "FNIQtta0HL4",
+        "title": "a week in the life of a uni student at NUS (National University of Singapore)",
+        "languages": ["en"],
+        "category": "student_life",
+        "channel": "nicholas yap"
+      },
+      {
+        "id": "YkhwBXqV7rA",
+        "title": "Week in my life | NUS Computer Science | Lectures | Japanese | Living on campus | UTR",
+        "languages": ["en"],
+        "category": "student_life",
+        "channel": "Hsiao Ting"
+      },
+      {
+        "id": "tWBetqrw0Qk",
+        "title": "NUS College Dorm Room Tour 2026 | National University of Singapore",
+        "languages": ["en"],
+        "category": "student_life",
+        "channel": "Will Leong"
+      },
+      {
+        "id": "m3H2q6MXAzs",
+        "title": "NUS120 Distinguished Speaker Series | Professor Yann LeCun",
+        "languages": ["en"],
+        "category": "lectures",
+        "channel": "NUScast"
+      },
+      {
+        "id": "647ZA0B-GaM",
+        "title": "NUS115 Distinguished Speaker Series – Shaping the Future of Singapore",
+        "languages": ["en"],
+        "category": "lectures",
+        "channel": "NUScast"
+      },
+      {
+        "id": "UW58K9ZSpuo",
+        "title": "#ComputerScience by Dr Colin Tan",
+        "languages": ["en"],
+        "category": "lectures",
+        "channel": "NUS Computing"
+      },
+      {
+        "id": "QxgDrbxlVxE",
+        "title": "NUS Computing Open House 2026 Talks: AI Special Talk",
+        "languages": ["en"],
+        "category": "lectures",
+        "channel": "NUS Computing"
+      },
+      {
+        "id": "mk7ZeA8xKa0",
+        "title": "01.in.01 « Machine Learning « NUS School of Computing",
+        "languages": ["en"],
+        "category": "lectures",
+        "channel": "CS3244: Machine Learning"
+      },
+      {
+        "id": "d77ILKgZcd8",
+        "title": "NUS Admissions & Faculties Sharing - 21 November 2026",
+        "languages": ["en"],
+        "category": "admissions",
+        "channel": "NUS Admissions"
+      },
+      {
+        "id": "SVwFm2q3B9c",
+        "title": "NUS Computing Admission 2026: Dean's Admission Message",
+        "languages": ["en"],
+        "category": "admissions",
+        "channel": "NUS Computing"
+      },
+      {
+        "id": "Yb5mY8CpudE",
+        "title": "NUS Computing Open House 2026 Fireside Chat: “Can I Thrive at NUS Computing?”",
+        "languages": ["en"],
+        "category": "admissions",
+        "channel": "NUS Computing"
+      },
+      {
+        "id": "D6w2cf4NuNo",
+        "title": "NUS Admissions Explained in 11 Minutes (No Fluff)",
+        "languages": ["en"],
+        "category": "admissions",
+        "channel": "AdmitAbroad"
+      },
+      {
+        "id": "MvnfriHBfZA",
+        "title": "NUS Singapore Applications 2024-25 Complete Walkthrough | My 2022 Form Revealed + Key Tips!",
+        "languages": ["en"],
+        "category": "admissions",
+        "channel": "Suryansh Kushwaha"
+      },
+      {
+        "id": "i62Po3JB7MM",
+        "title": "How I Got Into NUS with a Full Ride ASEAN Undergraduate Scholarship (International IB Student)",
+        "languages": ["en"],
+        "category": "admissions",
+        "channel": "Let's Have It"
+      },
+      {
+        "id": "V1k7fezmymo",
+        "title": "Магистратура в бизнес-школе NUS: кампус тур",
+        "languages": ["ru"],
+        "category": "campus",
+        "channel": "Liza in Singapore"
+      },
+      {
+        "id": "NhyTNzq2WYA",
+        "title": "Как она поступила в NUS и начала карьеру ещё в школе — история Зухро",
+        "languages": ["ru"],
+        "category": "admissions",
+        "channel": "Unitalk Podcast"
+      }
     ]
   }
 }
