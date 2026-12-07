@@ -208,7 +208,7 @@ for (const [index, entry] of contrasts.entries()) for (const [position, language
     await expect(full.locator('a[href^="https://"]')).not.toHaveCount(0);
     await tab(page, "deadlines");
     if (["MS", "PhD"].includes(entry.kind)) {
-      await expect(page.locator("[data-program-deadlines]")).toContainText(/8.*2026|December 8/);
+      await expect(page.locator("[data-program-deadlines]")).toContainText(/8.*2026|2026 жылғы 8|December 8/);
       await expect(page.locator("[data-program-deadlines]")).toContainText(entry.kind);
       await expect(page.locator("[data-program-deadlines]")).toContainText("2027");
     } else {
