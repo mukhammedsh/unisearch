@@ -200,12 +200,13 @@ test("catalog study level switcher is interactive and filters degree levels", as
   expect(mbaResponse.ok()).toBeTruthy();
 
   const mbaCards = page.locator(".uni-card[data-uni-id]:not(.is-skeleton)");
-  await expect(mbaCards).toHaveCount(6);
+  await expect(mbaCards).toHaveCount(7);
   const mbaUniversityIds = await mbaCards.evaluateAll((cards) => cards.map((card) => card.dataset.uniId).sort());
   expect(mbaUniversityIds).toEqual([
     "harvard-usa-cambridge",
     "imperial-college-london-uk",
     "mit-usa-cambridge",
+    "national-university-of-singapore-sg-singapore",
     "nazarbayev-university-kaz-astana",
     "stanford-university-usa-ca",
     "university-of-oxford-uk-oxford",
