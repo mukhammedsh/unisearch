@@ -1,100 +1,25 @@
 import { heroIcon } from "../../icons.js";
-import { t, tFormat } from "../../i18n.js";
+import { t } from "../../i18n.js";
 import { escapeHtml, escapeHtmlAttr } from "../../utils.js";
 import { buildApiUrl, safePathSegment, uniThumbnailSrc } from "../shared/urls.js";
 import { adoptCoverHandoff, removeCoverHandoff } from "../../components/cover-transition.js";
 import { staticSnapshotAssetUrl } from "../../utils/static-snapshot.js";
 import { coverCreditHtml, loadPhotoCredits } from "./cover-credit.js";
 import { mountCoverMap, parseCoverCoordinates } from "./cover-map.js";
-import { loadUniversityVideos } from "./cover-video-data.js";
-import { readUniversityCoverMode, resolveInitialCoverMode, writeUniversityCoverMode } from "./cover-video-storage.js";
-import { bindGalleryZoom, isPointInVisiblePhoto } from "./gallery-zoom.js";
-import { bindDialogDismiss, openDialog } from "../../components/dialog.js";
-import { SETTING_PREFERRED_COVER, getPreferredCoverPriority } from "../../settings.js";
-
-const VIEWER_DIALOG_ID = "university-photo-viewer";
-const NON_DISMISS_SELECTOR = [
-  "button",
-  "a",
-  ".d-cover-credit",
-  ".d-gallery-navigation",
-  ".d-photo-zoom-controls",
-  ".d-gallery-error",
-  ".ui-spinner",
-].join(", ");
-
-function isDismissibleDarkArea(dialog, canvas, clientX, clientY) {
-  if (!Number.isFinite(clientX) || !Number.isFinite(clientY)) return false;
-  const hitTarget = document.elementFromPoint(clientX, clientY);
-  if (!(hitTarget instanceof Element) || !dialog.contains(hitTarget)) return false;
-  if (hitTarget.closest(NON_DISMISS_SELECTOR)) return false;
-  return !isPointInVisiblePhoto(canvas, clientX, clientY);
-}
-
-function photoPosition(index, total) {
-  return tFormat("university.gallery.position", { current: index + 1, total }, `Photo ${index + 1} of ${total}`);
-}
-
-function galleryButton(action, icon, label) {
-  const actionClass = action === "close" ? "d-gallery-button--close" : `d-gallery-button--${action}`;
-  const closeCommand = action === "close" ? " data-dialog-close" : "";
-  return `<button type="button" class="d-gallery-button ${actionClass}" aria-label="${escapeHtmlAttr(label)}"${closeCommand}${action === "close" ? " autofocus" : ""}>
-    ${heroIcon(icon, "ui-icon ui-icon--20")}
-  </button>`;
-}
-
-function navigationHtml() {
-  return `<div class="d-gallery-navigation" hidden>
-    ${galleryButton("previous", "chevron-left", t("university.gallery.previous", "Previous photo"))}
-    ${galleryButton("next", "chevron-right", t("university.gallery.next", "Next photo"))}
-    <span class="d-gallery-count" aria-hidden="true"></span>
-  </div>`;
-}
-
-function displayPhoto(host, photo, alt, { onLoad, onUnavailable, retry, isPrimaryCover = false } = {}) {
-  const image = new Image();
-  image.alt = alt;
-  image.draggable = false;
-  image.hidden = true;
-  if (isPrimaryCover) image.classList.add("d-cover-primary");
-  host.innerHTML = `<progress class="ui-spinner" aria-label="${escapeHtmlAttr(t("common.loading", "Loading"))}"></progress>
-    <span class="d-gallery-error" hidden role="status">${escapeHtml(t("university.gallery.unavailable", "Photo unavailable"))}</span>`;
-  const [spinner, error] = host.children;
-  image.addEventListener("load", () => {
-    if (!host.contains(image)) return;
-    const reveal = () => {
-      if (!host.contains(image)) return;
-      image.hidden = false;
-      spinner.hidden = true;
-      onLoad?.(image);
-    };
-    if (typeof image.decode === "function") {
-      void image.decode().then(reveal, reveal);
-    } else {
-      reveal();
-    }
-  });
-  image.addEventListener("error", () => {
-    if (!host.contains(image)) return;
-    if (photo.fallback && image.getAttribute("src") !== photo.fallback) {
-      image.src = photo.fallback;
-      return;
-    }
-    spinner.hidden = true;
-    if (onUnavailable) onUnavailable();
-    else error.hidden = false;
-    if (retry) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "d-gallery-button d-gallery-retry";
-      button.textContent = t("error.retry", "Retry");
-      button.addEventListener("click", retry);
-      host.append(button);
-    }
-  });
-  host.prepend(image);
-  image.src = photo.src;
-}
+import {
+  bindModeSwitch,
+  bindPreferredCoverSettingChange,
+  createLazyCoverVideo,
+  modeButtonHtml,
+  modeSwitchHtml,
+  prefersVideoCover,
+  syncModeSwitchState,
+  whenUniversityVideos,
+} from "./cover-modes.js";
+import { readUniversityCoverMode, resolveInitialCoverMode } from "./cover-video-storage.js";
+import { mountPhotolessCover } from "./gallery-photoless.js";
+import { createPhotoViewer, displayPhoto, navigationHtml, photoPosition } from "./gallery-viewer.js";
+import { getPreferredCoverPriority } from "../../settings.js";
 
 function bindTouchGalleryButtons(gallery, preview, step, signal) {
   let press = null;
@@ -158,57 +83,86 @@ function bindTouchGalleryButtons(gallery, preview, step, signal) {
   return cancelPendingClick;
 }
 
-function syncModeSwitchState(modeSwitch, coverMode) {
-  if (!modeSwitch) return;
-  for (const button of modeSwitch.querySelectorAll("[data-cover-mode]")) {
-    const active = button.dataset.coverMode === coverMode;
-    button.classList.toggle("active", active);
-    button.setAttribute("aria-pressed", active ? "true" : "false");
+/** Adds the campus photos listed in the credits file to the main cover photo. */
+function addCreditedPhotos(photos, universityId, credits) {
+  photos[0].credit = credits.photos?.[universityId];
+  for (const [filename, credit] of Object.entries(credits.gallery?.[universityId] || {})) {
+    if (!/^[a-z0-9-]+\.jpg$/.test(filename) || !credit?.license) continue;
+    const relPath = `gallery/${safePathSegment(universityId)}/${filename}`;
+    const src = staticSnapshotAssetUrl(relPath) || buildApiUrl(`universities/assets/${relPath}`);
+    photos.push({ src, credit });
   }
 }
 
-function bindPreferredCoverSettingChange({ coverAvailable, hasCoordinates, getHasVideos, getMode, setMode, signal }) {
-  window.addEventListener("settingsChanged", (event) => {
-    const key = event?.detail?.key;
-    if (key !== SETTING_PREFERRED_COVER && key !== "reset") return;
-    const nextMode = resolveInitialCoverMode({
-      savedMode: null, priority: getPreferredCoverPriority(), coverAvailable, hasCoordinates, hasVideos: getHasVideos(),
-    });
-    if (nextMode !== getMode()) setMode(nextMode);
-  }, { signal });
+function coverControlsHtml(openLabel, hasCoordinates) {
+  return `<div class="d-cover-placeholder" hidden role="status">
+    ${heroIcon("building-office-2", "ui-icon ui-icon--24")}
+    <span>${escapeHtml(t("universities.card.photo_unavailable"))}</span>
+  </div>
+  <button type="button" class="d-gallery-preview" aria-haspopup="dialog" aria-label="${escapeHtmlAttr(openLabel)}">
+    <span class="d-gallery-preview-media"></span>
+  </button>
+    <div class="d-gallery-cover-credit"></div>
+    ${navigationHtml()}
+    ${hasCoordinates ? modeSwitchHtml(["photo", "map"]) : ""}
+    <span class="d-gallery-status sr-only" role="status"></span>`;
 }
 
-function createLazyCoverVideo(cover, universityId, universityName, signal) {
-  let controller = null;
-  let promise = null;
-  return {
-    show(videos, isActive) {
-      if (controller) {
-        controller.show();
-        return;
+/**
+ * The photo on the cover itself. While another view is showing, loading results are only remembered.
+ * @param {{ cover: HTMLElement, preview: HTMLElement, placeholder: HTMLElement, photos: Array<object>, isShowing: () => boolean }} parts
+ */
+function createCoverPhoto({ cover, preview, placeholder, photos, isShowing }) {
+  const media = preview.querySelector(".d-gallery-preview-media");
+  const status = { unavailable: false, previewHidden: false };
+
+  function render(photo, { isPrimaryCover = false } = {}) {
+    status.unavailable = false;
+    status.previewHidden = false;
+    if (isShowing()) {
+      preview.hidden = false;
+      placeholder.hidden = true;
+      cover.classList.remove("is-photo-missing");
+    }
+    displayPhoto(media, photo, "", {
+      isPrimaryCover,
+      // The card photo carried in by the route transition stays underneath until the cover photo is ready.
+      onLoad: () => {
+        if (isShowing()) removeCoverHandoff(cover);
+      },
+      onUnavailable: () => {
+        if (isShowing()) removeCoverHandoff(cover);
+        status.unavailable = true;
+        status.previewHidden = photos.length === 1 && !photos[0].credit;
+        if (isShowing()) {
+          placeholder.hidden = false;
+          cover.classList.toggle("is-photo-missing", photos.length === 1);
+          if (status.previewHidden) preview.hidden = true;
+        }
+      },
+    });
+  }
+
+  return { render, status };
+}
+
+/** Left and right arrows step through photos, or through videos while the cover plays them. */
+function bindGalleryKeys({ gallery, dialog, getMode, step, coverVideo, signal }) {
+  for (const area of [gallery, dialog]) {
+    area.addEventListener("keydown", (event) => {
+      const mode = getMode();
+      if (area === gallery && mode !== "photo" && mode !== "video") return;
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.target.closest("a, select, input")) return;
+      const direction = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
+      const handled = mode === "video" && area === gallery
+        ? coverVideo.step(direction)
+        : Boolean(direction && step(direction));
+      if (direction && handled) {
+        event.preventDefault();
+        event.stopPropagation();
       }
-      if (!videos.length || promise) return;
-      promise = import("./cover-video.js")
-        .then(({ mountCoverVideo }) => {
-          if (signal.aborted) return;
-          controller = mountCoverVideo(cover, { universityId, videos, universityName });
-          if (isActive()) controller.show();
-        })
-        .catch((error) => {
-          promise = null;
-          console.warn("cover_video_init_failed", error);
-        });
-    },
-    hide() {
-      controller?.hide();
-    },
-    step(direction) {
-      return Boolean(controller?.step(direction));
-    },
-    dispose() {
-      controller?.dispose();
-    },
-  };
+    }, { signal });
+  }
 }
 
 export function mountUniversityGallery(
@@ -218,116 +172,12 @@ export function mountUniversityGallery(
 ) {
   if (!cover) return null;
 
-  const gallery = cover.parentElement;
   const hasCoordinates = Boolean(parseCoverCoordinates(coordinates));
-
   if (!coverAvailable) {
-    const noCoverListeners = new AbortController();
-    const savedNoCoverMode = readUniversityCoverMode(universityId);
-    let userChangedNoCoverMode = false;
-    let modeSwitch = null;
-    let empty = null;
-    let universityVideos = [];
-    let coverMode = resolveInitialCoverMode({
-      savedMode: savedNoCoverMode,
-      priority: getPreferredCoverPriority(),
-      coverAvailable: false,
-      hasCoordinates,
-      hasVideos: false,
-    });
-    if (hasCoordinates && coverMode === "map") {
-      adoptCoverHandoff(cover);
-    } else {
-      removeCoverHandoff(cover);
-    }
-    const coverMapController = hasCoordinates
-      ? mountCoverMap(cover, { coordinates, universityName, mapHref, onReady: () => removeCoverHandoff(cover) })
-      : null;
-    const coverVideo = createLazyCoverVideo(cover, universityId, universityName, noCoverListeners.signal);
-
-    if (!hasCoordinates) {
-      cover.classList.add("is-photo-missing");
-      empty = document.createElement("div");
-      empty.className = "d-cover-placeholder";
-      empty.setAttribute("aria-hidden", "true");
-      empty.innerHTML = heroIcon("building-office-2", "ui-icon ui-icon--24");
-      cover.append(empty);
-    }
-
-    function applyNoCoverMode() {
-      syncModeSwitchState(modeSwitch, coverMode);
-      if (coverMode === "video") {
-        removeCoverHandoff(cover);
-        coverMapController?.hide();
-        if (empty) empty.hidden = true;
-        cover.classList.remove("is-photo-missing");
-        coverVideo.show(universityVideos, () => coverMode === "video");
-        return;
-      }
-      coverVideo.hide();
-      if (hasCoordinates) {
-        coverMapController?.show();
-      } else if (empty) {
-        empty.hidden = false;
-        cover.classList.add("is-photo-missing");
-      }
-    }
-
-    loadUniversityVideos().then((videosMap) => {
-      if (noCoverListeners.signal.aborted || !videosMap) return;
-      const entries = videosMap[universityId];
-      if (!Array.isArray(entries) || !entries.length) return;
-      universityVideos = entries;
-      if (!hasCoordinates) {
-        coverMode = "video";
-        applyNoCoverMode();
-        return;
-      }
-      const mapLabel = t("university.action.map", "Map");
-      const videoLabel = t("university.cover.video", "Video");
-      cover.insertAdjacentHTML("beforeend", `<div class="ui-segmented d-cover-mode" role="group" aria-label="${escapeHtmlAttr(t("university.cover.view_switch", "Cover view"))}">
-        <button type="button" class="ui-segmented__item active" data-cover-mode="map" title="${escapeHtmlAttr(mapLabel)}" aria-label="${escapeHtmlAttr(mapLabel)}" aria-pressed="true">${heroIcon("map", "ui-icon ui-icon--16")}</button>
-        <button type="button" class="ui-segmented__item" data-cover-mode="video" title="${escapeHtmlAttr(videoLabel)}" aria-label="${escapeHtmlAttr(videoLabel)}" aria-pressed="false">${heroIcon("video-camera", "ui-icon ui-icon--16")}</button>
-      </div>`);
-      modeSwitch = cover.querySelector(".d-cover-mode");
-      modeSwitch?.addEventListener("click", (event) => {
-        const button = event.target.closest("[data-cover-mode]");
-        if (!button) return;
-        const nextMode = button.dataset.coverMode === "video" ? "video" : "map";
-        if (nextMode === coverMode) return;
-        userChangedNoCoverMode = true;
-        coverMode = nextMode;
-        writeUniversityCoverMode(universityId, nextMode);
-        applyNoCoverMode();
-      }, { signal: noCoverListeners.signal });
-      const resolvedWithVideos = resolveInitialCoverMode({
-        savedMode: savedNoCoverMode,
-        priority: getPreferredCoverPriority(),
-        coverAvailable: false,
-        hasCoordinates,
-        hasVideos: true,
-      });
-      if (!userChangedNoCoverMode && resolvedWithVideos === "video" && coverMode !== "video") {
-        coverMode = "video";
-        applyNoCoverMode();
-      }
-    }).catch((error) => console.warn("gallery_videos_render_failed", error));
-
-    bindPreferredCoverSettingChange({
-      coverAvailable: false, hasCoordinates, getHasVideos: () => universityVideos.length > 0, getMode: () => coverMode,
-      setMode: (nextMode) => { coverMode = nextMode; applyNoCoverMode(); }, signal: noCoverListeners.signal,
-    });
-
-    return () => {
-      noCoverListeners.abort();
-      coverMapController?.dispose();
-      coverVideo.dispose();
-      modeSwitch?.remove();
-      cover.classList.remove("is-photo-missing");
-      empty?.remove();
-    };
+    return mountPhotolessCover(cover, universityId, { coordinates, hasCoordinates, universityName, mapHref });
   }
 
+  const gallery = cover.parentElement;
   const label = t("university.gallery.label", "Campus photos");
   const openLabel = t("university.gallery.open", "Enlarge photo");
   const photos = [{
@@ -346,65 +196,27 @@ export function mountUniversityGallery(
   let userChangedMode = false;
   let coverMapController = null;
   let universityVideos = [];
-  let photoUnavailable = false;
-  let photoPreviewHidden = false;
   const listeners = new AbortController();
   const coverVideo = createLazyCoverVideo(cover, universityId, universityName, listeners.signal);
   adoptCoverHandoff(cover);
 
-  const photoLabel = t("university.cover.photo", "Photo");
-  const mapLabel = t("university.action.map", "Map");
-  const modeSwitchHtml = hasCoordinates
-    ? `<div class="ui-segmented d-cover-mode" role="group" aria-label="${escapeHtmlAttr(t("university.cover.view_switch", "Cover view"))}">
-        <button type="button" class="ui-segmented__item active" data-cover-mode="photo" title="${escapeHtmlAttr(photoLabel)}" aria-label="${escapeHtmlAttr(photoLabel)}" aria-pressed="true">${heroIcon("photo", "ui-icon ui-icon--16")}</button>
-        <button type="button" class="ui-segmented__item" data-cover-mode="map" title="${escapeHtmlAttr(mapLabel)}" aria-label="${escapeHtmlAttr(mapLabel)}" aria-pressed="false">${heroIcon("map", "ui-icon ui-icon--16")}</button>
-      </div>`
-    : "";
-
-  cover.insertAdjacentHTML("beforeend", `<div class="d-cover-placeholder" hidden role="status">
-    ${heroIcon("building-office-2", "ui-icon ui-icon--24")}
-    <span>${escapeHtml(t("universities.card.photo_unavailable"))}</span>
-  </div>
-  <button type="button" class="d-gallery-preview" aria-haspopup="dialog" aria-label="${escapeHtmlAttr(openLabel)}">
-    <span class="d-gallery-preview-media"></span>
-  </button>
-    <div class="d-gallery-cover-credit"></div>
-    ${navigationHtml()}
-    ${modeSwitchHtml}
-    <span class="d-gallery-status sr-only" role="status"></span>`);
-  cover.insertAdjacentHTML("afterend", `<dialog id="${VIEWER_DIALOG_ID}" class="d-photo-viewer motion-top-layer motion-top-layer--fade" closedby="any" aria-label="${escapeHtmlAttr(label)}">
-      ${galleryButton("close", "arrow-left", t("common.close", "Close"))}
-      <div class="d-gallery-viewer-credit"></div>
-      <div class="d-photo-zoom-controls">
-        ${galleryButton("zoom-out", "minus", t("university.gallery.zoom_out", "Zoom out"))}
-        ${galleryButton("zoom-in", "plus", t("university.gallery.zoom_in", "Zoom in"))}
-      </div>
-      <div class="d-photo-stage"><div class="d-photo-canvas"></div></div>
-      ${navigationHtml()}
-      <span class="sr-only" role="status"></span>
-    </dialog>`);
+  cover.insertAdjacentHTML("beforeend", coverControlsHtml(openLabel, hasCoordinates));
 
   const preview = cover.querySelector(".d-gallery-preview");
   const placeholder = cover.querySelector(".d-cover-placeholder");
-  const previewMedia = preview.querySelector(".d-gallery-preview-media");
   const coverCredit = gallery.querySelector(".d-gallery-cover-credit");
   const coverNavigation = gallery.querySelector(".d-gallery-navigation");
   let modeSwitch = cover.querySelector(".d-cover-mode");
   const coverStatus = gallery.querySelector(".d-gallery-status");
-  const dialog = gallery.querySelector(".d-photo-viewer");
-  const canvas = dialog.querySelector(".d-photo-canvas");
-  const close = dialog.querySelector(".d-gallery-button--close");
-  const viewerCredit = dialog.querySelector(".d-gallery-viewer-credit");
-  const viewerStatus = dialog.querySelector("[role=status]");
-  const navigation = [coverNavigation, dialog.querySelector(".d-gallery-navigation")];
-  const counters = navigation.map((group) => group.querySelector(".d-gallery-count"));
-  const zoom = bindGalleryZoom({
-    canvas,
-    dialog,
-    zoomIn: dialog.querySelector(".d-gallery-button--zoom-in"),
-    zoomOut: dialog.querySelector(".d-gallery-button--zoom-out"),
+  const viewer = createPhotoViewer(cover, {
+    label,
+    getPhoto: () => photos[current],
+    getAlt: () => (photos.length > 1 ? photoPosition(current, photos.length) : label),
     onSwipe: step,
   });
+  const coverPhoto = createCoverPhoto({ cover, preview, placeholder, photos, isShowing: () => coverMode === "photo" });
+  const navigation = [coverNavigation, viewer.navigation];
+  const counters = navigation.map((group) => group.querySelector(".d-gallery-count"));
 
   function applyCoverMode() {
     syncModeSwitchState(modeSwitch, coverMode);
@@ -439,55 +251,11 @@ export function mountUniversityGallery(
     }
     coverMapController?.hide();
     coverVideo.hide();
-    preview.hidden = photoPreviewHidden;
-    placeholder.hidden = !photoUnavailable;
+    preview.hidden = coverPhoto.status.previewHidden;
+    placeholder.hidden = !coverPhoto.status.unavailable;
     coverCredit.hidden = false;
     coverNavigation.hidden = photos.length <= 1;
-    cover.classList.toggle("is-photo-missing", photoUnavailable && photos.length === 1);
-  }
-
-  function renderPreview({ initialMount = false } = {}) {
-    photoUnavailable = false;
-    photoPreviewHidden = false;
-    if (coverMode === "photo") {
-      preview.hidden = false;
-      placeholder.hidden = true;
-      cover.classList.remove("is-photo-missing");
-    }
-    displayPhoto(previewMedia, photos[current], "", {
-      isPrimaryCover: initialMount && current === 0,
-      // The card photo carried in by the route transition stays underneath until the cover photo is ready.
-      onLoad: () => {
-        if (coverMode === "photo") removeCoverHandoff(cover);
-      },
-      onUnavailable: () => {
-        if (coverMode === "photo") removeCoverHandoff(cover);
-        photoUnavailable = true;
-        photoPreviewHidden = photos.length === 1 && !photos[0].credit;
-        if (coverMode === "photo") {
-          placeholder.hidden = false;
-          cover.classList.toggle("is-photo-missing", photos.length === 1);
-          if (photoPreviewHidden) preview.hidden = true;
-        }
-      },
-    });
-  }
-
-  function renderViewer() {
-    zoom.setImage(null);
-    dialog.style.removeProperty("--photo-fit-height");
-    displayPhoto(canvas, photos[current], photos.length > 1 ? photoPosition(current, photos.length) : label, {
-      onLoad: (image) => {
-        zoom.setImage(image);
-        const heightRatio = image.naturalHeight / image.naturalWidth;
-        dialog.style.setProperty("--photo-fit-height",
-          `min(${image.naturalHeight}px, calc((100vw - 2 * var(--photo-stage-gutter)) * ${heightRatio}), 100%)`);
-      },
-      retry: () => {
-        close.focus();
-        renderViewer();
-      },
-    });
+    cover.classList.toggle("is-photo-missing", coverPhoto.status.unavailable && photos.length === 1);
   }
 
   function updateLabels() {
@@ -495,17 +263,17 @@ export function mountUniversityGallery(
     preview.setAttribute("aria-label", position ? `${openLabel} · ${position}` : openLabel);
     const credit = coverCreditHtml(photos[current].credit);
     coverCredit.innerHTML = credit;
-    viewerCredit.innerHTML = credit;
+    viewer.credit.innerHTML = credit;
     for (const counter of counters) counter.textContent = `${current + 1} / ${photos.length}`;
   }
 
   function selectPhoto(index) {
     if (index === current) return;
     current = index;
-    renderPreview();
+    coverPhoto.render(photos[current], { isPrimaryCover: false });
     updateLabels();
-    if (dialog.open) renderViewer();
-    const status = dialog.open ? viewerStatus : coverStatus;
+    if (viewer.dialog.open) viewer.render();
+    const status = viewer.dialog.open ? viewer.status : coverStatus;
     status.textContent = photoPosition(current, photos.length);
   }
 
@@ -515,66 +283,35 @@ export function mountUniversityGallery(
     return true;
   }
 
-  for (const area of [gallery, dialog]) {
-    area.addEventListener("keydown", (event) => {
-      if (area === gallery && coverMode !== "photo" && coverMode !== "video") return;
-      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.target.closest("a, select, input")) return;
-      const direction = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
-      const handled = coverMode === "video" && area === gallery
-        ? coverVideo.step(direction)
-        : Boolean(direction && step(direction));
-      if (direction && handled) {
-        event.preventDefault();
-        event.stopPropagation();
-      }
-    }, { signal: listeners.signal });
-  }
+  bindGalleryKeys({ gallery, dialog: viewer.dialog, getMode: () => coverMode, step, coverVideo, signal: listeners.signal });
 
-  function bindModeSwitch(element) {
-    element?.addEventListener("click", (event) => {
-      const button = event.target.closest("[data-cover-mode]");
-      if (!button) return;
-      const raw = button.dataset.coverMode;
-      const nextMode = raw === "map" ? "map" : raw === "video" ? "video" : "photo";
-      if (nextMode === coverMode) return;
-      userChangedMode = true;
-      coverMode = nextMode;
-      writeUniversityCoverMode(universityId, nextMode);
-      applyCoverMode();
-    }, { signal: listeners.signal });
-  }
-
-  bindModeSwitch(modeSwitch);
+  const setMode = (nextMode) => {
+    coverMode = nextMode;
+    applyCoverMode();
+  };
+  const bindCoverSwitch = () => bindModeSwitch(modeSwitch, {
+    universityId,
+    getMode: () => coverMode,
+    onPick: (nextMode) => { userChangedMode = true; setMode(nextMode); },
+    signal: listeners.signal,
+  });
+  bindCoverSwitch();
 
   const cancelGalleryTap = bindTouchGalleryButtons(gallery, preview, step, listeners.signal);
-  // The viewer fills the viewport: a tap on the dark area around the photo and controls closes it.
-  const cancelBackdropDismiss = bindDialogDismiss(dialog, {
-    isOutside: (event) => isDismissibleDarkArea(dialog, canvas, event.clientX, event.clientY),
-  });
   preview.addEventListener("click", () => {
-    if (dialog.open || !preview.isConnected || preview.hidden) return;
-    renderViewer();
+    if (viewer.dialog.open || !preview.isConnected || preview.hidden) return;
     preview.focus({ preventScroll: true });
-    openDialog(dialog);
-  });
-  dialog.addEventListener("close", () => {
-    if (!dialog.open) zoom.setImage(null);
+    viewer.open();
   });
 
-  renderPreview({ initialMount: true });
+  coverPhoto.render(photos[current], { isPrimaryCover: true });
   if (coverMode === "map") {
     if (!cover.querySelector(".d-cover-handoff--map")) removeCoverHandoff(cover);
     applyCoverMode();
   }
   loadPhotoCredits().then((credits) => {
     if (listeners.signal.aborted || !credits) return;
-    photos[0].credit = credits.photos?.[universityId];
-    for (const [filename, credit] of Object.entries(credits.gallery?.[universityId] || {})) {
-      if (!/^[a-z0-9-]+\.jpg$/.test(filename) || !credit?.license) continue;
-      const relPath = `gallery/${safePathSegment(universityId)}/${filename}`;
-      const src = staticSnapshotAssetUrl(relPath) || buildApiUrl(`universities/assets/${relPath}`);
-      photos.push({ src, credit });
-    }
+    addCreditedPhotos(photos, universityId, credits);
     if (photos.length > 1) {
       for (const area of navigation) {
         area.hidden = area === coverNavigation && coverMode !== "photo";
@@ -585,53 +322,32 @@ export function mountUniversityGallery(
     updateLabels();
   }).catch((error) => console.warn("gallery_credits_render_failed", error));
 
-  loadUniversityVideos().then((videosMap) => {
-    if (listeners.signal.aborted || !videosMap) return;
-    const entries = videosMap[universityId];
-    if (!Array.isArray(entries) || !entries.length) return;
-    universityVideos = entries;
-    const videoLabel = t("university.cover.video", "Video");
-    const videoBtnHtml = `<button type="button" class="ui-segmented__item" data-cover-mode="video" title="${escapeHtmlAttr(videoLabel)}" aria-label="${escapeHtmlAttr(videoLabel)}" aria-pressed="false">${heroIcon("video-camera", "ui-icon ui-icon--16")}</button>`;
-    if (modeSwitch) {
-      if (!modeSwitch.querySelector('[data-cover-mode="video"]')) {
-        modeSwitch.insertAdjacentHTML("beforeend", videoBtnHtml);
-      }
-    } else {
-      cover.insertAdjacentHTML("beforeend", `<div class="ui-segmented d-cover-mode" role="group" aria-label="${escapeHtmlAttr(t("university.cover.view_switch", "Cover view"))}">
-        <button type="button" class="ui-segmented__item active" data-cover-mode="photo" title="${escapeHtmlAttr(photoLabel)}" aria-label="${escapeHtmlAttr(photoLabel)}" aria-pressed="true">${heroIcon("photo", "ui-icon ui-icon--16")}</button>
-        ${videoBtnHtml}
-      </div>`);
+  whenUniversityVideos(universityId, listeners.signal, (videos) => {
+    universityVideos = videos;
+    if (!modeSwitch) {
+      cover.insertAdjacentHTML("beforeend", modeSwitchHtml(["photo", "video"]));
       modeSwitch = cover.querySelector(".d-cover-mode");
-      bindModeSwitch(modeSwitch);
+      bindCoverSwitch();
+    } else if (!modeSwitch.querySelector('[data-cover-mode="video"]')) {
+      modeSwitch.insertAdjacentHTML("beforeend", modeButtonHtml("video"));
     }
-    const resolvedWithVideos = resolveInitialCoverMode({
-      savedMode: savedCoverMode,
-      priority: getPreferredCoverPriority(),
-      coverAvailable: true,
-      hasCoordinates,
-      hasVideos: true,
-    });
-    if (!userChangedMode && resolvedWithVideos === "video" && coverMode !== "video") {
+    if (!userChangedMode && coverMode !== "video" && prefersVideoCover({ savedMode: savedCoverMode, coverAvailable: true, hasCoordinates })) {
       removeCoverHandoff(cover);
-      coverMode = "video";
-      applyCoverMode();
+      setMode("video");
     }
-  }).catch((error) => console.warn("gallery_videos_render_failed", error));
+  });
 
   bindPreferredCoverSettingChange({
     coverAvailable: true, hasCoordinates, getHasVideos: () => universityVideos.length > 0, getMode: () => coverMode,
-    setMode: (nextMode) => { removeCoverHandoff(cover); coverMode = nextMode; applyCoverMode(); }, signal: listeners.signal,
+    setMode: (nextMode) => { removeCoverHandoff(cover); setMode(nextMode); }, signal: listeners.signal,
   });
 
   return () => {
     listeners.abort();
     cancelGalleryTap();
-    cancelBackdropDismiss();
     coverMapController?.dispose();
     coverVideo.dispose();
-    zoom.dispose();
-    dialog.close();
-    dialog.remove();
+    viewer.dispose();
     coverNavigation.remove();
     coverCredit.remove();
     coverStatus.remove();
