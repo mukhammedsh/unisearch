@@ -35,7 +35,7 @@ export function positionSpotlightAndCard(modal, card, step) {
     const vh = window.innerHeight || document.documentElement.clientHeight || 800;
     const isMobile = vw <= MOBILE_BREAKPOINT_PX;
     const dockCard = isMobile && step.placement !== "adjacent";
-    delete modal.dataset.tourDock;
+    modal.removeAttribute("data-tour-dock");
     const rawTarget = step?.resolveTarget?.() || null;
     const target = isElementVisible(rawTarget) ? rawTarget : null;
 
@@ -52,7 +52,7 @@ export function positionSpotlightAndCard(modal, card, step) {
     // The card docks to the bottom edge, or to the top when the target sits low enough
     // (the tab bar) that a top card clears it entirely.
     const dockTop = dockCard && rect.top >= cardHeight + VIEWPORT_PADDING_PX * 2;
-    if (dockCard) modal.dataset.tourDock = dockTop ? "top" : "bottom";
+    if (dockCard) modal.setAttribute("data-tour-dock", dockTop ? "top" : "bottom");
 
     const spotLeft = clamp(rect.left - SPOTLIGHT_PADDING_PX, 8, Math.max(8, vw - 24));
     const spotTop = clamp(rect.top - SPOTLIGHT_PADDING_PX, 8, Math.max(8, vh - 24));
