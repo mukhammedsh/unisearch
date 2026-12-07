@@ -4,6 +4,7 @@ const { setNativeSelect, openDisclosureParents } = require("./helpers/selectors"
 const MIT = "mit-usa-cambridge";
 const IMPERIAL = "imperial-college-london-uk";
 const STANFORD = "stanford-university-usa-ca";
+const NUS = "national-university-of-singapore-sg-singapore";
 const NU = "nazarbayev-university-kaz-astana";
 const ASTANA = "astana-it-university-kaz-astana";
 const OXFORD = "university-of-oxford-uk-oxford";
@@ -319,8 +320,8 @@ test("runtime availability covers 50 universities and Stanford routes stay expli
   expect(catalog.body.total).toBe(50);
   expect(catalog.body.items).toHaveLength(50);
   const reviewedIds = catalog.body.items.filter((item) => item.admissions_catalog?.availability === "reviewed").map((item) => item.id).sort();
-  expect(reviewedIds).toEqual([IMPERIAL, MIT, STANFORD, NU].sort());
-  expect(catalog.body.items.filter((item) => item.admissions_catalog?.availability === "legacy_unreviewed")).toHaveLength(46);
+  expect(reviewedIds).toEqual([IMPERIAL, MIT, NUS, STANFORD, NU].sort());
+  expect(catalog.body.items.filter((item) => item.admissions_catalog?.availability === "legacy_unreviewed")).toHaveLength(45);
 
   await selectCustomOption(page, "#admissionsRoute", "directory-evidence:stanford-graduate-cs-ms");
   await expect(page.locator("#admissionsAdvanced")).toBeHidden();

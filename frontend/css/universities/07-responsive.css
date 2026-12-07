@@ -504,13 +504,6 @@
     padding-right: var(--space-3);
   }
 
-  .u-unifit-context__info {
-    width: 36px;
-    height: 36px;
-    min-width: 36px;
-    min-height: 36px;
-  }
-
   .u-unifit-context__link {
     min-height: 36px;
     min-width: 36px;
@@ -738,7 +731,6 @@
 :where(html[data-reduced-motion]) .compare-tray__btn,
 :where(html[data-reduced-motion]) .page-btn,
 :where(html[data-reduced-motion]) .u-reviewed-toggle,
-:where(html[data-reduced-motion]) .u-unifit-context__info,
 :where(html[data-reduced-motion]) .u-unifit-context__link,
 :where(html[data-reduced-motion]) .u-sidebar,
 :where(html[data-reduced-motion]) .u-filter-card,

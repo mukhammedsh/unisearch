@@ -127,7 +127,12 @@ test("on a phone an empty profile keeps the UniFit setup link visible on its own
   const metrics = await page.evaluate(() => {
     const tRect = document.getElementById("unifitBannerTitle").getBoundingClientRect();
     const eRect = document.getElementById("unifitBannerEdit").getBoundingClientRect();
-    const iRect = document.getElementById("unifitContextInfoBtn").getBoundingClientRect();
+    const infoBtn = document.getElementById("unifitContextInfoBtn");
+    const iRect = infoBtn.getBoundingClientRect();
+    const after = getComputedStyle(infoBtn, "::after");
+    const infoHitHeight = iRect.height
+      - (Number.parseFloat(after.top) || 0)
+      - (Number.parseFloat(after.bottom) || 0);
     return {
       titleHeight: tRect.height,
       titleLeft: tRect.left,
@@ -135,6 +140,7 @@ test("on a phone an empty profile keeps the UniFit setup link visible on its own
       editTop: eRect.top,
       titleBottom: tRect.bottom,
       infoHeight: iRect.height,
+      infoHitHeight,
       editHeight: eRect.height,
     };
   });
@@ -142,7 +148,8 @@ test("on a phone an empty profile keeps the UniFit setup link visible on its own
   expect(metrics.titleHeight).toBeLessThanOrEqual(46);
   expect(Math.abs(metrics.editLeft - metrics.titleLeft)).toBeLessThanOrEqual(1);
   expect(metrics.editTop).toBeGreaterThanOrEqual(metrics.titleBottom - 1);
-  expect(metrics.infoHeight).toBeGreaterThanOrEqual(36);
+  expect(metrics.infoHeight).toBeGreaterThanOrEqual(32);
+  expect(metrics.infoHitHeight).toBeGreaterThanOrEqual(36);
   expect(metrics.editHeight).toBeGreaterThanOrEqual(36);
 });
 

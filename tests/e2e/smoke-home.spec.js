@@ -170,6 +170,25 @@ test("spotlight tour completes all 4 steps on mobile without horizontal overflow
   await expect(tour).toBeVisible();
   await expect(tour.locator(".u-tour-steps__item")).toHaveCount(4);
   for (let step = 1; step <= 4; step += 1) {
+    // The card fits its content instead of a fixed cap, so its buttons are never clipped.
+    const card = await tour.locator(".u-tour-card").evaluate((element) => ({
+      clipped: element.scrollHeight > element.clientHeight + 1,
+    }));
+    expect(card.clipped, `tour step ${step} card is clipped`).toBe(false);
+    if (step === 2) {
+      // The header Profile button lives in the tab bar on phones: spotlight it and keep the card clear of it.
+      await expect(tour).not.toHaveClass(/has-no-target/);
+      const tab = await page.locator('#bottomNav [data-bottom-nav-tab="profile"]').boundingBox();
+      // The spotlight glides to the tab, so wait for it to arrive.
+      await expect.poll(async () => {
+        const spot = await tour.locator(".u-tour-spotlight").boundingBox();
+        const centerX = tab.x + tab.width / 2;
+        const centerY = tab.y + tab.height / 2;
+        return spot.x <= centerX && centerX <= spot.x + spot.width && spot.y <= centerY && centerY <= spot.y + spot.height;
+      }).toBe(true);
+      const cardBox = await tour.locator(".u-tour-card").boundingBox();
+      expect(cardBox.y + cardBox.height).toBeLessThanOrEqual(tab.y);
+    }
     await tour.locator("[data-action='next']").click();
   }
   await expect(tour).toBeHidden();

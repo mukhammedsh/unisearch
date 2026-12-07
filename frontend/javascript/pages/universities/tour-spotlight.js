@@ -5,7 +5,7 @@ const SPOTLIGHT_PADDING_PX = 6;
 const CARD_OFFSET_PX = 16;
 const MOBILE_BREAKPOINT_PX = 768;
 
-function isElementVisible(element) {
+export function isElementVisible(element) {
     if (!(element instanceof HTMLElement) || !element.isConnected) return false;
     const style = window.getComputedStyle(element);
     if (style.display === "none" || style.visibility === "hidden") return false;
@@ -14,7 +14,8 @@ function isElementVisible(element) {
 }
 
 export function ensureTargetInViewport(target, block = "nearest") {
-    if (!isElementVisible(target)) return;
+    // The fixed phone tab bar never scrolls into view; scrolling the page for it would only jump the catalog.
+    if (!isElementVisible(target) || target.closest("#bottomNav")) return;
     const rect = target.getBoundingClientRect();
     const vh = window.innerHeight || document.documentElement.clientHeight || 800;
     const isMobile = window.innerWidth <= MOBILE_BREAKPOINT_PX;
@@ -34,6 +35,7 @@ export function positionSpotlightAndCard(modal, card, step) {
     const vh = window.innerHeight || document.documentElement.clientHeight || 800;
     const isMobile = vw <= MOBILE_BREAKPOINT_PX;
     const dockCard = isMobile && step.placement !== "adjacent";
+    modal.removeAttribute("data-tour-dock");
     const rawTarget = step?.resolveTarget?.() || null;
     const target = isElementVisible(rawTarget) ? rawTarget : null;
 
@@ -47,10 +49,14 @@ export function positionSpotlightAndCard(modal, card, step) {
     const cardRect = card.getBoundingClientRect();
     const cardWidth = cardRect.width || Math.min(400, vw - VIEWPORT_PADDING_PX * 2);
     const cardHeight = cardRect.height || 240;
+    // The card docks to the bottom edge, or to the top when the target sits low enough
+    // (the tab bar) that a top card clears it entirely.
+    const dockTop = dockCard && rect.top >= cardHeight + VIEWPORT_PADDING_PX * 2;
+    if (dockCard) modal.setAttribute("data-tour-dock", dockTop ? "top" : "bottom");
 
     const spotLeft = clamp(rect.left - SPOTLIGHT_PADDING_PX, 8, Math.max(8, vw - 24));
     const spotTop = clamp(rect.top - SPOTLIGHT_PADDING_PX, 8, Math.max(8, vh - 24));
-    const maxSpotBottom = dockCard
+    const maxSpotBottom = dockCard && !dockTop
         ? Math.max(spotTop + 36, Math.min(vh - 8, vh - cardHeight - VIEWPORT_PADDING_PX * 1.5))
         : vh - 8;
     const spotRight = clamp(rect.right + SPOTLIGHT_PADDING_PX, spotLeft + 24, vw - 8);

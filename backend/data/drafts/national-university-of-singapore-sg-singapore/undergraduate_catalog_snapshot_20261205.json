@@ -1,0 +1,811 @@
+{
+  "source": "https://www.nus.edu.sg/oam/undergraduate-programmes",
+  "checked_at": "2026-12-05",
+  "single_degree_application_choices": 23,
+  "adult_or_part_time_programmes": 8,
+  "special_pathways": 2,
+  "entries": [
+    {
+      "id": "nus-ug-business-administration",
+      "title": "Business Administration",
+      "kind": "single_degree_or_course",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [
+        "Bachelor of Business Administration with Honours",
+        "Bachelor of Business Administration (Accountancy) with Honours",
+        "Bachelor of Business Administration (Real Estate) with Honours"
+      ],
+      "route_ids": [
+        "nus-route-ug-international",
+        "nus-route-ug-local",
+        "nus-route-ug-transfer",
+        "nus-route-ug-advance-nus"
+      ],
+      "course_url": "https://bba.nus.edu.sg/academic-programmes/bba-programme/introduction/",
+      "source_ids": [
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form",
+        "nus-src-bba-programmes",
+        "nus-src-undergraduate-fees",
+        "nus-src-ug-tuition-pdf",
+        "nus-src-ug-prerequisites",
+        "nus-src-ug-business-degrees"
+      ]
+    },
+    {
+      "id": "nus-ug-business-analytics",
+      "title": "Business Analytics",
+      "kind": "single_degree_or_course",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [
+        "Bachelor of Science in Business Analytics"
+      ],
+      "route_ids": [
+        "nus-route-ug-international",
+        "nus-route-ug-local",
+        "nus-route-ug-transfer"
+      ],
+      "course_url": "https://www.comp.nus.edu.sg/programmes/ug/ba/",
+      "source_ids": [
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form",
+        "nus-src-undergraduate-fees",
+        "nus-src-ug-tuition-pdf",
+        "nus-src-ug-prerequisites",
+        "nus-src-ug-computing-degrees"
+      ]
+    },
+    {
+      "id": "nus-ug-business-ai-systems",
+      "title": "Business Artificial Intelligence Systems",
+      "kind": "single_degree_or_course",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [
+        "Bachelor of Computing in Business Artificial Intelligence Systems"
+      ],
+      "route_ids": [
+        "nus-route-ug-international",
+        "nus-route-ug-local",
+        "nus-route-ug-transfer"
+      ],
+      "course_url": "https://www.comp.nus.edu.sg/programmes/ug/bais/",
+      "source_ids": [
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form",
+        "nus-src-undergraduate-fees",
+        "nus-src-ug-tuition-pdf",
+        "nus-src-ug-prerequisites",
+        "nus-src-ug-computing-degrees"
+      ]
+    },
+    {
+      "id": "nus-ug-computer-engineering",
+      "title": "Computer Engineering",
+      "kind": "single_degree_or_course",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [
+        "Bachelor of Engineering in Computer Engineering"
+      ],
+      "route_ids": [
+        "nus-route-ug-international",
+        "nus-route-ug-local",
+        "nus-route-ug-transfer"
+      ],
+      "course_url": "https://ceg.nus.edu.sg/",
+      "source_ids": [
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form",
+        "nus-src-cde-admissions",
+        "nus-src-undergraduate-fees",
+        "nus-src-ug-tuition-pdf",
+        "nus-src-ug-prerequisites",
+        "nus-src-ug-cde-degrees"
+      ]
+    },
+    {
+      "id": "nus-ug-common-computer-science",
+      "title": "Common Computer Science Programmes",
+      "kind": "single_degree_or_course",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [
+        "Bachelor of Computing in Computer Science",
+        "Bachelor of Computing in Artificial Intelligence"
+      ],
+      "route_ids": [
+        "nus-route-ug-international",
+        "nus-route-ug-local",
+        "nus-route-ug-transfer"
+      ],
+      "course_url": "https://www.comp.nus.edu.sg/programmes/ug/cs/",
+      "source_ids": [
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form",
+        "nus-src-undergraduate-fees",
+        "nus-src-ug-tuition-pdf",
+        "nus-src-ug-prerequisites",
+        "nus-src-ug-computing-degrees"
+      ]
+    },
+    {
+      "id": "nus-ug-information-security",
+      "title": "Information Security",
+      "kind": "single_degree_or_course",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [
+        "Bachelor of Computing in Information Security"
+      ],
+      "route_ids": [
+        "nus-route-ug-international",
+        "nus-route-ug-local",
+        "nus-route-ug-transfer"
+      ],
+      "course_url": "https://www.comp.nus.edu.sg/programmes/ug/isc/",
+      "source_ids": [
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form",
+        "nus-src-undergraduate-fees",
+        "nus-src-ug-tuition-pdf",
+        "nus-src-ug-prerequisites",
+        "nus-src-ug-computing-degrees"
+      ]
+    },
+    {
+      "id": "nus-ug-dentistry",
+      "title": "Dentistry",
+      "kind": "single_degree_or_course",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [
+        "Bachelor of Dental Surgery"
+      ],
+      "route_ids": [
+        "nus-route-ug-international",
+        "nus-route-ug-local",
+        "nus-route-ug-transfer"
+      ],
+      "course_url": "https://www.dentistry.nus.edu.sg/",
+      "source_ids": [
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form",
+        "nus-src-intl-alevel",
+        "nus-src-undergraduate-fees",
+        "nus-src-ug-tuition-pdf",
+        "nus-src-ug-prerequisites",
+        "nus-src-ug-bulletin"
+      ]
+    },
+    {
+      "id": "nus-ug-architecture",
+      "title": "Architecture",
+      "kind": "single_degree_or_course",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [
+        "Bachelor of Arts in Architecture"
+      ],
+      "route_ids": [
+        "nus-route-ug-international",
+        "nus-route-ug-local",
+        "nus-route-ug-transfer"
+      ],
+      "course_url": "https://cde.nus.edu.sg/arch/programmes/bachelor-of-arts-in-architecture/",
+      "source_ids": [
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form",
+        "nus-src-cde-admissions",
+        "nus-src-undergraduate-fees",
+        "nus-src-ug-tuition-pdf",
+        "nus-src-ug-prerequisites",
+        "nus-src-ug-cde-degrees"
+      ]
+    },
+    {
+      "id": "nus-ug-engineering",
+      "title": "Engineering",
+      "kind": "single_degree_or_course",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [
+        "Bachelor of Engineering"
+      ],
+      "route_ids": [
+        "nus-route-ug-international",
+        "nus-route-ug-local",
+        "nus-route-ug-transfer",
+        "nus-route-ug-advance-nus"
+      ],
+      "course_url": "https://cde.nus.edu.sg/undergraduate/programmes",
+      "source_ids": [
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form",
+        "nus-src-cde-admissions",
+        "nus-src-ug-prerequisites",
+        "nus-src-ug-cde-degrees"
+      ]
+    },
+    {
+      "id": "nus-ug-industrial-design",
+      "title": "Industrial Design",
+      "kind": "single_degree_or_course",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [
+        "Bachelor of Arts in Industrial Design"
+      ],
+      "route_ids": [
+        "nus-route-ug-international",
+        "nus-route-ug-local",
+        "nus-route-ug-transfer"
+      ],
+      "course_url": "https://cde.nus.edu.sg/did/",
+      "source_ids": [
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form",
+        "nus-src-cde-admissions",
+        "nus-src-undergraduate-fees",
+        "nus-src-ug-tuition-pdf",
+        "nus-src-ug-prerequisites",
+        "nus-src-ug-cde-degrees"
+      ]
+    },
+    {
+      "id": "nus-ug-landscape-architecture",
+      "title": "Landscape Architecture",
+      "kind": "single_degree_or_course",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [
+        "Bachelor of Landscape Architecture"
+      ],
+      "route_ids": [
+        "nus-route-ug-international",
+        "nus-route-ug-local",
+        "nus-route-ug-transfer"
+      ],
+      "course_url": "https://cde.nus.edu.sg/arch/programmes/bachelor-of-landscape-architecture/",
+      "source_ids": [
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form",
+        "nus-src-cde-admissions",
+        "nus-src-undergraduate-fees",
+        "nus-src-ug-tuition-pdf",
+        "nus-src-ug-prerequisites",
+        "nus-src-ug-cde-degrees"
+      ]
+    },
+    {
+      "id": "nus-ug-data-science-economics",
+      "title": "Data Science and Economics",
+      "kind": "single_degree_or_course",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [
+        "Bachelor of Science (Honours) with Major in Data Science and Economics"
+      ],
+      "route_ids": [
+        "nus-route-ug-international",
+        "nus-route-ug-local",
+        "nus-route-ug-transfer"
+      ],
+      "course_url": "https://www.stat.nus.edu.sg/prospective-students/undergraduate-programme/data-science-and-economics/",
+      "source_ids": [
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form",
+        "nus-src-chs-admissions",
+        "nus-src-undergraduate-fees",
+        "nus-src-ug-tuition-pdf",
+        "nus-src-ug-prerequisites",
+        "nus-src-ug-science-degrees"
+      ]
+    },
+    {
+      "id": "nus-ug-environmental-studies",
+      "title": "Environmental Studies",
+      "kind": "single_degree_or_course",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [
+        "Bachelor of Environmental Studies (Honours)"
+      ],
+      "route_ids": [
+        "nus-route-ug-international",
+        "nus-route-ug-local",
+        "nus-route-ug-transfer"
+      ],
+      "course_url": "https://chs.nus.edu.sg/programmes/bes/",
+      "source_ids": [
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form",
+        "nus-src-chs-admissions",
+        "nus-src-undergraduate-fees",
+        "nus-src-ug-tuition-pdf",
+        "nus-src-ug-prerequisites",
+        "nus-src-ug-science-degrees"
+      ]
+    },
+    {
+      "id": "nus-ug-food-science-technology",
+      "title": "Food Science and Technology",
+      "kind": "single_degree_or_course",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [
+        "Bachelor of Science (Honours) in Food Science and Technology"
+      ],
+      "route_ids": [
+        "nus-route-ug-international",
+        "nus-route-ug-local",
+        "nus-route-ug-transfer"
+      ],
+      "course_url": "https://www.fst.nus.edu.sg/",
+      "source_ids": [
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form",
+        "nus-src-chs-admissions",
+        "nus-src-undergraduate-fees",
+        "nus-src-ug-tuition-pdf",
+        "nus-src-ug-prerequisites",
+        "nus-src-ug-science-degrees"
+      ]
+    },
+    {
+      "id": "nus-ug-geospatial-intelligence",
+      "title": "Geospatial Intelligence",
+      "kind": "single_degree_or_course",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [
+        "Bachelor of Science (Honours) in Geospatial Intelligence"
+      ],
+      "route_ids": [
+        "nus-route-ug-international",
+        "nus-route-ug-local",
+        "nus-route-ug-transfer"
+      ],
+      "course_url": "https://chs.nus.edu.sg/programmes/gi/",
+      "source_ids": [
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form",
+        "nus-src-chs-admissions",
+        "nus-src-undergraduate-fees",
+        "nus-src-ug-tuition-pdf",
+        "nus-src-ug-prerequisites",
+        "nus-src-ug-science-degrees"
+      ]
+    },
+    {
+      "id": "nus-ug-humanities-and-sciences",
+      "title": "Humanities and Sciences",
+      "kind": "single_degree_or_course",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [
+        "Bachelor of Arts with Honours",
+        "Bachelor of Social Sciences with Honours",
+        "Bachelor of Science with Honours"
+      ],
+      "route_ids": [
+        "nus-route-ug-international",
+        "nus-route-ug-local",
+        "nus-route-ug-transfer",
+        "nus-route-ug-advance-nus"
+      ],
+      "course_url": "https://chs.nus.edu.sg/programmes/",
+      "source_ids": [
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form",
+        "nus-src-chs-admissions",
+        "nus-src-undergraduate-fees",
+        "nus-src-ug-tuition-pdf",
+        "nus-src-ug-prerequisites",
+        "nus-src-ug-fass-degrees",
+        "nus-src-ug-science-degrees"
+      ]
+    },
+    {
+      "id": "nus-ug-philosophy-politics-economics",
+      "title": "Philosophy, Politics and Economics",
+      "kind": "single_degree_or_course",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [
+        "Bachelor of Arts (Honours) in Philosophy, Politics and Economics"
+      ],
+      "route_ids": [
+        "nus-route-ug-international",
+        "nus-route-ug-local",
+        "nus-route-ug-transfer"
+      ],
+      "course_url": "https://fass.nus.edu.sg/ppe/",
+      "source_ids": [
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form",
+        "nus-src-chs-admissions",
+        "nus-src-undergraduate-fees",
+        "nus-src-ug-tuition-pdf",
+        "nus-src-ug-prerequisites",
+        "nus-src-ug-fass-degrees"
+      ]
+    },
+    {
+      "id": "nus-ug-pharmaceutical-science",
+      "title": "Pharmaceutical Science",
+      "kind": "single_degree_or_course",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [
+        "Bachelor of Science (Pharmaceutical Science) (Honours)"
+      ],
+      "route_ids": [
+        "nus-route-ug-international",
+        "nus-route-ug-local",
+        "nus-route-ug-transfer"
+      ],
+      "course_url": "https://pharmacy.nus.edu.sg/study/undergraduate/bachelor-of-science-pharmaceutical-science/",
+      "source_ids": [
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form",
+        "nus-src-chs-admissions",
+        "nus-src-undergraduate-fees",
+        "nus-src-ug-tuition-pdf",
+        "nus-src-ug-prerequisites",
+        "nus-src-ug-pharmacy-degrees"
+      ]
+    },
+    {
+      "id": "nus-ug-law",
+      "title": "Law",
+      "kind": "single_degree_or_course",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [
+        "Bachelor of Laws (Honours)"
+      ],
+      "route_ids": [
+        "nus-route-ug-international",
+        "nus-route-ug-local",
+        "nus-route-ug-transfer"
+      ],
+      "course_url": "https://law.nus.edu.sg/",
+      "source_ids": [
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form",
+        "nus-src-standardised-test-pdf",
+        "nus-src-intl-alevel",
+        "nus-src-undergraduate-fees",
+        "nus-src-ug-tuition-pdf",
+        "nus-src-ug-prerequisites",
+        "nus-src-ug-bulletin"
+      ]
+    },
+    {
+      "id": "nus-ug-medicine",
+      "title": "Medicine",
+      "kind": "single_degree_or_course",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [
+        "Bachelor of Medicine and Bachelor of Surgery"
+      ],
+      "route_ids": [
+        "nus-route-ug-international",
+        "nus-route-ug-local",
+        "nus-route-ug-transfer"
+      ],
+      "course_url": "https://medicine.nus.edu.sg/prospective-students/bachelor-of-medicine-and-bachelor-of-surgery-mbbs/",
+      "source_ids": [
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form",
+        "nus-src-intl-alevel",
+        "nus-src-undergraduate-fees",
+        "nus-src-ug-tuition-pdf",
+        "nus-src-ug-prerequisites",
+        "nus-src-ug-yll-degrees"
+      ]
+    },
+    {
+      "id": "nus-ug-music",
+      "title": "Music",
+      "kind": "single_degree_or_course",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [
+        "Bachelor of Music"
+      ],
+      "route_ids": [
+        "nus-route-ug-international",
+        "nus-route-ug-local",
+        "nus-route-ug-transfer"
+      ],
+      "course_url": "https://www.ystmusic.nus.edu.sg/",
+      "source_ids": [
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form",
+        "nus-src-undergraduate-fees",
+        "nus-src-ug-tuition-pdf",
+        "nus-src-ug-prerequisites",
+        "nus-src-ug-bulletin"
+      ]
+    },
+    {
+      "id": "nus-ug-nursing",
+      "title": "Nursing",
+      "kind": "single_degree_or_course",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [
+        "Bachelor of Science (Nursing)",
+        "Bachelor of Science (Nursing) (Honours)"
+      ],
+      "route_ids": [
+        "nus-route-ug-international",
+        "nus-route-ug-local",
+        "nus-route-ug-transfer",
+        "nus-route-ug-nursing-ccp",
+        "nus-route-ug-nursing-concurrent"
+      ],
+      "course_url": "https://medicine.nus.edu.sg/nursing/education-programmes/undergraduate/bachelor-of-science-nursing-honours/",
+      "source_ids": [
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form",
+        "nus-src-undergraduate-fees",
+        "nus-src-ug-tuition-pdf",
+        "nus-src-ug-prerequisites",
+        "nus-src-ug-yll-degrees"
+      ]
+    },
+    {
+      "id": "nus-ug-pharmacy",
+      "title": "Pharmacy",
+      "kind": "single_degree_or_course",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [
+        "Bachelor of Pharmacy (Honours)"
+      ],
+      "route_ids": [
+        "nus-route-ug-international",
+        "nus-route-ug-local",
+        "nus-route-ug-transfer",
+        "nus-route-ug-advance-nus"
+      ],
+      "course_url": "https://pharmacy.nus.edu.sg/study/undergraduate/bachelor-of-pharmacy/",
+      "source_ids": [
+        "nus-src-undergraduate-programmes",
+        "nus-src-application-choice-form",
+        "nus-src-undergraduate-fees",
+        "nus-src-ug-tuition-pdf",
+        "nus-src-ug-prerequisites",
+        "nus-src-ug-pharmacy-degrees"
+      ]
+    },
+    {
+      "id": "nus-ug-nus-college",
+      "title": "NUS College",
+      "kind": "special_pathway",
+      "levels": [
+        "undergraduate",
+        "non_degree"
+      ],
+      "awards": [
+        "NUS College Certificate"
+      ],
+      "route_ids": [
+        "nus-route-ug-nus-college"
+      ],
+      "course_url": "https://nuscollege.nus.edu.sg/applying-to-nusc-majors/",
+      "source_ids": [
+        "nus-src-undergraduate-programmes",
+        "nus-src-ug-nus-college"
+      ]
+    },
+    {
+      "id": "nus-ug-engineering-medicine-track",
+      "title": "NUS Engineering and Medicine Track",
+      "kind": "special_pathway",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [
+        "Bachelor of Engineering (Honours)"
+      ],
+      "route_ids": [
+        "nus-route-ug-engineering-medicine"
+      ],
+      "course_url": "https://www.duke-nus.edu.sg/admissions/pathways-to-medicine/nus-engineering-and-medicine",
+      "source_ids": [
+        "nus-src-ug-engineering-medicine-track",
+        "nus-src-ug-multidisciplinary-prerequisites"
+      ]
+    },
+    {
+      "id": "nus-ug-bit",
+      "title": "Bachelor of Information Technology",
+      "kind": "adult_or_part_time",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [
+        "Bachelor of Information Technology"
+      ],
+      "route_ids": [
+        "nus-route-ug-scale-cet"
+      ],
+      "course_url": "https://scale.nus.edu.sg/programmes/undergraduate-programmes/bachelor-of-information-technology",
+      "source_ids": [
+        "nus-src-scale-programmes",
+        "nus-src-scale-bit"
+      ]
+    },
+    {
+      "id": "nus-ug-btech-chemical",
+      "title": "Bachelor of Technology (Chemical Engineering)",
+      "kind": "adult_or_part_time",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [
+        "Bachelor of Technology",
+        "Bachelor of Technology (Honours)"
+      ],
+      "route_ids": [
+        "nus-route-ug-scale-cet"
+      ],
+      "course_url": "https://scale.nus.edu.sg/programmes/undergraduate-programmes/btech-engineering",
+      "source_ids": [
+        "nus-src-scale-programmes",
+        "nus-src-scale-btech"
+      ]
+    },
+    {
+      "id": "nus-ug-btech-civil",
+      "title": "Bachelor of Technology (Civil Engineering)",
+      "kind": "adult_or_part_time",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [
+        "Bachelor of Technology",
+        "Bachelor of Technology (Honours)"
+      ],
+      "route_ids": [
+        "nus-route-ug-scale-cet"
+      ],
+      "course_url": "https://scale.nus.edu.sg/programmes/undergraduate-programmes/btech-engineering",
+      "source_ids": [
+        "nus-src-scale-programmes",
+        "nus-src-scale-btech"
+      ]
+    },
+    {
+      "id": "nus-ug-btech-electronics",
+      "title": "Bachelor of Technology (Electronics Engineering)",
+      "kind": "adult_or_part_time",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [
+        "Bachelor of Technology",
+        "Bachelor of Technology (Honours)"
+      ],
+      "route_ids": [
+        "nus-route-ug-scale-cet"
+      ],
+      "course_url": "https://scale.nus.edu.sg/programmes/undergraduate-programmes/btech-engineering",
+      "source_ids": [
+        "nus-src-scale-programmes",
+        "nus-src-scale-btech"
+      ]
+    },
+    {
+      "id": "nus-ug-btech-industrial-management",
+      "title": "Bachelor of Technology (Industrial and Management Engineering)",
+      "kind": "adult_or_part_time",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [
+        "Bachelor of Technology",
+        "Bachelor of Technology (Honours)"
+      ],
+      "route_ids": [
+        "nus-route-ug-scale-cet"
+      ],
+      "course_url": "https://scale.nus.edu.sg/programmes/undergraduate-programmes/btech-engineering",
+      "source_ids": [
+        "nus-src-scale-programmes",
+        "nus-src-scale-btech"
+      ]
+    },
+    {
+      "id": "nus-ug-btech-mechanical",
+      "title": "Bachelor of Technology (Mechanical Engineering)",
+      "kind": "adult_or_part_time",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [
+        "Bachelor of Technology",
+        "Bachelor of Technology (Honours)"
+      ],
+      "route_ids": [
+        "nus-route-ug-scale-cet"
+      ],
+      "course_url": "https://scale.nus.edu.sg/programmes/undergraduate-programmes/btech-engineering",
+      "source_ids": [
+        "nus-src-scale-programmes",
+        "nus-src-scale-btech"
+      ]
+    },
+    {
+      "id": "nus-ug-btech-supply-chain",
+      "title": "Bachelor of Technology (Supply Chain Management)",
+      "kind": "adult_or_part_time",
+      "levels": [
+        "undergraduate"
+      ],
+      "awards": [
+        "Bachelor of Technology",
+        "Bachelor of Technology (Honours)"
+      ],
+      "route_ids": [
+        "nus-route-ug-scale-cet"
+      ],
+      "course_url": "https://scale.nus.edu.sg/programmes/undergraduate-programmes/btech-engineering",
+      "source_ids": [
+        "nus-src-scale-programmes",
+        "nus-src-scale-btech"
+      ]
+    },
+    {
+      "id": "nus-ug-nursing-practice-part-time",
+      "title": "Bachelor of Science (Nursing Practice) – Part-time",
+      "kind": "adult_or_part_time",
+      "levels": [
+        "undergraduate",
+        "professional"
+      ],
+      "awards": [
+        "Bachelor of Science (Nursing Practice)"
+      ],
+      "route_ids": [
+        "nus-route-ug-nursing-practice"
+      ],
+      "course_url": "https://medicine.nus.edu.sg/nursing/education-admissions/undergraduate/bachelor-of-science-nursing-practice-part-time/",
+      "source_ids": [
+        "nus-src-nursing-part-time",
+        "nus-src-nursing-part-time-apply",
+        "nus-src-nursing-part-time-fees"
+      ]
+    }
+  ]
+}

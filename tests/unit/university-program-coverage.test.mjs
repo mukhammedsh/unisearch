@@ -709,7 +709,7 @@ test("renderProgramsSection formats program details, level filter, search filter
 test("every other catalog university renders selectable cards from its stored programs", () => {
   const reviewed = new Set(Object.keys(acceptedInstitutions));
   const institutions = universitiesCatalog.filter((university) => !reviewed.has(university.id));
-  assert.equal(institutions.length, 46);
+  assert.equal(institutions.length, 45);
   for (const university of institutions) {
     const container = { innerHTML: "", querySelector: () => null, querySelectorAll: () => [] };
     renderProgramsSection({ admissionsData: {}, container, university });

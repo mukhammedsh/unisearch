@@ -205,7 +205,11 @@ test("live inputs across catalog, profile, university, and compare picker share 
   const pickerInput = pickerSearch.locator("input");
   await pickerInput.focus();
 
-  const pickerCheck = await pickerSearch.evaluate((node) => {
+  const pickerCheck = await pickerSearch.evaluate(async (node) => {
+    const dialog = node.closest("dialog");
+    if (typeof dialog?.getAnimations === "function") {
+      await Promise.allSettled(dialog.getAnimations().map((animation) => animation.finished));
+    }
     const style = getComputedStyle(node);
     return {
       height: Math.round(node.getBoundingClientRect().height),

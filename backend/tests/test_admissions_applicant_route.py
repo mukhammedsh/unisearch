@@ -11,8 +11,16 @@ GRADUATE_LEVELS = {"masters", "doctoral", "professional", "residency"}
 # Shared graduate application pages that list no study option; vocabulary.json declares their category by route ID.
 SHARED_GRADUATE_ROUTES = {"undergraduate-shared-evidence:stanford-nonprofessional-graduate", "undergraduate-shared-evidence:stanford-knight-hennessy"}
 # Open routes that serve a different audience than any single category: graduates entering a first-degree course
-# through UCAS, and external medical students taking an intercalated BSc.
-OPEN_ROUTES_WITHOUT_CATEGORY = {"procedure-medicine-graduate-entry", "procedure-imperial_intercalated_bsc_external_uk_irish"}
+# through UCAS, external medical students taking an intercalated BSc, and non-degree graduate-certificate enrolment.
+OPEN_ROUTES_WITHOUT_CATEGORY = {
+    "procedure-medicine-graduate-entry",
+    "procedure-imperial_intercalated_bsc_external_uk_irish",
+    "nus-route-graduate-certificates",
+    "nus-route-ug-scale-cet",
+    "nus-route-ug-advance-nus",
+    "nus-route-ug-nursing-practice",
+    "nus-route-ug-nursing-ccp",
+}
 
 
 class ApplicantRouteImpliedByRouteTests(unittest.TestCase):

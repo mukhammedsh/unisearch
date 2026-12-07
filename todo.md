@@ -4,9 +4,9 @@ This file contains current scope, open decisions, and unfinished work. Completed
 
 ## Current scope and decisions
 
-- The catalog plan covers the first ten universities in local catalog order, then the forty after them. The reviewed runtime batch is Massachusetts Institute of Technology, Imperial College London, Stanford University, and Nazarbayev University. NU is outside the first-ten ordering and was accepted separately.
-- Seven first-ten institutions remain: Oxford, Harvard, and Cambridge research is paused; ETH Zurich, National University of Singapore, California Institute of Technology, and the University of Chicago are the next research batch after a bounded handoff.
-- Forty institutions follow the first-ten cohort; NU is already accepted within that later cohort. In total, 46 catalog institutions still use the earlier admissions presentation.
+- The catalog plan covers the first ten universities in local catalog order, then the forty after them. The original deep-reviewed runtime batch is Massachusetts Institute of Technology, Imperial College London, Stanford University, and Nazarbayev University. NU is outside the first-ten ordering and was accepted separately. National University of Singapore is now integrated in the new light-dossier model across 324 options and 18 routes; its six evidenced fee/source/intake gaps are listed in its dossier coverage.
+- Six first-ten institutions remain: Oxford, Harvard, and Cambridge research is paused; ETH Zurich, California Institute of Technology, and the University of Chicago are the next research batch after a bounded handoff.
+- Forty institutions follow the first-ten cohort; NU is already accepted within that later cohort. In total, 45 catalog institutions still use the earlier admissions presentation.
 - Keep unaccepted data outside runtime. Resume Oxford, Harvard, or Cambridge only after an explicit user request. Do not force MIT's structure onto another university.
 - Use the [light dossier standard](docs/admissions-light-dossier.md) for future research. Follow the [per-university workflow](docs/admissions-product-model.md#per-university-research-and-update-workflow) and stop at the assigned stage boundary.
 - The catalog study-level filter is an optional browsing preference. Do not infer a user's next education level.
@@ -15,7 +15,7 @@ This file contains current scope, open decisions, and unfinished work. Completed
 
 - Restore calendar navigation and ICS export for reviewed admissions contexts using only dated source facts, their published time zones, and applicant restrictions. Keep yearless windows yearless.
 - Check that a Russian-speaking novice can choose among source-language program and route names and understand the next action; translated generic labels alone do not prove comprehension.
-- Ask novice applicants to use the four reviewed detail pages, record concrete confusion or missed information, and fix confirmed issues before extending the presentation to another batch. Automated checks do not replace this feedback.
+- Ask novice applicants to use the four deep-reviewed detail pages and NUS's new light-dossier page, record concrete confusion or missed information, and fix confirmed issues before extending the presentation to another batch. Automated checks do not replace this feedback.
 - Before a release that changes admissions wording, have a fluent Kazakh reviewer check terminology and policy nuance.
 
 ## Open data quality work
@@ -32,7 +32,7 @@ This file contains current scope, open decisions, and unfinished work. Completed
 
 ## Later catalog batches
 
-- After the paused research is explicitly resumed and accepted, finish the next four first-ten institutions: ETH Zurich, National University of Singapore, California Institute of Technology, and the University of Chicago. Track source snapshots, coverage, unique structures, evidence-backed gaps, and draft paths in their university folders.
+- After the paused research is explicitly resumed and accepted, finish the next three first-ten institutions: ETH Zurich, California Institute of Technology, and the University of Chicago. NUS is now the first active light dossier. Track source snapshots, coverage, unique structures, evidence-backed gaps, and draft paths in their university folders.
 - After the first-ten handoff, convert the remaining earlier-format institutions in reviewed batches using the same light dossier standard. Preserve institutional differences, provenance, conditions, and unknowns; do not start an all-catalog rewrite or activate unreviewed drafts.
 
 ## References

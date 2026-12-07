@@ -244,7 +244,7 @@ test("the rendered block escapes published text, omits the redundant footnote an
 test("summaryIntro names the shared first-year route, another selected route, or the chosen program", () => {
   const defaultRoute = route("first-year", "first_year", ["undergraduate"], ["a"]);
   const firstYearResolved = resolvedWith([]);
-  assert.equal(summaryIntro(firstYearResolved, defaultRoute, "undergraduate"), 'Shown for "First-year admission". One application covers all undergraduate programs.');
+  assert.equal(summaryIntro(firstYearResolved, defaultRoute, "undergraduate"), 'Shown for "First-year admission". This shared route serves several undergraduate programme choices; requirements can vary by programme.');
   const transferResolved = resolvedWith([], [], {
     selected_route: { id: "transfer", title: "Transfer admission", shared_policy_context_ids: [] },
   });
@@ -310,7 +310,7 @@ test("mounted Overview updates for a selected route or program even when the uni
   try {
     await new Promise(resolve => setTimeout(resolve, 20));
     assert.match(container.innerHTML, /SAT or ACT required for first-year\./);
-    assert.match(container.innerHTML, /One application covers all undergraduate programs\./);
+    assert.match(container.innerHTML, /This shared route serves several undergraduate programme choices; requirements can vary by programme\./);
     const requestsBeforeSwitch = contextRequests;
 
     // Switching to a graduate program on the Admission tab updates Overview immediately using the already-resolved payload.

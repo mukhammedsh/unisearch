@@ -15,7 +15,7 @@ BACKEND_DIR = REPO_ROOT / "backend"
 DEFAULT_OUTPUT_DIR = REPO_ROOT / "frontend" / "snapshot"
 SNAPSHOT_SCHEMA_VERSION = "static-snapshot-1.0"
 LANGUAGES = ("eng", "rus", "kaz")
-REVIEWED_LEVELS = ("preparation", "undergraduate", "masters", "doctoral", "professional")
+REVIEWED_LEVELS = ("preparation", "undergraduate", "masters", "doctoral", "professional", "residency", "non_degree")
 
 
 def _write_json(path: Path, payload: object) -> int:

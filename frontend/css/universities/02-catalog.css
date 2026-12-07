@@ -1044,13 +1044,14 @@
   transition: color var(--motion-fast) var(--motion-ease-standard);
 }
 
-.uni-cost-trigger:focus-visible .uni-cost-tooltip__icon {
+.uni-cost-trigger:focus-visible .uni-cost-tooltip__icon,
+.uni-cost-tooltip.is-open .uni-cost-tooltip__icon {
   color: var(--accent-text);
 }
 
 @media (hover: none), (pointer: coarse) {
   .uni-cost-trigger:active .uni-cost-tooltip__icon {
-    color: var(--accent-text);
+    color: var(--text);
   }
 }
 
@@ -1144,7 +1145,7 @@
   }
 
   .uni-cost-trigger:hover .uni-cost-tooltip__icon {
-    color: var(--accent-text);
+    color: var(--interaction-hover-text);
   }
 
   .uni-card:hover {

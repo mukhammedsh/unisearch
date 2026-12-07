@@ -300,7 +300,7 @@ test("MIT program requires an explicit admission route and keeps funding separat
   await openCatalog(page);
   await openAdmission(page);
   // Without a program the shared application explains itself once, above its paths.
-  await expect(page.locator("#admissionsContext")).toContainText("One shared undergraduate application, with the same requirements for every program.");
+  await expect(page.locator("#admissionsContext")).toContainText("These undergraduate programmes share an application route. Choose the programme options you want to apply for; requirements can vary by programme.");
   // The first-year path is read by default; the shared paths stay one "change" away.
   await expect(page.locator('[data-shared-route="mit-first-year"]')).toHaveCount(1);
   await chooseOption(page, "mit-course-6-3-bachelor", "Computer Science and Engineering", "undergraduate");

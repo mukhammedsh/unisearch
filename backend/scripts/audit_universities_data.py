@@ -816,7 +816,11 @@ def _audit_active_admissions_catalog(errors: List[str], warnings: List[str]) -> 
         errors.append(f"Admissions catalog failed runtime validation: {exc}")
         return frozenset()
 
-    _audit_price_coverage(errors)
+    _audit_price_coverage(
+        errors,
+        index_path=DEFAULT_ADMISSIONS_CATALOG_PATH,
+        exceptions_path=DEFAULT_PRICE_COVERAGE_EXCEPTIONS_PATH,
+    )
     _audit_admissions_translations(errors, warnings)
     return frozenset(indexes)
 

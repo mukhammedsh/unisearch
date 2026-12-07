@@ -568,6 +568,12 @@ function attachAdmissionSectionEventListeners({
         cycle: "",
       });
       if (selectedProgram) admissionStudyLevelSelectionByUniversity.set(universityId, normalizeLevelKey(selectedProgram.study_levels?.[0] || selectedProgram.study_level || selectedProgram.level));
+      // A program alone is a valid choice; no category or funding step is required to keep it.
+      if (typeof onChoiceSelected !== "function") {
+        const programName = selectedProgram ? "" : getStudyProgramOptions(university, getAdmissionCategories(university), "all").find((item) => item.key === programKey)?.raw || "";
+        saveSelectedAdmissionChoice(universityId, programKey === GENERAL_PROGRAM_KEY ? null
+          : selectedProgram?.id ? { programId: selectedProgram.id } : { programName });
+      }
       onContextChange?.();
       renderAdmissionSection({
         annualCostForTrack,

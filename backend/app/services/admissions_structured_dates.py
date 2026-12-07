@@ -24,14 +24,39 @@ MONTHS = ("January", "February", "March", "April", "May", "June", "July", "Augus
 # Published zone labels and the zone that fixes their instant; a label that is itself a zone ID maps to itself. The four
 # reviewed universities write EST, PST, GMT and BST for their local clock time all year round (MIT Architecture gives
 # "5 p.m. EST" for April 15), so these labels read as the local zone and follow its daylight-saving changes.
-ZONE_LABELS = {"ET": "America/New_York", "EST": "America/New_York", "PST": "America/Los_Angeles", "GMT": "Europe/London", "BST": "Europe/London",
-               "UK time": "Europe/London"}
+ZONE_LABELS = {
+    "ET": "America/New_York",
+    "EST": "America/New_York",
+    "EDT": "America/New_York",
+    "PST": "America/Los_Angeles",
+    "PDT": "America/Los_Angeles",
+    "GMT": "Europe/London",
+    "BST": "Europe/London",
+    "UK time": "Europe/London",
+    "SGT": "Asia/Singapore",
+    "JST": "Asia/Tokyo",
+}
+_CET_ZONES = (
+    "Europe/Zurich",
+    "Europe/Berlin",
+    "Europe/Paris",
+    "Europe/Vienna",
+    "Europe/Amsterdam",
+    "Europe/Stockholm",
+    "Europe/Copenhagen",
+    "Europe/Madrid",
+    "Europe/Rome",
+)
+# Abbreviations shared across multiple countries/IANA zones.
+ZONE_LABEL_GROUPS = {"CET": _CET_ZONES, "CEST": _CET_ZONES}
 # How a source writes a zone that a record shows by its ID.
 ZONE_WORDING = {
     "Asia/Almaty": ("Astana",),
     "Europe/London": ("UK time", "London"),
     "America/Los_Angeles": ("Pacific Time",),
     "America/New_York": ("Eastern", "ET"),
+    "Europe/Zurich": ("Zurich", "Zürich", "CET", "CEST"),
+    "Asia/Singapore": ("Singapore", "SGT"),
 }
 _RECURRING = re.compile(r"\b(?:recurring|each year|every year|annual(?:ly)?)\b", re.I)
 _PENDING = re.compile(r"\b(?:to be announced|TBA|not (?:yet )?published)\b", re.I)
@@ -122,7 +147,11 @@ def _zone_problems(record: DateRecord, texts: list[str]) -> list[str]:
         return []
     label = record.timezone_label
     problems = []
-    if ZONE_LABELS.get(label, label) != record.timezone:
+    allowed = ZONE_LABEL_GROUPS.get(label)
+    if allowed is not None:
+        if record.timezone not in allowed:
+            problems.append(f"time zone {record.timezone} does not match its label {label!r}")
+    elif ZONE_LABELS.get(label, label) != record.timezone:
         problems.append(f"time zone {record.timezone} does not match its label {label!r}")
     if not _found([label], texts, case_sensitive=True) and not (label == record.timezone and _found(ZONE_WORDING.get(label, ()), texts, case_sensitive=True)):
         problems.append(f"time zone {label!r} is not published with the date")

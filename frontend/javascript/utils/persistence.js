@@ -387,7 +387,7 @@ function normalizeAdmissionChoiceSelection(rawSelection) {
   const choiceKey = String(selection.choiceKey || selection.choice_key || "").trim();
   const studyOptionId = String(selection.studyOptionId || selection.study_option_id || "").trim();
   const applicationRouteId = String(selection.applicationRouteId || selection.application_route_id || "").trim();
-  const legacyProgramId = String(selection.programId || selection.program_id || "").trim();
+  const legacyProgramId = String(selection.programId || selection.program_id || selection.programName || selection.program_name || "").trim();
   if (!choiceKey && !studyOptionId && !applicationRouteId && !legacyProgramId) return null;
 
   const knownChoiceKeys = new Set([

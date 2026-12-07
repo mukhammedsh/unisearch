@@ -20,6 +20,7 @@ REPO = Path(__file__).resolve().parents[2]
 DATA = REPO / "backend/data/admissions"
 NU = "nazarbayev-university-kaz-astana"
 STANFORD = "stanford-university-usa-ca"
+NUS = "national-university-of-singapore-sg-singapore"
 SPEC = importlib.util.spec_from_file_location("build_admissions_index", REPO / "backend/scripts/build_admissions_index.py")
 build_command = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(build_command)
@@ -513,7 +514,7 @@ class DateRecordTests(unittest.TestCase):
             counts[entry["id"]] = len(dates)
             facts = read(DATA / entry["file"])["facts"]
             self.assertEqual([], [row["id"] for row in facts if "deadline_events" in (row.get("attributes") or {})])
-        self.assertEqual({"mit-usa-cambridge": 48, "imperial-college-london-uk": 1340, STANFORD: 73, NU: 46}, counts)
+        self.assertEqual({"mit-usa-cambridge": 48, "imperial-college-london-uk": 1340, STANFORD: 73, NU: 46, NUS: 18}, counts)
         nu = [record for record in records(NU) if isinstance(record, DateRecord)]
         past = [record for record in nu if record.past_cycle and record.fact_id in {
             "nu-b-msbm-dates", "nu-b-mph-dates", "nu-b-msn-process-dates", "nu-b-md-process-dates"}]
@@ -717,11 +718,11 @@ class MinimumRecordTests(unittest.TestCase):
             req_counts[entry["id"]] = len(reqs)
             self.assertFalse(any("source_publication_status" in record.model_dump(mode="json") for record in minimums))
         self.assertEqual(
-            {"mit-usa-cambridge": 59, "imperial-college-london-uk": 8, STANFORD: 4, NU: 49},
+            {"mit-usa-cambridge": 59, "imperial-college-london-uk": 8, STANFORD: 4, NU: 49, NUS: 1},
             counts,
         )
         self.assertEqual(
-            {"mit-usa-cambridge": 3, "imperial-college-london-uk": 172, STANFORD: 1, NU: 0},
+            {"mit-usa-cambridge": 3, "imperial-college-london-uk": 172, STANFORD: 1, NU: 0, NUS: 0},
             req_counts,
         )
 

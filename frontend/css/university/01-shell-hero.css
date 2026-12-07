@@ -1105,11 +1105,6 @@ body[data-page="university"],
 }
 
 @media (max-width: 768px) {
-  .d-kv .ui-tooltip-trigger--info {
-    inline-size: var(--control-height-lg);
-    block-size: var(--control-height-lg);
-  }
-
   .d-container {
     padding: 0 var(--space-3);
   }

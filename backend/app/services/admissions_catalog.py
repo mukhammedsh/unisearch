@@ -62,6 +62,7 @@ DOMAINS = {
     "housing": ("student_support",), "student_support": ("student_support",),
     "institutional_student_support": ("student_support",), "institution_location": ("institution",),
     "career_guidance": ("career",), "study_option_and_published_minimum": ("study", "requirements"),
+    "admitted_profile": ("reference",),
 }
 # Topic labels index evidence for presentation; they never establish a minimum or applicability.
 DOMAIN_TOKENS = {

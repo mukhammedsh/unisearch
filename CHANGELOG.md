@@ -10,15 +10,24 @@ All notable changes to UniSearch are documented here.
 - Collapse and expand Guide contents categories and article subsections with smooth animations, auto-opening closed branches on navigation while keeping them manually closable, and mark visited sections and links with a distinct visited color.
 - Add copyable link buttons beside article headings and a See also block of related articles at the end of each Guide section.
 - Highlight UniFit preferences with a one-step tour when someone first selects UniFit sorting. The question mark in the Preferences row can reopen it anytime.
+- Add verified YouTube videos covering campus tours, overviews, student life, admissions, and lectures for all four reviewed universities (MIT, Stanford University, Imperial College London, and Nazarbayev University).
+- Add verified YouTube videos covering overviews, campus tours, student life, lectures, and admissions for National University of Singapore.
+- Expand National University of Singapore's admissions catalog across undergraduate, adult-entry, postgraduate, doctoral, professional and credit-bearing certificate study, with 324 official study options and 18 distinct routes.
+- Add programme links, localized degree labels, graduate and part-time tuition, scholarship facts, and explicit source gaps for fees or specialist intakes that are not yet confirmed.
 
 ### Changed
 - Use clearer catalog card label wording across the catalog and Guide in English, Russian, and Kazakh.
+- Clarify shared-admission guidance so applicants know which programme choices and requirements still apply.
 - Collapse the Guide contents and reading settings into compact buttons, and show the selected reading options more clearly.
 - Browse Settings by category on any screen. Phones and tablets show one screen at a time, and wider windows keep the category list beside the selected settings. Accessibility has a person-shaped icon.
 - Open accessibility settings directly from the footer on any page.
 - Match Profile to Settings with a tinted desktop sidebar, icons for all five profile sections, and a back arrow in the mobile editor header. Add space between desktop Settings categories.
+- Unify info tooltip icons with a clean transparent resting state and consistent hover/open highlights across filters, UniFit banner, profile, university details, and catalog cards, while keeping a soft button surface on `?` Guide links.
+- Keep the program picked on a university page that has not moved to the new admissions model, without choosing an admission category and funding first.
 
 ### Fixed
+- Show the welcome tour card at its full height on phones instead of cutting it off behind a scrollbar.
+- Highlight the Profile tab in the phone tab bar during the Profile step of the welcome tour, and keep the card clear of it.
 - Move keyboard focus directly to the Guide article when activating the skip link instead of landing on the contents sidebar.
 - Smoothly transition Guide reading options and contents highlights while respecting reduced motion.
 - Keep Guide Back and Contents on one row with clear spacing below the title, and make the contents and reading controls easier to read.
@@ -38,6 +47,8 @@ All notable changes to UniSearch are documented here.
 - Apply link underlining across UniSearch, including Guide contents, comparison links, and admission sources.
 - Scale headings, step cards, notes, formulas, and action buttons in Guide articles when changing the reading text size setting.
 - Open mobile Guide reading settings as a floating panel directly below the sticky section bar so it stays visible while scrolled, dismisses on outside tap or Escape, and no longer pushes article text down.
+- Keep the catalog card price info icon highlighted while its tooltip is open on touchscreens.
+- Revalidate university video metadata against the backend instead of serving stale browser-cached copies.
 - Support browser Back navigation between Guide articles on desktop and replace the mobile topic-list CSS arrow with a consistent chevron icon.
 - Fade the top and bottom edges of the Guide contents list while scrolling, keep active subsection titles on one line, extend the active highlight across the expand button, tighten spacing between collapsed sections, and keep the mobile Guide topic list free of active-section highlights.
 - Allow longer saved admission choice keys so selecting admission routes for universities with long identifiers (such as Cambridge, Oxford, or Manchester) no longer fails catalog and profile requests with HTTP 422.

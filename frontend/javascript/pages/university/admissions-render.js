@@ -51,6 +51,10 @@ export function admissionsRouteName(route, { presentation, level = "" } = {}) {
   const key = route?.id ? `${PREFIX}route_name.${route.id.replaceAll(":", ".")}` : "";
   const localized = presentation === "simple" && key ? (level && t(`${key}.${level}`)) || t(key) : "";
   if (localized) return localized;
+  if (presentation === "simple" && route?.id && route?.title) {
+    const entryTitle = translateAdmissionEntry(`${route.id}#/title`, "");
+    if (entryTitle) return entryTitle;
+  }
   if (presentation === "simple" && !route?.title && !route?.target && route?.classification) {
     const key = `route_class.${route.classification}`;
     return t(`${PREFIX}${key}`) || label(route.entry ? `route_entry.${route.entry}` : "route_label");
@@ -74,6 +78,7 @@ const TOPIC_HEADINGS = [
   ["study", ["study", "curriculum", "duration", "structure", "tracks", "content"]],
   ["completion", ["completion", "declaration"]],
   ["offers", ["offer", "offers", "enrollment", "enrolment", "decision", "decisions"]],
+  ["admitted_profile", ["admitted", "profile"]],
   ["support", ["housing", "support"]],
 ];
 const INTERNAL_FIELDS = new Set([
