@@ -46,7 +46,7 @@ import {
   getGrantsFromCategories,
   renderTrackFundingBadge, 
 } from "../../university-detail-helpers.js";
-import { getFinanceForChoice } from "../university/render-sections.js";
+import { getFinanceForChoice } from "../university/finance-costs.js";
 import { isReviewedAdmissionsId, rememberAdmissionsMembership } from "../../utils/admissions-membership.js";
 import { admissionsRequest } from "../university/admissions-controller.js";
 

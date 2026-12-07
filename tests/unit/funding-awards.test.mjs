@@ -16,8 +16,11 @@ global.DOMParser = class {
 const i18n = await import("../../frontend/javascript/i18n.js");
 const { setLanguage, t } = i18n;
 const { translateFundingAwardField } = await import("../../frontend/javascript/university-translations.js");
-const { getFundingAwardsForSelection, renderFinanceSection } = await import(
-  "../../frontend/javascript/pages/university/render-sections.js"
+const { getFundingAwardsForSelection } = await import(
+  "../../frontend/javascript/pages/university/funding-awards.js"
+);
+const { renderFinanceSection } = await import(
+  "../../frontend/javascript/pages/university/finance-section.js"
 );
 const { buildCompareSpecs } = await import(
   "../../frontend/javascript/pages/universities/compare-specs.js"

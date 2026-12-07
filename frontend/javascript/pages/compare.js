@@ -53,7 +53,8 @@ import {
   compareSlotLabel,
 } from "./universities/compare-specs.js";
 import { buildCompareDecisionSupportHtml } from "./universities/compare-decision.js";
-import { getFinanceForChoice, renderAdmissionSection } from "./university/render-sections.js";
+import { renderAdmissionSection } from "./university/admission-section.js";
+import { getFinanceForChoice } from "./university/finance-costs.js";
 import { loadPhotoCredits } from "./university/cover-credit.js";
 import { openUniversitySwapDialog } from "./universities/compare-pickers.js";
 import { mountReviewedComparison } from "./universities/compare-reviewed.js";

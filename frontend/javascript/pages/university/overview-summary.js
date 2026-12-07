@@ -23,7 +23,8 @@ import { DOCUMENT_LABEL_KEYS, TEST_ONLY_DOCUMENT } from "./admissions-documents.
 import { admissionsCycleLabel, admissionsProgramLabel, admissionsRouteName } from "./admissions-labels.js";
 import { costFact, deadlineFact, englishRecommendationItem, fundingPolicyStatement, MARK_ICONS, minimumChecklist, requirementRecordsByFact } from "./admissions-key-facts.js";
 import { isReviewedPublished } from "./admissions-status.js";
-import { extractUniversityDeadlines, getUndergraduateCategories } from "./render-sections.js";
+import { extractUniversityDeadlines } from "./deadlines-section.js";
+import { getUndergraduateCategories } from "./section-context.js";
 import { loadStaticStudyOptions } from "../../utils/static-snapshot.js";
 
 const label = (key, fallback = "") => t(`university.ux2.${key}`, fallback);

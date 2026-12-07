@@ -42,16 +42,12 @@ test("chanceNoDataHelpNote explains unavailable requirements match reasons in en
   setLanguage("eng");
 });
 
-const {
-  getFinanceChoicesForStudyLevel,
-  getFinanceForChoice,
-  getAdmissionContextProfile,
-  renderAdmissionSection,
-  renderDeadlinesTabSection,
-  renderFinanceSection,
-  resolveFeeStatusAndAid,
-  selectAdmissionProgram,
-} = await import("../../frontend/javascript/pages/university/render-sections.js");
+const { renderAdmissionSection } = await import("../../frontend/javascript/pages/university/admission-section.js");
+const { renderDeadlinesTabSection } = await import("../../frontend/javascript/pages/university/deadlines-section.js");
+const { getFinanceChoicesForStudyLevel, getFinanceForChoice } = await import("../../frontend/javascript/pages/university/finance-costs.js");
+const { renderFinanceSection } = await import("../../frontend/javascript/pages/university/finance-section.js");
+const { resolveFeeStatusAndAid } = await import("../../frontend/javascript/pages/university/funding-awards.js");
+const { getAdmissionContextProfile, selectAdmissionProgram } = await import("../../frontend/javascript/pages/university/section-context.js");
 const { renderExtraSection, renderOverviewSection } = await import("../../frontend/javascript/pages/university/render-content.js");
 
 test("finance choices follow the selected degree level", () => {
@@ -1079,7 +1075,7 @@ test("selected admission context puts course conditions first and omits legacy c
 });
 
 test("funding with an explicit first-year route does not leak into transfer", async () => {
-  const { getFundingAwardsForSelection } = await import("../../frontend/javascript/pages/university/render-sections.js");
+  const { getFundingAwardsForSelection } = await import("../../frontend/javascript/pages/university/funding-awards.js");
   const finance = { scholarships_and_funding: [{ id: "first-year-aid", study_level: "Bachelor", applicant_routes: ["first_year"] },{ id: "unknown-route-aid", study_level: "Bachelor" }] };
   assert.deepEqual(getFundingAwardsForSelection(finance,[{applicant_route:"transfer"}],"Bachelor").map(a=>a.id),["unknown-route-aid"]);
   assert.equal(getFundingAwardsForSelection(finance,[{applicant_route:"first_year"}],"Bachelor").length,2);

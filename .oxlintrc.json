@@ -129,7 +129,6 @@
         "frontend/javascript/pages/university/admissions-programs-panel.js",
         "frontend/javascript/pages/university/gallery.js",
         "frontend/javascript/pages/university/programs-section.js",
-        "frontend/javascript/pages/university/render-sections.js",
         "frontend/javascript/tooltip.js"
       ],
       "rules": {
@@ -196,7 +195,6 @@
         "frontend/javascript/pages/university/page-controller.js",
         "frontend/javascript/pages/university/programs-section.js",
         "frontend/javascript/pages/university/render-content.js",
-        "frontend/javascript/pages/university/render-sections.js",
         "frontend/javascript/pages/university/section-context.js",
         "frontend/javascript/university-detail-helpers.js",
         "frontend/javascript/utils/config.js"
