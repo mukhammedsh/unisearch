@@ -164,6 +164,11 @@ function observePreferencesTourLayout(preferencesPanel, card, onResize) {
     if (summary) observer.observe(summary);
     const filterCard = preferencesPanel.closest(".u-filter-card");
     if (filterCard) observer.observe(filterCard);
+    const sidebar = preferencesPanel.closest(".u-sidebar");
+    if (sidebar) observer.observe(sidebar);
+    const workspaceLayout = preferencesPanel.closest(".u-layout");
+    if (workspaceLayout) observer.observe(workspaceLayout);
+    if (document.body) observer.observe(document.body);
     onResize();
     return observer;
 }

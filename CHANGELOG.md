@@ -2,6 +2,11 @@
 
 All notable changes to UniSearch are documented here.
 
+## 10.11.6 (2026-12-07) - UniFit preferences spotlight alignment
+
+### Fixed
+- Keep the UniFit preferences spotlight aligned with the preferences row when updated catalog results resize the layout and shift the filter sidebar.
+
 ## 10.11.5 (2026-12-04) - Settings navigation
 
 ### Added
