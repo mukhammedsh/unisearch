@@ -475,10 +475,15 @@ test("transfer calendar titles localize the entry term and retain its published 
 
 test("published ISO dates retain the stated year and do not normalize invalid calendar dates", () => {
   setLanguage("rus", { emit: false });
-  assert.equal(formatPublishedDate("2027-01-13"), "13 января 2027");
+  // Published dates read like the deadline calendar and the other dates on the page.
+  assert.equal(formatPublishedDate("2027-01-13"), "13 января 2027 г.");
   assert.equal(formatPublishedDate("2027-02-29"), "2027-02-29");
   assert.equal(formatPublishedDate("January 13"), "13 января");
   assert.equal(admissionsCycleLabel("October 2027"), "октябрь 2027");
+  setLanguage("kaz", { emit: false });
+  assert.equal(formatPublishedDate("2027-01-13"), "2027 жылғы 13 қаңтар");
+  assert.equal(formatPublishedDate("January 13"), "13 қаңтар");
+  setLanguage("rus", { emit: false });
 });
 
 test("UCAS Medicine and other courses retain separate published deadlines", () => {

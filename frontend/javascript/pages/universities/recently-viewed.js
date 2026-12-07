@@ -14,12 +14,7 @@ import {
   removeRecentUniversity,
 } from "../shared/cache.js";
 import { renderInlineIcon } from "../shared/ui-format.js";
-
-const LOCALE_BY_LANG = {
-  eng: "en-US",
-  rus: "ru-RU",
-  kaz: "kk-KZ",
-};
+import { intlLocaleFor } from "../../utils/locale.js";
 
 /**
  * @param {Date} date
@@ -44,7 +39,7 @@ export function formatRecentVisitDate(visitedAt, { lang = getCurrentLanguage(), 
     return { label: "", title: "", iso: "" };
   }
 
-  const locale = LOCALE_BY_LANG[lang] || "en-US";
+  const locale = intlLocaleFor(lang);
   const dayDiff = Math.round((localDayStartMs(now) - localDayStartMs(date)) / 86_400_000);
   const hourFormat = lang === "eng" ? "numeric" : "2-digit";
   const timeText = new Intl.DateTimeFormat(locale, {

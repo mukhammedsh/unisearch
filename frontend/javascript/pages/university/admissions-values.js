@@ -7,6 +7,7 @@ import { formatExamValue, getExamConfig, getExamDisplayName } from "../../utils/
 import { translateAdmissionEntry, translateAdmissionField, translateFactSource, translateProgramName } from "../../university-translations.js";
 import { safeUrl as safeSharedUrl } from "../shared/urls.js";
 import { hasLabel, label, PREFIX } from "./admissions-labels.js";
+import { intlLocale } from "../../utils/ui-locale.js";
 
 export const escapePointer = segment => String(segment).replace(/~/g, "~0").replace(/\//g, "~1");
 export const entryPointer = (prefix, segment) => (prefix ? `${prefix}/${escapePointer(segment)}` : "");
@@ -81,10 +82,9 @@ function scalar(value, referenceLabels = {}, entryId = "") {
   if (value === null || value === undefined) return escapeHtml(label("unknown"));
   if (typeof value === "boolean") return escapeHtml(label(value ? "yes" : "no"));
   if (typeof value === "number") {
-    const locale = { eng: "en-US", rus: "ru-RU", kaz: "kk-KZ" }[getCurrentLanguage()];
-    const [mantissa, exponent = "0"] = String(value).toLowerCase().split("e");
+        const [mantissa, exponent = "0"] = String(value).toLowerCase().split("e");
     const fractionDigits = Math.min(20, (mantissa.split(".")[1] || "").length + Math.max(0, Number(exponent) || 0));
-    return new Intl.NumberFormat(locale, { maximumFractionDigits: fractionDigits }).format(value);
+    return new Intl.NumberFormat(intlLocale(), { maximumFractionDigits: fractionDigits }).format(value);
   }
   const text = String(value);
   if (Object.hasOwn(referenceLabels, text)) return escapeHtml(translateProgramName(referenceLabels[text], referenceLabels[text], { optionId: text }));

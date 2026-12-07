@@ -7,6 +7,7 @@ import {
   getSettingValue,
   setSettingValue,
 } from "./settings.js";
+import { intlLocaleFor } from "./utils/locale.js";
 
 const RATES_STORAGE_KEY = "unisearch_currency_rates_cache_v1";
 const RATES_CACHE_TTL_MS = 3600 * 1000; // 1 hour client cache TTL
@@ -264,15 +265,6 @@ let memoryRatesSource = "fallback";
 let inFlightRatesPromise = null;
 
 const DATE_ONLY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
-const RATES_LOCALE_BY_LANGUAGE = {
-  eng: "en-US",
-  en: "en-US",
-  rus: "ru-RU",
-  ru: "ru-RU",
-  kaz: "kk-KZ",
-  kk: "kk-KZ",
-};
-
 function normalizeRatesDate(rawDate) {
   const value = String(rawDate || "").trim();
   if (!value || value.toLowerCase() === "fallback") {
@@ -292,8 +284,7 @@ export function formatRatesTimestamp(dateValue, language = "eng", options = {}) 
   const raw = String(dateValue || "").trim();
   if (!raw || raw.toLowerCase() === "fallback") return "";
 
-  const langKey = String(language || "eng").trim().toLowerCase();
-  const locale = RATES_LOCALE_BY_LANGUAGE[langKey] || "en-US";
+  const locale = intlLocaleFor(language);
 
   // Calendar-only YYYY-MM-DD strings must stay in UTC so negative local offsets do not shift them a day earlier.
   const dateOnlyMatch = raw.match(DATE_ONLY_PATTERN);

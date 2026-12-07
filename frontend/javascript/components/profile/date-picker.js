@@ -1,8 +1,9 @@
-import { getCurrentLanguage, t } from "../../i18n.js";
+import { t } from "../../i18n.js";
 import { heroIcon } from "../../icons.js";
 import { replayMotion } from "../../utils/runtime.js";
 import { initCustomSelect } from "../../utils/selects.js";
 import { bindDialogDismiss, closeDialog, openDialog } from "../dialog.js";
+import { intlLocale } from "../../utils/ui-locale.js";
 
 export function initProfileDatePicker(page) {
   const dialog = document.createElement("dialog");
@@ -15,7 +16,6 @@ export function initProfileDatePicker(page) {
   let selectedDate;
   let disposeMonthSelect;
 
-  const locale = () => ({ eng: "en", ru: "ru", rus: "ru", kaz: "kk" }[getCurrentLanguage()] || "en");
   const dateKey = (date) => `${String(date.getFullYear()).padStart(4, "0")}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
   const renderDays = (grid) => {
     const year = shown.getFullYear();
@@ -23,8 +23,8 @@ export function initProfileDatePicker(page) {
     const first = new Date(year, month, 1);
     const offset = (first.getDay() + 6) % 7;
     const days = new Date(year, month + 1, 0).getDate();
-    const weekday = new Intl.DateTimeFormat(locale(), { weekday: "short" });
-    const fullDate = new Intl.DateTimeFormat(locale(), { dateStyle: "full" });
+    const weekday = new Intl.DateTimeFormat(intlLocale(), { weekday: "short" });
+    const fullDate = new Intl.DateTimeFormat(intlLocale(), { dateStyle: "full" });
     const today = dateKey(new Date());
     const dayButtons = Array.from({ length: days }, (_, i) => {
       const date = new Date(year, month, i + 1);
@@ -38,7 +38,7 @@ export function initProfileDatePicker(page) {
     replayMotion(grid, "motion-panel-enter");
   };
   const mountCalendar = () => {
-    const monthFormatter = new Intl.DateTimeFormat(locale(), { month: "long" });
+    const monthFormatter = new Intl.DateTimeFormat(intlLocale(), { month: "long" });
     const monthNames = Array.from({ length: 12 }, (_, i) => monthFormatter.format(new Date(2024, i, 1)));
     disposeMonthSelect?.();
     dialog.innerHTML = `

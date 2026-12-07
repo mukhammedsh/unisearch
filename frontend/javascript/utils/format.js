@@ -3,6 +3,7 @@ import { heroIcon } from "../icons.js";
 import { frontendStaticAsset } from "./runtime.js";
 export { stabilizeNumericRanges } from "./text.js";
 import { stabilizeNumericRanges } from "./text.js";
+import { intlLocaleFor } from "./locale.js";
 
 /**
  * @typedef {(key: string, fallback?: string) => string} UiTranslator
@@ -132,9 +133,6 @@ export function initials(name) {
   return parts.map((part) => (part[0] || "").toUpperCase()).join("") || "U";
 }
 
-/** @type {Record<string, "ru-RU" | "kk-KZ">} */
-const NUMBER_LOCALE_BY_HTML_LANG = { ru: "ru-RU", kk: "kk-KZ" };
-
 /**
  * Locale for formatting numbers in the current interface language: Russian and Kazakh group digits
  * with a no-break space and use a decimal comma, English uses commas and a decimal point.
@@ -142,8 +140,7 @@ const NUMBER_LOCALE_BY_HTML_LANG = { ru: "ru-RU", kk: "kk-KZ" };
  * @returns {"en-US"|"ru-RU"|"kk-KZ"}
  */
 export function numberLocale() {
-  const htmlLang = String(globalThis.document?.documentElement?.lang || "").slice(0, 2).toLowerCase();
-  return NUMBER_LOCALE_BY_HTML_LANG[htmlLang] || "en-US";
+  return intlLocaleFor(globalThis.document?.documentElement?.lang);
 }
 
 /**

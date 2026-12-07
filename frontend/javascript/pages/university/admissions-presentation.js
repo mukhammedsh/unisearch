@@ -3,6 +3,7 @@ import { escapeHtml, escapeHtmlAttr } from "../../utils/format.js";
 import { formatPrice, formatPriceRange } from "../../currency.js";
 import { getCurrentLanguage, t, tFormat } from "../../i18n.js";
 import { heroIcon } from "../../icons.js";
+import { formatDate } from "../../utils/ui-locale.js";
 import { admissionDeadlineTitle, admissionsCycleLabel, admissionWindowName } from "./admissions-labels.js";
 import { renderAdmissionsContext, renderAdmissionsUnknowns } from "./admissions-render.js";
 import { renderAdmissionsValue } from "./admissions-values.js";
@@ -25,8 +26,7 @@ export function formatPublishedDate(value) {
   if (iso) {
     const date = new Date(`${text}T00:00:00Z`);
     if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== text) return text;
-    const month = label(`month.${Number(iso[2])}`);
-    return getCurrentLanguage() === "eng" ? `${month} ${Number(iso[3])}, ${iso[1]}` : `${Number(iso[3])} ${month} ${iso[1]}`;
+    return formatDate(text);
   }
   // "mid-April", "early April" and "late May" are published as approximate dates; they read in the interface language.
   const middle = text.match(/^(mid-|early |late )(January|February|March|April|May|June|July|August|September|October|November|December)$/i);
@@ -40,8 +40,7 @@ export function formatPublishedDate(value) {
   const day = Number(match[2]);
   const date = new Date(Date.UTC(2000, month, day));
   if (date.getUTCMonth() !== month) return text;
-  const monthName = label(`month.${month + 1}`);
-  return getCurrentLanguage() === "eng" ? `${monthName} ${day}` : `${day} ${monthName}`;
+  return formatDate(`2000-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`, { year: false });
 }
 
 // An institution-wide reading is about every fact that names no program; otherwise a fact is linked when it is about the choice.

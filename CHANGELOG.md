@@ -12,6 +12,8 @@ All notable changes to UniSearch are documented here.
 - The English line of the requirements checklist follows the same order on the Admission tab and the Overview, so a published English requirement is no longer shown beside a separate recommendation.
 - Returning from a funding application now goes back to the way to apply the page showed, including one filled in because it was the program's only way, and never to a route left over from an earlier choice or another page.
 - Remembering an admission choice no longer reloads the whole admission section; only its controls are redrawn.
+- Kazakh dates read the same everywhere on the university page, in the usual "2027 жылғы 5 қаңтар" order; the deadline calendar and published dates no longer put the year last, and Russian published dates match the calendar.
+- Program prices on the Programs tab use Kazakh number formatting in Kazakh instead of English separators.
 
 ### Changed
 - A way to apply, an entry year or the shared first-year path that is filled in because there is nothing to choose no longer appears in links or saved choices; it is filled in again whenever the page is read.
@@ -24,6 +26,7 @@ All notable changes to UniSearch are documented here.
 - Answer search, UniFit and cost questions about reviewed and not-yet-reviewed universities through one admissions source, and convert study levels in one place. Search and UniFit now share one rule for whether a university offers a major.
 - Build the Russian and Kazakh search fields of every university in the localization module, which the catalog now uses only through its public functions.
 - Expose UniFit scoring through its two entry points only; tests reach the scoring internals in the modules that define them.
+- Format dates and numbers for the interface language through one shared module instead of a locale table in each view.
 
 ## 10.11.6 (2026-12-07) - UniFit preferences spotlight alignment
 

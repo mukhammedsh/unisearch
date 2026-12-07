@@ -1,6 +1,6 @@
 import { escapeHtml, escapeHtmlAttr } from "../../utils/format.js";
 import { formatPrice, formatPriceRange } from "../../currency.js";
-import { getCurrentLanguage, t, tFormat } from "../../i18n.js";
+import { t, tFormat } from "../../i18n.js";
 import { ASSESSMENT_RECORD_DOMAINS, renderAssessmentChecks } from "./admissions-assessment.js";
 import { admissionDeadlineTitle, admissionsCycleLabel, admissionsRouteName, admissionWindowName } from "./admissions-labels.js";
 import { formatPublishedDate } from "./admissions-presentation.js";
@@ -16,9 +16,9 @@ import { applicationFeeText, fundingReading } from "./admissions-funding-lines.j
 import { keyFactsChecklist, minimumChecklist, missingEvidenceNotes } from "./admissions-checklist.js";
 import { monthlyLivingEstimates } from "./admissions-living.js";
 import { focusesSelection, readableFacts } from "./admissions-route-reading.js";
+import { intlLocale } from "../../utils/ui-locale.js";
 
 const label = key => t(`university.admissions.key_facts.${key}`);
-const locale = () => ({ eng: "en-US", rus: "ru-RU", kaz: "kk-KZ" })[getCurrentLanguage()] || "en-US";
 // Dates an applicant must act on; openings, decisions and replies are not deadlines to meet.
 const ACTION_KINDS = new Set(["application", "funding", "funding_consideration", "test", "test_submission", "booking"]);
 const DAY_MS = 86400000;
@@ -27,7 +27,7 @@ const TEST_KINDS = new Set(["test", "test_submission", "booking"]);
 const FUNDING_POLICY_FIELDS = ["international_need"];
 
 // Short answers follow the reader's currency setting with rounded, compact converted amounts.
-const summary = () => ({ presentation: "summary", locale: locale() });
+const summary = () => ({ presentation: "summary", locale: intlLocale() });
 
 export function requirementsFact(resolved) {
   const assessment = resolved?.assessment || {};

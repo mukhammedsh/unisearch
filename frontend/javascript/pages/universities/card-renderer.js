@@ -35,6 +35,7 @@ import {
   unmetMinimums,
 } from "./unifit-explanation.js";
 import { hasReviewedAdmissions } from "../../utils/admissions-membership.js";
+import { intlLocale } from "../../utils/ui-locale.js";
 
 /** Shared badge tone for each catalog card status; the icon and accessible label carry the meaning. */
 const STATUS_BADGE_TONES = Object.freeze({
@@ -113,7 +114,7 @@ export function reviewedCardIndicators(match, budget) {
   if (typeof match.requirementsFitPercent === "number" && Number.isFinite(match.requirementsFitPercent) && checks.length) {
     const met = checks.filter((check) => check.status === "met").length;
     const percent = new Intl.NumberFormat(
-      { eng: "en-US", rus: "ru-RU", kaz: "kk-KZ" }[getCurrentLanguage()] || "en-US",
+      intlLocale(),
       { maximumFractionDigits: 1 }
     ).format(match.requirementsFitPercent);
     add(

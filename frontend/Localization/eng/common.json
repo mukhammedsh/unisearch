@@ -322,5 +322,20 @@
   "university.admissions.check_date_unrecorded": "Check date not recorded",
   "university.admissions.checked": "Last checked",
   "university.admissions.official_source": "Official source",
-  "university.finance.award_unknown": "Not published"
+  "university.finance.award_unknown": "Not published",
+  "common.month.1": "January",
+  "common.month.10": "October",
+  "common.month.11": "November",
+  "common.month.12": "December",
+  "common.month.2": "February",
+  "common.month.3": "March",
+  "common.month.4": "April",
+  "common.month.5": "May",
+  "common.month.6": "June",
+  "common.month.7": "July",
+  "common.month.8": "August",
+  "common.month.9": "September",
+  "common.date.day_month": "{day} {month}",
+  "common.date.day_month_year": "{day} {month} {year}",
+  "common.date.month_year": "{month} {year}"
 }

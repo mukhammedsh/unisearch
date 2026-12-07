@@ -37,6 +37,18 @@ export function normalizeUiLanguageForApi(value) {
   return "";
 }
 
+/** @type {Record<"eng"|"rus"|"kaz", "en-US"|"ru-RU"|"kk-KZ">} */
+const INTL_LOCALE = { eng: "en-US", rus: "ru-RU", kaz: "kk-KZ" };
+
+/**
+ * The BCP 47 locale that Intl formatters use for a UniSearch language or BCP 47 code; English when unknown.
+ * @param {unknown} value
+ * @returns {"en-US"|"ru-RU"|"kk-KZ"}
+ */
+export function intlLocaleFor(value) {
+  return INTL_LOCALE[normalizeUiLanguageForApi(value) || "eng"];
+}
+
 /**
  * Extract an uppercase ISO 3166-1 alpha-2 region subtag from a BCP 47 tag when present.
  * @param {unknown} tag
