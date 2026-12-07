@@ -111,9 +111,9 @@ function renderReportedEvidence(value, resolved) {
   return renderAdmissionsValue(Object.fromEntries(Object.entries(value).filter(([key]) => !["code", "kind"].includes(key))), resolved.reference_labels);
 }
 
-const CHECK_STATUSES = ["met", "unmet", "missing", "unassessed"];
-const GENERIC_CHECK_KINDS = ["published_rule", "conditional_rule", "unresolved_rule", "stale_annotation", "source_state"];
-const checkStatus = check => CHECK_STATUSES.includes(check.status) ? check.status : "unassessed";
+const CHECK_STATUSES = new Set(["met", "unmet", "missing", "unassessed"]);
+const GENERIC_CHECK_KINDS = new Set(["published_rule", "conditional_rule", "unresolved_rule", "stale_annotation", "source_state"]);
+const checkStatus = check => CHECK_STATUSES.has(check.status) ? check.status : "unassessed";
 
 function reportedEvidenceRows(assessment, resolved) {
   const reported = assessment.reportedEvidence || {};
@@ -148,7 +148,7 @@ function checkDisplayItem(check, resolved) {
     .filter(id => id && getExamConfig(id)).map(id => getExamDisplayName(id, { locale: getCurrentLanguage() }));
   const credential = check.rule?.credential_id;
   if (credential && resolved.reference_labels?.[credential]) identities.push(resolved.reference_labels[credential]);
-  const generic = GENERIC_CHECK_KINDS.includes(check.kind);
+  const generic = GENERIC_CHECK_KINDS.has(check.kind);
   const title = [...new Set((identities.length ? identities : [heading, ...(!generic || !heading ? [kind] : [])]).filter(Boolean))].join(" · ");
   const item = { check, title, context: identities.length ? [...new Set([heading, kind].filter(Boolean))].join(" · ") : "" };
   const groupable = check.kind === "published_rule" && check.status === "unassessed" && fact && !hasPublishedIdentity(fact, resolved)

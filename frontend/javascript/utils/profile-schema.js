@@ -160,7 +160,7 @@ const KNOWN_CHOICE_KEYS = new Set([
 ]);
 const CHOICE_STUDY_LEVELS = ["preparation", "undergraduate", "masters", "doctoral", "professional", "residency", "non_degree"];
 const CHOICE_APPLICANT_ROUTES = ["first_year", "transfer", "graduate"];
-const CHOICE_FEE_STATUSES = ["unknown", "self_reported_home_domestic", "self_reported_international_overseas", "other"];
+const CHOICE_FEE_STATUSES = new Set(["unknown", "self_reported_home_domestic", "self_reported_international_overseas", "other"]);
 
 /**
  * @param {unknown} value
@@ -425,7 +425,7 @@ export function normalizeAdmissionChoiceSelection(rawSelection) {
   const cycleValue = selection.intendedEntryCycle ?? selection.intended_entry_cycle;
   const intendedEntryCycle = typeof cycleValue === "string" ? cycleValue.trim().slice(0, 40) : undefined;
   const feeStatusValue = selection.feeStatusContext ?? selection.fee_status_context;
-  const feeStatusContext = typeof feeStatusValue === "string" && CHOICE_FEE_STATUSES.includes(feeStatusValue)
+  const feeStatusContext = typeof feeStatusValue === "string" && CHOICE_FEE_STATUSES.has(feeStatusValue)
     ? feeStatusValue
     : undefined;
 
