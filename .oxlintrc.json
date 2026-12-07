@@ -123,8 +123,7 @@
         "frontend/javascript/pages/universities/map-camera.js",
         "frontend/javascript/pages/universities/map-controller.js",
         "frontend/javascript/pages/university/admissions-programs-panel.js",
-        "frontend/javascript/pages/university/gallery.js",
-        "frontend/javascript/tooltip.js"
+        "frontend/javascript/pages/university/gallery.js"
       ],
       "rules": {
         "max-lines-per-function": [

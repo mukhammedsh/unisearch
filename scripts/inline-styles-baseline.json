@@ -80,6 +80,7 @@
   "frontend/javascript/settings.js": 0,
   "frontend/javascript/sw-worker.js": 0,
   "frontend/javascript/theme-init.js": 0,
+  "frontend/javascript/tooltip-position.js": 0,
   "frontend/javascript/tooltip.js": 0,
   "frontend/javascript/university-detail-helpers.js": 0,
   "frontend/javascript/university-translations.js": 0,
