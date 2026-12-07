@@ -436,7 +436,7 @@ export function bindMapResultsPanelClicks(container, signal, handlers) {
  * @param {(uniId: string) => Record<string, any> | null} findSeedUniversity
  */
 export function bindMapPopupSeedClicks(mapContainer, signal, findSeedUniversity) {
-  if (!mapContainer || typeof mapContainer.addEventListener !== "function") return;
+  if (!mapContainer) return;
   mapContainer.addEventListener("click", (event) => {
     const target = typeof Element !== "undefined" && event.target instanceof Element ? event.target : null;
     const link = target?.closest(".map-card-wrapper a[href]");

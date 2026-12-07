@@ -244,7 +244,7 @@ export function createLayoutSyncController({ el, state, onResize }) {
                     evt.preventDefault();
                     const trigger = openWrap.querySelector(".uni-status-overflow-trigger");
                     closeAllStatusOverflows();
-                    if (trigger && typeof trigger.focus === "function") {
+                    if (trigger) {
                         trigger.focus();
                     }
                 }

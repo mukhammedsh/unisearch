@@ -60,8 +60,7 @@ export function reconcileCatalogCards(listEl, renderedCards) {
 
     const canReconcileDom = typeof document !== "undefined"
         && typeof document.createElement === "function"
-        && typeof listEl.replaceChildren === "function"
-        && Array.isArray(listEl.children ? Array.from(listEl.children) : null);
+        && Boolean(listEl.children);
 
     if (!canReconcileDom) {
         setHtml(listEl, joinHtml(cards.map((card) => raw(card.markup))));
@@ -81,7 +80,7 @@ export function reconcileCatalogCards(listEl, renderedCards) {
             const refreshingLang = Boolean(current.classList?.contains?.("is-language-refreshing"));
             if (current.dataset.cardSig === sigs[idx] && !refreshingLang) continue;
             const nextNode = parseCardElement(cards[idx].markup, sigs[idx]);
-            if (nextNode && typeof current.replaceWith === "function") {
+            if (nextNode) {
                 current.replaceWith(nextNode);
                 replacedCount += 1;
             } else {

@@ -277,7 +277,7 @@ export function createScrollMiniPlayer({ slot, shell, onFloatChange }) {
   }
 
   function measureOnceIfNeeded() {
-    if (hasObserved || typeof slot.getBoundingClientRect !== "function") return;
+    if (hasObserved) return;
     navHeight = readNavHeight();
     outOfView = isPastTopEdge(slot.getBoundingClientRect(), navHeight);
   }

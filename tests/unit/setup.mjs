@@ -28,7 +28,23 @@ global.document = {
   addEventListener: () => {},
   removeEventListener: () => {},
   body: { appendChild: () => {} },
-  createElement: () => ({ setAttribute: () => {}, appendChild: () => {}, style: {} }),
+  createElement: () => {
+    const element = {
+      className: '',
+      setAttribute: () => {},
+      appendChild: () => {},
+      addEventListener: () => {},
+      querySelector: () => null,
+      contains: () => false,
+      remove: () => {},
+      style: {},
+    };
+    element.classList = {
+      contains: (name) => element.className.split(' ').includes(name),
+      add: (name) => { element.className = `${element.className} ${name}`.trim(); },
+    };
+    return element;
+  },
   importNode: (n) => n,
 };
 

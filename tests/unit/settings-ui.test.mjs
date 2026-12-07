@@ -100,6 +100,7 @@ test("settings modal synchronizes controls, persists changes, and closes accessi
     documentElement: {
       getAttribute: (name) => htmlAttrs[name] ?? null,
       setAttribute: (name, value) => { htmlAttrs[name] = String(value); },
+      removeAttribute: (name) => { delete htmlAttrs[name]; },
       style: {},
       classList: { add() {}, remove() {} },
     },
@@ -228,6 +229,7 @@ test("settings modal displays and reactively updates currency rate status in use
     documentElement: {
       getAttribute: (name) => htmlAttrs[name] ?? null,
       setAttribute: (name, value) => { htmlAttrs[name] = String(value); },
+      removeAttribute: (name) => { delete htmlAttrs[name]; },
       style: {},
       classList: { add() {}, remove() {} },
     },
@@ -383,6 +385,7 @@ test("settings modal updates price preview, clears recent history, launches tour
     documentElement: {
       getAttribute: (name) => htmlAttrs[name] ?? null,
       setAttribute: (name, value) => { htmlAttrs[name] = String(value); },
+      removeAttribute: (name) => { delete htmlAttrs[name]; },
       style: {},
       classList: { add() {}, remove() {} },
     },

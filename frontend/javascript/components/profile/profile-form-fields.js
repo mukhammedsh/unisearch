@@ -22,7 +22,6 @@ import {
 } from "./profile-utils.js";
 
 export const initCommonSelects = (selectIds = []) => {
-    if (typeof initCustomSelect !== "function") return;
     selectIds.forEach((id) => {
         if (id) initCustomSelect(id);
     });

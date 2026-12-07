@@ -294,7 +294,7 @@ export function renderOverviewSection({
   const syncAboutBox = (node) => {
     const box = node?.closest?.(".d-box");
     if (!box) return;
-    const panels = typeof box.querySelectorAll === "function" ? [...box.querySelectorAll(".d-box-text")] : [];
+    const panels = [...box.querySelectorAll(".d-box-text")];
     if (panels.length) box.hidden = panels.every((panel) => panel.hidden);
   };
 
@@ -324,7 +324,7 @@ export function renderExtraSection({ container, university }) {
     container.hidden = false;
     container.innerHTML = description;
   }
-  if (box && typeof box.querySelectorAll === "function") {
+  if (box) {
     const panels = [...box.querySelectorAll(".d-box-text")];
     if (panels.length) box.hidden = panels.every((panel) => panel.hidden);
   }

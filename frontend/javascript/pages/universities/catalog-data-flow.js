@@ -128,9 +128,9 @@ export function createCatalogDataFlow({
             markup: renderCard(u, userBudget, idx),
         }));
         const result = reconcileCatalogCards(el.list, renderedCards);
-        const hasUnhydratedMapPreview = typeof el.list?.querySelectorAll === "function"
+        const hasUnhydratedMapPreview = el.list
             && Array.from(el.list.querySelectorAll(".uni-media-map")).some(
-                (node) => typeof node.querySelector === "function" && !node.querySelector(".uni-media-map-tile"),
+                (node) => !node.querySelector(".uni-media-map-tile"),
             );
         if (result.changed || hasUnhydratedMapPreview) {
             hydrateCardMapPreviews(el.list);

@@ -157,10 +157,6 @@ export function syncSearchClearButton(input, clearBtn) {
   if (!clearBtn) return;
   const hasValue = Boolean(String(input?.value || "").trim().length);
   clearBtn.hidden = !hasValue;
-  if (typeof clearBtn.setAttribute === "function" && typeof clearBtn.removeAttribute === "function") {
-    if (hasValue) clearBtn.removeAttribute("hidden");
-    else clearBtn.setAttribute("hidden", "");
-  }
 }
 
 /**
@@ -193,10 +189,10 @@ export function bindSearchFieldControls({
     sync();
     if (typeof onClear === "function") {
       onClear();
-    } else if (dispatchInputOnClear && typeof input.dispatchEvent === "function") {
+    } else if (dispatchInputOnClear) {
       input.dispatchEvent(new Event("input", { bubbles: true }));
     }
-    if (typeof input.focus === "function") input.focus();
+    input.focus();
   };
 
   input.addEventListener("input", sync);

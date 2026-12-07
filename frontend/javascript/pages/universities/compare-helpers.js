@@ -37,10 +37,8 @@ import {
 import { extractAdmissionSelectionTargetFields } from "../../utils/persistence.js";
 import { 
   translateDataValue, 
-  translateProgramName, 
   translateTrackLabel, 
   translateWord,
-  translateAdmissionText,
   humanizeMachineLabel 
 } from "../../university-translations.js";
 import { 
@@ -225,9 +223,7 @@ export function compareBachelorProgramNames(u) {
       .map((program) => {
         const name = String(program?.name || "").trim();
         if (!name) return "";
-        if (typeof trProgramName === "function") return trProgramName(name);
-        if (typeof translateProgramName === "function") return translateProgramName(name, name);
-        return name;
+        return trProgramName(name);
       })
       .filter(Boolean)
   ));
@@ -235,7 +231,7 @@ export function compareBachelorProgramNames(u) {
 
 export function compareProgramSummary(u) {
   const names = compareBachelorProgramNames(u);
-  if (!names.length) return typeof t === "function" ? t("common.na", "N/A") : "N/A";
+  if (!names.length) return t("common.na", "N/A");
   const visible = names.slice(0, 2).join(", ");
   const remaining = names.length - 2;
   const more = remaining > 0 ? ` +${remaining}` : "";
@@ -279,7 +275,7 @@ export function compareAdmissionChoiceOptionLabel(entry, u) {
   let cat = trTrackLabel(catRaw) || translateTrackLabel(catRaw, catRaw);
   let prof = trTrackLabel(profRaw) || translateTrackLabel(profRaw, profRaw);
 
-  const lang = typeof getCurrentLanguage === "function" ? getCurrentLanguage() : "eng";
+  const lang = getCurrentLanguage();
   const isRu = lang === "ru" || lang === "rus";
   const isKaz = lang === "kaz";
 
@@ -589,10 +585,10 @@ export function compareLanguageProofText(u, compareAdmissionChoices) {
 export function compareExtraRequirementsText(u, compareAdmissionChoices) {
   const option = compareSelectedAdmissionOption(u, compareAdmissionChoices);
   const extras = Array.isArray(option?.extra_requirements) ? option.extra_requirements.filter(Boolean) : [];
-  if (!extras.length) return typeof t === "function" ? t("common.na", "N/A") : "N/A";
+  if (!extras.length) return t("common.na", "N/A");
   const visible = extras
     .slice(0, 2)
-    .map((item) => (typeof trTrackDescription === "function" ? trTrackDescription(String(u?.id || ""), option?.id, item) : (typeof translateAdmissionText === "function" ? translateAdmissionText(item, item) : item)))
+    .map((item) => trTrackDescription(String(u?.id || ""), option?.id, item))
     .join("; ");
   const more = extras.length > 2 ? ` +${extras.length - 2}` : "";
   return `${visible}${more}`;
@@ -610,7 +606,7 @@ export function compareSourceText(u, factKey) {
   const translatedSource = source ? trFactSource(source) : "";
   const translatedStatus = status ? trFactStatus(status) : "";
   const parts = [translatedSource, translatedStatus].filter(Boolean);
-  return parts.length ? parts.join(" - ") : (typeof t === "function" ? t("common.na", "N/A") : "N/A");
+  return parts.length ? parts.join(" - ") : t("common.na", "N/A");
 }
 
 export function compareSourceMeta(u, factKey) {

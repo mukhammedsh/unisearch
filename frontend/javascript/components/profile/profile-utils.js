@@ -7,7 +7,7 @@ import {
 import { getCurrentLanguage, t, tFormat } from "../../i18n.js";
 import { convert, getPreferredCurrency, niceStep } from "../../currency.js";
 
-export const getBudgetCurrency = () => (typeof getPreferredCurrency === "function" ? getPreferredCurrency() : "USD") || "USD";
+export const getBudgetCurrency = () => getPreferredCurrency() || "USD";
 
 export const getMaxBudgetForCurrency = (currencyCode) => {
     const code = currencyCode || getBudgetCurrency();

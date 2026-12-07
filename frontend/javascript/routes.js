@@ -307,7 +307,7 @@ export function extractUniversityIdFromLocation(locationLike = null) {
  * @param {ParentNode | null | undefined} [root]
  */
 export function applyRouteLinks(root = document) {
-  if (!root || typeof root.querySelectorAll !== "function") return;
+  if (!root) return;
 
   root.querySelectorAll("a[data-route]").forEach((node) => {
     const link = /** @type {HTMLAnchorElement} */ (node);

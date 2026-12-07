@@ -193,6 +193,7 @@ describe('Global Navbar Search Component', () => {
       },
       querySelectorAll: () => [],
       setAttribute: () => {},
+      addEventListener: () => {},
     };
 
     const host = {

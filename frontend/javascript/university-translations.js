@@ -477,5 +477,5 @@ export function translateFactStatus(value, fallback = "") {
   const raw = String(value || fallback || "").trim().toLowerCase().replace(/[\s-]+/g, "_");
   if (!raw) return String(fallback || "");
   const fallbackLabel = humanizeMachineLabel(raw, raw);
-  return typeof t === "function" ? t(`facts.status.${raw}`, fallbackLabel) : fallbackLabel;
+  return t(`facts.status.${raw}`, fallbackLabel);
 }

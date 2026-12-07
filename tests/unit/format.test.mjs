@@ -91,6 +91,8 @@ test('showToast and removeToast', async (t) => {
     const toasts = [];
     const container = {
       appendChild: (node) => toasts.push(node),
+      querySelectorAll: () => toasts,
+      addEventListener: () => {},
     };
     const origGetElementById = global.document.getElementById;
     global.document.getElementById = (id) => (id === 'toast-container' ? container : null);
@@ -174,6 +176,7 @@ test('showToast and removeToast', async (t) => {
         }
         return toasts;
       },
+      addEventListener: () => {},
     };
     const origGetElementById = global.document.getElementById;
     global.document.getElementById = (id) => (id === 'toast-container' ? container : null);
@@ -207,6 +210,7 @@ test('showToast and removeToast', async (t) => {
         }
         return toasts;
       },
+      addEventListener: () => {},
     };
     const origGetElementById = global.document.getElementById;
     global.document.getElementById = (id) => (id === 'toast-container' ? container : null);
@@ -278,6 +282,7 @@ test('showToast and removeToast', async (t) => {
       const node = {
         dataset: {},
         style: {},
+        classList: { add: () => {}, contains: () => false },
         innerHTML: '',
         addEventListener: (evt, fn) => listeners.set(evt, fn),
         emit: (evt, payload = {}) => listeners.get(evt)?.(payload),

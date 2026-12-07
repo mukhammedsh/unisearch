@@ -70,7 +70,7 @@ export function isGlobalSearchDisabledWorkspace() {
   const path = typeof window !== "undefined" ? String(window.location?.pathname || "") : "";
   return Boolean(
     (typeof document.getElementById === "function" && document.getElementById("compareResultsPane")) ||
-    (typeof isComparePath === "function" && isComparePath(path))
+    isComparePath(path)
   );
 }
 
@@ -132,7 +132,7 @@ function updateHighlightedItem() {
     node.classList.toggle("is-highlighted", isCur);
     node.setAttribute("aria-selected", isCur ? "true" : "false");
     if (isCur && node.id) document.getElementById("qInput")?.setAttribute("aria-activedescendant", node.id);
-    if (isCur && typeof node.scrollIntoView === "function") {
+    if (isCur) {
       node.scrollIntoView({ block: "nearest" });
     }
   });
@@ -141,7 +141,7 @@ function updateHighlightedItem() {
 export async function fetchUniversitySearchResults(query, signal) {
   const trimmed = String(query || "").trim();
   if (!trimmed) return [];
-  const lang = (typeof getCurrentLanguage === "function" ? getCurrentLanguage() : "") || "eng";
+  const lang = getCurrentLanguage() || "eng";
   const cacheKey = `${lang}:${trimmed.toLowerCase()}`;
   if (searchCache.has(cacheKey)) {
     return searchCache.get(cacheKey);
@@ -193,7 +193,7 @@ export function generateSuggestionsHtml(items, highlightedIdx = -1, query = "") 
     `;
   }
 
-  const openNewTab = typeof shouldOpenUniversitiesInNewTab === "function" && shouldOpenUniversitiesInNewTab();
+  const openNewTab = shouldOpenUniversitiesInNewTab();
   const targetAttrs = openNewTab ? ' target="_blank" rel="noopener noreferrer"' : "";
   const trimmedQ = String(query || "").trim();
 

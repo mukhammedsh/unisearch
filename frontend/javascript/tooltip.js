@@ -138,7 +138,6 @@ function supportsNativePopover(bubble) {
 function isPopoverOpen(bubble) {
   return Boolean(
     supportsNativePopover(bubble)
-    && typeof bubble.matches === "function"
     && bubble.matches(":popover-open"),
   );
 }
@@ -191,7 +190,6 @@ function hideTooltipPopover(wrap, bubbleSelector = DEFAULT_TOOLTIP_BUBBLE_SELECT
  * @returns {boolean}
  */
 function isTriggerVisibleInViewport(trigger, viewportWidth, viewportHeight) {
-  if (typeof trigger.getBoundingClientRect !== "function") return true;
   const rect = trigger.getBoundingClientRect();
   if (rect.width <= 0 && rect.height <= 0) return false;
   if (rect.bottom <= 0 || rect.top >= viewportHeight || rect.right <= 0 || rect.left >= viewportWidth) {
@@ -240,9 +238,7 @@ function positionTooltip(
     const trigger = wrap.querySelector(buttonSelector) || wrap;
     bubble.style.removeProperty("--tooltip-left");
     bubble.style.removeProperty("--tooltip-top");
-    const triggerRect = typeof trigger.getBoundingClientRect === "function"
-      ? trigger.getBoundingClientRect()
-      : null;
+    const triggerRect = trigger.getBoundingClientRect();
     const bubbleRect = bubble.getBoundingClientRect();
     const alignEnd = bubble.classList.contains("ui-tooltip-bubble--end")
       || (viewportWidth <= MOBILE_WIDE_ALIGN_END_MAX_WIDTH && bubble.classList.contains("ui-tooltip-bubble--wide"));
@@ -350,9 +346,7 @@ export function shouldConsumeCardTooltipClick(
 export function bindInfoTooltips(options = {}) {
   if (typeof document === "undefined") return;
 
-  const root = options.root && typeof options.root.querySelectorAll === "function"
-    ? options.root
-    : document;
+  const root = options.root || document;
   const wrapSelector = String(options.wrapSelector || DEFAULT_TOOLTIP_WRAP_SELECTOR).trim() || DEFAULT_TOOLTIP_WRAP_SELECTOR;
   const buttonSelector = String(options.buttonSelector || DEFAULT_TOOLTIP_BUTTON_SELECTOR).trim() || DEFAULT_TOOLTIP_BUTTON_SELECTOR;
   const bubbleSelector = String(options.bubbleSelector || DEFAULT_TOOLTIP_BUBBLE_SELECTOR).trim() || DEFAULT_TOOLTIP_BUBBLE_SELECTOR;
@@ -382,10 +376,8 @@ export function bindInfoTooltips(options = {}) {
   const isWrapActive = (wrap, { ignoreHover = false, ignoreFocus = false } = {}) => {
     if (!(wrap instanceof Element) || wrap.classList.contains(closedClass)) return false;
     if (wrap.classList.contains(openClass)) return true;
-    if (typeof wrap.matches === "function") {
-      if (!ignoreFocus && wrap.matches(":focus-within")) return true;
-      if (!ignoreHover && canHoverFinePointer() && wrap.matches(":hover")) return true;
-    }
+    if (!ignoreFocus && wrap.matches(":focus-within")) return true;
+    if (!ignoreHover && canHoverFinePointer() && wrap.matches(":hover")) return true;
     return false;
   };
 
@@ -502,9 +494,7 @@ export function bindInfoTooltips(options = {}) {
         if (evt.detail === 0) {
           evt.preventDefault();
           evt.stopPropagation();
-          if (typeof evt.stopImmediatePropagation === "function") {
-            evt.stopImmediatePropagation();
-          }
+          evt.stopImmediatePropagation();
           closeAll(wrap);
           wrap.classList.remove(closedClass);
           activateTooltip(wrap);
@@ -519,9 +509,7 @@ export function bindInfoTooltips(options = {}) {
       }
       evt.preventDefault();
       evt.stopPropagation();
-      if (typeof evt.stopImmediatePropagation === "function") {
-        evt.stopImmediatePropagation();
-      }
+      evt.stopImmediatePropagation();
       const willOpen = !wrap.classList.contains(openClass);
       closeAll();
       if (willOpen) {

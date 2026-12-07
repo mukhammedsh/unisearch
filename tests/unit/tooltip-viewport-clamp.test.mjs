@@ -78,6 +78,7 @@ describe("bindInfoTooltips pointer modality handling", () => {
     });
 
     const wrap = Object.assign(Object.create(Element.prototype), {
+      matches: () => false,
       children: [btn, bubble],
       classList: {
         add: (c) => wrapClasses.add(c),
