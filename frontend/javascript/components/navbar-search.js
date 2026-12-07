@@ -419,6 +419,136 @@ function bindMobileSearchOverlay() {
   }
 }
 
+const isGuideSearch = (qInput) => qInput.dataset.searchScope === "guide";
+
+function showGuideResults(qInput, host, showAll = false) {
+  const page = document.getElementById("guidePage");
+  const query = qInput.value.trim();
+  if (!page || !query) {
+    hideGlobalSearchSuggestions();
+    return;
+  }
+  const container = ensureSuggestionsContainer(host);
+  const label = escapeHtmlAttr(t("guide.search.placeholder"));
+  container.removeAttribute("role");
+  container.removeAttribute("aria-label");
+  container.classList.add("navbar-search-suggestions--guide");
+  const { hasOptions, html } = guideSearchResultsHtml(page, query, showAll);
+  container.innerHTML = hasOptions
+    ? `<div role="listbox" id="guideSearchResults" aria-label="${label}">${html}</div>`
+    : html;
+  highlightedIndex = -1;
+  qInput.removeAttribute("aria-activedescendant");
+  qInput.setAttribute("aria-expanded", String(hasOptions));
+  if (hasOptions) qInput.setAttribute("aria-controls", "guideSearchResults");
+  else qInput.removeAttribute("aria-controls");
+  showSuggestionsContainer(container);
+}
+
+/** Debounced catalog lookup that only renders an answer still matching what is typed. */
+function createUniversitySearch(qInput, host) {
+  return debounce(async () => {
+    if (isGuideSearch(qInput)) return;
+    const q = qInput.value.trim();
+    if (isGlobalSearchDisabledWorkspace() || !q) {
+      hideGlobalSearchSuggestions();
+      return;
+    }
+    if (!isOnline()) {
+      renderGlobalSearchOfflineNotice(host);
+      return;
+    }
+
+    activeAbortController?.abort();
+    activeAbortController = new AbortController();
+    try {
+      const items = await fetchUniversitySearchResults(q, activeAbortController.signal);
+      if (isGuideSearch(qInput)) return;
+      if (isGlobalSearchDisabledWorkspace()) {
+        hideGlobalSearchSuggestions();
+        return;
+      }
+      if (qInput.value.trim() === q) {
+        highlightedIndex = -1;
+        renderGlobalSearchSuggestions(host, items, q);
+      }
+    } catch (err) {
+      if (err.name === "AbortError") return;
+      if (classifyError(err).isOffline) renderGlobalSearchOfflineNotice(host);
+      else hideGlobalSearchSuggestions();
+    }
+  }, 180);
+}
+
+function openSuggestion(link) {
+  const href = link.getAttribute("href");
+  hideGlobalSearchSuggestions();
+  closeMobileSearch();
+  if (!href) return;
+  if (link.getAttribute("target") === "_blank") {
+    window.open(href, "_blank", "noopener,noreferrer");
+  } else {
+    window.location.href = href;
+  }
+}
+
+/** Enter with nothing highlighted: the catalog keeps the query it already applies; elsewhere it opens the catalog. */
+function submitSearchQuery(event, qInput) {
+  hideGlobalSearchSuggestions();
+  if (document.body?.dataset?.page === "universities") {
+    event.preventDefault();
+    closeMobileSearch({ returnFocus: true });
+    return;
+  }
+  const q = qInput.value.trim();
+  if (q) {
+    event.preventDefault();
+    closeMobileSearch();
+    window.location.href = routeUniversities({ q });
+  }
+}
+
+function handleSearchKeydown(event, qInput, host) {
+  if (isGlobalSearchDisabledWorkspace()) return;
+  const container = host.querySelector(".navbar-search-suggestions");
+  const suggestions = container?.classList.contains("is-open")
+    ? Array.from(container.querySelectorAll(".navbar-search-suggestion"))
+    : [];
+
+  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    event.preventDefault();
+    if (!suggestions.length) return;
+    if (event.key === "ArrowDown") highlightedIndex = (highlightedIndex + 1) % suggestions.length;
+    else highlightedIndex = highlightedIndex <= 0 ? suggestions.length - 1 : highlightedIndex - 1;
+    updateHighlightedItem();
+    return;
+  }
+
+  if (event.key === "Enter") {
+    if (isImeComposingEnter(event)) return;
+    if (isGuideSearch(qInput)) {
+      event.preventDefault();
+      const target = suggestions[highlightedIndex];
+      if (target) target.click();
+      else showGuideResults(qInput, host, true);
+      return;
+    }
+    if (suggestions.length > 0 && highlightedIndex >= 0) {
+      event.preventDefault();
+      if (suggestions[highlightedIndex]) openSuggestion(suggestions[highlightedIndex]);
+      return;
+    }
+    submitSearchQuery(event, qInput);
+    return;
+  }
+
+  if (event.key === "Escape") {
+    hideGlobalSearchSuggestions();
+    if (isMobileSearchOpen()) closeMobileSearch({ returnFocus: true });
+    else qInput.blur();
+  }
+}
+
 export function initGlobalNavbarSearch() {
   if (typeof document === "undefined") return;
   bindMobileSearchOverlay();
@@ -444,77 +574,12 @@ export function initGlobalNavbarSearch() {
 
   bindGlobalClick();
 
+  const searchUniversities = createUniversitySearch(qInput, host);
   const syncClearButton = () => syncSearchClearButton(qInput, searchClearBtn);
-  const isGuideSearch = () => qInput.dataset.searchScope === "guide";
-
-  const showGuideResults = (showAll = false) => {
-    const page = document.getElementById("guidePage");
-    const query = qInput.value.trim();
-    if (!page || !query) {
-      hideGlobalSearchSuggestions();
-      return;
-    }
-    const container = ensureSuggestionsContainer(host);
-    const label = escapeHtmlAttr(t("guide.search.placeholder"));
-    container.removeAttribute("role");
-    container.removeAttribute("aria-label");
-    container.classList.add("navbar-search-suggestions--guide");
-    const { hasOptions, html } = guideSearchResultsHtml(page, query, showAll);
-    container.innerHTML = hasOptions
-      ? `<div role="listbox" id="guideSearchResults" aria-label="${label}">${html}</div>`
-      : html;
-    highlightedIndex = -1;
-    qInput.removeAttribute("aria-activedescendant");
-    qInput.setAttribute("aria-expanded", String(hasOptions));
-    if (hasOptions) qInput.setAttribute("aria-controls", "guideSearchResults");
-    else qInput.removeAttribute("aria-controls");
-    showSuggestionsContainer(container);
+  const search = () => {
+    if (isGuideSearch(qInput)) showGuideResults(qInput, host);
+    else searchUniversities();
   };
-
-  const doSearch = debounce(async () => {
-    if (isGuideSearch()) return;
-    if (isGlobalSearchDisabledWorkspace()) {
-      hideGlobalSearchSuggestions();
-      return;
-    }
-    const q = qInput.value.trim();
-    if (!q) {
-      hideGlobalSearchSuggestions();
-      return;
-    }
-
-    if (!isOnline()) {
-      renderGlobalSearchOfflineNotice(host);
-      return;
-    }
-
-    if (activeAbortController) {
-      activeAbortController.abort();
-    }
-    activeAbortController = new AbortController();
-
-    try {
-      const items = await fetchUniversitySearchResults(q, activeAbortController.signal);
-      if (isGuideSearch()) return;
-      if (isGlobalSearchDisabledWorkspace()) {
-        hideGlobalSearchSuggestions();
-        return;
-      }
-      if (qInput.value.trim() === q) {
-        highlightedIndex = -1;
-        renderGlobalSearchSuggestions(host, items, q);
-      }
-    } catch (err) {
-      if (err.name !== "AbortError") {
-        const errorInfo = classifyError(err);
-        if (errorInfo.isOffline) {
-          renderGlobalSearchOfflineNotice(host);
-        } else {
-          hideGlobalSearchSuggestions();
-        }
-      }
-    }
-  }, 180);
 
   qInput.addEventListener("input", () => {
     if (isGlobalSearchDisabledWorkspace()) {
@@ -522,116 +587,25 @@ export function initGlobalNavbarSearch() {
       return;
     }
     syncClearButton();
-    if (isGuideSearch()) showGuideResults();
-    else doSearch();
+    search();
   });
-
   qInput.addEventListener("focus", () => {
     if (isGlobalSearchDisabledWorkspace()) {
       hideGlobalSearchSuggestions();
       return;
     }
-    const q = qInput.value.trim();
-    if (q && isGuideSearch()) showGuideResults();
-    else if (q) doSearch();
+    if (qInput.value.trim()) search();
   });
-
   window.addEventListener("languageChanged", () => {
-    if (isGuideSearch()) hideGlobalSearchSuggestions();
+    if (isGuideSearch(qInput)) hideGlobalSearchSuggestions();
   });
-
-  qInput.addEventListener("keydown", (event) => {
-    if (isGlobalSearchDisabledWorkspace()) {
-      return;
-    }
-    const container = host.querySelector(".navbar-search-suggestions");
-    const isOpen = container && container.classList.contains("is-open");
-    const suggestions = isOpen ? Array.from(container.querySelectorAll(".navbar-search-suggestion")) : [];
-
-    if (event.key === "ArrowDown") {
-      event.preventDefault();
-      if (!isOpen || !suggestions.length) return;
-      highlightedIndex = (highlightedIndex + 1) % suggestions.length;
-      updateHighlightedItem();
-      return;
-    }
-
-    if (event.key === "ArrowUp") {
-      event.preventDefault();
-      if (!isOpen || !suggestions.length) return;
-      highlightedIndex = highlightedIndex <= 0 ? suggestions.length - 1 : highlightedIndex - 1;
-      updateHighlightedItem();
-      return;
-    }
-
-    if (event.key === "Enter") {
-      if (isImeComposingEnter(event)) return;
-      if (isGuideSearch()) {
-        event.preventDefault();
-        const target = suggestions[highlightedIndex];
-        if (target) target.click();
-        else showGuideResults(true);
-        return;
-      }
-      if (isOpen && suggestions.length > 0 && highlightedIndex >= 0) {
-        event.preventDefault();
-        const target = suggestions[highlightedIndex];
-        if (target) {
-          const href = target.getAttribute("href");
-          hideGlobalSearchSuggestions();
-          closeMobileSearch();
-          if (href) {
-            const openNewTab = target.getAttribute("target") === "_blank";
-            if (openNewTab) {
-              window.open(href, "_blank", "noopener,noreferrer");
-            } else {
-              window.location.href = href;
-            }
-          }
-        }
-        return;
-      }
-
-      // If no suggestion dropdown item is actively highlighted with arrow keys:
-      // On the universities catalog page, close suggestions and let the catalog keep the query!
-      const isCatalogPage = typeof document !== "undefined" && document.body?.dataset?.page === "universities";
-      hideGlobalSearchSuggestions();
-
-      if (isCatalogPage) {
-        event.preventDefault();
-        closeMobileSearch({ returnFocus: true });
-        return;
-      }
-
-      // On other pages, pressing enter with a query opens catalog
-      const q = qInput.value.trim();
-      if (q) {
-        event.preventDefault();
-        closeMobileSearch();
-        window.location.href = routeUniversities({ q });
-      }
-      return;
-    }
-
-    if (event.key === "Escape") {
-      hideGlobalSearchSuggestions();
-      if (isMobileSearchOpen()) {
-        closeMobileSearch({ returnFocus: true });
-      } else {
-        qInput.blur();
-      }
-    }
+  qInput.addEventListener("keydown", (event) => handleSearchKeydown(event, qInput, host));
+  searchClearBtn?.addEventListener("click", () => {
+    qInput.value = "";
+    syncClearButton();
+    hideGlobalSearchSuggestions();
+    qInput.focus();
   });
-
-  if (searchClearBtn) {
-    searchClearBtn.addEventListener("click", () => {
-      qInput.value = "";
-      syncClearButton();
-      hideGlobalSearchSuggestions();
-      qInput.focus();
-    });
-  }
-
   // Close suggestions when user clicks an item
   host.addEventListener("click", (event) => {
     const link = event.target instanceof Element ? event.target.closest(".navbar-search-suggestion") : null;
