@@ -22,14 +22,13 @@ import { compareCampusHtml, compareLocationText, compareRankText, compareUnivers
 import { admissionContextFromPage, admissionContextUrl } from "../university/admissions-context.js";
 import { admissionsCycleLabel, admissionsProgramLabel, studyOptionEssentials } from "../university/admissions-render.js";
 import { costFact, deadlineFact, fundingFact, MARK_ICONS } from "../university/admissions-key-facts.js";
-import { isEvidenceReviewed, isPublished } from "../university/admissions-status.js";
 import { billingPeriodLabel } from "../university/admissions-presentation.js";
 import {
   loadAdmissionsTranslationsForUniversities,
   loadAdmissionsTranslationsForUniversity,
-  translateAdmissionEntry,
 } from "../../university-translations.js";
-import { checklistItems, costCard, deadlineCard, firstYearSharedRoute, peopleItems } from "../university/overview-summary.js";
+import { costCard, deadlineCard, firstYearSharedRoute, peopleItems } from "../university/overview-summary.js";
+import { checklistItems } from "../university/admissions-checklist.js";
 import { comparisonPdfButton, pdfDeadlineItems, printComparisonPdf } from "./compare-pdf.js";
 import {
   compareShareButtonHtml,
@@ -191,32 +190,6 @@ function admissionRows(columns, profileExamIds, { forPdf = false } = {}) {
   ];
 }
 
-// Named funding programs published for the selected program and route, each with what the source says about it
-// (a published exclusion, an unconfirmed fit or a possible award). A possible award is never shown as a promise.
-const FUNDING_AVAILABILITY = {
-  excluded_by_published_course_rules: "funding_excluded",
-  not_established: "funding_unconfirmed",
-};
-
-function fundingPrograms(resolved) {
-  const ids = new Set(resolved?.fact_groups?.funding || []);
-  const optionId = resolved?.selected_option?.id;
-  const routeIds = new Set([resolved?.selected_route?.id, ...(resolved?.selected_route?.shared_policy_context_ids || [])]);
-  const rows = (resolved?.facts || []).filter((row) => ids.has(row.id) && isPublished(row) && isEvidenceReviewed(row)
-    && row.applicability?.status !== "mismatched" && typeof row.value?.funding_program === "string"
-    && (!row.scope?.option_ids?.length || row.scope.option_ids.includes(optionId))
-    && (!row.scope?.route_ids?.length || row.scope.route_ids.some((id) => routeIds.has(id))));
-  const unique = new Map(rows.map((row) => [JSON.stringify([row.value.funding_program, row.value.availability]), row]));
-  return [...unique.values()].map((row) => {
-    const name = row.value.funding_program === "Need-based Aid"
-      ? t("university.admissions.reading.aid_title")
-      : translateAdmissionEntry(row.id ? `${row.id}#/value/funding_program` : "", row.value.funding_program);
-    // A possible award is named alone; the policy note above already says that nothing is awarded or deducted.
-    const status = FUNDING_AVAILABILITY[row.value.availability];
-    return { factId: row.id, text: status ? `${name}: ${t(`university.admissions.reading.${status}`)}` : name };
-  });
-}
-
 const FEE_STATUSES = [
   ["unknown", "fee.both"],
   ["self_reported_home_domestic", "fee.home"],
@@ -282,11 +255,12 @@ function costRows(budgetUsd, { forPdf = false, budgetLabel } = {}) {
       keepEmpty: true,
       value: (column) => {
         if (!readsFacts(column)) return scopePlaceholder(column);
+        // The same funding reading as the Admission tab: its lines, then the named programs no line describes.
         const fact = fundingFact(column.resolved);
-        const programs = fundingPrograms(column.resolved);
         // Published policies are often a full sentence, so they read as body text rather than as a headline figure.
-        return { main: fact.text, kind: fact.text.length > 90 ? "prose" : "text", details: [...(fact.notes || []), ...programs.map((program) => program.text)],
-          sourceFactIds: programs.map((program) => program.factId) };
+        return { main: fact.text, kind: fact.text.length > 90 ? "prose" : "text",
+          details: [...(fact.notes || []), ...fact.lines, ...fact.programs.map((program) => program.text)],
+          sourceFactIds: fact.programs.map((program) => program.factId) };
       },
     },
   ];

@@ -27,7 +27,8 @@ function context(institutionId, optionId, routeId) {
   const data = institution(institutionId);
   const option = optionId ? data.study_options.find(row => row.id === optionId) : null;
   const facts = data.facts.filter(row => (!row.scope.option_ids.length || row.scope.option_ids.includes(optionId))
-    && (!row.scope.route_ids.length || row.scope.route_ids.includes(routeId))).map(row => ({ ...row, applicability: { status: "conditional" } }));
+    && (!row.scope.route_ids.length || row.scope.route_ids.includes(routeId))).map(row => ({ ...row, applicability: {
+    option: row.scope.option_ids.length ? "matched" : "unknown", route: row.scope.route_ids.length ? "matched" : "unknown", status: "conditional" } }));
   const resolved = { selected_option: option, selected_route: data.application_routes.find(row => row.id === routeId), sources: data.sources, facts,
     fact_groups: { deadlines: facts.map(row => row.id) }, context_applicability: { option: "matched", route: "matched", level: "matched" },
     unknowns: [], history: {}, assessment: {}, reading_scope: optionId ? "" : "institution_route" };

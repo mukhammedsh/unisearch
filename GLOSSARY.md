@@ -35,3 +35,11 @@ _Avoid_: Selection, admission state
 **Auto-filled value**:
 A part of an **Admission context** filled in because there was nothing to choose, such as the only **Application route** of a **Study option** or the only published **Entry cycle**; it is never the reader's choice and is never saved.
 _Avoid_: Default (for this sense), inferred value
+
+**Route reading**:
+The published facts of one **Admission context** that a reader is shown: only facts that apply to it, and only as confirmed as each answer needs (published and reviewed, or published with stated limits). Overview, the Admission tab and the comparison show the same **Route reading**.
+_Avoid_: Visible facts, filtered facts
+
+**Requirements checklist**:
+The short list a **Route reading** gives of what to prepare: published minimums with the reader's own status, one English line, one test and the documents.
+_Avoid_: Needs list

@@ -5,18 +5,17 @@ import { ASSESSMENT_RECORD_DOMAINS, renderAssessmentChecks } from "./admissions-
 import { admissionDeadlineTitle, admissionsCycleLabel, admissionsRouteName, admissionWindowName } from "./admissions-labels.js";
 import { formatPublishedDate } from "./admissions-presentation.js";
 import { getReviewedDeadlineEvents, groupedDateRecords, hasDateRecords, nextAnnualOccurrence, publishedDateText, publishesDateRecords } from "./reviewed-dates.js";
-import { isEvidenceReviewed, isPublishedReference, isReviewedPublished } from "./admissions-status.js";
+import { isEvidenceReviewed, isPublishedReference } from "./admissions-status.js";
 import { translateAdmissionEntry } from "../../university-translations.js";
 import { heroIcon } from "../../icons.js";
 import { badgeClass } from "../../components/badge.js";
-import { getExamDisplayName } from "../../utils/config.js";
 import { originalPriceDisclosure } from "../shared/finance.js";
 import { safeUrl } from "../shared/urls.js";
 import { glossaryTerms, renderTermList, routeWording, termsForRoute } from "./admissions-glossary.js";
-import { applicationFeeText, fundingKeyLines } from "./admissions-funding-lines.js";
-import { englishRequirementItems } from "./admissions-english.js";
+import { applicationFeeText, fundingReading } from "./admissions-funding-lines.js";
+import { keyFactsChecklist, minimumChecklist, missingEvidenceNotes } from "./admissions-checklist.js";
 import { monthlyLivingEstimates } from "./admissions-living.js";
-import { belowMinimumSectionsText, minimumNumber, missingSectionNames, sectionMinimumsText } from "./admissions-minimums.js";
+import { focusesSelection, readableFacts } from "./admissions-route-reading.js";
 
 const label = key => t(`university.admissions.key_facts.${key}`);
 const locale = () => ({ eng: "en-US", rus: "ru-RU", kaz: "kk-KZ" })[getCurrentLanguage()] || "en-US";
@@ -45,182 +44,6 @@ export function requirementsFact(resolved) {
   const missing = assessment.reason === "missing_evidence" && !minimumChecklist(resolved).length ? missingEvidenceNotes(checks) : [];
   // Unchecked documents need no note: the checklist names only what can be compared, and the documents list sits below.
   return { text, tone, cycleRequired: assessment.reason === "entry_cycle_required", notes: missing };
-}
-
-const REQUIREMENT_KINDS = { academic_requirement: "academic", language_requirement: "language", exam_alternatives: "exam", required_exam_presence: "exam" };
-const examName = id => getExamDisplayName(id, { locale: getCurrentLanguage() });
-
-// One item the applicant can add, named from the check's own missing parts; nothing is assumed about the values.
-function missingInputItem(entry, alternatives = []) {
-  const needs = new Set(entry.needs || []);
-  if (entry.field === "gpa") return label("requirements_add_gpa");
-  const part = needs.has("taken_on") && needs.has("components") ? "date_sections" : needs.has("taken_on") ? "date" : needs.has("components") ? "sections" : "result";
-  // A test whose published rule names its sections (the UNT's literacy scores) says which ones to add.
-  const sections = part.endsWith("sections") ? missingSectionNames(alternatives.find(alternative => alternative.exam_id === entry.exam)) : "";
-  return tFormat(`university.admissions.key_facts.requirements_add_${part}${sections ? "_named" : ""}`, { exam: examName(entry.exam), sections });
-}
-
-// Tells the applicant what to add for checks whose evidence is missing, and which overall scores already meet a published minimum.
-function missingEvidenceNotes(checks) {
-  const lines = [];
-  for (const check of checks.filter(item => item.status === "missing" && REQUIREMENT_KINDS[item.kind])) {
-    const items = [...new Set(check.kind === "required_exam_presence"
-      ? (check.examIds || []).map(id => missingInputItem({ exam: id, needs: ["result"] })) : (check.missingInputs || []).map(entry => missingInputItem(entry, check.rule?.alternatives)))];
-    if (!items.length) continue;
-    lines.push(tFormat(`university.admissions.key_facts.requirements_need_${items.length > 1 ? "any" : "one"}`,
-      { requirement: label(`requirements_kind_${REQUIREMENT_KINDS[check.kind]}`), items: items.join("; ") }));
-  }
-  if (!lines.length) return [];
-  // Only the overall score of a test alternative is named; a met section minimum does not make the alternative met.
-  const met = [...new Set(checks.flatMap(check => {
-    const totals = new Set((check.rule?.alternatives || []).map(alternative => alternative.exam_id));
-    return (check.provided?.minimum_checks || []).filter(item => item.status === "met" && totals.has(item.exam)).map(item => examName(item.exam));
-  }))];
-  return [...new Set(lines), ...(met.length ? [tFormat("university.admissions.key_facts.requirements_already_met", { items: met.join(", ") })] : [])];
-}
-
-// One accepted result as published: the test and its overall minimum, or the GPA and its scale.
-function alternativeText(alternative) {
-  if (alternative.profile_field === "gpa") {
-    return Number.isFinite(alternative.minimum) ? tFormat(`university.admissions.key_facts.minimum_gpa${alternative.scale ? "_scale" : ""}`,
-      { minimum: minimumNumber("", alternative.minimum), scale: alternative.scale }) : label("requirements_add_gpa");
-  }
-  const name = examName(alternative.exam_id);
-  if (!Number.isFinite(alternative.minimum)) return name;
-  const total = `${name} ${minimumNumber(alternative.exam_id, alternative.minimum)}`;
-  // Section minimums stand beside the total, so a total that meets the minimum is never read as the whole requirement.
-  const sections = sectionMinimumsText(alternative);
-  return sections ? tFormat("university.admissions.key_facts.minimum_with_sections", { minimum: total, sections }) : total;
-}
-
-// What the applicant entered for a check, in the same plain form.
-function providedText(provided) {
-  if (!provided || typeof provided !== "object") return "";
-  if (provided.exam && Number.isFinite(provided.score)) return `${examName(provided.exam)} ${minimumNumber(provided.exam, provided.score)}`;
-  if (provided.field === "gpa" && Number.isFinite(provided.value)) return `GPA ${minimumNumber("", provided.value)}`;
-  // A met GPA alternative reports the profile GPA with its scale ({gpa, gpa_scale}).
-  if (Number.isFinite(provided.gpa)) {
-    return Number.isFinite(provided.gpa_scale)
-      ? tFormat("university.admissions.key_facts.minimum_gpa_scale", { minimum: minimumNumber("", provided.gpa), scale: provided.gpa_scale })
-      : `GPA ${minimumNumber("", provided.gpa)}`;
-  }
-  return "";
-}
-
-// A profile link that opens the language editor at one English test, so a missing result or section score is entered in place.
-const profileLanguageExamHref = exam => `/profile.html?language_exam=${encodeURIComponent(exam)}`;
-
-/**
- * Reviewed, published requirement records from `admissions-context` indexed by `fact_id`.
- * @param {object|null} resolved The admissions-context response.
- * @returns {Map<string, object>}
- */
-export function requirementRecordsByFact(resolved) {
-  const readableIds = new Set((resolved?.facts || [])
-    .filter(row => isReviewedPublished(row) && row.applicability?.status !== "mismatched")
-    .map(row => row.id));
-  const records = Array.isArray(resolved?.requirement_records) ? resolved.requirement_records : [];
-  return new Map(records.filter(record => readableIds.has(record.fact_id)).map(record => [record.fact_id, record]));
-}
-
-/**
- * The applicant's English as the profile states it: a native English entry, another native language only, or nothing said.
- * @param {{languages?: Array<{code?: string, kind?: string, exam?: string, score?: number}>}} [profile] The API profile.
- * @returns {"native"|"not_native"|"unknown"}
- */
-export function englishStatus(profile) {
-  const native = (profile?.languages || []).filter(row => row?.kind === "native").map(row => String(row.code || "").toLowerCase());
-  return native.includes("en") ? "native" : native.length ? "not_native" : "unknown";
-}
-
-/**
- * A published English-test recommendation for applicants whose first language is not English, as one checklist item.
- * It is never a pass or fail: the applicant's own result is shown beside it, and an unknown native language adds a hint.
- * @param {object|null} resolved The admissions-context response.
- * @param {{languages?: Array<object>}} [profile] The API profile, for the native language and English test results.
- * @returns {object|null} A checklist item, or null when no such recommendation applies or English is the applicant's native language.
- */
-export function englishRecommendationItem(resolved, profile = {}) {
-  const status = englishStatus(profile);
-  if (status === "native") return null;
-  const ids = new Set(resolved?.fact_groups?.requirements || []);
-  const record = [...requirementRecordsByFact(resolved).values()].find(row => ids.has(row.fact_id)
-    && row.category === "language_recommendation" && row.presence === "strongly_recommended"
-    && row.non_native_english_only && Array.isArray(row.exams));
-  if (!record) return null;
-  const published = record.exams.filter(row => row.exam_id && Number.isFinite(row.minimum));
-  const results = (profile?.languages || []).filter(row => row?.kind === "exam" && Number.isFinite(row.score));
-  // The applicant's own test leads; without one, IELTS stands for the list, which stays on the Admission tab below.
-  const own = published.find(row => results.some(result => result.exam === row.exam_id));
-  const shown = own || published.find(row => row.exam_id === "IELTS") || published[0];
-  if (!shown) return null;
-  const result = own
-    ? results.filter(entry => entry.exam === own.exam_id).reduce((best, entry) => (!best || entry.score > best.score ? entry : best), null)
-    : null;
-  const text = tFormat(`university.admissions.key_facts.recommended_english${Number.isFinite(shown.recommended) ? "_better" : ""}`, {
-    exam: examName(shown.exam_id),
-    minimum: minimumNumber(shown.exam_id, shown.minimum),
-    better: Number.isFinite(shown.recommended) ? minimumNumber(shown.exam_id, shown.recommended) : "",
-  });
-  const mark = !result ? "recommended" : result.score >= shown.minimum ? "met" : "below";
-  const resultText = result ? `${examName(result.exam)} ${minimumNumber(result.exam, result.score)}` : "";
-  const have = !result ? "" : tFormat(`university.admissions.key_facts.minimum_have${mark === "below" ? "_below" : ""}`, { result: resultText });
-  const hint = result ? null
-    : status === "unknown" ? { text: label("recommended_english_native_hint"), href: "/profile.html?language=en" }
-    : status === "not_native" ? { text: label("recommended_english_add_hint"), href: profileLanguageExamHref(shown.exam_id) }
-    : null;
-  return { kind: "language_recommendation", factId: record.fact_id, mark, text, note: label(`recommended_english_condition${status === "not_native" ? "_not_native" : ""}`),
-    // A short form of the condition for the Overview, which has no room for the long note; it is not needed once the profile says English is not the first language.
-    ...(status === "unknown" ? { condition: label("recommended_english_if_not_native") } : {}), ...(have ? { have } : {}),
-    ...(hint ? { hint } : {}) };
-}
-
-// The path's published academic and language minimums as a short checklist, each with the applicant's own status:
-// met, below the minimum, or what to add. Shared by the Admission key facts and the Overview "What you'll need" card.
-// A language check that needs a result or section scores links to that test in the profile.
-export function minimumChecklist(resolved) {
-  const checks = resolved?.assessment?.activeChoice?.details?.checks || [];
-  return checks.filter(check => REQUIREMENT_KINDS[check.kind]).map(check => {
-    // A required test may come with only what to add (Imperial's TMUA), which still names the test.
-    const named = ids => [...new Set(ids.filter(Boolean))].map(exam_id => ({ exam_id }));
-    const alternatives = check.kind === "required_exam_presence" ? named(check.examIds || [])
-      : check.rule?.alternatives?.length ? check.rule.alternatives : named((check.missingInputs || []).map(input => input.exam));
-    const items = [...new Set(alternatives.map(alternativeText))];
-    if (!items.length) return null;
-    const requirement = label(`requirements_kind_${REQUIREMENT_KINDS[check.kind]}`);
-    const text = tFormat(`university.admissions.key_facts.minimum_${items.length > 1 ? "any" : "one"}`, { requirement, items: items.join(", ") });
-    const have = providedText(check.provided);
-    const adds = check.status === "missing" ? [...new Set((check.missingInputs || []).map(entry => missingInputItem(entry, check.rule?.alternatives)))] : [];
-    // A result already entered stays visible beside what is still missing, with whether its overall score meets the minimum.
-    const overallMet = (check.provided?.minimum_checks || []).some(item => item.exam === check.provided?.exam && item.status === "met");
-    // A total that meets the minimum while section scores are missing is checked in part: neither met nor still to prepare.
-    const mark = { met: "met", unmet: "below" }[check.status] || (adds.length && overallMet ? "partial" : "todo");
-    // A section below its minimum is named, because the overall score of the same result may meet it.
-    const belowSections = mark === "below" && overallMet ? belowMinimumSectionsText(check.provided?.minimum_checks, check.provided?.exam) : "";
-    const note = adds.length && have ? tFormat(`university.admissions.key_facts.minimum_have_${overallMet ? "overall_" : ""}add`, { result: have, items: adds.join(", ") })
-      : adds.length ? tFormat("university.admissions.key_facts.minimum_add", { items: adds.join(", ") })
-      // A result the check could not count (NU accepts SAT for Foundation only from international applicants) is not a pass.
-      : have && belowSections ? tFormat("university.admissions.key_facts.minimum_have_below_sections", { result: have, sections: belowSections })
-      : have ? tFormat(`university.admissions.key_facts.minimum_have${{ below: "_below", todo: "_unconfirmed" }[mark] || ""}`, { result: have }) : "";
-    const detail = ["exam_alternatives", "required_exam_presence"].includes(check.kind) && Boolean(check.rule?.no_numeric_cutoff ?? check.no_numeric_cutoff)
-      ? t("university.admissions.reading.no_numeric_cutoff") : "";
-    const languageExam = check.kind === "language_requirement" && adds.length ? (check.missingInputs || []).find(input => input.exam)?.exam : "";
-    const href = !adds.length ? "" : languageExam ? profileLanguageExamHref(languageExam) : "/profile.html";
-    return { kind: REQUIREMENT_KINDS[check.kind], factId: check.factId, mark, text, note, ...(detail ? { detail } : {}), ...(href ? { href } : {}) };
-  }).filter(Boolean);
-}
-
-/**
- * Fact ids already summarized in the key-facts requirements checklist, so the reading section below does not repeat them.
- * @param {object|null} resolved The admissions-context response.
- * @param {{languages?: Array<object>}} [profile] The API profile.
- * @returns {Set<string>}
- */
-export function coveredRequirementFactIds(resolved, profile = {}) {
-  const ids = minimumChecklist(resolved).map(item => item.factId);
-  const recommendationId = englishRecommendationItem(resolved, profile)?.factId;
-  if (recommendationId) ids.push(recommendationId);
-  return new Set(ids.filter(Boolean));
 }
 
 // The same marks as the Overview checklist: a check, a warning, or a dot for something still to add; a recommendation
@@ -259,11 +82,9 @@ function withoutUnusedAlternatives(entries, profileExamIds) {
 function deadlineRows(resolved) {
   const ids = new Set(resolved?.fact_groups?.deadlines || []);
   // Application rounds of the selected program or route answer the next date even when their fact is filed elsewhere.
-  const ownRounds = row => groupedDateRecords(resolved, row.id, "rounds").length > 0
-    && (row.scope?.option_ids?.includes(resolved?.selected_option?.id) || row.scope?.route_ids?.includes(resolved?.selected_route?.id));
-  return (resolved?.facts || []).filter(row => (ids.has(row.id) || ownRounds(row))
-    && row.applicability?.status !== "mismatched" && isEvidenceReviewed(row)
-    && (isPublishedReference(row) || publishesDateRecords(resolved, row)));
+  const ownRounds = row => groupedDateRecords(resolved, row.id, "rounds").length > 0 && focusesSelection(resolved, row);
+  return readableFacts(resolved, { tier: "any" }).filter(row => (ids.has(row.id) || ownRounds(row))
+    && isEvidenceReviewed(row) && (isPublishedReference(row) || publishesDateRecords(resolved, row)));
 }
 
 const applicationPeriod = resolved => deadlineRows(resolved).flatMap(row => groupedDateRecords(resolved, row.id, "period")).find(record => record.text?.trim()) || null;
@@ -346,7 +167,7 @@ export function deadlineFact(resolved, now = new Date(), { profileExamIds = [] }
 
 // The official fee-status page is the source of the reviewed fee-status fact, so it follows the catalog data.
 function feeStatusSource(resolved) {
-  const fact = (resolved?.facts || []).find(row => row.topic === "fee_status" && isReviewedPublished(row) && row.applicability?.status !== "mismatched");
+  const fact = readableFacts(resolved).find(row => row.topic === "fee_status");
   const source = (resolved?.sources || []).find(item => fact?.source_ids?.includes(item.id) && safeUrl(item.url));
   return source ? safeUrl(source.url) : "";
 }
@@ -357,8 +178,7 @@ function feeStatusSource(resolved) {
  * @returns {boolean}
  */
 function hasReviewedCostDetails(resolved) {
-  const ids = new Set(resolved?.fact_groups?.costs || []);
-  return (resolved?.facts || []).some(row => ids.has(row.id) && isReviewedPublished(row) && row.applicability?.status !== "mismatched");
+  return readableFacts(resolved, { groups: ["costs"] }).length > 0;
 }
 
 export function costFact(resolved, budgetUsd, { original = false, budgetLabel = "" } = {}) {
@@ -439,17 +259,11 @@ export function costFact(resolved, budgetUsd, { original = false, budgetLabel = 
 }
 
 // Reviewed funding records that apply to the selected route, never to another path of the university.
-function fundingRows(resolved) {
-  const ids = new Set(resolved?.fact_groups?.funding || []);
-  return (resolved?.facts || []).filter(row => ids.has(row.id) && isReviewedPublished(row) && row.applicability?.status !== "mismatched");
-}
+const fundingRows = resolved => readableFacts(resolved, { groups: ["funding"] });
 
 // Funding records that apply to the path and are published, with or without a stated limit (NU's grant conditions are published for
 // 2027/28 with deadlines still to come). A limited publication is still the university's own statement, so it may be summarised.
-function limitedFundingRows(resolved) {
-  const ids = new Set(resolved?.fact_groups?.funding || []);
-  return (resolved?.facts || []).filter(row => ids.has(row.id) && isPublishedReference(row) && isEvidenceReviewed(row) && row.applicability?.status !== "mismatched");
-}
+const limitedFundingRows = resolved => readableFacts(resolved, { groups: ["funding"], tier: "reference" });
 
 // One short statement the university itself publishes about meeting financial need, phrased as policy rather than an award.
 function fundingPolicy(rows) {
@@ -470,19 +284,20 @@ export function fundingFact(resolved, { onCostsTab = false } = {}) {
   const terms = termsForRoute(glossaryTerms(rows.map(row => typeof row.value === "string" ? row.value : row.value?.required)), resolved?.selected_route);
   const policy = fundingPolicy(rows);
   // Award type, coverage and deadline, as the university publishes them, so the answer is not only a pointer to the records.
-  const lines = fundingKeyLines(limitedFundingRows(resolved), resolved?.date_records);
+  // Named programs no line describes are returned too; the comparison lists them, the full records show them on the page.
+  const { lines, programs } = fundingReading(limitedFundingRows(resolved), resolved?.date_records);
   // A separate support application is a different route of the same institution, not a second admission chance.
   const support = (resolved?.available_routes || []).find(route => route.classification === "financial_support_application"
     && route.id !== resolved.selected_route?.id);
-  if (support) return { terms, lines, notes: policy ? [tFormat("university.admissions.key_facts.funding_policy", { policy })] : [], supportRouteId: support.id,
+  if (support) return { terms, lines, programs, notes: policy ? [tFormat("university.admissions.key_facts.funding_policy", { policy })] : [], supportRouteId: support.id,
     text: tFormat("university.admissions.key_facts.funding_route", { route: admissionsRouteName(support, { presentation: "simple" }) }) };
   const count = (resolved?.fact_groups?.funding || []).length;
-  if (policy && count) return { terms: termsForRoute(glossaryTerms(policy), resolved?.selected_route), lines,
+  if (policy && count) return { terms: termsForRoute(glossaryTerms(policy), resolved?.selected_route), lines, programs,
     text: tFormat("university.admissions.key_facts.funding_policy", { policy }) };
   // The records are only claimed to be "below" or "on the tab" when they say something there: the lines above are the answer,
   // and the full records stay behind the "Sources" disclosure.
   const text = !count ? label("funding_none") : label(lines.length ? "funding_lines_lead" : onCostsTab ? "funding_records_here" : "funding_records");
-  return { terms, lines, text };
+  return { terms, lines, programs, text };
 }
 
 function row(key, fact, action = "", shownTerms = null, extra = "") {
@@ -506,9 +321,7 @@ function requirementsRow(resolved, cycleAction, shownTerms, profile) {
   const checks = assessment.activeChoice?.details?.checks || [];
   const evaluated = checks.filter(check => check.measurable && ["met", "unmet"].includes(check.status));
   const available = Number.isFinite(assessment.chancePercent) && evaluated.length;
-  const recommendation = englishRecommendationItem(resolved, profile);
-  const minimums = minimumChecklist(resolved);
-  const checklist = [...minimums, ...(minimums.some(item => item.kind === "language") ? [] : englishRequirementItems(resolved)), ...(recommendation ? [recommendation] : [])];
+  const checklist = keyFactsChecklist(resolved, profile);
   // Without a measured share the checklist itself is the answer, so the row introduces it instead of describing the check.
   // A checklist already says what to add, so a missing result never replaces it with a generic "add your results".
   // A list of published facts only (an English requirement with nothing to compare) is introduced as such, not as "your results".
@@ -545,7 +358,7 @@ const KAZAKHSTAN = /\bKazakhstan\b/;
  * @returns {{text: string, links: Array<{url: string, label: string}>}|null}
  */
 export function kazakhstanCredentialFact(resolved) {
-  const fact = (resolved?.facts || []).find(row => CREDENTIAL_TOPICS.has(row.topic) && row.applicability?.status !== "mismatched"
+  const fact = readableFacts(resolved, { tier: "any" }).find(row => CREDENTIAL_TOPICS.has(row.topic)
     && ["verified", "carried_forward"].includes(row.normalized_status?.review) && row.normalized_status?.publication !== "published"
     && KAZAKHSTAN.test([JSON.stringify(row.value ?? ""), ...(row.scope?.applicant_categories || [])].join(" ")));
   if (!fact) return null;

@@ -145,6 +145,17 @@ test("named funding programs keep a published exclusion and never read as a prom
   setLanguage("eng", { emit: false });
 });
 
+test("comparison funding reads the same lines as the Admission tab, never a lead without its lines", () => {
+  setLanguage("eng", { emit: false });
+  // NU's coverage is published with limits (deadlines still to come); the page summarises it, so the comparison does too.
+  const coverage = fact("coverage", { published_tuition_coverage_percent: { grant: 100 } }, { topic: "funding",
+    normalized_status: { publication: "published_with_limits", review: "verified" } });
+  const paid = fact("paid", { funding_program: "Paid preparation", funding_type: "paid" }, { topic: "funding" });
+  const funding = cell(renderReviewedComparisonPage([programColumn({ facts: [coverage, paid], groups: { funding: ["coverage", "paid"] } }), sharedColumn()], {}), "funding", 0);
+  assert.match(funding, /100%/);
+  assert.doesNotMatch(funding, /Paid preparation/);
+});
+
 test("the checklist shows concrete minimum notes and profile links without a percentage match row", () => {
   setLanguage("eng", { emit: false });
   const checked = programColumn({

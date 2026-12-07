@@ -9,7 +9,6 @@ import { escapeHtml, escapeHtmlAttr } from "../../utils/format.js";
 import { getCurrentLanguage, t, tFormat } from "../../i18n.js";
 import { heroIcon } from "../../icons.js";
 import { formatPrice } from "../../currency.js";
-import { translateAdmissionEntry } from "../../university-translations.js";
 import { getExamDisplayName } from "../../utils/config.js";
 import { withoutBracketedText } from "../../utils/text.js";
 import { trFactSource, trTrackDescription } from "../shared/data-labels.js";
@@ -18,19 +17,15 @@ import { formatUiNumber, toFiniteNumber } from "../shared/ui-format.js";
 import { safeUrl } from "../shared/urls.js";
 import { admissionContextFromPage, firstYearSharedRoute } from "./admissions-context.js";
 import { readAdmissionContext } from "./admissions-context-reader.js";
-import { englishRequirementItems } from "./admissions-english.js";
-import { DOCUMENT_LABEL_KEYS, TEST_ONLY_DOCUMENT } from "./admissions-documents.js";
+import { checklistItems } from "./admissions-checklist.js";
 import { admissionsCycleLabel, admissionsProgramLabel, admissionsRouteName } from "./admissions-labels.js";
-import { costFact, deadlineFact, englishRecommendationItem, fundingPolicyStatement, MARK_ICONS, minimumChecklist, requirementRecordsByFact } from "./admissions-key-facts.js";
-import { isReviewedPublished } from "./admissions-status.js";
+import { costFact, deadlineFact, fundingPolicyStatement, MARK_ICONS } from "./admissions-key-facts.js";
 import { extractUniversityDeadlines } from "./deadlines-section.js";
 import { getUndergraduateCategories } from "./section-context.js";
 
 const label = (key, fallback = "") => t(`university.ux2.${key}`, fallback);
 const MAX_CHECKLIST_ITEMS = 5;
 const MAX_LEGACY_EXTRAS = 4;
-const TEST_TOPICS = new Set(["academic_tests", "standardized_tests"]);
-const DOCUMENT_TOPICS = new Set(["documents", "application_documents", "application_process"]);
 const SALARY_FACTS = [
   ["early_career_salary", "early_career_salary_usd", "salary"],
   ["median_earnings_10yr", "median_earnings_10yr_usd", "earnings"],
@@ -38,86 +33,11 @@ const SALARY_FACTS = [
 
 const isString = value => typeof value === "string" && value.trim() !== "";
 const examName = id => getExamDisplayName(id, { locale: getCurrentLanguage() });
-const listOr = names => names.join(` ${label("or")} `);
 // Published outcome figures are in dollars and follow the reader's currency setting.
 const usd = amount => formatPrice(amount, "USD");
 
 // The Overview and the Admission tabs read the same default path.
 export { firstYearSharedRoute };
-
-// A recommendation that is not checked against a minimum is shown as one, never as something still to prepare.
-const markFor = (check, soft = false) => ({ met: "met", unmet: "below" })[check?.status] || (soft ? "recommended" : "todo");
-const isSoft = presence => isString(presence) && presence !== "required";
-
-// Published facts that apply to the read route, limited to reviewed and published records.
-function routeFacts(resolved, groups) {
-  const ids = new Set(groups.flatMap(group => resolved?.fact_groups?.[group] || []));
-  return (resolved?.facts || []).filter(row => ids.has(row.id) && row.applicability?.status !== "mismatched" && isReviewedPublished(row));
-}
-
-const presenceLabel = presence => t(`university.ux2.needs.presence_${presence}`) || t(`university.admissions.catalog.enum.${presence}`) || String(presence).replaceAll("_", " ");
-
-// A short checklist of the tests, language test and documents the route publishes. Marks come from the applicant's
-// own profile evidence: met, to add, or below a published minimum. Nothing here is a probability.
-// `profile` (the API profile, optional) lets a recommended English test show the applicant's own result, as on the Admission tab.
-export function checklistItems(resolved, profile = null) {
-  const checks = new Map((resolved?.assessment?.activeChoice?.details?.checks || []).map(check => [check.factId, check]));
-  const rows = routeFacts(resolved, ["requirements", "application"]);
-  const recordsByFact = requirementRecordsByFact(resolved);
-  const item = (kind, row, text, soft = false, extra = {}) => ({ kind, factId: row.id, mark: markFor(checks.get(row.id), soft), text, ...extra });
-  const structured = { tests: [], language: [], documents: [] };
-  const plain = { tests: [], documents: [] };
-  for (const row of rows) {
-    const record = recordsByFact.get(row.id);
-    if (record?.category === "exam_presence") {
-      const soft = isSoft(record.presence_kind || record.presence);
-      const exams = listOr(record.alternatives.map(examName));
-      structured.tests.push(item("tests", row, record.presence === "required" || !record.presence
-        ? tFormat("university.ux2.needs.test", { exams })
-        : tFormat("university.ux2.needs.test_other", { exams, presence: presenceLabel(record.presence) }), soft));
-      continue;
-    }
-    if (record?.category === "language_recommendation") {
-      const english = tFormat("university.ux2.needs.english", { presence: presenceLabel(record.presence) });
-      // A recommendation that applies only when English is not the first language says so beside the test.
-      const condition = isSoft(record.presence) && record.non_native_english_only ? `, ${label("needs.if_not_native")}` : "";
-      structured.language.push(item("language", row, `${english}${condition}`, isSoft(record.presence)));
-      continue;
-    }
-    const value = row.value;
-    if (value && typeof value === "object" && !Array.isArray(value)) {
-      if (Array.isArray(value.required) && value.required.every(isString) && DOCUMENT_TOPICS.has(row.topic)) {
-        for (const [index, document] of value.required.entries()) {
-          if (TEST_ONLY_DOCUMENT.test(document)) continue;
-          const key = DOCUMENT_LABEL_KEYS[document];
-          structured.documents.push(item("documents", row, key ? t(`university.admissions.reading.${key}`) : translateAdmissionEntry(row.id ? `${row.id}#/value/required/${index}` : "", document)));
-        }
-      }
-    } else if (isString(value)) {
-      // A university that publishes these as one sentence keeps its own (translated) wording.
-      if (TEST_TOPICS.has(row.topic)) plain.tests.push(item("tests", row, translateAdmissionEntry(row.id ? `${row.id}#/value` : "", value), false, { prose: true }));
-      else if (row.topic === "application_documents") plain.documents.push(item("documents", row, translateAdmissionEntry(row.id ? `${row.id}#/value` : "", value), false, { prose: true }));
-    }
-  }
-  const tests = structured.tests.slice(0, 1).concat(structured.tests.length ? [] : plain.tests.slice(0, 1));
-  const documents = structured.documents.length ? structured.documents : plain.documents.slice(0, 1);
-  // Published numeric minimums (NU's IELTS and SAT, for example) say more than a test name, so they lead when assessed.
-  // A kind of requirement without a checkable minimum keeps its published wording (MIT's recommended English test).
-  const minimums = minimumChecklist(resolved).map(({ kind, factId, mark, text, note, href }) => ({
-    kind, factId, mark, text, ...(note ? { note } : {}), ...(href ? { href } : {}),
-  }));
-  const kinds = new Set(minimums.map(entry => entry.kind));
-  const recommendation = profile ? englishRecommendationItem(resolved, profile) : null;
-  const language = recommendation
-    ? [{ kind: "language", factId: recommendation.factId, mark: recommendation.mark,
-      text: [recommendation.condition ? `${recommendation.text}, ${recommendation.condition}` : recommendation.text, recommendation.have].filter(Boolean).join(". ") }]
-    : structured.language.slice(0, 1);
-  // An English requirement the checks do not measure (a test that is not required, the course's IELTS level) leads the language line.
-  const englishLines = kinds.has("language") ? [] : englishRequirementItems(resolved).map(({ kind, factId, mark, text }) => ({ kind, factId, mark, text }));
-  const testsAndLanguage = [...minimums, ...(kinds.has("exam") || kinds.has("academic") ? [] : tests),
-    ...(kinds.has("language") ? [] : englishLines.length ? englishLines : language)];
-  return [...testsAndLanguage, ...documents].slice(0, MAX_CHECKLIST_ITEMS);
-}
 
 const percentText = value => formatUiNumber(Math.round(value * 10) / 10, { maximumFractionDigits: 1 });
 

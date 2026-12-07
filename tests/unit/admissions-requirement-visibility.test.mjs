@@ -11,8 +11,9 @@ const { englishRequirementItems } = await import("../../frontend/javascript/page
 const { applicationFeeText, fundingKeyLines } = await import("../../frontend/javascript/pages/university/admissions-funding-lines.js");
 const { sectionMinimumsText } = await import("../../frontend/javascript/pages/university/admissions-minimums.js");
 const { glossaryTerms, termsForRoute } = await import("../../frontend/javascript/pages/university/admissions-glossary.js");
-const { costFact, deadlineFact, fundingFact, minimumChecklist, renderAdmissionsKeyFacts } = await import("../../frontend/javascript/pages/university/admissions-key-facts.js");
-const { checklistItems, costCard, deadlineCard } = await import("../../frontend/javascript/pages/university/overview-summary.js");
+const { costFact, deadlineFact, fundingFact, renderAdmissionsKeyFacts } = await import("../../frontend/javascript/pages/university/admissions-key-facts.js");
+const { checklistItems, minimumChecklist } = await import("../../frontend/javascript/pages/university/admissions-checklist.js");
+const { costCard, deadlineCard } = await import("../../frontend/javascript/pages/university/overview-summary.js");
 const { clearProfile, formatSavedBudget, loadProfileForApi, saveProfile } = await import("../../frontend/javascript/utils/persistence.js");
 await initTestI18n(i18n);
 setLanguage("eng", { emit: false });

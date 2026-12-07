@@ -1,4 +1,4 @@
-import { isReviewedPublished } from "./admissions-status.js";
+import { readableFacts } from "./admissions-route-reading.js";
 
 /**
  * Monthly living estimates of the facts that apply to one selection, one entry per distinct amount. Every fact
@@ -12,8 +12,7 @@ export function monthlyLivingEstimates(resolved) {
   const levels = resolved?.selected_option?.levels?.length ? resolved.selected_option.levels
     : resolved?.context?.study_level ? [resolved.context.study_level] : [];
   const levelMatches = row => !row.scope?.levels?.length || !levels.length || row.scope.levels.some(level => levels.includes(level));
-  const facts = new Map((resolved?.facts || [])
-    .filter(row => row.applicability?.status !== "mismatched" && isReviewedPublished(row) && levelMatches(row)).map(row => [row.id, row]));
+  const facts = new Map(readableFacts(resolved).filter(levelMatches).map(row => [row.id, row]));
   const groups = new Map();
   for (const record of Array.isArray(resolved?.price_records) ? resolved.price_records : []) {
     const row = facts.get(record.fact_id);

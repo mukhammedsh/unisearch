@@ -3,7 +3,8 @@ import { formatSavedBudget } from "../../utils/persistence.js";
 import { applyPercentWidths } from "../../university-detail-helpers.js";
 import { html, raw, setHtml } from "../../utils/html.js";
 import { renderApplicantSection } from "./admissions-presentation.js";
-import { coveredRequirementFactIds, renderAdmissionsKeyFacts, renderTabAnswers, requirementsCheckDetails } from "./admissions-key-facts.js";
+import { renderAdmissionsKeyFacts, renderTabAnswers, requirementsCheckDetails } from "./admissions-key-facts.js";
+import { coveredRequirementFactIds } from "./admissions-checklist.js";
 import { getReviewedDeadlineEvents } from "./reviewed-dates.js";
 import { mountDeadlineCalendar } from "./deadline-calendar-view.js";
 import {

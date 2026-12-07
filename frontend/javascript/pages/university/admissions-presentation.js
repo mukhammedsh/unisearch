@@ -14,6 +14,7 @@ import { translateAdmissionEntry, translateAdmissionSummary, translateFactSource
 import { glossaryTerms, renderTermList } from "./admissions-glossary.js";
 import { isEvidenceReviewed as evidenceReviewed, isPublishedReference, isReviewedPublished as reviewed, needsResolution, publicationState, reviewNeedsResolution, reviewState } from "./admissions-status.js";
 import { buildCostBreakdown, renderCostProgressBar } from "./cost-breakdown.js";
+import { focusesSelection, readableFacts } from "./admissions-route-reading.js";
 
 const label = key => t(`university.admissions.reading.${key}`);
 const period = row => typeof row.period === "object" ? row.period?.label || "" : row.period || "";
@@ -43,12 +44,8 @@ export function formatPublishedDate(value) {
   return getCurrentLanguage() === "eng" ? `${monthName} ${day}` : `${day} ${monthName}`;
 }
 
-function linked(row, resolved) {
-  const routes = new Set([resolved.selected_route?.id, ...(resolved.selected_route?.shared_policy_context_ids || [])]);
-  return (resolved.reading_scope === "institution_route" && !row.scope?.option_ids?.length)
-    || row.scope?.option_ids?.includes(resolved.selected_option?.id)
-    || row.scope?.route_ids?.some(id => routes.has(id));
-}
+// An institution-wide reading is about every fact that names no program; otherwise a fact is linked when it is about the choice.
+const linked = (row, resolved) => (resolved.reading_scope === "institution_route" && !row.scope?.option_ids?.length) || focusesSelection(resolved, row);
 
 function safeSourceUrl(value) {
   try {
@@ -560,12 +557,12 @@ export function renderApplicantSection(source, domains, { checkDetails = "", cov
     const groups = factDateRecords(resolved, row.id).map(record => record.group);
     if (groups.some(group => ["events", "dated_reference"].includes(group)) || groups.includes("rounds") && linked(row, resolved)) ids.add(row.id);
   }
-  const rows = (resolved.facts || []).filter(row => ids.has(row.id) && row.applicability?.status !== "mismatched");
+  const rows = readableFacts(resolved, { tier: "any" }).filter(row => ids.has(row.id));
   const relevant = row => !referenceIds.has(row.id) && linked(row, resolved) && !(domains.includes("requirements") && /^(?:study_content|study_structure|degree_)/.test(row.topic));
   const focused = rows.filter(relevant);
   const general = rows.filter(row => !relevant(row));
   const mode = domains.includes("costs") ? "finance" : domains.includes("deadlines") ? "dates" : "requirements";
-  const summaryRows = (resolved.facts || []).filter(row => row.applicability?.status !== "mismatched");
+  const summaryRows = readableFacts(resolved, { tier: "any" });
   // This gap carries two source links without level-specific metadata; other unpublished dates use their own guidance.
   const tba = mode === "dates" && resolved.selected_route && !Object.values(resolved.context_applicability || {}).includes("mismatched") && (resolved.unknowns || []).find(row => row.id === "nu-b-gap-future-central-dates" && row.applicability?.status !== "mismatched" && row.scope?.option_ids?.includes(resolved.selected_option?.id));
   const tbaSource = tba && { ...tba, source_ids: tba.source_ids?.filter(id => resolved.selected_option?.levels?.includes("masters") ? id.includes("master-regular") : id.includes("doctoral-regular")) };

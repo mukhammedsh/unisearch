@@ -7,6 +7,9 @@ All notable changes to UniSearch are documented here.
 ### Fixed
 - The comparison now opens a program's only way to apply on its own, as the university page does, instead of asking which of a regular and a funding application to read.
 - UniFit reads a saved program choice with its only way to apply and its only published intake, so it assesses the same path the university page shows.
+- Comparison funding now lists the same funding lines as the university page, including support published with stated limits, instead of a lead sentence with nothing after it; paid programs are no longer listed as funding.
+- Dates and funding of a path shared through another shared path now reach the calendar and the comparison, as they already did on the university page.
+- The English line of the requirements checklist follows the same order on the Admission tab and the Overview, so a published English requirement is no longer shown beside a separate recommendation.
 
 ### Changed
 - A way to apply, an entry year or the shared first-year path that is filled in because there is nothing to choose no longer appears in links or saved choices; it is filled in again whenever the page is read.
@@ -14,6 +17,7 @@ All notable changes to UniSearch are documented here.
 ### Maintenance
 - Move the rules for filling in an admission context to the server and read it through one shared reader on the university page, its Overview, program previews and the comparison.
 - Add a project glossary and an architecture decision record for where these rules live.
+- Decide which published facts a block shows in one shared module, and build the requirements checklist in one place for the Overview, the Admission tab and the comparison.
 
 ## 10.11.6 (2026-12-07) - UniFit preferences spotlight alignment
 

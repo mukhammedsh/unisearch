@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { contextDateRecords, readAdmissionsCatalog, readDateRecords, readMergedTranslationBundle, readPriceRecords, stripEditorialPayload } from "./admissions-catalog-fixture.mjs";
 import { initTestI18n } from "./helpers/i18n-test-loader.mjs";
+import { withServerApplicability } from "./helpers/server-applicability.mjs";
 
 const catalog = await readAdmissionsCatalog();
 const bundlesByLang = {
@@ -14,9 +15,9 @@ const i18n = await import("../../frontend/javascript/i18n.js");
 const { setLanguage } = i18n;
 const { initUniversityTranslations, translateAdmissionEntry, translateAdmissionSummary, translateFactSource } = await import("../../frontend/javascript/university-translations.js");
 const { admissionsProgramLabel, admissionsRouteName, renderAdmissionsContext, renderAdmissionsValue, renderStudyOptionOverview, studyOptionEssentials } = await import("../../frontend/javascript/pages/university/admissions-render.js");
-const { publishedTuitionQuotes, renderApplicantSection } = await import("../../frontend/javascript/pages/university/admissions-presentation.js");
+const { publishedTuitionQuotes, renderApplicantSection: renderSection } = await import("../../frontend/javascript/pages/university/admissions-presentation.js");
 const { createDeadlineIcs } = await import("../../frontend/javascript/pages/university/deadline-calendar.js");
-const { getReviewedDeadlineEvents } = await import("../../frontend/javascript/pages/university/reviewed-dates.js");
+const { getReviewedDeadlineEvents: reviewedDeadlineEvents } = await import("../../frontend/javascript/pages/university/reviewed-dates.js");
 const dateRecordsByInstitution = Object.fromEntries(await Promise.all(["imperial-college-london-uk", "mit-usa-cambridge"]
   .map(async id => [id, await readDateRecords(id)])));
 /**
@@ -25,6 +26,9 @@ const dateRecordsByInstitution = Object.fromEntries(await Promise.all(["imperial
  * @param {object} resolved
  * @returns {object}
  */
+// Reading sections and the calendar read facts the server has already matched to the selection.
+const renderApplicantSection = (resolved, ...rest) => renderSection(withServerApplicability(resolved), ...rest);
+const getReviewedDeadlineEvents = resolved => reviewedDeadlineEvents(withServerApplicability(resolved));
 const withDateRecords = (institutionId, resolved) => ({ ...resolved, date_records: contextDateRecords(dateRecordsByInstitution[institutionId], resolved) });
 const { admissionDeadlineTitle } = await import("../../frontend/javascript/pages/university/admissions-render.js");
 await initTestI18n(i18n, {

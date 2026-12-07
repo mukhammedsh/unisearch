@@ -2,7 +2,11 @@ import "./setup.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createDeadlineIcs } from "../../frontend/javascript/pages/university/deadline-calendar.js";
-import { getReviewedDeadlineEvents } from "../../frontend/javascript/pages/university/reviewed-dates.js";
+import { getReviewedDeadlineEvents as reviewedDeadlineEvents } from "../../frontend/javascript/pages/university/reviewed-dates.js";
+import { withServerApplicability } from "./helpers/server-applicability.mjs";
+
+// The calendar reads facts the server has already matched to the selection.
+const getReviewedDeadlineEvents = resolved => reviewedDeadlineEvents(withServerApplicability(resolved));
 import { contextDateRecords, readAdmissionsCatalogSync, readDateRecords } from "./admissions-catalog-fixture.mjs";
 
 const fact = (id, value, extra = {}) => ({ id, value, publication_status: "published", review_status: "reviewed",

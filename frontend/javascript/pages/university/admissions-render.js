@@ -4,6 +4,7 @@ import { heroIcon } from "../../icons.js";
 import { translateAdmissionEntry } from "../../university-translations.js";
 import { hasReviewWarning, isPublished, needsResolution, reviewState } from "./admissions-status.js";
 import { renderAdmissionsAssessment } from "./admissions-assessment.js";
+import { readableFacts } from "./admissions-route-reading.js";
 import { label, PREFIX } from "./admissions-labels.js";
 import { explicitTitleEntry, factTitle, hasPublishedIdentity, periodLine, periodOf, publicationLabel, recordConditions, recordDetails, recordStatusLine, reviewLabel, scope, sources, sourcesBlock } from "./admissions-records.js";
 import { localizeCodeTokens, renderAdmissionsValue } from "./admissions-values.js";
@@ -154,7 +155,7 @@ function renderFact(row, resolved, domain = "other", historical = false, simple 
 }
 
 export function renderAdmissionsFacts(resolved, domains = DOMAINS, { presentation, includeReferenceScopeNote = true, emptyMessage = true, programOnly = false } = {}) {
-  const facts = new Map((resolved.facts || []).filter(row => row.applicability?.status !== "mismatched").map(row => [row.id, row]));
+  const facts = new Map(readableFacts(resolved, { tier: "any" }).map(row => [row.id, row]));
   const seen = new Set();
   const sections = domains.map(domain => {
     const rows = (resolved.fact_groups?.[domain] || []).map(id => facts.get(id)).filter(row => {
@@ -226,11 +227,11 @@ export function renderAdmissionsContext(resolved, { domains = DOMAINS, includeAs
   const institutionRouteReading = resolved?.reading_scope === "institution_route" && resolved?.selected_route;
   if ((!resolved?.selected_option && !institutionRouteReading) || (!resolved?.selected_route && !programOnly && !institutionRouteReading)) return `<p class="admissions-catalog__meta">${escapeHtml(label("no_context"))}</p>`;
   if (programOnly) {
-    const optionFact = row => row.applicability?.status !== "mismatched" && row.scope?.option_ids?.includes(resolved.selected_option.id)
+    const optionFact = row => row.scope?.option_ids?.includes(resolved.selected_option.id)
       && (!row.scope.route_ids?.length || ["study_content", "study_structure"].includes(row.topic));
     domains = domains.filter(domain => ["study", "degree_completion", "career", "other"].includes(domain));
     const coveredKeys = new Set(overviewCoverage?.valueKeys || []);
-    const facts = (resolved.facts || []).filter(optionFact).map(sourceRow => {
+    const facts = readableFacts(resolved, { tier: "any" }).filter(optionFact).map(sourceRow => {
       const value = sourceRow.id === overviewCoverage?.factId
         ? Object.fromEntries(Object.entries(sourceRow.value).filter(([key]) => !coveredKeys.has(key))) : sourceRow.value;
       const hasConditions = [sourceRow.conditions, sourceRow.conditions_and_exceptions, sourceRow.exceptions]

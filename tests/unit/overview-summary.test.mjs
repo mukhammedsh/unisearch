@@ -10,8 +10,9 @@ const { setLanguage } = i18n;
 const { costFact, deadlineFact } = await import("../../frontend/javascript/pages/university/admissions-key-facts.js");
 const { clearAdmissionContextReadings, readAdmissionContext } = await import("../../frontend/javascript/pages/university/admissions-context-reader.js");
 const {
-  checklistItems, costCard, deadlineCard, firstYearSharedRoute, legacyCards, legacyCostCard, legacyNeedsItems, mountOverviewSummary, peopleItems, renderSummary, reviewedCards, summaryIntro,
+  costCard, deadlineCard, firstYearSharedRoute, legacyCards, legacyCostCard, legacyNeedsItems, mountOverviewSummary, peopleItems, renderSummary, reviewedCards, summaryIntro,
 } = await import("../../frontend/javascript/pages/university/overview-summary.js");
+const { checklistItems } = await import("../../frontend/javascript/pages/university/admissions-checklist.js");
 await initTestI18n(i18n);
 setLanguage("eng", { emit: false });
 
