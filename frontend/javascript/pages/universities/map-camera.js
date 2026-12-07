@@ -182,11 +182,8 @@ export function createMapCameraController(deps) {
   }
 
   function stopPanAnimation(mapInstance) {
-    try {
-      if (mapInstance?._panAnim) mapInstance._panAnim.stop();
-    } catch {
-      // Pan-animation internals are version-specific; the flight still works without stopping.
-    }
+    // Pan-animation internals are version-specific; the flight still works without stopping.
+    mapInstance?._panAnim?.stop?.();
   }
 
   function isMarkerPopupOpen(marker) {

@@ -39,23 +39,16 @@ export function programProfileSuggestions(profile) {
   };
 }
 
-function readAllSavedProgramFilters(storage = safeLocalStorage) {
-  try {
-    if (typeof storage?.getJson === "function") {
-      const parsed = storage.getJson(PROGRAM_FILTERS_STORAGE_KEY, null);
-      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) return parsed;
-      return { ...memoryStore };
-    }
-    const raw = storage?.getItem?.(PROGRAM_FILTERS_STORAGE_KEY);
-    if (!raw) return { ...memoryStore };
-    const parsed = JSON.parse(raw);
-    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-      return parsed;
-    }
-  } catch {
-    return { ...memoryStore };
-  }
-  return {};
+/** @typedef {Pick<typeof safeLocalStorage, "getJson" | "setJson">} JsonStorage */
+
+/**
+ * Falls back to the in-memory store when nothing usable is persisted (for example when storage is blocked).
+ * @param {JsonStorage} storage
+ * @returns {Record<string, unknown>}
+ */
+function readAllSavedProgramFilters(storage) {
+  const parsed = storage.getJson(PROGRAM_FILTERS_STORAGE_KEY, null);
+  return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : { ...memoryStore };
 }
 
 function sanitizeInstitutionRecord(record) {
@@ -69,7 +62,7 @@ function sanitizeInstitutionRecord(record) {
 /**
  * Read saved per-institution program filter overrides (only fields the user changed).
  * @param {string} institutionId
- * @param {{ getJson?: (key: string, fallback?: unknown) => unknown, getItem?: (key: string) => string | null }} [storage]
+ * @param {JsonStorage} [storage]
  * @returns {{ major?: string, level?: string }}
  */
 export function readSavedProgramFilters(institutionId, storage = safeLocalStorage) {
@@ -83,7 +76,7 @@ export function readSavedProgramFilters(institutionId, storage = safeLocalStorag
  * Persist explicit per-institution program filter overrides separately from the applicant profile.
  * @param {string} institutionId
  * @param {{ major?: string, level?: string }} patch
- * @param {{ getJson?: (key: string, fallback?: unknown) => unknown, setJson?: (key: string, value: unknown) => boolean, getItem?: (key: string) => string | null, setItem?: (key: string, value: string) => void }} [storage]
+ * @param {JsonStorage} [storage]
  * @returns {{ major?: string, level?: string }}
  */
 export function saveProgramFilters(institutionId, patch, storage = safeLocalStorage) {
@@ -97,15 +90,7 @@ export function saveProgramFilters(institutionId, patch, storage = safeLocalStor
   entries.set(id, next);
   const updated = Object.fromEntries(entries);
   memoryStore = updated;
-  try {
-    if (typeof storage?.setJson === "function") {
-      storage.setJson(PROGRAM_FILTERS_STORAGE_KEY, updated);
-    } else {
-      storage?.setItem?.(PROGRAM_FILTERS_STORAGE_KEY, JSON.stringify(updated));
-    }
-  } catch {
-    // Keep the in-memory store active when localStorage is unavailable.
-  }
+  storage.setJson(PROGRAM_FILTERS_STORAGE_KEY, updated);
   return next;
 }
 
@@ -116,7 +101,7 @@ export function saveProgramFilters(institutionId, patch, storage = safeLocalStor
  *   institutionId: string,
  *   profile?: Record<string, unknown> | null,
  *   browsing?: { major?: string, level?: string, majorFromProfile?: boolean, levelFromProfile?: boolean } | null,
- *   storage?: { getItem?: (key: string) => string | null },
+ *   storage?: JsonStorage,
  * }} options
  * @returns {{ major: string, level: string, majorFromProfile: boolean, levelFromProfile: boolean }}
  */

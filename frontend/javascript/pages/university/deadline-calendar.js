@@ -68,11 +68,8 @@ export function createDeadlineIcs(item, { now = new Date(), uid = "" } = {}) {
   if (item.time && !instant) return null;
   const stamp = now.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
   const sourceValue = String(item.sourceUrl || item.source_url || "").trim();
-  let source = "";
-  try {
-    const parsedSource = new URL(sourceValue);
-    if (["https:", "http:"].includes(parsedSource.protocol)) source = sourceValue;
-  } catch { /* A missing or invalid source is omitted from the calendar event. */ }
+  // A missing or invalid source is omitted from the calendar event.
+  const source = URL.canParse(sourceValue) && ["https:", "http:"].includes(new URL(sourceValue).protocol) ? sourceValue : "";
   const safeUid = uid || `${date}-${String(item.title || "deadline").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "deadline"}@unisearch`;
   const details = [
     `Original deadline: ${item.deadline}`,

@@ -224,7 +224,7 @@ export function mountReorderList(list, { statusEl = null, onChange, formatMoved,
     item.classList.remove("is-dragging");
     item.style.removeProperty("--drag-y");
     if (typeof handle.hasPointerCapture === "function" && handle.hasPointerCapture(pointerId)) {
-      try { handle.releasePointerCapture(pointerId); } catch { /* already released */ }
+      handle.releasePointerCapture(pointerId);
     }
 
     if (commit) {
@@ -247,7 +247,12 @@ export function mountReorderList(list, { statusEl = null, onChange, formatMoved,
     drag = { item, handle, pointerId: event.pointerId, startY: event.clientY, dropRef: item };
     item.classList.add("is-dragging");
     document.documentElement.classList.add("is-reordering-drag");
-    try { handle.setPointerCapture(event.pointerId); } catch { /* synthetic test event */ }
+    try {
+      handle.setPointerCapture(event.pointerId);
+    } catch (error) {
+      // Synthetic pointer events have no active pointer to capture.
+      if (!(error instanceof DOMException && error.name === "NotFoundError")) throw error;
+    }
   });
 
   document.addEventListener("pointermove", (event) => {

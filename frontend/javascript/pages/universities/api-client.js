@@ -67,15 +67,11 @@ export function initTranslationDebugLogger() {
   })();
   const logTranslationDebug = (stage, details = {}) => {
     if (!isTranslationDebugEnabled) return;
-    try {
-      // oxlint-disable no-console -- guarded by APP_DEBUG runtime flag
-      console.groupCollapsed(`[UniSearch Translation Debug] ${stage}`);
-      Object.entries(details || {}).forEach(([k, v]) => console.log(`${k}:`, v));
-      console.groupEnd();
-      // oxlint-enable no-console
-    } catch {
-      // ignore logging errors
-    }
+    // oxlint-disable no-console -- guarded by APP_DEBUG runtime flag
+    console.groupCollapsed(`[UniSearch Translation Debug] ${stage}`);
+    Object.entries(details || {}).forEach(([k, v]) => console.log(`${k}:`, v));
+    console.groupEnd();
+    // oxlint-enable no-console
   };
   logTranslationDebug("debug mode enabled", {
     enabled: true,

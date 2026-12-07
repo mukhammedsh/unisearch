@@ -269,8 +269,9 @@ export function formatVideoLanguageLabel(langCode, uiLang) {
         return label.charAt(0).toUpperCase() + label.slice(1);
       }
     }
-  } catch {
-    // Fall back to uppercased code when the runtime lacks Intl locale data for this tag.
+  } catch (error) {
+    // Intl.DisplayNames rejects malformed tags; those show as the uppercased code.
+    if (!(error instanceof RangeError)) throw error;
   }
   return code.toUpperCase();
 }

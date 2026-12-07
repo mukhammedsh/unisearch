@@ -137,18 +137,15 @@ export function replaceRouteDom(nextDoc) {
 export function focusRouteDestination(hash = "") {
   const activeMain = getActiveMain();
   if (hash && hash.length > 1) {
-    try {
-      const hashTarget = activeMain?.querySelector(hash) || document.querySelector(hash);
-      if (hashTarget instanceof HTMLElement) {
-        hashTarget.scrollIntoView({ block: "start" });
-        if (!hashTarget.hasAttribute("tabindex") && !hashTarget.matches("a[href], button, input, select, textarea, summary")) {
-          hashTarget.setAttribute("tabindex", "-1");
-        }
-        hashTarget.focus({ preventScroll: true });
-        return;
+    // Looked up by id: a hash is not necessarily a valid CSS selector.
+    const hashTarget = document.getElementById(hash.slice(1));
+    if (hashTarget) {
+      hashTarget.scrollIntoView({ block: "start" });
+      if (!hashTarget.hasAttribute("tabindex") && !hashTarget.matches("a[href], button, input, select, textarea, summary")) {
+        hashTarget.setAttribute("tabindex", "-1");
       }
-    } catch {
-      // Ignore invalid hash selectors and fall back to the main destination heading.
+      hashTarget.focus({ preventScroll: true });
+      return;
     }
   }
   const target =
