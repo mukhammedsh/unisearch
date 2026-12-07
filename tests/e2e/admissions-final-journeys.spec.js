@@ -71,15 +71,14 @@ async function chooseOption(page, optionId, search, level) {
   await expect(page.locator("#admissionsRoute")).toHaveValue(routes.length === 1 ? routes[0] : "");
 }
 
+// The read of `routeId`: asked for by name, or filled in by the server for a program with that one way in.
 function waitForAdmissionsContext(page, routeId) {
   return page
-    .waitForResponse((item) => {
+    .waitForResponse(async (item) => {
       if (!item.url().includes("/admissions-context") || item.request().method() !== "POST") return false;
-      try {
-        return item.request().postDataJSON()?.context?.application_route_id === routeId;
-      } catch {
-        return false;
-      }
+      const requested = item.request().postDataJSON()?.context?.application_route_id;
+      if (requested) return requested === routeId;
+      return item.ok() && (await item.json())?.auto_filled?.application_route_id === routeId;
     })
     .then(async (item) => ({ status: item.status(), body: await item.json() }));
 }

@@ -35,7 +35,6 @@ const {
   compareSelectedCostContext,
   hasReviewedAdmissions,
   fetchCompareStudyOptions,
-  fetchCompareAdmissionContext,
   compareAdmissionOptionEntries,
   readCompareAdmissionChoices,
   compareStudyFormatCount,
@@ -111,26 +110,6 @@ test("comparison study options use search, canonical level and pagination withou
   });
   assert.deepEqual(result, catalog);
   await assert.rejects(fetchCompareStudyOptions("reviewed", {}, { fetchImpl: async () => response({}, false, 503) }), /HTTP 503/);
-});
-
-test("comparison context keeps explicit empty overrides and reports HTTP failures", async () => {
-  const context = { study_option_id: "cs", application_route_id: "route", study_level: "undergraduate", intended_entry_cycle: "", fee_status_context: "unknown" };
-  const profile = { study_level: "masters", intended_entry_cycle: "2027", selectedAdmissionChoices: { reviewed: { studyOptionId: "old", applicationRouteId: "old-route" } }, exams: [{ exam: "SAT", score: 1400 }] };
-  const before = structuredClone(profile);
-  const result = await fetchCompareAdmissionContext("reviewed", context, profile, { apiBase: "/api", fetchImpl: async (url, options) => {
-    assert.equal(url, "/api/universities/reviewed/admissions-context");
-    const body = JSON.parse(options.body);
-    assert.equal(body.profile.study_level, undefined);
-    assert.equal(body.profile.intended_entry_cycle, undefined);
-    assert.equal(body.profile.selectedAdmissionChoices.reviewed, undefined);
-    assert.equal(body.context.intended_entry_cycle, "");
-    assert.ok(!("applicant_route" in body.context), "comparison never sends an applicant category");
-    assert.deepEqual(body.profile.exams, profile.exams);
-    return response({ assessment: { chancePercent: 0 } });
-  } });
-  assert.equal(result.assessment.chancePercent, 0);
-  assert.deepEqual(profile, before);
-  await assert.rejects(fetchCompareAdmissionContext("reviewed", context, profile, { fetchImpl: async () => response({}, false, 503) }), /HTTP 503/);
 });
 
 const { rememberAdmissionsMembership } = await import("../../frontend/javascript/utils/admissions-membership.js");

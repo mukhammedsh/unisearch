@@ -18,11 +18,8 @@ import {
   ADMISSIONS_TARGETS,
   applyStudyOptionToContext,
   buildPreviewContext,
-  clearStaleAutoCycle,
   firstYearSharedRoute,
   isRecognizedAdmissionCycle,
-  resolveAutoSingleCycle,
-  resolveAutoSingleRoute,
 } from "../../frontend/javascript/pages/university/admissions-context.js";
 import {
   renderAdmissionsControlsHtml,
@@ -64,61 +61,22 @@ test("firstYearSharedRoute selects only the first undergraduate first-year non-f
   );
 });
 
-test("cycle recognition and auto-resolution helpers handle single routes, single cycles, and stale auto cycles", () => {
+test("cycle recognition accepts published and applicant wording", () => {
   assert.equal(isRecognizedAdmissionCycle("Fall 2027"), true);
   assert.equal(isRecognizedAdmissionCycle("2027/28 entry"), true);
   assert.equal(isRecognizedAdmissionCycle("осенний набор 2027"), true);
   assert.equal(isRecognizedAdmissionCycle("someday soon"), false);
-
-  const ctx = { study_option_id: "opt-1", application_route_id: "r-1", intended_entry_cycle: "Fall 2027" };
-  const auto = { cycle: "Fall 2027", route: "r-1", option: "opt-1" };
-  assert.deepEqual(clearStaleAutoCycle(ctx, auto), auto);
-  assert.equal(ctx.intended_entry_cycle, "Fall 2027");
-
-  ctx.application_route_id = "r-2";
-  assert.equal(clearStaleAutoCycle(ctx, auto), null);
-  assert.equal(ctx.intended_entry_cycle, "");
-
-  const manualCtx = { study_option_id: "opt-1", application_route_id: "r-1", intended_entry_cycle: "Spring 2028" };
-  assert.equal(clearStaleAutoCycle(manualCtx, auto), null);
-  assert.equal(manualCtx.intended_entry_cycle, "Spring 2028");
-  assert.equal(clearStaleAutoCycle(manualCtx, null), null);
-
-  const onlyWayIn = resolveAutoSingleRoute(
-    { application_route_id: "" },
-    {
-      selected_option: { id: "cs" },
-      selected_route: null,
-      available_routes: [
-        { id: "apply-cs", classification: "program_specific" },
-        { id: "grant", classification: "financial_support_application" },
-      ],
-      context_applicability: { option: "matched" },
-    },
-  );
-  assert.equal(onlyWayIn?.id, "apply-cs");
-  assert.equal(resolveAutoSingleRoute({ application_route_id: "apply-cs" }, { selected_option: { id: "cs" }, available_routes: [{ id: "apply-cs" }] }), null);
-  assert.equal(resolveAutoSingleRoute({ application_route_id: "" }, { selected_option: { id: "cs" }, available_routes: [{ id: "a" }], context_applicability: { level: "mismatched" } }), null);
-
-  assert.equal(
-    resolveAutoSingleCycle(
-      { intended_entry_cycle: "" },
-      { assessment: { reason: "entry_cycle_required" }, facts: [{ id: "f1", scope: { cycle: "Fall 2027" } }], fact_groups: { requirements: ["f1"] } },
-    ),
-    "Fall 2027",
-  );
-  assert.equal(resolveAutoSingleCycle({ intended_entry_cycle: "Fall 2028" }, { assessment: { reason: "entry_cycle_required" } }), "");
 });
 
 test("applyStudyOptionToContext and buildPreviewContext transition route and study level cleanly", () => {
   const sharedRoutes = [{ id: "grant-aid", classification: "financial_support_application" }];
   const base = { study_option_id: "", application_route_id: "default-fy", study_level: "undergraduate", intended_entry_cycle: "Fall 2027" };
 
-  // Default first-year route is cleared when moving to a specific program.
-  const nextDefault = applyStudyOptionToContext(base, { id: "cs", levels: ["undergraduate"], route_ids: ["default-fy", "cs-route"] }, { defaultRouteId: "default-fy", sharedRoutes });
-  assert.equal(nextDefault.study_option_id, "cs");
-  assert.equal(nextDefault.application_route_id, "");
-  assert.equal(nextDefault.study_level, "undergraduate");
+  // A route the program does not list is cleared when moving to a specific program.
+  const nextProgram = applyStudyOptionToContext(base, { id: "cs", levels: ["undergraduate"], route_ids: ["cs-route"] }, { sharedRoutes });
+  assert.equal(nextProgram.study_option_id, "cs");
+  assert.equal(nextProgram.application_route_id, "");
+  assert.equal(nextProgram.study_level, "undergraduate");
 
   // Financial support route is cleared; supported explicit route is kept; multi-level option inherits filterLevel.
   const fromSupport = applyStudyOptionToContext({ ...base, application_route_id: "grant-aid" }, { id: "math", levels: ["undergraduate", "masters"], route_ids: ["grant-aid"] }, { sharedRoutes, filterLevel: "masters" });

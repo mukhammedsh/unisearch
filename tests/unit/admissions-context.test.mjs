@@ -1,7 +1,7 @@
 import "./setup.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { admissionContextUrl, admissionsRequest, readAdmissionContext, normalizeAdmissionCycle, getApplicationLink, hasReadableAdmissionContext, admissionContextIsSaved, programProfileSuggestions, programRestriction, singlePublishedCycle, admissionContextFields } from "../../frontend/javascript/pages/university/admissions-controller.js";
+import { admissionContextUrl, admissionsRequest, admissionContextFromPage, normalizeAdmissionCycle, getApplicationLink, hasReadableAdmissionContext, admissionContextIsSaved, programProfileSuggestions, programRestriction, admissionContextFields } from "../../frontend/javascript/pages/university/admissions-controller.js";
 import { buildMajorFilterOptions, readSavedProgramFilters, resolveInitialProgramFilters, saveProgramFilters } from "../../frontend/javascript/pages/university/program-filters.js";
 
 test("browsing is saved only when every application context field matches", () => {
@@ -19,12 +19,12 @@ const uid = "mit-usa-cambridge";
 test("preparation, residency and non-degree context survives saved choice and URL round trips", () => {
   for (const level of ["preparation", "residency", "non_degree"]) {
     const saved = { selectedAdmissionChoices: { [uid]: { studyOptionId: "option", applicationRouteId: "route", studyLevel: level } } };
-    const context = readAdmissionContext(new URL("https://example.test/university"), saved, uid);
+    const context = admissionContextFromPage(new URL("https://example.test/university"), saved, uid);
     assert.equal(context.study_level, level);
-    assert.deepEqual(readAdmissionContext(admissionContextUrl(new URL("https://example.test/university"), context), {}, uid), context);
+    assert.deepEqual(admissionContextFromPage(admissionContextUrl(new URL("https://example.test/university"), context), {}, uid), context);
     assert.equal(programProfileSuggestions({ study_level: level }).level, level);
   }
-  assert.equal(readAdmissionContext(new URL("https://example.test/?admission_level=unknown"), {}, uid).study_level, "");
+  assert.equal(admissionContextFromPage(new URL("https://example.test/?admission_level=unknown"), {}, uid).study_level, "");
 });
 
 test("only explicit institution-route projection permits reading without a major", () => {
@@ -123,7 +123,7 @@ const profile = {
 };
 
 test("canonical manual URL context overrides saved defaults, including intentional empty fields", () => {
-  const context = readAdmissionContext(new URL("https://example.test/university.html?admission_option=new-option&admission_application_route=&admission_level=undergraduate&admission_cycle=&admission_route=transfer"), profile, uid);
+  const context = admissionContextFromPage(new URL("https://example.test/university.html?admission_option=new-option&admission_application_route=&admission_level=undergraduate&admission_cycle=&admission_route=transfer"), profile, uid);
   assert.equal(context.study_option_id, "new-option");
   assert.equal(context.application_route_id, "");
   assert.equal(context.study_level, "undergraduate");
@@ -143,7 +143,7 @@ test("canonical manual URL context overrides saved defaults, including intention
 
 test("context URL round trip preserves unrelated route state and does not consume legacy program IDs", () => {
   const url = new URL("https://example.test/university.html?id=mit-usa-cambridge&admission_program=legacy-cs&lang=rus#source");
-  const saved = readAdmissionContext(url, profile, uid);
+  const saved = admissionContextFromPage(url, profile, uid);
   assert.equal(saved.study_option_id, "saved-option");
   assert.equal(saved.study_level, "");
   assert.ok(!("applicant_route" in saved));
@@ -155,9 +155,9 @@ test("context URL round trip preserves unrelated route state and does not consum
   assert.equal(next.searchParams.get("lang"), "rus");
   assert.equal(next.hash, "#source");
   assert.equal(next.searchParams.get("admission_program"), "legacy-cs");
-  assert.equal(readAdmissionContext(next, {}, uid).application_route_id, "route:coterm");
-  assert.equal(readAdmissionContext(next, {}, uid).intended_entry_cycle, "Fall 2027 entry");
-  assert.equal(readAdmissionContext(new URL("https://example.test/?admission_program=legacy-cs"), {}, uid).study_option_id, "");
+  assert.equal(admissionContextFromPage(next, {}, uid).application_route_id, "route:coterm");
+  assert.equal(admissionContextFromPage(next, {}, uid).intended_entry_cycle, "Fall 2027 entry");
+  assert.equal(admissionContextFromPage(new URL("https://example.test/?admission_program=legacy-cs"), {}, uid).study_option_id, "");
 });
 
 test("only deliberately saved or URL-selected scope filters the public reference", () => {
@@ -166,24 +166,16 @@ test("only deliberately saved or URL-selected scope filters the public reference
     studyLevel: "undergraduate", applicantRoute: "", intendedEntryCycle: "", feeStatusContext: "unknown",
   });
   const url = new URL("https://example.test/university.html");
-  const context = readAdmissionContext(url, saved, uid);
+  const context = admissionContextFromPage(url, saved, uid);
   assert.equal(context.study_level, "undergraduate");
   assert.ok(!("applicant_route" in context));
   assert.equal(context.intended_entry_cycle, "");
   assert.equal(context.fee_status_context, "unknown");
   assert.equal(saved.study_level, "Master");
   url.searchParams.set("admission_cycle", "Fall 2028 entry");
-  assert.equal(readAdmissionContext(url, saved, uid).intended_entry_cycle, "Fall 2028 entry");
+  assert.equal(admissionContextFromPage(url, saved, uid).intended_entry_cycle, "Fall 2028 entry");
 });
 
-test("a path's single requirement cycle is used for the minimums check; fee years and several intakes are not", () => {
-  const fact = (id, cycle) => ({ id, scope: { cycle } });
-  const resolved = (facts, requirements) => ({ facts, fact_groups: { requirements } });
-  assert.equal(singlePublishedCycle(resolved([fact("english", "Fall 2027"), fact("academic", "2027/28"), fact("fees", "2026/27")], ["english", "academic"])), "");
-  assert.equal(singlePublishedCycle(resolved([fact("english", "Fall 2027"), fact("academic", "Fall 2027"), fact("fees", "2026/27"), fact("policy", "current yearless policy")], ["english", "academic", "policy"])), "Fall 2027");
-  assert.equal(singlePublishedCycle(resolved([fact("english", "Fall 2027"), fact("spring", "Spring 2028")], ["english", "spring"])), "");
-  assert.equal(singlePublishedCycle(resolved([fact("english", null)], ["english"])), "");
-});
 test("entry-year and fee-status fields appear only when the path needs them", () => {
   const fact = (id, cycle, fee_status = []) => ({ id, scope: { cycle, fee_status } });
   const resolved = (facts, requirements, extra = {}) => ({ facts, fact_groups: { requirements }, ...extra });

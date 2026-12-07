@@ -88,13 +88,6 @@ function publishedEntryCycles(resolved) {
     .map(normalizeAdmissionCycle));
 }
 
-// The only entry cycle the path's requirements publish, so the minimums check can run without asking for a year; "" when
-// there are several or none. Fee and date records name their own academic years and do not choose the intake.
-export function singlePublishedCycle(resolved) {
-  const cycles = publishedEntryCycles(resolved);
-  return cycles.size === 1 ? [...cycles][0] : "";
-}
-
 function stripTrailingParens(text) {
   const trimmed = String(text || "").trimEnd();
   if (!trimmed.endsWith(")")) return trimmed;
@@ -151,7 +144,7 @@ export function getApplicationLink(resolved) {
  * @param {string} institutionId
  * @returns {{study_option_id: string, application_route_id: string, study_level: string, intended_entry_cycle: string, fee_status_context: string}}
  */
-export function readAdmissionContext(url, profile, institutionId) {
+export function admissionContextFromPage(url, profile, institutionId) {
   const choice = profile?.selectedAdmissionChoices?.[institutionId] || {};
   const linkedOption = url.searchParams.has(QUERY_KEYS.study_option_id) ? url.searchParams.get(QUERY_KEYS.study_option_id).trim() : null;
   const otherProgram = linkedOption !== null && linkedOption !== (choice.studyOptionId || "");
@@ -189,66 +182,14 @@ export function admissionContextUrl(url, context) {
 }
 
 /**
- * Clears an auto-filled cycle when the reader switches to another option or route,
- * never touching a cycle the reader typed themselves.
- * @param {object} context
- * @param {{ cycle: string, route: string, option: string } | null} autoCycle
- * @returns {{ cycle: string, route: string, option: string } | null}
- */
-export function clearStaleAutoCycle(context, autoCycle) {
-  if (!autoCycle) return null;
-  if (
-    context.intended_entry_cycle === autoCycle.cycle
-    && (context.application_route_id !== autoCycle.route || context.study_option_id !== autoCycle.option)
-  ) {
-    context.intended_entry_cycle = "";
-  }
-  return context.intended_entry_cycle === autoCycle.cycle ? autoCycle : null;
-}
-
-/**
- * Returns the single non-funding application route when a selected program has exactly one way in.
- * @param {object} context
- * @param {object} data
- * @returns {object | null}
- */
-export function resolveAutoSingleRoute(context, data) {
-  const waysIn = (data?.available_routes || []).filter((row) => row.classification !== "financial_support_application");
-  if (
-    !context.application_route_id
-    && data?.selected_option
-    && !data.selected_route
-    && waysIn.length === 1
-    && !Object.values(data.context_applicability || {}).includes("mismatched")
-  ) {
-    return waysIn[0];
-  }
-  return null;
-}
-
-/**
- * Returns the single published entry cycle when assessment requires one and the reader did not specify one.
- * @param {object} context
- * @param {object} data
- * @returns {string}
- */
-export function resolveAutoSingleCycle(context, data) {
-  return !context.intended_entry_cycle && data?.assessment?.reason === "entry_cycle_required"
-    ? singlePublishedCycle(data)
-    : "";
-}
-
-/**
  * Builds the next context state when choosing a study option from the catalog.
  * @param {object} context
  * @param {{ id: string, levels: string[], route_ids?: string[] }} option
- * @param {{ defaultRouteId?: string, sharedRoutes?: Array<{ id: string, classification?: string }>, filterLevel?: string }} [options]
+ * @param {{ sharedRoutes?: Array<{ id: string, classification?: string }>, filterLevel?: string }} [options]
  * @returns {object}
  */
-export function applyStudyOptionToContext(context, option, { defaultRouteId = "", sharedRoutes = [], filterLevel = "" } = {}) {
+export function applyStudyOptionToContext(context, option, { sharedRoutes = [], filterLevel = "" } = {}) {
   let routeId = context.application_route_id || "";
-  // The default first-year path was never the reader's choice, so a program's own path is chosen again.
-  if (defaultRouteId && routeId === defaultRouteId) routeId = "";
   // A grant application is read only on request and is not a way in: choosing a program returns to the regular path.
   if (sharedRoutes.some((route) => route.id === routeId && route.classification === "financial_support_application")) {
     routeId = "";

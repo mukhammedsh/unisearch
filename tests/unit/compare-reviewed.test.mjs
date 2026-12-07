@@ -9,7 +9,6 @@ const i18n = await import("../../frontend/javascript/i18n.js");
 const { setLanguage } = i18n;
 const { renderReviewedComparisonPage } = await import("../../frontend/javascript/pages/universities/compare-reviewed.js");
 const { columnScope } = await import("../../frontend/javascript/pages/universities/compare-reviewed-column.js");
-const { soleCompatibleRoute } = await import("../../frontend/javascript/pages/universities/compare-helpers.js");
 await initTestI18n(i18n);
 window.location.href = "http://127.0.0.1/compare.html";
 
@@ -54,7 +53,8 @@ test("two columns keep their own currency, period and university-page links", ()
   assert.match(cell(html, "cost", 1), /\$92,760/);
   assert.match(cell(html, "cost", 1), /2026/);
   assert.match(html, /admission_option=computing/);
-  assert.match(html, /admission_application_route=mit-first-year/, "the shared route opens the page on that route");
+  // A column on the shared first-year route links to the plain page, which reads that route on its own.
+  assert.doesNotMatch(html, /admission_application_route=mit-first-year/, "the shared route needs no parameters");
   assert.match(html, /#tab-finance/);
   assert.doesNotMatch(html, /admission probability|chance of admission/i);
   // The missing budget is said once under the cost section, not in every column.
@@ -234,18 +234,6 @@ test("university rows show published figures with sources, mark missing ones and
   assert.match(cell(html, "students", 0), /11,886/);
   assert.match(cell(html, "students", 1), /Not published/);
   assert.doesNotMatch(html, /120,000|salary/i);
-});
-
-test("only the single route linked to a deliberately chosen program can be applied automatically", () => {
-  const option = { id: "computing", levels: ["undergraduate"] };
-  const route = { id: "ucas", levels: ["undergraduate"] };
-  assert.equal(soleCompatibleRoute({ selected_option: option, available_routes: [route], context_applicability: {} }, { study_level: "undergraduate" }), route);
-  assert.equal(soleCompatibleRoute({ selected_option: option, available_routes: [route, { id: "direct" }] }, {}), null, "several routes remain a choice");
-  assert.equal(soleCompatibleRoute({ selected_option: option, available_routes: [] }, {}), null);
-  assert.equal(soleCompatibleRoute({ selected_option: null, available_routes: [route] }, {}), null, "no program, no route");
-  assert.equal(soleCompatibleRoute({ selected_option: option, selected_route: route, available_routes: [route] }, {}), null, "an existing route is kept");
-  assert.equal(soleCompatibleRoute({ selected_option: option, available_routes: [route], context_applicability: { level: "mismatched" } }, {}), null);
-  assert.equal(soleCompatibleRoute({ selected_option: option, available_routes: [{ id: "grad", levels: ["masters"] }] }, { study_level: "undergraduate" }), null);
 });
 
 test("both reviewed columns render localized university swap buttons", () => {

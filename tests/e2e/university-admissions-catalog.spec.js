@@ -334,7 +334,7 @@ test("program search resolves its sole route from applicant context without chan
   await expect(page.locator("#admissionsContext")).toHaveAttribute("data-state", "ready");
   // The course has one application route, which is read directly without a picker.
   await expect(page.locator("#admissionsRoute")).toHaveValue("procedure-computing-meng");
-  await expect(page).toHaveURL(/admission_application_route=procedure-computing-meng/);
+  expect(new URL(page.url()).searchParams.get("admission_application_route")).toBe("");
   await openAdvanced(page);
   // The course publishes one intake, so only its UK fee status is asked.
   await expect(page.locator("#admissionsCycle")).toBeHidden();
@@ -343,7 +343,7 @@ test("program search resolves its sole route from applicant context without chan
   await expect(page.locator("#admissionsContext")).toHaveAttribute("data-state", "ready");
   await expect(page).toHaveURL(/admission_fee=self_reported_international_overseas/);
   await expect(page).toHaveURL(/admission_option=imperial-option-computing-meng/);
-  await expect(page).toHaveURL(/admission_application_route=procedure-computing-meng/);
+  expect(new URL(page.url()).searchParams.get("admission_application_route")).toBe("");
   await expect(page.locator("#admissionsRoute")).toHaveValue("procedure-computing-meng");
   await expect.poll(() => page.evaluate(() => localStorage.getItem("unisearch_profile"))).toBe(originalProfile);
 

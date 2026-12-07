@@ -7,7 +7,6 @@ import { test } from "node:test";
 global.fetch = async url => ({ ok: true, text: () => readFile(new URL(`../../frontend/${String(url).split("?")[0]}`, import.meta.url), "utf8") });
 const i18n = await import("../../frontend/javascript/i18n.js");
 const { setLanguage } = i18n;
-const { readForSinglePublishedCycle } = await import("../../frontend/javascript/pages/university/admissions-cycle.js");
 const { englishRequirementItems } = await import("../../frontend/javascript/pages/university/admissions-english.js");
 const { applicationFeeText, fundingKeyLines } = await import("../../frontend/javascript/pages/university/admissions-funding-lines.js");
 const { sectionMinimumsText } = await import("../../frontend/javascript/pages/university/admissions-minimums.js");
@@ -22,22 +21,6 @@ const published = { publication: "published", review: "verified" };
 const fact = (id, topic, value, extra = {}) => ({ id, topic, value, normalized_status: published, applicability: { status: "conditional" }, scope: {}, ...extra });
 const resolvedWith = (facts, extra = {}) => ({ selected_route: { id: "route", title: "Route", shared_policy_context_ids: [] }, facts, sources: [], available_routes: [],
   fact_groups: { requirements: facts.map(row => row.id), funding: facts.map(row => row.id), costs: facts.map(row => row.id) }, assessment: { activeChoice: { details: { checks: [] } } }, ...extra });
-
-test("a path that publishes one entry cycle is read again for that cycle, and a cycle the reader set is kept", async () => {
-  const calls = [];
-  const read = async context => {
-    calls.push(context.intended_entry_cycle);
-    return context.intended_entry_cycle ? { assessment: { reason: "missing_evidence" } }
-      : { assessment: { reason: "entry_cycle_required" }, fact_groups: { requirements: ["a"] }, facts: [{ id: "a", scope: { cycle: "Fall 2027" } }] };
-  };
-  const first = await readForSinglePublishedCycle(read, { intended_entry_cycle: "" });
-  assert.deepEqual(calls, ["", "Fall 2027"]);
-  assert.equal(first.cycle, "Fall 2027");
-  assert.equal(first.resolved.assessment.reason, "missing_evidence");
-  calls.length = 0;
-  assert.equal((await readForSinglePublishedCycle(read, { intended_entry_cycle: "Fall 2028" })).cycle, "");
-  assert.deepEqual(calls, ["Fall 2028"]);
-});
 
 test("section minimums stand beside the total: the Writing band, other sections and the UNT literacy scores", () => {
   assert.equal(sectionMinimumsText({ exam_id: "IELTS", component_minimums: { IELTS_WRITING: 6, IELTS_READING: 5.5, IELTS_LISTENING: 5.5, IELTS_SPEAKING: 5.5 } }),

@@ -2,6 +2,19 @@
 
 All notable changes to UniSearch are documented here.
 
+## 10.11.7 (2026-12-07) - One way to read an admission context
+
+### Fixed
+- The comparison now opens a program's only way to apply on its own, as the university page does, instead of asking which of a regular and a funding application to read.
+- UniFit reads a saved program choice with its only way to apply and its only published intake, so it assesses the same path the university page shows.
+
+### Changed
+- A way to apply, an entry year or the shared first-year path that is filled in because there is nothing to choose no longer appears in links or saved choices; it is filled in again whenever the page is read.
+
+### Maintenance
+- Move the rules for filling in an admission context to the server and read it through one shared reader on the university page, its Overview, program previews and the comparison.
+- Add a project glossary and an architecture decision record for where these rules live.
+
 ## 10.11.6 (2026-12-07) - UniFit preferences spotlight alignment
 
 ### Fixed

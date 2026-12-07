@@ -320,7 +320,7 @@ function renderReviewedUniversityPage({ id, preserveVisibleContent, university, 
   });
   const mounted = mountAdmissionsCatalog(universityId);
   detailAdmissionsCleanup = mounted.dispose;
-  detailOverviewSummaryCleanup = mountOverviewSummaryBlock({ university, universityId, reviewed: true, waitForAdmissionContext: true }).dispose;
+  detailOverviewSummaryCleanup = mountOverviewSummaryBlock({ university, universityId, reviewed: true }).dispose;
   if (cardEl) {
     cardEl.style.display = "block";
     cardEl.classList.add("is-mounted");

@@ -22,8 +22,9 @@ async function openCatalog(page, university = MIT, { width = 1280, language = "e
 }
 
 async function openAdmission(page) {
+  // A route the server filled in is shown but left out of the link.
   const route = new URL(page.url()).searchParams.get("admission_application_route");
-  if (route !== null) await expect(page.locator("#admissionsRoute")).toHaveValue(route);
+  if (route) await expect(page.locator("#admissionsRoute")).toHaveValue(route);
   await expect(page.locator("#admissionsContext")).toHaveAttribute("data-state", "ready");
   await openTab(page, "admission");
 }
@@ -102,7 +103,7 @@ async function applyContext(page, route, cycle = "", fee = "unknown") {
   await openAdmission(page);
   await expect(page.locator("#admissionsRoute")).toHaveValue(route);
   if (cycle !== null) await expect(page.locator("#admissionsCycle")).toHaveValue(cycle);
-  expect(new URL(page.url()).searchParams.get("admission_application_route")).toBe(route);
+  expect(["", route]).toContain(new URL(page.url()).searchParams.get("admission_application_route"));
 }
 
 async function openFact(page, tab, id) {
@@ -389,7 +390,8 @@ test("MIT graduate override is request-local and ignores the delayed prior progr
   try {
     await chooseOption(page, "mit-physics-phd-course-8", "Physics", "doctoral");
     await applyContext(page, "mit_physics_phd_admissions");
-    const matching = requests.filter((request) => request.context.application_route_id === "mit_physics_phd_admissions");
+    // The program's only way in is filled in by the server, so its reads name the program rather than the route.
+    const matching = requests.filter((request) => request.context.study_option_id === "mit-physics-phd-course-8");
     const current = matching[matching.length - 1];
     expect(current.context.study_level).toBe("doctoral");
     expect(current.context).not.toHaveProperty("applicant_route");

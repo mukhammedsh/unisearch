@@ -7,7 +7,7 @@ from typing import Annotated, Literal
 from app.core.http_cache import apply_etag_or_not_modified, resolve_search_lang
 from app.routers._params import LangQuery, UniversityIdPath
 from app.schemas.admissions import AdmissionsContextRequest
-from app.services import admissions_assessment, admissions_catalog, admissions_editorial, admissions_translations
+from app.services import admissions_catalog, admissions_editorial, admissions_reading, admissions_translations
 from app.services import universities as university_service
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 
@@ -89,12 +89,11 @@ def resolve_admissions_context(
     response.headers["Cache-Control"] = "private, no-store"
     try:
         profile = payload.profile.model_dump(exclude_none=True)
-        resolved = admissions_catalog.resolve_context(
+        resolved = admissions_reading.read_context(
             university_id,
             profile=profile,
             context=payload.context.model_dump(exclude_unset=True),
         )
-        resolved["assessment"] = admissions_assessment.assess_resolved_context(resolved, profile)
         resolved["selected_costs"] = admissions_catalog.selected_costs(university_id, resolved["context"])
         resolved["price_records"] = admissions_catalog.context_price_records(university_id, resolved)
         resolved["date_records"] = admissions_catalog.context_date_records(university_id, resolved)

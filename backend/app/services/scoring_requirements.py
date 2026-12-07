@@ -5,7 +5,7 @@ from typing import Any
 
 from app.core.utils import clamp as _clamp
 from app.core.utils import to_float as _to_num
-from app.services import admissions_assessment, admissions_catalog
+from app.services import admissions_assessment, admissions_catalog, admissions_reading
 from app.services import exams as exams_service
 from app.services.scoring_costs import _entry_cycle_parts
 from app.services.scoring_profile import (
@@ -62,10 +62,12 @@ def has_admissions_selection(profile: dict[str, Any], university_id: str = "") -
 
 def _assess_admissions_selection(university_id: str, profile: dict[str, Any]) -> dict[str, Any]:
     if has_admissions_selection(profile, university_id):
-        resolved = admissions_catalog.resolve_context(university_id, profile=profile)
+        # A saved choice is completed as on the university page: the only way in and the only entry cycle are filled in.
+        resolved = admissions_reading.read_context(university_id, profile=profile)
+        result = resolved["assessment"]
     else:
         resolved = admissions_catalog.resolve_unselected_context(university_id, profile=profile)
-    result = admissions_assessment.assess_resolved_context(resolved, profile)
+        result = admissions_assessment.assess_resolved_context(resolved, profile)
     choice = result["choices"][0]
     percent = result.get("overallChance")
     level = _chance_level(percent) if percent is not None else _no_data_chance_level(profile)

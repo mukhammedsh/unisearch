@@ -529,7 +529,9 @@ test("reviewed comparison opens on shared facts and saves a program chosen in ea
     level: "undergraduate",
     triggerSelector: `[data-compare-row="deadline"] [data-compare-pick="${IMPERIAL_ID}"]`,
   });
-  await expect.poll(() => savedChoice(page, IMPERIAL_ID)).toMatchObject({ studyOptionId: "imperial-option-computing-meng", applicationRouteId: "procedure-computing-meng" });
+  // The course's only route is filled in on every read and is not saved as the reader's choice.
+  await expect.poll(() => savedChoice(page, IMPERIAL_ID)).toMatchObject({ studyOptionId: "imperial-option-computing-meng" });
+  expect((await savedChoice(page, IMPERIAL_ID)).applicationRouteId || "").toBe("");
   // The applicant compares in their own currency: the published pound price is converted to the setting (USD by default), while the original currency stays in the detail note.
   const imperialCostCell = page.locator('[data-compare-row="cost"] dd').nth(1);
   await expect(imperialCostCell.locator(".compare-reviewed__value")).toContainText(/≈ \$[\d,]+/);
@@ -583,7 +585,9 @@ test("choosing the shared first year again clears a saved program", async ({ pag
   await expect.poll(() => savedChoice(page, MIT_ID)).toBeUndefined();
   const deadline = page.locator('[data-compare-row="deadline"] dd').first();
   await expect(deadline).not.toContainText("Depends on the program");
-  await expect(deadline.locator("a")).toHaveAttribute("href", /admission_application_route=mit-first-year/);
+  // The university page reads the shared first-year route on its own, so the link carries no route.
+  await expect(deadline.locator("a")).toHaveAttribute("href", /#tab-deadlines$/);
+  await expect(deadline.locator("a")).not.toHaveAttribute("href", /admission_application_route=mit-first-year/);
 });
 
 test("reviewed comparison keeps current choices compact and route labels localized", async ({ page }) => {

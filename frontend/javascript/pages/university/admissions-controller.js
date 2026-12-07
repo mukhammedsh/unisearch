@@ -1,24 +1,19 @@
-import { API_BASE, loadProfileForApi } from "../../utils.js";
-import { getCurrentLanguage } from "../../i18n.js";
+import { loadProfileForApi } from "../../utils.js";
 import { updateInPageHistoryState } from "../../utils/runtime.js";
 import { programProfileSuggestions } from "./program-filters.js";
 import {
   admissionContextFields,
+  admissionContextFromPage,
   admissionContextIsSaved,
   admissionContextUrl,
   admissionsRequest,
   applyStudyOptionToContext,
-  clearStaleAutoCycle,
-  firstYearSharedRoute,
   getApplicationLink,
   hasReadableAdmissionContext,
   normalizeAdmissionCycle,
   programRestriction,
-  readAdmissionContext,
-  resolveAutoSingleCycle,
-  resolveAutoSingleRoute,
-  singlePublishedCycle,
 } from "./admissions-context.js";
+import { clearAdmissionContextReadings, readAdmissionContext } from "./admissions-context-reader.js";
 import {
   mountAdmissionsControls,
   mountAdmissionsSections,
@@ -30,71 +25,27 @@ import { mountAdmissionsProgramsPanel } from "./admissions-programs-panel.js";
 
 export {
   admissionContextFields,
+  admissionContextFromPage,
   admissionContextIsSaved,
   admissionContextUrl,
   admissionsRequest,
-  firstYearSharedRoute,
   getApplicationLink,
   hasReadableAdmissionContext,
   normalizeAdmissionCycle,
   programProfileSuggestions,
   programRestriction,
-  readAdmissionContext,
-  singlePublishedCycle,
 };
 
 const browsingByInstitution = new Map();
-const ADMISSIONS_CONTEXT_CACHE_MAX = 30;
-const ADMISSIONS_CONTEXT_CACHE_TTL_MS = 5 * 60 * 1000;
-const ADMISSIONS_CONTEXT_CACHE = new Map();
-let admissionsCacheInvalidationBound = false;
 
-/** Clears the session cache of resolved admissions-context payloads. */
+/** Clears the session cache of admission context readings. */
 export function clearAdmissionsContextCache() {
-  ADMISSIONS_CONTEXT_CACHE.clear();
-}
-
-function bindAdmissionsContextCacheInvalidation() {
-  if (admissionsCacheInvalidationBound || typeof window === "undefined" || typeof window.addEventListener !== "function") {
-    return;
-  }
-  admissionsCacheInvalidationBound = true;
-  for (const eventName of ["profileUpdated", "languageChanged", "unisearch:data-imported", "unisearch:data-cleared"]) {
-    window.addEventListener(eventName, clearAdmissionsContextCache);
-  }
-}
-bindAdmissionsContextCacheInvalidation();
-
-function buildContextCacheKey(institutionId, payload) {
-  return `${institutionId}::${getCurrentLanguage() || "eng"}::${JSON.stringify(payload)}`;
-}
-
-function getCachedAdmissionsContext(key) {
-  const entry = ADMISSIONS_CONTEXT_CACHE.get(key);
-  if (!entry) return null;
-  if ((Date.now() - entry.ts) > ADMISSIONS_CONTEXT_CACHE_TTL_MS) {
-    ADMISSIONS_CONTEXT_CACHE.delete(key);
-    return null;
-  }
-  ADMISSIONS_CONTEXT_CACHE.delete(key);
-  ADMISSIONS_CONTEXT_CACHE.set(key, entry);
-  return entry;
-}
-
-function setCachedAdmissionsContext(key, entry) {
-  if (!key) return;
-  if (ADMISSIONS_CONTEXT_CACHE.has(key)) ADMISSIONS_CONTEXT_CACHE.delete(key);
-  ADMISSIONS_CONTEXT_CACHE.set(key, entry);
-  while (ADMISSIONS_CONTEXT_CACHE.size > ADMISSIONS_CONTEXT_CACHE_MAX) {
-    const oldestKey = ADMISSIONS_CONTEXT_CACHE.keys().next().value;
-    if (!oldestKey) break;
-    ADMISSIONS_CONTEXT_CACHE.delete(oldestKey);
-  }
+  clearAdmissionContextReadings();
 }
 
 function createInitialState(institutionId) {
   return {
-    context: readAdmissionContext(new URL(window.location.href), loadProfileForApi(), institutionId),
+    context: admissionContextFromPage(new URL(window.location.href), loadProfileForApi(), institutionId),
     resolved: null,
     calendarState: {},
     contextAbort: null,
@@ -106,19 +57,9 @@ function createInitialState(institutionId) {
     advancedOpen: false,
     sharedRoutes: [],
     preparationEntries: [],
-    autoCycle: null,
-    defaultRouteId: "",
+    // Values the server filled in for the last reading; they are shown but never stored as the reader's choice.
+    autoFilled: {},
   };
-}
-
-function applyDefaultSharedRoute(state) {
-  const route = !state.context.study_option_id && !state.context.application_route_id
-    ? firstYearSharedRoute(state.sharedRoutes)
-    : null;
-  if (!route) return false;
-  state.context.application_route_id = state.defaultRouteId = route.id;
-  state.context.study_level = "undergraduate";
-  return true;
 }
 
 function dispatchAdmissionContextEvent(institutionId, context, resolved, extra = {}) {
@@ -127,85 +68,27 @@ function dispatchAdmissionContextEvent(institutionId, context, resolved, extra =
   }));
 }
 
-async function fetchAdmissionsContext(institutionId, context, signal) {
-  const response = await fetch(`${API_BASE}/universities/${encodeURIComponent(institutionId)}/admissions-context`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    signal,
-    body: JSON.stringify(admissionsRequest(loadProfileForApi(), context, institutionId)),
-  });
-  if (!response.ok) throw new Error(`Admissions context HTTP ${response.status}`);
-  return response.json();
-}
-
 function createRefreshContext({ institutionId, state, selectionSummary, currentPage, renderAll }) {
-  return async function refreshContext({ revealSelection = false, aliasKeys = [] } = {}) {
-    state.autoCycle = clearStaleAutoCycle(state.context, state.autoCycle);
+  return async function refreshContext({ revealSelection = false } = {}) {
     state.calendarState = {};
     state.contextAbort?.abort();
-    state.contextAbort = null;
-
-    const requestPayload = admissionsRequest(loadProfileForApi(), state.context, institutionId);
-    const cacheKey = buildContextCacheKey(institutionId, requestPayload);
-    const cached = getCachedAdmissionsContext(cacheKey);
-    if (cached) {
-      let urlChanged = false;
-      if (cached.resolvedRouteId && cached.resolvedRouteId !== state.context.application_route_id) {
-        state.context.application_route_id = cached.resolvedRouteId;
-        urlChanged = true;
-      }
-      if (cached.resolvedCycle && cached.resolvedCycle !== state.context.intended_entry_cycle) {
-        state.context.intended_entry_cycle = cached.resolvedCycle;
-        state.autoCycle = cached.autoCycle ? { ...cached.autoCycle } : null;
-        urlChanged = true;
-      }
-      if (urlChanged) {
-        window.history.replaceState(window.history.state, "", admissionContextUrl(window.location.href, state.context));
-      }
-      state.resolved = cached.data;
-      renderAll("ready");
-      const readableResolved = hasReadableAdmissionContext(cached.data) ? cached.data : null;
-      dispatchAdmissionContextEvent(institutionId, state.context, readableResolved);
-      if (revealSelection && readableResolved) selectionSummary?.scrollIntoView({ block: "start" });
-      return;
-    }
-
     const request = state.contextAbort = new AbortController();
     renderAll("loading");
     try {
-      const data = await fetchAdmissionsContext(institutionId, state.context, request.signal);
+      const reading = await readAdmissionContext(institutionId, state.context, { signal: request.signal });
       if (request !== state.contextAbort || !currentPage()) return;
-      const onlyRoute = resolveAutoSingleRoute(state.context, data);
-      if (onlyRoute) {
-        state.context.application_route_id = onlyRoute.id;
-        window.history.replaceState(window.history.state, "", admissionContextUrl(window.location.href, state.context));
-        return refreshContext({ revealSelection, aliasKeys: [...aliasKeys, cacheKey] });
-      }
-      const onlyCycle = resolveAutoSingleCycle(state.context, data);
-      if (onlyCycle) {
-        state.context.intended_entry_cycle = onlyCycle;
-        state.autoCycle = { cycle: onlyCycle, route: state.context.application_route_id, option: state.context.study_option_id };
-        window.history.replaceState(window.history.state, "", admissionContextUrl(window.location.href, state.context));
-        return refreshContext({ revealSelection, aliasKeys: [...aliasKeys, cacheKey] });
-      }
-      const entry = {
-        data,
-        resolvedRouteId: state.context.application_route_id,
-        resolvedCycle: state.context.intended_entry_cycle,
-        autoCycle: state.autoCycle ? { ...state.autoCycle } : null,
-        ts: Date.now(),
-      };
-      for (const key of new Set([...aliasKeys, cacheKey])) {
-        setCachedAdmissionsContext(key, entry);
-      }
-      state.resolved = data;
+      state.contextAbort = null;
+      state.autoFilled = reading.autoFilled;
+      state.resolved = reading.resolved;
       renderAll("ready");
-      const readableResolved = hasReadableAdmissionContext(data) ? data : null;
+      const readableResolved = hasReadableAdmissionContext(reading.resolved) ? reading.resolved : null;
       dispatchAdmissionContextEvent(institutionId, state.context, readableResolved);
       if (revealSelection && readableResolved) selectionSummary?.scrollIntoView({ block: "start" });
     } catch (error) {
       if (request.signal.aborted || request !== state.contextAbort || !currentPage()) return;
+      state.contextAbort = null;
       console.error(error);
+      state.autoFilled = {};
       state.resolved = null;
       renderAll("error");
       dispatchAdmissionContextEvent(institutionId, state.context, null, { failed: true });
@@ -218,11 +101,10 @@ function createSelectStudyOption({ state, root, getProgramsPanel, pushContextUrl
     const programsPanel = getProgramsPanel();
     const { previousOption, previousPreview } = programsPanel.prepareSelectionTransition(option, { expand });
     state.context = applyStudyOptionToContext(state.context, option, {
-      defaultRouteId: state.defaultRouteId,
       sharedRoutes: state.sharedRoutes,
       filterLevel: programsPanel.getState().filterLevel,
     });
-    state.defaultRouteId = "";
+    state.autoFilled = {};
     state.fundingReturnRouteId = "";
     state.contextDirty = false;
     state.advancedOpen = false;
@@ -235,17 +117,14 @@ function createSelectStudyOption({ state, root, getProgramsPanel, pushContextUrl
   };
 }
 
-function handleProgramsLoaded({ state, root, programsPanel, sharedRoutes, preparationEntries, renderControls, renderSections, refreshContext }) {
+function handleProgramsLoaded({ state, root, programsPanel, sharedRoutes, preparationEntries, renderControls, renderSections }) {
   const entryIds = () => [...state.sharedRoutes, ...state.preparationEntries].map((row) => row.id).join(",");
   const previousSharedIds = entryIds();
   state.sharedRoutes = sharedRoutes;
   state.preparationEntries = preparationEntries;
-  if (applyDefaultSharedRoute(state)) {
-    void refreshContext();
-    return;
-  }
   const { filterMajor, search } = programsPanel.getState();
-  if (!state.resolved?.selected_option && (previousSharedIds !== entryIds() || (filterMajor && !search && !state.sharedRoutes.length))) {
+  // The shared paths are offered beside a chosen program too, so they are drawn whenever they arrive after the reading.
+  if (previousSharedIds !== entryIds() || (!state.resolved?.selected_option && filterMajor && !search && !state.sharedRoutes.length)) {
     renderControls(root.dataset.state);
     if (root.dataset.state === "ready") renderSections("ready");
   }
@@ -253,8 +132,7 @@ function handleProgramsLoaded({ state, root, programsPanel, sharedRoutes, prepar
 
 function bindLifecycleAndInitialLoad({ institutionId, root, state, programsPanel, refreshContext, currentPage }) {
   const onProfile = () => {
-    state.context = readAdmissionContext(new URL(window.location.href), loadProfileForApi(), institutionId);
-    applyDefaultSharedRoute(state);
+    state.context = admissionContextFromPage(new URL(window.location.href), loadProfileForApi(), institutionId);
     state.contextDirty = false;
     state.saveStatus = "";
     programsPanel.resetForProfileReload(state.context.study_option_id);
@@ -278,15 +156,12 @@ function bindLifecycleAndInitialLoad({ institutionId, root, state, programsPanel
   window.addEventListener("popstate", onPopState);
   window.addEventListener("app:online-reconnect", onOnlineReconnect);
 
-  const initialLoad = async () => {
-    if (state.context.study_option_id || state.context.application_route_id) {
-      await Promise.all([programsPanel.refreshPrograms(), refreshContext()]);
-      return;
-    }
-    await programsPanel.refreshPrograms();
-    if (!currentPage() || state.contextAbort || state.resolved) return;
-    await refreshContext();
-  };
+  // Older links carried an applicant category; the selected route implies it now, so the link drops it.
+  if (new URL(window.location.href).searchParams.has("admission_route")) {
+    window.history.replaceState(window.history.state, "", admissionContextUrl(window.location.href, state.context));
+  }
+  // The server reads the default shared route when nothing is chosen, so the context no longer waits for the programs.
+  const initialLoad = () => Promise.all([programsPanel.refreshPrograms(), refreshContext()]);
   void initialLoad().catch((error) => console.error(error));
 
   return () => {
@@ -360,7 +235,7 @@ export function mountAdmissionsCatalog(institutionId) {
     getControlState: () => hosts.root.dataset.state,
     onSelectOption: selectStudyOption,
     onProgramsLoaded: ({ sharedRoutes, preparationEntries }) => handleProgramsLoaded({
-      state, root: hosts.root, programsPanel, sharedRoutes, preparationEntries, renderControls, renderSections, refreshContext,
+      state, root: hosts.root, programsPanel, sharedRoutes, preparationEntries, renderControls, renderSections,
     }),
     onOpenAdmissionTab: ({ replace }) => {
       openUniversityTab("tab-admission", { replace });

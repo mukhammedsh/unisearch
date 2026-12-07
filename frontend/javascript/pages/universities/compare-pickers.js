@@ -12,7 +12,7 @@ import { bindDialogDismiss, closeDialog, openDialog, settleDialogMotion } from "
 import { renderFilterTabs } from "../../components/tabs.js";
 import { setupSlidingIndicator } from "../../utils/selects.js";
 import { formatUiNumber } from "../shared/ui-format.js";
-import { compareLocationText, compareUniversityName, fetchCompareStudyOptions, soleCompatibleRoute } from "./compare-helpers.js";
+import { compareLocationText, compareUniversityName, fetchCompareStudyOptions } from "./compare-helpers.js";
 import { programProfileSuggestions } from "../university/admissions-controller.js";
 import { admissionsProgramLabel } from "../university/admissions-render.js";
 import { catalogLabel, columnScope, hasSelection, isMismatched, label, readColumnContext, routeLabel } from "./compare-reviewed-column.js";
@@ -329,14 +329,9 @@ export function openPicker({ column, trigger, onApply }) {
       study_level: option.levels.length === 1 ? option.levels[0] : picker.level || column.context.study_level || "",
     };
     try {
-      let resolved = await readColumnContext(column.id, context);
+      // The server fills in the only way to apply to the program; several ways stay the reader's choice.
+      const resolved = await readColumnContext(column.id, context);
       if (!dialog.open) return;
-      const sole = soleCompatibleRoute(resolved, context);
-      if (sole) {
-        context.application_route_id = sole.id;
-        resolved = await readColumnContext(column.id, context);
-        if (!dialog.open) return;
-      }
       if (!resolved.selected_route && resolved.available_routes?.length > 1 && !isMismatched(resolved)) {
         picker.pending = resolved;
         picker.pendingContext = context;

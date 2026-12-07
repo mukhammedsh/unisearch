@@ -131,6 +131,7 @@ backend/app/
     ├── admissions_catalog.py     # Reviewed catalog, study options, and context resolution
     ├── admissions_assessment.py  # Source-backed requirements assessment
     ├── admissions_editorial.py   # Applicant-facing admissions copy and localization
+    ├── admissions_reading.py     # Fills in what an admission context leaves no choice about, then assesses it
     ├── ai_scoring.py             # UniFit composite personalized ranking orchestrator
     ├── scoring_profile.py        # Profile context, exam/language normalization, and choice selection
     ├── scoring_costs.py          # Track costs, currency conversion, and budget comparisons

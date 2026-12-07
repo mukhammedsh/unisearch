@@ -15,7 +15,7 @@ const { costFact, deadlineFact } = await import("../../frontend/javascript/pages
 const { calendarFileTitle, renderDeadlineCalendar } = await import("../../frontend/javascript/pages/university/deadline-calendar-view.js");
 const { createDeadlineIcs } = await import("../../frontend/javascript/pages/university/deadline-calendar.js");
 const { applicantCategoryText } = await import("../../frontend/javascript/pages/university/deadline-names.js");
-const { readAdmissionContext } = await import("../../frontend/javascript/pages/university/admissions-context.js");
+const { admissionContextFromPage } = await import("../../frontend/javascript/pages/university/admissions-context.js");
 
 const catalog = await readAdmissionsCatalog();
 const institution = id => catalog.institutions.find(row => row.institution.id === id);
@@ -159,16 +159,16 @@ test("MFC CDT rounds filed under funding still answer the dates, without an inve
 test("a link to another program does not inherit the saved route, level or cycle; the saved fee status stays", () => {
   const saved = { selectedAdmissionChoices: { [NU]: { studyOptionId: "nu-a-study-bachelor-of-science-in-computer-science", applicationRouteId: "nu-a-route-regular-foundation-undergraduate",
     studyLevel: "undergraduate", intendedEntryCycle: "Fall 2027", feeStatusContext: "self_reported_international_overseas" } } };
-  const other = readAdmissionContext(new URL("https://example.test/university.html?id=nu&admission_option=nu-b-study-doctor-of-medicine"), saved, NU);
+  const other = admissionContextFromPage(new URL("https://example.test/university.html?id=nu&admission_option=nu-b-study-doctor-of-medicine"), saved, NU);
   assert.deepEqual(other, { study_option_id: "nu-b-study-doctor-of-medicine", application_route_id: "", study_level: "", intended_entry_cycle: "",
     fee_status_context: "self_reported_international_overseas" });
   // Parameters the link names itself are kept, even when they do not fit together.
-  const explicit = readAdmissionContext(new URL("https://example.test/u?admission_option=nu-b-study-doctor-of-medicine&admission_level=undergraduate"), saved, NU);
+  const explicit = admissionContextFromPage(new URL("https://example.test/u?admission_option=nu-b-study-doctor-of-medicine&admission_level=undergraduate"), saved, NU);
   assert.equal(explicit.study_level, "undergraduate");
   // Opening the saved choice (or the same program) works as before.
-  const same = readAdmissionContext(new URL("https://example.test/u?admission_option=nu-a-study-bachelor-of-science-in-computer-science"), saved, NU);
+  const same = admissionContextFromPage(new URL("https://example.test/u?admission_option=nu-a-study-bachelor-of-science-in-computer-science"), saved, NU);
   assert.equal(same.application_route_id, "nu-a-route-regular-foundation-undergraduate");
-  assert.equal(readAdmissionContext(new URL("https://example.test/u"), saved, NU).study_level, "undergraduate");
+  assert.equal(admissionContextFromPage(new URL("https://example.test/u"), saved, NU).study_level, "undergraduate");
 });
 
 test("an incompatible combination says so instead of an unpublished price", () => {

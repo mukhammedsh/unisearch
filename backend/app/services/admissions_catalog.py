@@ -945,6 +945,61 @@ def _cycle_axis(published, selected):
     return "matched"
 
 
+def default_shared_route(institution_id: str) -> dict[str, Any] | None:
+    """The first-year undergraduate application shared by the university's majors, or None when it has none.
+
+    A route without programs (such as a mid-year intake) cannot describe all majors, and a post-offer funding application
+    shares the programs but is not how one applies.
+    """
+    _, institution, _ = _institution(institution_id)
+    shared = sorted((route for route in institution["application_routes"]
+                     if _route_metadata(route).get("admission_scope") == "institution_wide_undergraduate"),
+                    key=lambda route: -len(route["option_ids"]))
+    route = next((route for route in shared if route.get("applicant_route") == "first_year"
+                  and route["classification"] != "financial_support_application" and route["option_ids"]), None)
+    return _route_summary(route) if route else None
+
+
+def route_levels(institution_id: str, route_id: str) -> list[str]:
+    """The study levels a route declares, normalized; empty when it declares none."""
+    _, _, indexed = _institution(institution_id)
+    route = indexed["application_routes"].get(route_id)
+    metadata = _route_metadata(route) if route else {}
+    values = metadata.get("levels") or metadata.get("study_levels") or []
+    values = values if isinstance(values, list) else [values]
+    return [level for value in values if (level := _normalized_level(value))]
+
+
+def single_published_entry_cycle(resolved: dict[str, Any]) -> str:
+    """The only entry cycle the resolved path's requirements publish; "" when there are several or none.
+
+    Fee and date records name their own academic years and do not choose the intake.
+    """
+    requirement_ids = set(resolved.get("fact_groups", {}).get("requirements", []))
+    cycles: dict[str, str] = {}
+    for row in resolved.get("facts", []):
+        value = row.get("scope", {}).get("cycle") if row.get("id") in requirement_ids else None
+        key = _entry_cycle_key(value) if isinstance(value, str) else ""
+        if key:
+            cycles.setdefault(key, value)
+    return next(iter(cycles.values())) if len(cycles) == 1 else ""
+
+
+_ENTRY_CYCLE_FORM = re.compile(
+    r"20\d{2}(?:[/-](?:\d{2}|20\d{2}))?(?: entry)?|(?:fall|autumn|spring) 20\d{2}(?: entry)?|20\d{2} (?:fall|autumn|spring)",
+    re.IGNORECASE,
+)
+
+
+def _entry_cycle_key(value: str) -> str:
+    """The published cycle as one comparable key, or "" when the text names no intake (the page accepts the same forms)."""
+    text = " ".join(value.split())
+    if _ENTRY_CYCLE_FORM.fullmatch(text):
+        return text.casefold()
+    parsed = _cycle(text)
+    return f"{parsed[1] or ''} {parsed[0]}".strip() if parsed else ""
+
+
 def _published_cycle(row):
     if row["scope"]["cycle"]:
         return row["scope"]["cycle"]

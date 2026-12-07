@@ -15,6 +15,7 @@ import {
   normalizeAdmissionCycle,
 } from "./admissions-context.js";
 import { updateInPageHistoryState } from "../../utils/runtime.js";
+import { withAutoFilled, withoutAutoFilled } from "./admissions-context-reader.js";
 import {
   admissionsLabel,
   renderAdmissionsControlsHtml,
@@ -151,11 +152,12 @@ function bindControlsFormAndActions({ root, institutionId, state, canSave, actio
     actions.focusProgramSearch();
   });
 
-  const readFormContext = () => ({
+  // A field still showing the value the server filled in was not chosen by the reader.
+  const readFormContext = () => withoutAutoFilled({
     application_route_id: root.querySelector("#admissionsRoute").value,
     intended_entry_cycle: normalizeAdmissionCycle(root.querySelector("#admissionsCycle").value),
     fee_status_context: root.querySelector("#admissionsFee").value,
-  });
+  }, state.autoFilled);
   const updateDraftState = () => {
     const draft = readFormContext();
     state.contextDirty = !Object.entries(draft).every(([key, value]) => value === (state.context[key] || ""));
@@ -221,8 +223,9 @@ export function mountAdmissionsControls({ root, selectionSummary, institutionId,
   state.contextSelectDisposers.forEach((disposeSelect) => disposeSelect());
   state.contextSelectDisposers = [];
 
+  const shownContext = withAutoFilled(state.context, state.autoFilled);
   const rendered = renderAdmissionsControlsHtml({
-    context: state.context,
+    context: shownContext,
     resolved: state.resolved,
     sharedRoutes: state.sharedRoutes,
     preparationEntries: state.preparationEntries,
@@ -248,7 +251,7 @@ export function mountAdmissionsControls({ root, selectionSummary, institutionId,
         option: rendered.option,
         route: rendered.route,
         resolved: state.resolved,
-        context: state.context,
+        context: shownContext,
         status,
         editorHidden: Boolean(editor?.hidden),
       }));
