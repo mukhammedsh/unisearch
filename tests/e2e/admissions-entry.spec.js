@@ -270,9 +270,8 @@ test("an old link or saved choice naming a different applicant category does not
   await expect(page.locator("#admissionsAdvanced > summary")).toHaveText("Fee status");
   await expect(page.locator("#admissionsContext")).toHaveAttribute("data-state", "ready");
   expect(new URL(page.url()).searchParams.has("admission_route")).toBe(false);
-  await expect(page.locator("#admissionsSaveChoice")).toBeEnabled();
-  await page.locator("#admissionsSaveChoice").click();
+  // The page reads the saved program and route unchanged, so it shows them as saved; the stale category is ignored.
+  await expect(page.locator("#admissionsSaveChoice")).toBeDisabled();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("unisearch_profile")).selectedAdmissionChoices["imperial-college-london-uk"]);
   expect(saved.applicationRouteId).toBe("procedure-computing-meng");
-  expect(saved).not.toHaveProperty("applicantRoute");
 });

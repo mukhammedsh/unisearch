@@ -195,6 +195,12 @@ function bindControlsFormAndActions({ root, institutionId, state, canSave, actio
   const saveChoiceButton = root.querySelector("#admissionsSaveChoice");
   if (saveChoiceButton) {
     saveChoiceButton.onclick = () => {
+      // Saving is a deliberate choice: with nothing chosen it keeps the shared first-year route the page is showing, while
+      // a route filled in for a chosen program stays unsaved and is filled in again on every read.
+      if (!state.context.study_option_id && !state.context.application_route_id) {
+        Object.assign(state.context, withAutoFilled(state.context, state.autoFilled));
+        state.autoFilled = {};
+      }
       const persisted = saveSelectedAdmissionChoice(institutionId, {
         studyOptionId: state.context.study_option_id,
         applicationRouteId: state.context.application_route_id,
@@ -226,6 +232,7 @@ export function mountAdmissionsControls({ root, selectionSummary, institutionId,
   const shownContext = withAutoFilled(state.context, state.autoFilled);
   const rendered = renderAdmissionsControlsHtml({
     context: shownContext,
+    ownContext: state.context,
     resolved: state.resolved,
     sharedRoutes: state.sharedRoutes,
     preparationEntries: state.preparationEntries,

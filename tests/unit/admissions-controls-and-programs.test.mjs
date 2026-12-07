@@ -233,6 +233,38 @@ test("renderAdmissionsControlsHtml renders shared routes with preparation entrie
   assert.equal(readableView.canSave, true);
   assert.match(String(readableView.markup), /data-saved-context/);
 
+  // A route the server filled in is shown, but the saved choice and the save button follow the reader's own values.
+  const ownProgram = { study_option_id: csOption.id, application_route_id: "", study_level: "masters", intended_entry_cycle: "", fee_status_context: "unknown" };
+  const filledView = renderAdmissionsControlsHtml({
+    context: { ...ownProgram, application_route_id: "grad-regular" },
+    ownContext: ownProgram,
+    resolved: { ...resolvedMulti, selected_route: routes[0] },
+    sharedRoutes: [],
+    preparationEntries: [],
+    items: [csOption],
+    savedChoice: { studyOptionId: csOption.id, applicationRouteId: "", studyLevel: "masters", intendedEntryCycle: "", feeStatusContext: "unknown" },
+  });
+  assert.equal(filledView.canSave, true);
+  assert.match(String(filledView.markup), /id="admissionsSaveChoice"[^>]*disabled/, "an unchanged saved program reads as saved");
+  assert.doesNotMatch(String(filledView.markup), /data-saved-context/);
+
+  // A default shared route the page does not offer (filtered out by level) cannot be saved.
+  const empty = { study_option_id: "", application_route_id: "", study_level: "", intended_entry_cycle: "", fee_status_context: "unknown" };
+  const hiddenDefault = renderAdmissionsControlsHtml({
+    context: { ...empty, application_route_id: "shared-first-year", study_level: "undergraduate" },
+    ownContext: empty,
+    resolved: {
+      selected_option: null,
+      selected_route: { id: "shared-first-year", classification: "first_year" },
+      available_routes: [],
+      context_applicability: { route: "matched", level: "matched" },
+    },
+    sharedRoutes: [],
+    preparationEntries: [],
+    items: [],
+  });
+  assert.equal(hiddenDefault.canSave, false);
+
   const noRouteView = renderAdmissionsControlsHtml({
     context: { study_option_id: "opt-closed", application_route_id: "", study_level: "masters", intended_entry_cycle: "", fee_status_context: "unknown" },
     resolved: {
