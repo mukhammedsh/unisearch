@@ -87,7 +87,6 @@
     {
       "files": [
         "frontend/javascript/components.js",
-        "frontend/javascript/components/profile-ui.js",
         "frontend/javascript/currency.js",
         "frontend/javascript/icons.js",
         "frontend/javascript/main.js",
@@ -112,7 +111,6 @@
     // Factory closures count nested helpers toward the outer function length; extract helpers to module scope in new code.
     {
       "files": [
-        "frontend/javascript/components/profile-ui.js",
         "frontend/javascript/languages.js",
         "frontend/javascript/pages/universities.js",
         "frontend/javascript/pages/universities/catalog-data-flow.js",

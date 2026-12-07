@@ -1,10 +1,7 @@
 import {
-  EXAM_CONFIG,
   MAJOR_OPTIONS,
-  canonicalizeExamId,
   clearProfile,
   escapeHtml,
-  getExamInputMode,
   isFutureProfile,
   loadFilters,
   loadProfile,
@@ -18,40 +15,29 @@ import { applyTranslations, t } from "../i18n.js";
 import { translateProgramName } from "../university-translations.js";
 import { hydrateHeroIcons } from "../icons.js";
 import { isProfilePath } from "../routes.js";
-import { bindDialogDismiss } from "./dialog.js";
 import { bindProfileSections } from "./profile/profile-sections.js";
 import { renderAdmissionEvidence } from "./profile/admission-evidence.js";
-import { applyBudgetCurrencyChoice, reinterpretBudgetCurrency } from "./profile/budget-currency.js";
+import { bindProfileCloseFlow } from "./profile/profile-close-flow.js";
+import { bindExamEditor, bindPreferenceFields } from "./profile/profile-input-bindings.js";
 import {
   applyBudgetEntry,
   budgetInCurrency,
   cloneProfile,
-  enforceGpaMaxLength,
   ensureProfileShape,
   getBudgetCurrency,
   hasProfileForRanking,
-  normalizeAmountRaw,
-  normalizeGpaRaw,
   setFieldInvalid,
   stableProfileSignature,
 } from "./profile/profile-utils.js";
 import {
-  closeImmediately,
   closeResetDialog,
-  closeUnsavedDialog,
   openResetDialog,
-  openUnsavedDialog,
-  profileValidationFocusTarget,
-  requestClose,
 } from "./profile/profile-dialogs.js";
 import {
   getInterestsDraft,
   initCommonSelects,
-  isProfileDirty,
   refreshSaveState,
-  renderGpaHint,
   renderProfileSummary,
-  setGpaScale,
   syncInputsToDraft,
   updateBudgetUI,
   updateGpaScaleUI,
@@ -59,27 +45,11 @@ import {
   validateGpaInput,
 } from "./profile/profile-form-fields.js";
 import {
-  LANGUAGE_EXAM_PREFIX,
   examDraftControls,
-  findExistingExamEntry,
-  handleAddExam,
-  handleExamListClick,
   populateExamSelect,
-  readSelectedExamPayload,
   refreshExamActionButton,
   renderProfileData,
-  renderSpecialExamInput,
-  syncExamScoreInputState,
 } from "./profile/profile-exam-editor.js";
-
-export {
-  readSelectedExamPayload,
-  profileValidationFocusTarget,
-  closeUnsavedDialog,
-  closeResetDialog,
-  openUnsavedDialog,
-  openResetDialog,
-};
 
 let activeProfileNavigationClose = null;
 
@@ -333,327 +303,47 @@ const openProfile = (els, state) => {
 };
 
 const bindProfileEvents = (els, state) => {
-    const globalListenerDisposers = [];
-    const listenGlobal = (target, type, handler) => {
+    const disposers = [];
+    const listen = (target, type, handler) => {
         target.addEventListener(type, handler);
-        globalListenerDisposers.push(() => target.removeEventListener(type, handler));
-    };
-    let pendingNavigationPromise = null;
-    let resolvePendingNavigation = null;
-    const settleNavigationClose = (allowed) => {
-        if (!resolvePendingNavigation) return;
-        if (allowed && els.unsavedModal?.open && els.unsavedModal.hasAttribute("data-closing")) {
-            els.unsavedModal.addEventListener("close", () => settleNavigationClose(true), { once: true });
-            return;
-        }
-        const resolve = resolvePendingNavigation;
-        resolvePendingNavigation = null;
-        pendingNavigationPromise = null;
-        resolve(allowed);
-    };
-    const closeCallbacks = {
-        syncInputsToDraft: () => syncInputsToDraft(els, state),
-        refreshSaveState: () => refreshSaveState(els, state),
-    };
-    const closeModalNow = () => closeImmediately(els, state);
-    const examForm = els.modal.querySelector(".profile-exam-form");
-    const markExamDraftChanged = event => {
-        state.examDraftRevision += 1;
-        if (event.target !== els.examNameSelect) {
-            state.examEditorDirty = !!els.examNameSelect?.value && examDraftControls(els).some(control => String(control.value || "").trim());
-        }
-        if (event.target?.matches("[data-breakdown-value]")) setFieldInvalid(event.target, false);
-        refreshSaveState(els, state);
-    };
-    examForm?.addEventListener("input", markExamDraftChanged);
-    examForm?.addEventListener("change", markExamDraftChanged);
-    examForm?.addEventListener("keydown", event => {
-        if (event.key !== "Enter" || event.isComposing || event.keyCode === 229 || event.defaultPrevented || event.repeat || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;
-        if (event.target.closest(".custom-select-wrapper.open, button")) return;
-        event.preventDefault();
-        void handleAddExam(els, state);
-    });
-    if (Object.keys(EXAM_CONFIG).length > 0) {
-        populateExamSelect(els, state);
-    }
-    listenGlobal(window, "examConfigLoaded", () => populateExamSelect(els, state));
-
-    if (els.examNameSelect) {
-        els.examNameSelect.addEventListener("change", () => {
-            const value = String(els.examNameSelect.value || "");
-            if (value.startsWith(LANGUAGE_EXAM_PREFIX)) {
-                els.examNameSelect.value = "";
-                initCommonSelects(["examNameSelect"]);
-                void state.navigateSection("languages").then((opened) => {
-                    if (opened) window.dispatchEvent(new CustomEvent("unisearch:open-language-exam", { detail: { exam: value.slice(LANGUAGE_EXAM_PREFIX.length) } }));
-                });
-                return;
-            }
-            syncExamScoreInputState(els, state);
-            // Values restored from an already added report are not an unfinished draft.
-            state.examEditorDirty = !!els.examNameSelect.value
-                && !findExistingExamEntry(els.examNameSelect.value, els, state)
-                && examDraftControls(els).some(control => String(control.value || "").trim());
-            refreshExamActionButton(els, state);
-            refreshSaveState(els, state);
-        });
-    }
-    els.examTakenOnInput?.addEventListener("change", () => {
-        refreshExamActionButton(els, state);
-    });
-
-    if (els.examSpecialInputContainer) {
-        els.examSpecialInputContainer.addEventListener("change", (event) => {
-            const target = event?.target;
-            if (!(target instanceof Element)) return;
-            if (!target.matches("[data-breakdown-subject-select]")) return;
-            const selectedExam = canonicalizeExamId(els.examNameSelect?.value);
-            if (getExamInputMode(selectedExam) !== "subject_breakdown") return;
-            renderSpecialExamInput(selectedExam, els, state);
-        });
-    }
-
-    if (els.profileMajorSelect) {
-        els.profileMajorSelect.addEventListener("change", () => {
-            state.profile.major = els.profileMajorSelect.value;
-            refreshSaveState(els, state);
-        });
-    }
-
-    if (els.studyModeSelect) {
-        els.studyModeSelect.addEventListener("change", () => {
-            state.profile.studyMode = String(els.studyModeSelect.value || "Any").trim() || "Any";
-            refreshSaveState(els, state);
-        });
-    }
-
-    if (els.studyLevelSelect) {
-        els.studyLevelSelect.addEventListener("change", () => {
-            state.profile.studyLevel = String(els.studyLevelSelect.value || "Any").trim() || "Any";
-            refreshSaveState(els, state);
-        });
-    }
-
-    if (els.profileInterestsInput) {
-        els.profileInterestsInput.addEventListener("input", () => {
-            state.profile.interests = getInterestsDraft(els);
-            refreshSaveState(els, state);
-        });
-        els.modal.querySelectorAll("[data-interest-chip]").forEach((chip) => {
-            chip.addEventListener("click", () => {
-                motionPress(chip);
-                const text = String(chip.getAttribute("data-interest-chip") || "").trim();
-                if (!text) return;
-                const current = getInterestsDraft(els);
-                els.profileInterestsInput.value = current ? `${current}, ${text}` : text;
-                state.profile.interests = getInterestsDraft(els);
-                refreshSaveState(els, state);
-            });
-        });
-    }
-
-    const handleEnterSave = (e) => {
-        if (e.key !== "Enter" || e.isComposing || e.keyCode === 229) return;
-        e.preventDefault();
-        saveAllProfileChanges(els, state);
+        disposers.push(() => target.removeEventListener(type, handler));
     };
 
-    if (els.budgetInput) {
-        els.budgetInput.addEventListener("input", () => {
-            setFieldInvalid(els.budgetInput, false);
-            state.profile.budget = normalizeAmountRaw(els.budgetInput.value);
-            refreshSaveState(els, state);
-        });
-        els.budgetInput.addEventListener("keydown", handleEnterSave);
-    }
-
-    if (els.gpaInput) {
-        els.gpaInput.addEventListener("input", () => {
-            enforceGpaMaxLength(els.gpaInput);
-            setFieldInvalid(els.gpaInput, false);
-            state.profile.gpa = normalizeGpaRaw(els.gpaInput.value || "");
-            // A grade above 4 cannot be on the 4.0 scale; a 4–5 grade is a Kazakhstan/CIS five-point grade, so the scale follows it.
-            const value = Number(state.profile.gpa);
-            if (Number(state.profile.gpaScale) !== 5 && Number.isFinite(value) && value > 4 && value <= 5) {
-                state.gpaScaleAutoSwitched = true;
-                setGpaScale(els, state, 5);
-            }
-            renderGpaHint(els, state);
-            refreshSaveState(els, state);
-        });
-        els.gpaInput.addEventListener("keydown", handleEnterSave);
-    }
-
-    // The radio options choose the scale shown next to the GPA input.
-    document.querySelectorAll('#gpaScaleChoice input[name="gpaScale"]').forEach((radio) => {
-        radio.addEventListener("change", () => {
-            if (!radio.checked) return;
-            state.gpaScaleAutoSwitched = false;
-            setGpaScale(els, state, Number(radio.value) === 5 ? 5 : 4);
-        });
+    const releaseExamEditor = bindExamEditor(els, state, listen);
+    bindPreferenceFields(els, state, { listen, onSave: () => saveAllProfileChanges(els, state) });
+    els.saveProfileBtn?.addEventListener("click", () => {
+        motionPress(els.saveProfileBtn);
+        if (saveAllProfileChanges(els, state)) els.profileSaveState?.focus({ preventScroll: true });
     });
-
-    els.profileBudgetCurrency?.addEventListener("change", () => {
-        // The select is the unit of the typed number: keep the number and read it in the chosen currency.
-        const code = String(els.profileBudgetCurrency.value || "").trim().toUpperCase();
-        if (els.budgetInput && code) {
-            state.profile = reinterpretBudgetCurrency(state.profile, els.budgetInput.value, code);
-            state.budgetInputCurrency = code;
-        }
-        applyBudgetCurrencyChoice(els.profileBudgetCurrency);
-    });
-    els.clearExamDraftBtn?.addEventListener("click", () => {
-        if (state.examValidationPending) return;
-        els.examNameSelect.value = "";
-        els.examScoreInput.value = "";
-        if (els.examTakenOnInput) els.examTakenOnInput.value = "";
-        state.examEditorDirty = false;
-        state.examDraftRevision += 1;
-        syncExamScoreInputState(els, state);
-        initCommonSelects(["examNameSelect"]);
-        refreshExamActionButton(els, state);
-        refreshSaveState(els, state);
-    });
-
-    if (els.saveProfileBtn) {
-        els.saveProfileBtn.addEventListener("click", () => {
-            motionPress(els.saveProfileBtn);
-            if (saveAllProfileChanges(els, state)) els.profileSaveState?.focus({ preventScroll: true });
-        });
-    }
-
     els.resetProfileBtn?.addEventListener("click", () => {
         motionPress(els.resetProfileBtn);
         openResetDialog(els, state, { onResetProfileData: () => resetProfileData(els, state) });
     });
-
-    const requestCloseHandler = () => requestClose(els, state, closeCallbacks);
-    if (els.closeBtn) els.closeBtn.onclick = requestCloseHandler;
-
-    els.discardBtn?.addEventListener("click", () => {
-        motionPress(els.discardBtn);
-        if (pendingNavigationPromise) {
-            state.isDiscarding = false;
-            resetFields(els, state);
-            closeUnsavedDialog(els, state, false);
-            settleNavigationClose(true);
-            return;
-        }
-        closeModalNow();
+    const closeFlow = bindProfileCloseFlow(els, state, {
+        listen,
+        disposers,
+        saveChanges: () => saveAllProfileChanges(els, state),
+        discardChanges: () => resetFields(els, state),
+        resetData: () => resetProfileData(els, state),
     });
-    els.cancelCloseBtn?.addEventListener("click", () => {
-        motionPress(els.cancelCloseBtn);
-        closeUnsavedDialog(els, state, true);
-        settleNavigationClose(false);
-    });
-    els.saveAndCloseBtn?.addEventListener("click", () => {
-        motionPress(els.saveAndCloseBtn);
-        syncInputsToDraft(els, state);
-        if (isProfileDirty(state) && !saveAllProfileChanges(els, state)) {
-            closeUnsavedDialog(els, state, false, profileValidationFocusTarget(els, state));
-            settleNavigationClose(false);
-            return;
-        }
-        if (pendingNavigationPromise) {
-            closeUnsavedDialog(els, state, false);
-            settleNavigationClose(true);
-            return;
-        }
-        closeModalNow();
-    });
-    if (els.unsavedModal) {
-        globalListenerDisposers.push(bindDialogDismiss(els.unsavedModal, {
-            onDismiss: () => {
-                closeUnsavedDialog(els, state, true);
-                settleNavigationClose(false);
-            },
-        }));
-    }
-    if (els.resetModal) {
-        globalListenerDisposers.push(bindDialogDismiss(els.resetModal, { onDismiss: () => closeResetDialog(els, state, true) }));
-    }
-    els.resetCancelBtn?.addEventListener("click", () => {
-        motionPress(els.resetCancelBtn);
-        closeResetDialog(els, state, true);
-    });
-    els.resetConfirmBtn?.addEventListener("click", () => {
-        motionPress(els.resetConfirmBtn);
-        resetProfileData(els, state);
-    });
+    const handleLanguageChanged = () => retranslateProfileUi(els, state);
+    listen(window, "languageChanged", handleLanguageChanged);
 
-    const handleLanguageChanged = () => {
-        retranslateProfileUi(els, state);
-    };
-    listenGlobal(window, "languageChanged", handleLanguageChanged);
-
-    // The field follows the display currency, while the stored budget keeps the amount and currency it was entered in.
-    const handleCurrencyChanged = () => {
-        const activeCurrency = getBudgetCurrency();
-        if (els.budgetInput) {
-            const typed = normalizeAmountRaw(els.budgetInput.value);
-            // A typed edit belongs to the currency the field showed when it was typed.
-            if (/^\d*$/.test(typed)) state.profile = applyBudgetEntry(state.profile, typed, state.budgetInputCurrency || activeCurrency);
-            state.budgetInputCurrency = activeCurrency;
-            els.budgetInput.value = String(budgetInCurrency(state.profile, activeCurrency));
-        }
-        updateBudgetUI(els);
-        refreshSaveState(els, state);
-    };
-    listenGlobal(window, "currencyChanged", handleCurrencyChanged);
-
-    if (els.examScoreInput) {
-        els.examScoreInput.addEventListener("input", () => {
-            setFieldInvalid(els.examScoreInput, false);
-        });
-    }
-
-    if (els.addExamBtn) {
-        els.addExamBtn.onclick = () => handleAddExam(els, state);
-    }
-
-    if (els.examList) {
-        els.examList.onclick = (e) => handleExamListClick(e, els, state);
-    }
-
-    const hasUnsavedChanges = () => {
-        if (state.isDiscarding) return false;
-        if (!state.isDedicatedPage && !els.modal.classList.contains("is-open")) return false;
-        syncInputsToDraft(els, state);
-        return isProfileDirty(state);
-    };
-    const requestNavigationClose = () => {
-        if (!hasUnsavedChanges()) return true;
-        if (pendingNavigationPromise) return pendingNavigationPromise;
-        const deferred = Promise.withResolvers();
-        pendingNavigationPromise = deferred.promise;
-        resolvePendingNavigation = deferred.resolve;
-        openUnsavedDialog(els, state);
-        return pendingNavigationPromise;
-    };
-    activeProfileNavigationClose = requestNavigationClose;
+    activeProfileNavigationClose = closeFlow.requestNavigationClose;
     Object.assign(state, bindProfileSections(els, {
-        requestNavigationClose,
-        listen: listenGlobal,
+        requestNavigationClose: closeFlow.requestNavigationClose,
+        listen,
         onSectionChange: () => {
             state.showSavedStatus = false;
             refreshSaveState(els, state);
         },
     }));
-    const handleBeforeUnload = (event) => {
-        if (!hasUnsavedChanges()) return;
-        event.preventDefault();
-        event.returnValue = "";
-        return "";
-    };
-    listenGlobal(window, "beforeunload", handleBeforeUnload);
     return () => {
         state.disposed = true;
-        settleNavigationClose(false);
-        globalListenerDisposers.splice(0).forEach((dispose) => dispose());
-        if (activeProfileNavigationClose === requestNavigationClose) activeProfileNavigationClose = null;
-        if (els.closeBtn?.onclick === requestCloseHandler) els.closeBtn.onclick = null;
-        if (els.addExamBtn?.onclick) els.addExamBtn.onclick = null;
-        if (els.examList?.onclick) els.examList.onclick = null;
+        closeFlow.dispose();
+        disposers.splice(0).forEach((dispose) => dispose());
+        if (activeProfileNavigationClose === closeFlow.requestNavigationClose) activeProfileNavigationClose = null;
+        releaseExamEditor();
     };
 };
 

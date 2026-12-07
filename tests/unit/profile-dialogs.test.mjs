@@ -7,7 +7,7 @@ import {
   openResetDialog,
   openUnsavedDialog,
   profileValidationFocusTarget,
-} from "../../frontend/javascript/components/profile-ui.js";
+} from "../../frontend/javascript/components/profile/profile-dialogs.js";
 
 function fakeModal() {
   const attrs = new Map();
