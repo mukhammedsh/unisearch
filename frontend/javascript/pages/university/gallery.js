@@ -1,7 +1,7 @@
 import { heroIcon } from "../../icons.js";
 import { t, tFormat } from "../../i18n.js";
 import { escapeHtml, escapeHtmlAttr } from "../../utils.js";
-import { buildApiUrl, safePathSegment, uniThumbnailSrc } from "../_shared.js";
+import { buildApiUrl, safePathSegment, uniThumbnailSrc } from "../shared/urls.js";
 import { adoptCoverHandoff, removeCoverHandoff } from "../../components/cover-transition.js";
 import { staticSnapshotAssetUrl } from "../../utils/static-snapshot.js";
 import { coverCreditHtml, loadPhotoCredits } from "./cover-credit.js";

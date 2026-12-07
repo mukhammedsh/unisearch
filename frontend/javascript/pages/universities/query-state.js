@@ -6,7 +6,8 @@ import { convert, getFilterLimits, getPreferredCurrency } from "../../currency.j
 import { hasProfileForRanking } from "../../components/profile/profile-utils.js";
 import { numberLocale } from "../../utils/format.js";
 import { isSavedViewParams, SAVED_VIEW_PARAM } from "../../routes.js";
-import { MAX_COMPARE_UNIVERSITIES, normalizeSortMode } from "../_shared.js";
+import { MAX_COMPARE_UNIVERSITIES } from "../shared/cache.js";
+import { normalizeSortMode } from "../shared/catalog-preferences.js";
 import { applyProfileLevelDefault } from "./profile-filter-defaults.js";
 import { catalogStudyLevelFromProfile } from "./unifit-explanation.js";
 

@@ -1,9 +1,11 @@
 import { escapeHtmlAttr } from "../../utils/format.js";
 import { safeLocalStorage } from "../../utils/safe-storage.js";
 import {
-  uniThumbnailSrc,
-  toFiniteNumber,
-  formatUiNumber,
+  COMPARE_ADMISSION_CHOICES_KEY,
+  fetchUniversityDetailCached,
+  shouldOpenUniversitiesInNewTab,
+} from "../shared/cache.js";
+import {
   trUniversityName,
   trCity,
   trState,
@@ -12,139 +14,17 @@ import {
   textOrUnknown,
   unknownFieldText,
   ruPlural,
-  modeAwareAnnualCost,
-  normalizeStudyModeForCost,
   trTrackDescription,
-  COMPARE_ADMISSION_CHOICES_KEY,
   trProgramName,
   trFactSource,
   trFactStatus,
-  campusAreaFact,
-} from "../_shared.js";
+} from "../shared/data-labels.js";
+import { modeAwareAnnualCost, normalizeStudyModeForCost } from "../shared/finance.js";
+import { toFiniteNumber, formatUiNumber, campusAreaFact } from "../shared/ui-format.js";
+import { uniThumbnailSrc } from "../shared/urls.js";
 import { coverCreditHtml } from "../university/cover-credit.js";
 import { loadStaticStudyOptions } from "../../utils/static-snapshot.js";
 import { queryStaticStudyOptions } from "./snapshot-filter.js";
-
-export function compareCampusHtml(id, photos) {
-  const credit = photos?.[id];
-  if (!credit) return "";
-  const src = uniThumbnailSrc(id);
-  const fallback = uniThumbnailSrc(id, { forceFull: true, format: "jpg" });
-  return `<figure class="compare-campus">
-    <div class="compare-campus__photo">
-      <img src="${escapeHtmlAttr(src)}" alt="" loading="lazy" decoding="async" data-fallback-src="${escapeHtmlAttr(fallback)}" data-remove-on-error="1">
-    </div>
-    <figcaption class="compare-campus__credit">${coverCreditHtml({ ...credit, modified: true })}</figcaption>
-  </figure>`;
-}
-
-export async function loadCompareUniversities(ids, options = {}) {
-  const cleanIds = Array.isArray(ids)
-    ? ids.map((id) => String(id || "").trim()).filter(Boolean)
-    : [];
-  const getRenderedUniversityById = options.getRenderedUniversityById || (() => null);
-  const getUniversityDisplayNameById = options.getUniversityDisplayNameById || ((id) => id);
-  const fetchUniversityDetailCached = options.fetchUniversityDetailCached;
-
-  const fallbackById = new Map(cleanIds.map((id) => [
-    id,
-    getRenderedUniversityById(id) || { id, name: getUniversityDisplayNameById(id) },
-  ]));
-
-  const universities = await Promise.all(cleanIds.map(async (id) => {
-    try {
-      const detail = await fetchUniversityDetailCached(id);
-      return detail || fallbackById.get(id);
-    } catch (error) {
-      console.warn("Failed to load university %s for comparison, using fallback:", id, error);
-      return fallbackById.get(id);
-    }
-  }));
-
-  universities.forEach(rememberAdmissionsMembership);
-  return universities.filter(Boolean);
-}
-
-export async function resolveAiSortResult(options = {}) {
-  const canUseFastFallback = Boolean(options.canUseFastFallback);
-  const fetchAi = options.fetchAi;
-  const fetchFallback = options.fetchFallback;
-  const renderData = typeof options.renderData === "function" ? options.renderData : () => {};
-  const isCurrentRun = typeof options.isCurrentRun === "function" ? options.isCurrentRun : () => true;
-  const fastFallbackMs = Number(options.fastFallbackMs || 450);
-  const onAiError = typeof options.onAiError === "function" ? options.onAiError : () => {};
-
-  if (!canUseFastFallback) {
-    try {
-      const aiData = await fetchAi();
-      if (!aiData?.__aborted && isCurrentRun()) {
-        renderData(aiData);
-      }
-      return;
-    } catch (error) {
-      if (error?.name === "AbortError") return;
-      onAiError(error, "direct");
-    }
-    const fallbackData = await fetchFallback();
-    if (!fallbackData?.__aborted && isCurrentRun()) {
-      renderData(fallbackData);
-    }
-    return;
-  }
-
-  let aiResolved = false;
-  let aiDataResult = null;
-
-  const aiPromise = (async () => {
-    try {
-      const data = await fetchAi();
-      aiResolved = true;
-      aiDataResult = data;
-      return data;
-    } catch (error) {
-      aiResolved = true;
-      if (error?.name !== "AbortError") onAiError(error, "fast-fallback");
-      return null;
-    }
-  })();
-
-  const timeoutPromise = new Promise((resolve) => {
-    window.setTimeout(() => resolve("timeout"), fastFallbackMs);
-  });
-
-  const firstResult = await Promise.race([aiPromise, timeoutPromise]);
-
-  if (firstResult !== "timeout") {
-    // AI responded within timeout
-    if (aiDataResult && !aiDataResult.__aborted && isCurrentRun()) {
-      renderData(aiDataResult);
-    }
-    return;
-  }
-
-  // Timeout reached, check if AI is ALREADY resolved (race condition)
-  if (aiResolved) {
-    if (aiDataResult && !aiDataResult.__aborted && isCurrentRun()) {
-      renderData(aiDataResult);
-    }
-    return;
-  }
-
-  // Still no AI, fetch fallback
-  const fallbackData = await fetchFallback();
-  
-  // If AI resolved while we were fetching fallback, or if this run is stale, don't render fallback
-  if (!aiResolved && fallbackData && !fallbackData.__aborted && isCurrentRun()) {
-    renderData(fallbackData);
-  }
-
-  // Wait for late AI anyway to upgrade quality
-  const lateAiData = await aiPromise;
-  if (lateAiData && !lateAiData.__aborted && isCurrentRun()) {
-    renderData(lateAiData);
-  }
-}
-
 import { t, tFormat, getCurrentLanguage } from "../../i18n.js";
 import { formatPrice, formatPriceRange } from "../../currency.js";
 import { 
@@ -171,6 +51,40 @@ import {
 import { getFinanceForChoice } from "../university/render-sections.js";
 import { isReviewedAdmissionsId, rememberAdmissionsMembership } from "../../utils/admissions-membership.js";
 import { admissionsRequest } from "../university/admissions-controller.js";
+
+export function compareCampusHtml(id, photos) {
+  const credit = photos?.[id];
+  if (!credit) return "";
+  const src = uniThumbnailSrc(id);
+  const fallback = uniThumbnailSrc(id, { forceFull: true, format: "jpg" });
+  return `<figure class="compare-campus">
+    <div class="compare-campus__photo">
+      <img src="${escapeHtmlAttr(src)}" alt="" loading="lazy" decoding="async" data-fallback-src="${escapeHtmlAttr(fallback)}" data-remove-on-error="1">
+    </div>
+    <figcaption class="compare-campus__credit">${coverCreditHtml({ ...credit, modified: true })}</figcaption>
+  </figure>`;
+}
+
+/** Detail records for a comparison pair; a university whose detail fails to load keeps a minimal stand-in. */
+export async function loadCompareUniversities(ids) {
+  const cleanIds = Array.isArray(ids)
+    ? ids.map((id) => String(id || "").trim()).filter(Boolean)
+    : [];
+  const universities = await Promise.all(cleanIds.map(async (id) => {
+    try {
+      return (await fetchUniversityDetailCached(id)) || { id, name: id };
+    } catch (error) {
+      console.warn("Failed to load university %s for comparison, using fallback:", id, error);
+      return { id, name: id };
+    }
+  }));
+
+  universities.forEach(rememberAdmissionsMembership);
+  return universities;
+}
+
+/** Attributes for a link into a university page, following the reader's open-in-new-tab setting. */
+export const universityLinkAttrs = () => (shouldOpenUniversitiesInNewTab() ? ' target="_blank" rel="noopener noreferrer"' : "");
 
 export function hasReviewedAdmissions(u) {
   const availability = u?.admissions_catalog?.availability;

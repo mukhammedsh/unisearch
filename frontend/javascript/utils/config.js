@@ -5,6 +5,13 @@ import { getUiLanguageForApi, normalizeUiLanguageForApi } from "./locale.js";
 import { createSafeStorage } from "./safe-storage.js";
 import { loadStaticConfig } from "./static-snapshot.js";
 import { t } from "../i18n.js";
+import {
+  DEFAULT_EXAM_CONFIG,
+  EXAM_KEY_ALIASES,
+  EXAM_LABELS_I18N,
+  EXAM_LABEL_OVERRIDES,
+  EXAM_VALUE_LABELS,
+} from "../data/exam-labels.js";
 
 /**
  * @typedef {"eng" | "rus" | "kaz"} UiLocaleCode
@@ -68,310 +75,6 @@ import { t } from "../i18n.js";
  * @typedef {{ language_exams?: Record<string, LangExamRow[]>, [key: string]: unknown }} LangConfigData
  * @typedef {{ min?: number | string, max?: number | string, step?: number | string }} NumericLimits
  */
-
-/** @type {Record<string, ExamConfigEntry>} */
-const DEFAULT_EXAM_CONFIG = {
-  GRE: { label: "GRE General Test", labels: { eng: "GRE General Test", rus: "GRE General Test" }, input_mode: "subject_breakdown", type: "float", breakdown_scheme: { fixed_components: ["GRE_VERBAL", "GRE_QUANTITATIVE", "GRE_ANALYTICAL_WRITING"], total_strategy: "components_only" } },
-  GRE_VERBAL: { label: "GRE Verbal Reasoning", labels: { eng: "GRE Verbal Reasoning", rus: "GRE: вербальное мышление" }, hidden: true, input_mode: "number", min: 130, max: 170, type: "int", step: 1 },
-  GRE_QUANTITATIVE: { label: "GRE Quantitative Reasoning", labels: { eng: "GRE Quantitative Reasoning", rus: "GRE: количественное мышление" }, hidden: true, input_mode: "number", min: 130, max: 170, type: "int", step: 1 },
-  GRE_ANALYTICAL_WRITING: { label: "GRE Analytical Writing", labels: { eng: "GRE Analytical Writing", rus: "GRE: аналитическое письмо" }, hidden: true, input_mode: "number", min: 0, max: 6, type: "float", step: 0.5 },
-  GMAT_FOCUS: { label: "GMAT (Focus Edition, 205–805)", labels: { eng: "GMAT (Focus Edition, 205–805)", rus: "GMAT (Focus Edition, 205–805)" }, input_mode: "number", min: 205, max: 805, type: "int", step: 10 },
-  GMAT: { label: "GMAT (10th Edition, 200–800)", labels: { eng: "GMAT (10th Edition, 200–800)", rus: "GMAT (10th Edition, 200–800)" }, input_mode: "number", min: 200, max: 800, type: "int", step: 10 },
-  SAT: { label: "SAT", labels: { eng: "SAT", rus: "SAT" }, input_mode: "number", min: 400, max: 1600, type: "int", step: 10 },
-  ACT: { label: "ACT", labels: { eng: "ACT", rus: "ACT" }, input_mode: "number", min: 1, max: 36, type: "int", step: 1 },
-  GPA: { label: "GPA", labels: { eng: "GPA", rus: "GPA" }, input_mode: "number", min: 0, max: 4, type: "float", step: 0.01 },
-  IELTS: { min: 0, max: 9, type: "float", step: 0.5 },
-  TOEFL: { min: 0, max: 120, type: "int", step: 1 },
-  UNT: { label: "UNT (Kazakhstan)", labels: { eng: "UNT (Kazakhstan)", rus: "ЕНТ" }, input_mode: "number", min: 0, max: 140, type: "int", step: 1 },
-  NUET: { label: "NUET", labels: { eng: "NUET", rus: "NUET" }, input_mode: "number", min: 0, max: 240, type: "int", step: 1 },
-  AP_Total: { label: "AP Total", labels: { eng: "AP Total", rus: "AP (общий балл)" }, input_mode: "number", min: 0, max: 25, type: "int", step: 1 },
-  IB_Diploma: { label: "IB Diploma", labels: { eng: "IB Diploma", rus: "Диплом IB" }, input_mode: "number", min: 24, max: 45, type: "int", step: 1 },
-  A_LEVEL_CERT: {
-    label: "A-Level",
-    labels: { eng: "A-Level", rus: "Оценки A-Level" },
-    input_mode: "grade_combo",
-    min: 0,
-    max: 18,
-    type: "int",
-    step: 1,
-    grade_scheme: { subject_count_min: 3, subject_count_max: 4, best_of: 3, grades: ["A*", "A", "B", "C", "D", "E", "U"] },
-  },
-  HKDSE_LEVEL: {
-    label: "HKDSE Level",
-    labels: { eng: "HKDSE Level", rus: "Уровень HKDSE" },
-    input_mode: "band_select",
-    min: 1,
-    max: 7,
-    type: "int",
-    step: 1,
-    level_scheme: {
-      bands: [
-        { value: 1, short_label: "1" },
-        { value: 2, short_label: "2" },
-        { value: 3, short_label: "3" },
-        { value: 4, short_label: "4" },
-        { value: 5, short_label: "5" },
-        { value: 6, short_label: "5*" },
-        { value: 7, short_label: "5**" },
-      ],
-    },
-  },
-  HKDSE_WEIGHTED_TOTAL: {
-    label: "HKDSE Weighted Total (CUHK JUPAS)",
-    labels: { eng: "HKDSE Weighted Total (CUHK JUPAS)", rus: "Взвешенный суммарный балл HKDSE (CUHK JUPAS)" },
-    input_mode: "number",
-    min: 0,
-    max: 47.25,
-    type: "float",
-    step: 0.01,
-  },
-  EGE: { label: "EGE", labels: { eng: "EGE", rus: "ЕГЭ" }, input_mode: "number", min: 0, max: 100, type: "int", step: 1 },
-  SWISS_MATURITY_CERT: { label: "Swiss Maturity Certificate", labels: { eng: "Swiss Maturity Certificate", rus: "Швейцарский аттестат зрелости" }, input_mode: "flag", min: 0, max: 1, type: "bool", step: 1 },
-  GERMAN_ABITUR_CERT: { label: "German Abitur Certificate", labels: { eng: "German Abitur Certificate", rus: "Немецкий аттестат Abitur" }, input_mode: "flag", min: 0, max: 1, type: "bool", step: 1 },
-  OSSD_CERT: { label: "OSSD (Ontario Secondary School Diploma)", labels: { eng: "OSSD (Ontario Secondary School Diploma)", rus: "OSSD (диплом о среднем образовании Онтарио)" }, input_mode: "flag", min: 0, max: 1, type: "bool", step: 1 },
-};
-
-/** @type {Record<string, string[]>} */
-const EXAM_KEY_ALIASES = {
-  NUET: ["NUET_TOTAL", "NUETTOTAL"],
-  NUET_TOTAL: ["NUET", "NUETTOTAL"],
-  NUETTOTAL: ["NUET", "NUET_TOTAL"],
-  TOEFL: ["TOEFL_IBT", "TOEFL_IBT_0_120", "TOEFL_IBT_1_6"],
-  TOEFL_IBT: ["TOEFL", "TOEFL_IBT_0_120", "TOEFL_IBT_1_6"],
-  WEIGHTED_TOTAL: ["HKDSE_WEIGHTED_TOTAL"],
-  HKDSE_WEIGHTED_TOTAL: ["WEIGHTED_TOTAL"],
-};
-
-/** @type {Record<UiLocaleCode, ExamValueWordPack>} */
-const EXAM_VALUE_LABELS = {
-  eng: { added: "Added", required: "Required", level: "Level", total: "Total", points: ["pt", "pts"] },
-  rus: { added: "Добавлено", required: "Требуется", level: "Уровень", total: "Общий балл", points: ["балл", "балла", "баллов"] },
-  kaz: { added: "Қосылды", required: "Міндетті", level: "Деңгей", total: "Жалпы ұпай", points: ["ұпай", "ұпай"] },
-};
-
-/** @type {Record<string, string>} */
-const EXAM_LABEL_OVERRIDES = {
-  SAT: "SAT Total",
-  SAT_MATH: "SAT Math",
-  SAT_EBRW: "SAT EBRW",
-  ACT: "ACT",
-  GPA: "GPA",
-  UNT: "UNT (ЕНТ)",
-  NUET_Total: "NUET",
-  NUET: "NUET",
-  NUET_TOTAL: "NUET",
-  AP_Total: "AP Total",
-  AP_CALCULUS_AB: "AP Calculus AB",
-  AP_CALCULUS_BC: "AP Calculus BC",
-  AP_COMPUTER_SCIENCE_A: "AP Computer Science A",
-  AP_PHYSICS_C_MECHANICS: "AP Physics C: Mechanics",
-  AP_PHYSICS_C_ELECTRICITY_MAGNETISM: "AP Physics C: Electricity and Magnetism",
-  AP_CHEMISTRY: "AP Chemistry",
-  AP_BIOLOGY: "AP Biology",
-  IB_Diploma: "IB Total",
-  IB_MATHEMATICS_HL: "IB Mathematics HL",
-  IB_PHYSICS_HL: "IB Physics HL",
-  IB_CHEMISTRY_HL: "IB Chemistry HL",
-  IB_BIOLOGY_HL: "IB Biology HL",
-  IB_COMPUTER_SCIENCE_HL: "IB Computer Science HL",
-  A_LEVEL_CERT: "A-Level Total",
-  A_LEVEL_MATHEMATICS: "A-Level Mathematics",
-  A_LEVEL_FURTHER_MATHEMATICS: "A-Level Further Mathematics",
-  A_LEVEL_PHYSICS: "A-Level Physics",
-  A_LEVEL_CHEMISTRY: "A-Level Chemistry",
-  A_LEVEL_BIOLOGY: "A-Level Biology",
-  A_LEVEL_COMPUTER_SCIENCE: "A-Level Computer Science",
-  HKDSE_WEIGHTED_TOTAL: "HKDSE Weighted Total (CUHK JUPAS)",
-  IELTS: "IELTS Academic",
-  TOEFL_iBT_0_120: "TOEFL iBT (0-120)",
-  TOEFL_iBT_1_6: "TOEFL iBT (1-6)",
-  DET: "Duolingo English Test (DET)",
-  PTE: "PTE Academic",
-  Cambridge_C1_Advanced: "Cambridge C1 Advanced",
-  Cambridge_C2_Proficiency: "Cambridge C2 Proficiency",
-  TestDaF_TDN: "TestDaF (TDN)",
-  DSH_Level: "DSH Level",
-  DELF_DALF_Level: "DELF/DALF Level",
-  TCF_Total: "TCF Total",
-  NT2_Programme_II: "NT2 Programme II",
-  HSK_Level: "HSK Level",
-  JLPT_Level: "JLPT Level",
-  TOPIK_Level: "TOPIK Level",
-};
-
-/** @type {Record<UiLocaleCode, Record<string, string>>} */
-const EXAM_LABELS_I18N = {
-  eng: {
-    SAT: "SAT",
-    ACT: "ACT",
-    GPA: "GPA",
-    UNT: "UNT (Kazakhstan)",
-    NUET: "NUET",
-    NUETTOTAL: "NUET",
-    APTOTAL: "AP",
-    IBDIPLOMA: "IB Diploma",
-    ALEVELCERT: "A-Level",
-    HKDSELEVEL: "HKDSE",
-    HKDSEWEIGHTEDTOTAL: "HKDSE Weighted Total (CUHK JUPAS)",
-    SWISSMATURITYCERT: "Swiss Maturity Certificate",
-    GERMANABITURCERT: "German Abitur Certificate",
-    OSSDCERT: "OSSD (Ontario Secondary School Diploma)",
-    IELTS: "IELTS Academic",
-    TOEFLIBT0120: "TOEFL iBT Total (0-120, legacy)",
-    TOEFLIBT16: "TOEFL iBT Band (1-6, since Jan 21, 2026)",
-    DET: "Duolingo English Test (DET)",
-    PTE: "PTE Academic",
-    CAMBRIDGEC1ADVANCED: "Cambridge C1 Advanced",
-    TESTDAFTDN: "TestDaF (TDN level)",
-    DSHLEVEL: "DSH level",
-    DELFDALFLEVEL: "DELF/DALF level",
-    TCFTOTAL: "TCF total score",
-    NT2PROGRAMMEII: "NT2 Programme II",
-    HSKLEVEL: "HSK level",
-    JLPTLEVEL: "JLPT level",
-    TOPIKLEVEL: "TOPIK level",
-  },
-  rus: {
-    SAT: "SAT",
-    SATMATH: "SAT: математика",
-    SATEBRW: "SAT: чтение и письмо",
-    ACT: "ACT",
-    GPA: "GPA",
-    UNT: "ЕНТ",
-    NUET: "NUET",
-    NUETTOTAL: "NUET",
-    APTOTAL: "AP",
-    IBDIPLOMA: "Диплом IB",
-    ALEVELCERT: "A-Level",
-    HKDSELEVEL: "HKDSE",
-    HKDSEWEIGHTEDTOTAL: "Взвешенный суммарный балл HKDSE (CUHK JUPAS)",
-    SWISSMATURITYCERT: "Швейцарский аттестат зрелости",
-    GERMANABITURCERT: "Немецкий аттестат Abitur",
-    OSSDCERT: "OSSD (диплом о среднем образовании Онтарио)",
-    IELTS: "IELTS Academic",
-    TOEFLIBT0120: "TOEFL iBT общий балл (0-120, старая шкала)",
-    TOEFLIBT16: "TOEFL iBT (шкала 1-6, с 21 янв. 2026)",
-    DET: "Duolingo English Test (DET)",
-    PTE: "PTE Academic",
-    CAMBRIDGEC1ADVANCED: "Cambridge C1 Advanced",
-    TESTDAFTDN: "TestDaF (уровень TDN)",
-    DSHLEVEL: "Уровень DSH",
-    DELFDALFLEVEL: "Уровень DELF/DALF",
-    TCFTOTAL: "Общий балл TCF",
-    NT2PROGRAMMEII: "NT2 Programme II",
-    HSKLEVEL: "Уровень HSK",
-    JLPTLEVEL: "Уровень JLPT",
-    TOPIKLEVEL: "Уровень TOPIK",
-    APCALCULUSAB: "AP: математический анализ AB",
-    APCALCULUSBC: "AP: математический анализ BC",
-    APCOMPUTERSCIENCEA: "AP: информатика A",
-    APPHYSICSCMECHANICS: "AP: физика C — механика",
-    APPHYSICSCELECTRICITYMAGNETISM: "AP: физика C — электричество и магнетизм",
-    APCHEMISTRY: "AP: химия",
-    APBIOLOGY: "AP: биология",
-    IBMATHEMATICSHL: "IB: математика HL",
-    IBPHYSICSHL: "IB: физика HL",
-    IBCHEMISTRYHL: "IB: химия HL",
-    IBBIOLOGYHL: "IB: биология HL",
-    IBCOMPUTERSCIENCEHL: "IB: информатика HL",
-    ALEVELMATHEMATICS: "A-Level: математика",
-    ALEVELFURTHERMATHEMATICS: "A-Level: углубленная математика",
-    ALEVELPHYSICS: "A-Level: физика",
-    ALEVELCHEMISTRY: "A-Level: химия",
-    ALEVELBIOLOGY: "A-Level: биология",
-    ALEVELCOMPUTERSCIENCE: "A-Level: информатика",
-    HKDSECHINESELANGUAGE: "HKDSE: китайский язык",
-    HKDSEENGLISHLANGUAGE: "HKDSE: английский язык",
-    HKDSEMATHEMATICS: "HKDSE: математика",
-    HKDSEELECTIVE1: "HKDSE: выборочный предмет 1",
-    HKDSEELECTIVE2ORM1M2OTHERLANGUAGE: "HKDSE: выборочный предмет 2 / M1 / M2 / другой язык",
-    HKDSEM1: "HKDSE: расширенная математика M1",
-    HKDSEM2: "HKDSE: расширенная математика M2",
-    HKDSEPHYSICS: "HKDSE: физика",
-    HKDSECHEMISTRY: "HKDSE: химия",
-    HKDSEBIOLOGY: "HKDSE: биология",
-    HKDSEICT: "HKDSE: информационно-коммуникационные технологии",
-    HKDSECITIZENSHIPANDSOCIALDEVELOPMENT: "HKDSE: граждановедение и социальное развитие",
-    IELTSLISTENING: "IELTS: аудирование",
-    IELTSREADING: "IELTS: чтение",
-    IELTSWRITING: "IELTS: письмо",
-    IELTSSPEAKING: "IELTS: говорение",
-    TOEFLIBT0120READING: "TOEFL iBT: чтение",
-    TOEFLIBT0120LISTENING: "TOEFL iBT: аудирование",
-    TOEFLIBT0120SPEAKING: "TOEFL iBT: говорение",
-    TOEFLIBT0120WRITING: "TOEFL iBT: письмо",
-  },
-  kaz: {
-    SAT: "SAT",
-    SATMATH: "SAT: математика",
-    SATEBRW: "SAT: оқу және жазу",
-    ACT: "ACT",
-    GPA: "GPA",
-    UNT: "ҰБТ",
-    NUET: "NUET",
-    NUETTOTAL: "NUET",
-    APTOTAL: "AP",
-    IBDIPLOMA: "IB дипломы",
-    ALEVELCERT: "A-Level",
-    HKDSELEVEL: "HKDSE",
-    HKDSEWEIGHTEDTOTAL: "HKDSE жиынтық ұпайы (CUHK JUPAS)",
-    SWISSMATURITYCERT: "Швейцарияның орта білім туралы куәлігі",
-    GERMANABITURCERT: "Германияның Abitur аттестаты",
-    OSSDCERT: "OSSD (Онтарионың орта білім туралы дипломы)",
-    IELTS: "IELTS Academic",
-    TOEFLIBT0120: "TOEFL iBT жалпы ұпайы (0–120, ескі шкала)",
-    TOEFLIBT16: "TOEFL iBT ұпайы (1–6, 2026 жылғы 21 қаңтардан бастап)",
-    DET: "Duolingo English Test (DET)",
-    PTE: "PTE Academic",
-    CAMBRIDGEC1ADVANCED: "Cambridge C1 Advanced",
-    TESTDAFTDN: "TestDaF (TDN деңгейі)",
-    DSHLEVEL: "DSH деңгейі",
-    DELFDALFLEVEL: "DELF/DALF деңгейі",
-    TCFTOTAL: "TCF жалпы ұпайы",
-    NT2PROGRAMMEII: "NT2 Programme II",
-    HSKLEVEL: "HSK деңгейі",
-    JLPTLEVEL: "JLPT деңгейі",
-    TOPIKLEVEL: "TOPIK деңгейі",
-    APCALCULUSAB: "AP: математикалық анализ AB",
-    APCALCULUSBC: "AP: математикалық анализ BC",
-    APCOMPUTERSCIENCEA: "AP: информатика A",
-    APPHYSICSCMECHANICS: "AP: физика C — механика",
-    APPHYSICSCELECTRICITYMAGNETISM: "AP: физика C — электр және магнетизм",
-    APCHEMISTRY: "AP: химия",
-    APBIOLOGY: "AP: биология",
-    IBMATHEMATICSHL: "IB: математика HL",
-    IBPHYSICSHL: "IB: физика HL",
-    IBCHEMISTRYHL: "IB: химия HL",
-    IBBIOLOGYHL: "IB: биология",
-    IBCOMPUTERSCIENCEHL: "IB: информатика HL",
-    ALEVELMATHEMATICS: "A-Level: математика",
-    ALEVELFURTHERMATHEMATICS: "A-Level: тереңдетілген математика",
-    ALEVELPHYSICS: "A-Level: физика",
-    ALEVELCHEMISTRY: "A-Level: химия",
-    ALEVELBIOLOGY: "A-Level: биология",
-    ALEVELCOMPUTERSCIENCE: "A-Level: информатика",
-    HKDSECHINESELANGUAGE: "HKDSE: қытай тілі",
-    HKDSEENGLISHLANGUAGE: "HKDSE: ағылшын тілі",
-    HKDSEMATHEMATICS: "HKDSE: математика",
-    HKDSEELECTIVE1: "HKDSE: таңдау пәні 1",
-    HKDSEELECTIVE2ORM1M2OTHERLANGUAGE: "HKDSE: таңдау пәні 2 / M1 / M2 / басқа тіл",
-    HKDSEM1: "HKDSE: кеңейтілген математика M1",
-    HKDSEM2: "HKDSE: кеңейтілген математика M2",
-    HKDSEPHYSICS: "HKDSE: физика",
-    HKDSECHEMISTRY: "HKDSE: химия",
-    HKDSEBIOLOGY: "HKDSE: биология",
-    HKDSEICT: "HKDSE: ақпараттық-коммуникациялық технологиялар",
-    HKDSECITIZENSHIPANDSOCIALDEVELOPMENT: "HKDSE: азаматтық және әлеуметтік даму",
-    IELTSLISTENING: "IELTS: тыңдалым",
-    IELTSREADING: "IELTS: оқылым",
-    IELTSWRITING: "IELTS: жазылым",
-    IELTSSPEAKING: "IELTS: айтылым",
-    TOEFLIBT0120READING: "TOEFL iBT: оқылым",
-    TOEFLIBT0120LISTENING: "TOEFL iBT: тыңдалым",
-    TOEFLIBT0120SPEAKING: "TOEFL iBT: айтылым",
-    TOEFLIBT0120WRITING: "TOEFL iBT: жазылым",
-  },
-};
 
 export const MAJOR_OPTIONS = [
   "Computer Science",
@@ -492,10 +195,11 @@ async function fetchJsonWithConfigCache(key, url, staticName = "") {
 }
 
 /**
+ * Exam id reduced to uppercase letters and digits, so "TOEFL_iBT" and "toefl ibt" compare equal.
  * @param {unknown} value
  * @returns {string}
  */
-function canonicalExamKey(value) {
+export function canonicalExamKey(value) {
   return String(value || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
 }
 
@@ -508,6 +212,17 @@ function examConfigLocale(value = "") {
 }
 
 /**
+ * The loaded config key for an uppercase exam id, matched exactly first and then by canonical form.
+ * @param {string} id
+ * @returns {string}
+ */
+function findExamConfigKey(id) {
+  if (EXAM_CONFIG[id]) return id;
+  const canon = canonicalExamKey(id);
+  return Object.keys(EXAM_CONFIG).find((key) => canonicalExamKey(key) === canon) || "";
+}
+
+/**
  * @param {unknown} examId
  * @returns {string}
  */
@@ -515,21 +230,10 @@ export function canonicalizeExamId(examId) {
   const raw = String(examId || "").trim().toUpperCase();
   if (!raw) return "";
 
-  if (EXAM_CONFIG?.[raw]) return raw;
-  const rawCanon = canonicalExamKey(raw);
-  for (const key of Object.keys(EXAM_CONFIG || {})) {
-    if (canonicalExamKey(key) === rawCanon) return key;
+  for (const candidate of [raw, ...(EXAM_KEY_ALIASES[raw] || [])]) {
+    const key = findExamConfigKey(candidate);
+    if (key) return key;
   }
-
-  for (const aliasValue of EXAM_KEY_ALIASES[raw] || []) {
-    const alias = String(aliasValue || "").trim().toUpperCase();
-    if (EXAM_CONFIG?.[alias]) return alias;
-    const aliasCanon = canonicalExamKey(alias);
-    for (const key of Object.keys(EXAM_CONFIG || {})) {
-      if (canonicalExamKey(key) === aliasCanon) return key;
-    }
-  }
-
   return raw;
 }
 
@@ -541,7 +245,7 @@ export function getExamConfig(examId) {
   const raw = String(examId || "").trim();
   if (!raw) return null;
   const id = canonicalizeExamId(raw);
-  return EXAM_CONFIG?.[id] || EXAM_CONFIG?.[raw] || EXAM_CONFIG?.[raw.toUpperCase()] || null;
+  return EXAM_CONFIG[id] || EXAM_CONFIG[raw] || EXAM_CONFIG[raw.toUpperCase()] || null;
 }
 
 /**
@@ -825,7 +529,7 @@ function getLangExamLabel(examId, langCode = "") {
   const targetId = String(examId || "").trim();
   if (!targetId) return "";
 
-  const groups = LANG_CONFIG?.language_exams;
+  const groups = LANG_CONFIG.language_exams;
   if (!groups || typeof groups !== "object") return "";
   const code = String(langCode || "").trim().toLowerCase();
   if (code && Array.isArray(groups[code])) {

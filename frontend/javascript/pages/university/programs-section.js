@@ -12,13 +12,12 @@ import {
   admissionsDataTypeLabel,
   admissionsFactChips,
   admissionsSignalSummary,
-  formatStudyLevelCounts,
-  localizeDuration,
   renderAdmissionsChipRow,
   renderAdmissionsSourceLink,
-  renderInlineIcon,
-  safeUrl,
-  toFiniteNumber,
+} from "../shared/admissions-stats.js";
+import {
+  formatStudyLevelCounts,
+  localizeDuration,
   trProgramLanguage,
   trProgramName,
   trStudyLevel,
@@ -26,7 +25,9 @@ import {
   trTrackDescription,
   unknownFieldText,
   unknownLabelText,
-} from "../_shared.js";
+} from "../shared/data-labels.js";
+import { renderInlineIcon, toFiniteNumber } from "../shared/ui-format.js";
+import { safeUrl } from "../shared/urls.js";
 import {
   getProgramLevelKeys,
   getProgramLevelsList,

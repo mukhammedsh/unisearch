@@ -3,7 +3,7 @@
 import { t, tFormat } from "../../i18n.js";
 import { escapeHtml, escapeHtmlAttr } from "../../utils.js";
 import { loadStaticSnapshotManifest, staticSnapshotAssetUrl } from "../../utils/static-snapshot.js";
-import { buildApiUrl, safeUrl } from "../_shared.js";
+import { buildApiUrl, safeUrl } from "../shared/urls.js";
 
 let creditsPromise = null;
 

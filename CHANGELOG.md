@@ -2,6 +2,13 @@
 
 All notable changes to UniSearch are documented here.
 
+## 10.11.6 (2026-12-07) - Frontend cleanup
+
+### Maintenance
+
+- Split the largest frontend scripts into focused modules without intended changes to how the site behaves.
+- Remove unused fallbacks and duplicated logic, and tighten file and function size limits for the cleaned scripts.
+
 ## 10.11.5 (2026-12-04) - Settings navigation
 
 ### Added

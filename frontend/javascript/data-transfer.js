@@ -31,7 +31,8 @@ import {
   resetSettingsToDefaults,
   writeSettingsArray,
 } from "./settings.js";
-import { loadProfile, saveProfile, clearProfile, normalizeProfileData, isFutureProfile, calculateProfileCompletion } from "./utils/persistence.js";
+import { loadProfile, saveProfile, clearProfile, calculateProfileCompletion } from "./utils/persistence.js";
+import { normalizeProfileData, isFutureProfile } from "./utils/profile-schema.js";
 import { safeDispatchEvent } from "./utils/runtime.js";
 import { safeLocalStorage } from "./utils/safe-storage.js";
 import { applyTheme, getThemePreference, normalizeThemePreference } from "./utils/theme.js";

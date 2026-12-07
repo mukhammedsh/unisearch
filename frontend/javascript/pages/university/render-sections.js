@@ -10,20 +10,16 @@ import {
   renderTrackFundingBadge,
 } from "../../university-detail-helpers.js";
 import { translateWord } from "../../university-translations.js";
+import { trProgramName, trTrackDescription, trTrackLabel, unknownFieldText } from "../shared/data-labels.js";
 import {
   costBreakdownCoverageNote,
   modeAwareAnnualCost,
   modeAwareBreakdown,
   moneyOrUnknown,
   originalPriceDisclosure,
-  renderInlineIcon,
-  renderScholarshipLine,
-  trProgramName,
-  trTrackDescription,
-  trTrackLabel,
   translateCostBreakdownLabel,
-  unknownFieldText,
-} from "../_shared.js";
+} from "../shared/finance.js";
+import { renderInlineIcon, renderScholarshipLine } from "../shared/ui-format.js";
 import {
   GENERAL_PROGRAM_KEY,
   categoryMatchesStudyLevel,

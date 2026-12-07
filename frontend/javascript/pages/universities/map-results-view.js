@@ -6,15 +6,12 @@ import { routeUniversityDetail } from "../../routes.js";
 import { shouldConsumeCardTooltipClick } from "../../tooltip.js";
 import { rememberUniversitySeed } from "../university/seed-preview.js";
 import { hashCardMarkup } from "./catalog-list-view.js";
-import { getCachedUniversityDetailSync } from "../shared/cache.js";
 import {
+  getCachedUniversityDetailSync,
   fetchUniversityDetailCached,
   rememberRecentUniversity,
-  textOrUnknown,
-  trCity,
-  trCountry,
-  trUniversityName,
-} from "../_shared.js";
+} from "../shared/cache.js";
+import { textOrUnknown, trCity, trCountry, trUniversityName } from "../shared/data-labels.js";
 
 /**
  * Maps each university ID in the results panel to its zero-based display index.

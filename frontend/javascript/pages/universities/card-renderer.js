@@ -16,16 +16,9 @@ import { badgeClass } from "../../components/badge.js";
 import { getCurrentLanguage, t, tFormat, tPlural } from "../../i18n.js";
 import { convert, formatMoney, getPreferredCurrency } from "../../currency.js";
 import { routeUniversityDetail } from "../../routes.js";
-import {
-  renderInlineIcon,
-  renderLocationMarkup,
-  textOrUnknown,
-  toFiniteNumber,
-  trCity,
-  trCountry,
-  trUniversityName,
-  uniThumbnailSrc,
-} from "../_shared.js";
+import { textOrUnknown, trCity, trCountry, trUniversityName } from "../shared/data-labels.js";
+import { renderInlineIcon, renderLocationMarkup, toFiniteNumber } from "../shared/ui-format.js";
+import { uniThumbnailSrc } from "../shared/urls.js";
 import { translateWord } from "../../university-translations.js";
 import {
   buildRankSourceTooltip,

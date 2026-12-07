@@ -13,12 +13,8 @@ import {
     clampPercent,
     countActiveFilters,
 } from "./query-state.js";
-import {
-    normalizeSortMode,
-    trCity,
-    trCountry,
-    trState,
-} from "../_shared.js";
+import { normalizeSortMode } from "../shared/catalog-preferences.js";
+import { trCity, trCountry, trState } from "../shared/data-labels.js";
 
 const TRADEOFF_STRENGTH_FALLBACKS = {
     slight: "slight",

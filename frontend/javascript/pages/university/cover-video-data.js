@@ -2,7 +2,7 @@
 /* cover-video-data.js - Loading, normalization, language fallback, and YouTube URL helpers */
 
 import { loadStaticSnapshotManifest, staticSnapshotAssetUrl } from "../../utils/static-snapshot.js";
-import { buildApiUrl } from "../_shared.js";
+import { buildApiUrl } from "../shared/urls.js";
 import { setLoadedUniversityVideosMap } from "./cover-video-storage.js";
 
 /**

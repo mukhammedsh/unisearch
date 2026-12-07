@@ -29,7 +29,7 @@ test("MIT's reviewed program formats do not describe the university as an evenin
 
 test("the campus area is stated in hectares with an everyday comparison and its source", async () => {
   const i18n = await import("../../frontend/javascript/i18n.js");
-  const { campusAreaFact } = await import("../../frontend/javascript/pages/_shared.js");
+  const { campusAreaFact } = await import("../../frontend/javascript/pages/shared/ui-format.js");
   await initTestI18n(i18n, { languages: ["eng"], namespaces: ["common", "university"] });
   i18n.setLanguage("eng", { persist: false, emit: false });
   assert.equal(campusAreaFact({ size: "medium" }), null);

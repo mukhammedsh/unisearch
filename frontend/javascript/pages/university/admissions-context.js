@@ -1,4 +1,4 @@
-import { safeUrl } from "../_shared.js";
+import { safeUrl } from "../shared/urls.js";
 import { normalizeProgramFilterLevel } from "./program-filters.js";
 
 export const ADMISSIONS_TARGETS = {

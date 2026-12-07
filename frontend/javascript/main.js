@@ -1,35 +1,34 @@
-import { addFooterProductLinks, loadGlobalLayout, renderErrorScreen } from "./components.js";
-import { wakeBackend } from "./components/backend-wake.js";
-import { syncBottomNav } from "./components/bottom-nav.js";
+import { loadGlobalLayout, renderErrorScreen } from "./components.js";
 import { classifyError, initNetworkStatusMonitor } from "./components/network-status.js";
 import { isSettingsHistoryNavigation } from "./components/settings-navigation.js";
-import { API_BASE, aiName, bindImageFallbacks, initTheme, ensureExamConfig, ensureLanguageConfig, ensureCityDatabase, initGlobalApiLoadingIndicator, frontendStaticAsset, prefersReducedMotion } from "./utils.js";
-import { applyTranslations, ensureNamespaces, getCurrentLanguage, initI18n, namespacesForPage } from "./i18n.js";
+import { API_BASE, bindImageFallbacks, initTheme, initGlobalApiLoadingIndicator, frontendStaticAsset, prefersReducedMotion } from "./utils.js";
+import { applyTranslations, ensureNamespaces, initI18n, namespacesForPage } from "./i18n.js";
 import { hydrateHeroIcons } from "./icons.js";
-import { initUniversityTranslations } from "./university-translations.js";
-import { applyRouteLinks, extractUniversityIdFromLocation, isAboutPath, isComparePath, isGuidePath, isPrivacyPath, isProfilePath, isTermsPath, isUniversitiesListPath, isUniversityDetailPath, routeGuide } from "./routes.js";
+import { extractUniversityIdFromLocation, isProfilePath, isUniversitiesListPath, isUniversityDetailPath, routeGuide } from "./routes.js";
 import {
   focusRouteDestination,
   getActiveMain,
-  primeRouteLoadingUi,
   replaceRouteDom,
   syncDocumentBase,
   syncDocumentHeadFromRoute,
 } from "./components/app-router-dom.js";
+import { collectRouteDisposers, getRequestedRouteModule, loadRouteModule } from "./route-modules.js";
+import { fetchRouteHtml, prefetchRoute, shouldPrefetchLink } from "./route-prefetch.js";
+import {
+  applyAINameConfig,
+  currentRouteContext,
+  hydrateRouteShell,
+  initializeCurrentRoute,
+  initRoutePage,
+  isAppRouteUrl,
+  isFrontendRootPath,
+  routePageFromPath,
+  syncBodyPageFromRoute,
+  syncRouteChrome,
+} from "./route-shell.js";
 import { safeParseUrl } from "./utils/runtime.js";
 import { safeSessionStorage } from "./utils/safe-storage.js";
-import {
-  hasStaticReviewedAdmissions,
-  hasStaticSnapshotAssets,
-  isStaticSnapshotReady,
-  loadStaticAdmissionsTranslations,
-  loadStaticSnapshotManifest,
-  loadStaticStudyOptions,
-  loadStaticUniversityDetail,
-} from "./utils/static-snapshot.js";
-import { ensureAdmissionsMembership } from "./utils/admissions-membership.js";
 import { startRatesLoading } from "./currency.js";
-import { initGlobalNavbarSearch, hideGlobalSearchSuggestions, syncMobileSearchOverlay } from "./components/navbar-search.js";
 import { bindInfoTooltips } from "./tooltip.js";
 import {
   captureCatalogReturnSnapshot,
@@ -48,52 +47,25 @@ import {
   evictParkedCatalog,
   getParkedCatalogReturnHref,
   hasMatchingParkedCatalog,
-  isNodeInParkedCatalog,
   parkCurrentCatalog,
   resumeParkedCatalog,
 } from "./components/catalog-keep-alive.js";
 import { hasInstantUniversityDetail } from "./pages/shared/cache.js";
 
 const PROFILE_RETURN_URL_KEY = "unisearch_profile_return_url";
-
-const BACKEND_WAKE_PING_KEY = "unisearch_backend_wake_ping_ts";
-const BACKEND_WAKE_PING_INTERVAL_MS = 4 * 60_000;
 const GUIDE_SECTION_HASH_RE = /^#guide-[a-z0-9-]+$/i;
 
-const routeModuleLoaders = {
-  universities: () => import("./pages/universities.js"),
-  compare: () => import("./pages/compare.js"),
-  university: () => import("./pages/university.js"),
-  guide: () => import("./pages/guide.js"),
-  privacy: () => import("./pages/legal.js"),
-  terms: () => import("./pages/legal.js"),
-  profile: () => import("./pages/profile.js"),
-};
-const ROUTE_DISPOSERS = {
-  universities: "disposeUniversitiesPage",
-  compare: "disposeComparePage",
-  university: "disposeUniversityPage",
-  guide: "disposeGuidePage",
-  privacy: "disposeLegalPage",
-  terms: "disposeLegalPage",
-  profile: "disposeProfilePage",
-};
 bindInfoTooltips();
-const routeModulePromises = new Map();
 /** @type {Map<number, { scrollY: number, mapState: ReturnType<NonNullable<ReturnType<typeof getCatalogMapTransitionBridge>>["captureViewState"]> }>} */
 const historyEntryViewStates = new Map();
 let lastLoadedAppRouteUrl = "";
 let activeAppRouteHistoryIndex = 0;
 let catalogBackHistoryIndex = null;
 let appRouteNavigationSequence = 0;
-let coverVideosWarmed = false;
-
-function warmUniversityCoverVideos() {
-  if (coverVideosWarmed) return;
-  coverVideosWarmed = true;
-  import("./pages/university/cover-video-data.js")
-    .then((mod) => mod.loadUniversityVideos())
-    .catch(() => { coverVideosWarmed = false; });
+/** @returns {Record<string, any> | null} */
+function readHistoryState() {
+  const { state } = window.history;
+  return state && typeof state === "object" ? state : null;
 }
 
 function captureCurrentHistoryViewState() {
@@ -107,7 +79,7 @@ function readTargetHistoryViewState(targetIndex) {
   if (Number.isInteger(targetIndex) && historyEntryViewStates.has(targetIndex)) {
     return historyEntryViewStates.get(targetIndex) || null;
   }
-  const state = window.history.state && typeof window.history.state === "object" ? window.history.state : null;
+  const state = readHistoryState();
   if (!state) return null;
   const scrollY = typeof state.appRouteScrollY === "number" && Number.isFinite(state.appRouteScrollY)
     ? Math.max(0, Math.round(state.appRouteScrollY))
@@ -117,50 +89,6 @@ function readTargetHistoryViewState(targetIndex) {
     : null;
   if (scrollY === null && !mapState) return null;
   return { scrollY, mapState };
-}
-
-function loadRouteModule(routeName) {
-  const key = String(routeName || "").trim().toLowerCase();
-  const loader = routeModuleLoaders[key];
-  if (!loader) return Promise.resolve(null);
-  if (!routeModulePromises.has(key)) {
-    routeModulePromises.set(key, loader());
-  }
-  return routeModulePromises.get(key);
-}
-
-/**
- * Collects page-level disposers for the routes being left before SPA DOM replacement.
- * @param {{ currentPage: string, currentPathPage: string, leavingUniversitiesPage: boolean }} params
- * @returns {Promise<Array<() => void>>}
- */
-async function collectRouteDisposers({ currentPage, currentPathPage, leavingUniversitiesPage }) {
-  const routeKeys = new Set();
-  if (leavingUniversitiesPage) routeKeys.add("universities");
-
-  for (const candidate of [currentPage, currentPathPage]) {
-    if (!candidate || candidate === "universities") continue;
-    if (Object.hasOwn(ROUTE_DISPOSERS, candidate)) routeKeys.add(candidate);
-  }
-  if (document.getElementById("profileModal")?.classList.contains("is-open")) {
-    routeKeys.add("profile");
-  }
-
-  const disposers = [];
-  const seenFns = new Set();
-  for (const key of routeKeys) {
-    const modulePromise = routeModulePromises.get(key);
-    if (!modulePromise) continue;
-    // Sequential lookup over at most 2 active route modules keeps disposal order deterministic.
-    // oxlint-disable-next-line no-await-in-loop
-    const module = await modulePromise;
-    const disposeFn = module?.[ROUTE_DISPOSERS[key]];
-    if (typeof disposeFn === "function" && !seenFns.has(disposeFn)) {
-      seenFns.add(disposeFn);
-      disposers.push(() => disposeFn());
-    }
-  }
-  return disposers;
 }
 
 /**
@@ -195,351 +123,14 @@ async function registerServiceWorker() {
   }
 }
 
-function applyAINameConfig(root = document) {
-  const scope = root && typeof root.querySelectorAll === "function" ? root : document;
-  const tokens = {
-    fit: aiName("fit"),
-    chance: aiName("chance"),
-  };
-
-  const replace = (template) =>
-    String(template || "")
-      .replaceAll("{fit}", tokens.fit)
-      .replaceAll("{chance}", tokens.chance);
-
-  scope.querySelectorAll("[data-ai-template]").forEach((el) => {
-    el.textContent = replace(el.getAttribute("data-ai-template"));
-  });
-
-  scope.querySelectorAll("[data-ai-name]").forEach((el) => {
-    const key = String(el.getAttribute("data-ai-name") || "").trim().toLowerCase();
-    if (tokens[key]) el.textContent = tokens[key];
-  });
-}
-
-function maybeWakeBackend({ silent = false } = {}) {
-  const now = Date.now();
-  const last = Number(safeSessionStorage.get(BACKEND_WAKE_PING_KEY, "0") || 0);
-  if (Number.isFinite(last) && (now - last) < BACKEND_WAKE_PING_INTERVAL_MS) return;
-  safeSessionStorage.set(BACKEND_WAKE_PING_KEY, String(now));
-  wakeBackend({ silent }).catch((error) => console.warn("Backend wake-up failed:", error));
-}
-
-function isFrontendRootPath(pathname) {
-  return /^\/frontend\/?$/i.test(String(pathname || "").trim());
-}
-
-function routePageFromPath(pathname) {
-  if (isFrontendRootPath(pathname) || isUniversitiesListPath(pathname)) return "universities";
-  if (isComparePath(pathname)) return "compare";
-  if (isUniversityDetailPath(pathname)) return "university";
-  if (isGuidePath(pathname)) return "guide";
-  if (isAboutPath(pathname)) return "about";
-  if (isPrivacyPath(pathname)) return "privacy";
-  if (isTermsPath(pathname)) return "terms";
-  if (isProfilePath(pathname)) return "profile";
-  return "";
-}
-
-function isAppRouteUrl(url) {
-  if (!(url instanceof URL)) return false;
-  if (url.origin !== window.location.origin) return false;
-  return Boolean(routePageFromPath(url.pathname));
-}
-
-function currentRouteContext(path = window.location.pathname) {
-  const pageFromPath = routePageFromPath(path);
-  const page = String(document.body.dataset.page || pageFromPath || "home").trim().toLowerCase();
-  const normalizedPage = page === "university" ? "university" : (pageFromPath || page || "home");
-  const activeMain = getActiveMain();
-  const isCompare = Boolean(isComparePath(path) || (activeMain?.querySelector("#compareResultsPane") && (normalizedPage === "compare" || document.body.dataset.page === "compare")));
-  return {
-    path,
-    page: normalizedPage,
-    navPage: normalizedPage === "university" ? "universities" : (normalizedPage === "compare" ? "universities" : normalizedPage),
-    isUniversitiesPage: Boolean(!isCompare && (isUniversitiesListPath(path) || activeMain?.querySelector("#universitiesList"))),
-    isComparePage: isCompare,
-    isUniversityPage: Boolean(isUniversityDetailPath(path) || activeMain?.querySelector("#detailCard")),
-    isGuidePage: Boolean(isGuidePath(path) || document.getElementById("guidePage")),
-    isPrivacyPage: Boolean(normalizedPage === "privacy" || isPrivacyPath(path) || document.getElementById("legalPage") && document.body.dataset.page === "privacy"),
-    isTermsPage: Boolean(normalizedPage === "terms" || isTermsPath(path) || document.getElementById("legalPage") && document.body.dataset.page === "terms"),
-    isProfilePage: Boolean(normalizedPage === "profile" || isProfilePath(path) || (document.getElementById("profilePage") && document.body.dataset.page === "profile")),
-  };
-}
-
-function syncBodyPageFromRoute() {
-  const page = routePageFromPath(window.location.pathname);
-  if (page) document.body.dataset.page = page;
-}
-
-function syncNavbarSearchVisibility(ctx) {
-  const navbar = document.querySelector(".navbar");
-  const search = document.getElementById("universitySearch");
-  if (navbar) navbar.classList.add("has-university-search");
-  if (search) search.hidden = false;
-  if (!ctx.isComparePage) {
-    initGlobalNavbarSearch();
-  } else {
-    hideGlobalSearchSuggestions();
-    syncMobileSearchOverlay();
-  }
-}
-
-/**
- * Resolves the keyboard skip-link destination inside the active `<main>`.
- * Prefers a visible `[data-skip-target]` (such as the Guide article column)
- * so keyboard users bypass page-level sidebars, falling back to `<main>` when
- * that target is hidden (for example in the mobile Guide hub view).
- * @param {HTMLElement | null} main
- * @returns {HTMLElement | null}
- */
-function resolveSkipLinkTarget(main) {
-  if (!main) return null;
-  const preferred = main.querySelector("[data-skip-target]");
-  if (preferred instanceof HTMLElement && preferred.getClientRects().length > 0) {
-    return preferred;
-  }
-  return main;
-}
-
-function syncSkipLinkTarget() {
-  const skipLink = document.querySelector(".skip-link");
-  const main = getActiveMain();
-  if (!skipLink || !main) return;
-
-  const preferred = main.querySelector("[data-skip-target]");
-  if (preferred instanceof HTMLElement) {
-    if (!preferred.id) preferred.id = "skipTarget";
-    preferred.setAttribute("tabindex", "-1");
-  }
-
-  if (!main.id) main.id = "mainContent";
-  main.setAttribute("tabindex", "-1");
-
-  const initialTarget = resolveSkipLinkTarget(main);
-  skipLink.setAttribute("href", `#${initialTarget?.id || main.id}`);
-  if (skipLink.dataset.bound !== "1") {
-    skipLink.dataset.bound = "1";
-    skipLink.addEventListener("click", (event) => {
-      event.preventDefault();
-      const target = resolveSkipLinkTarget(getActiveMain());
-      if (!target) return;
-      if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
-      target.focus({ preventScroll: true });
-      target.scrollIntoView({ block: "start" });
-    });
-  }
-}
-
-function hydrateRouteShell(ctx = currentRouteContext(), options = {}) {
-  syncNavbarSearchVisibility(ctx);
-  syncBottomNav();
-  syncSkipLinkTarget();
-  applyRouteLinks(document);
-  hydrateHeroIcons(document);
-  bindImageFallbacks(document);
-  applyAINameConfig();
-  addFooterProductLinks();
-  applyTranslations(document);
-  primeRouteLoadingUi(ctx, options);
-}
-
-async function initRoutePage(ctx = currentRouteContext(), { skipLoadingSkeleton = false } = {}) {
-  const usesAdmissionsMembership = ctx.isUniversitiesPage || ctx.isUniversityPage || ctx.isComparePage || ctx.isProfilePage;
-  if (usesAdmissionsMembership || ctx.isGuidePage) {
-    await loadStaticSnapshotManifest();
-  }
-  if (ctx.isUniversitiesPage || ctx.isUniversityPage || ctx.isComparePage) {
-    try {
-      await initUniversityTranslations();
-    } catch (e) {
-      console.warn("university translations init failed, using local fallback pack:", e);
-    }
-  }
-
-  if (document.body.dataset.page === "error-404") return;
-
-  if (ctx.isUniversitiesPage || ctx.isComparePage || ctx.isUniversityPage || ctx.isProfilePage || ctx.isGuidePage) {
-    // When the static snapshot serves public browsing, wake the backend quietly in the background
-    // so UniFit and requirements checks are warm without showing a sleep banner over instant catalog pages.
-    maybeWakeBackend({ silent: isStaticSnapshotReady() && !ctx.isProfilePage });
-  }
-
-  if (usesAdmissionsMembership) await ensureAdmissionsMembership();
-
-  if (ctx.isComparePage) {
-    const [module] = await Promise.all([
-      loadRouteModule("compare"),
-      ensureExamConfig(),
-      ensureLanguageConfig(),
-    ]);
-    return module?.initComparePage?.();
-  }
-
-  if (ctx.isUniversitiesPage) {
-    const [module] = await Promise.all([
-      loadRouteModule("universities"),
-      ensureExamConfig(),
-      ensureLanguageConfig(),
-      ensureCityDatabase(),
-    ]);
-    await module?.initUniversitiesPage?.();
-    return;
-  }
-  if (ctx.isUniversityPage) {
-    const [module] = await Promise.all([
-      loadRouteModule("university"),
-      ensureExamConfig(),
-      ensureLanguageConfig(),
-    ]);
-    return module?.initUniversityPage?.({ skipLoadingSkeleton });
-  }
-  if (ctx.isGuidePage) {
-    const [module] = await Promise.all([
-      loadRouteModule("guide"),
-      ensureExamConfig(),
-      ensureLanguageConfig(),
-    ]);
-    return module?.initGuidePage?.();
-  }
-  if (ctx.isPrivacyPage || ctx.isTermsPage) {
-    try {
-      const module = await loadRouteModule(ctx.isPrivacyPage ? "privacy" : "terms");
-      return module?.initLegalPage?.();
-    } catch (e) {
-      console.warn("Legal page interactive module failed to load, keeping static markup:", e);
-      return;
-    }
-  }
-  if (ctx.isProfilePage) {
-    const [module] = await Promise.all([
-      loadRouteModule("profile"),
-      ensureExamConfig(),
-      ensureLanguageConfig(),
-    ]);
-    return module?.initProfilePage?.();
-  }
-  return undefined;
-}
-
-async function initializeCurrentRoute(options = {}) {
-  syncBodyPageFromRoute();
-  const ctx = currentRouteContext();
-  hydrateRouteShell(ctx, options);
-
-  const compareTray = document.getElementById("compareTray");
-  if (compareTray && !ctx.isUniversitiesPage) {
-    compareTray.hidden = true;
-    compareTray.replaceChildren();
-  }
-
-  const mobileFilterToggle = document.getElementById("mobileFilterToggle");
-  if (mobileFilterToggle && !ctx.isUniversitiesPage && !isNodeInParkedCatalog(mobileFilterToggle)) {
-    mobileFilterToggle.hidden = true;
-    mobileFilterToggle.remove();
-  }
-
-  await initRoutePage(ctx, options);
-}
-
 let appRouteNavigationInFlight = null;
-const routeHtmlCache = new Map();
-const preloadedCoverImages = new Set();
-const ROUTE_CACHE_MAX_SIZE = 20;
-const ROUTE_CACHE_TTL_MS = 30000;
-const PRELOADED_COVER_MAX_SIZE = 64;
-
-function getCachedRouteHtml(urlHref) {
-  const entry = routeHtmlCache.get(urlHref);
-  if (!entry) return null;
-  if (Date.now() - entry.savedAt > ROUTE_CACHE_TTL_MS) {
-    routeHtmlCache.delete(urlHref);
-    return null;
-  }
-  return entry.html;
-}
-
-function setCachedRouteHtml(urlHref, html) {
-  if (routeHtmlCache.size >= ROUTE_CACHE_MAX_SIZE) {
-    const oldestKey = routeHtmlCache.keys().next().value;
-    if (oldestKey) routeHtmlCache.delete(oldestKey);
-  }
-  routeHtmlCache.set(urlHref, { html, savedAt: Date.now() });
-}
-
-async function fetchRouteHtml(urlHref, signal) {
-  const cached = getCachedRouteHtml(urlHref);
-  if (cached) return cached;
-  const response = await fetch(urlHref, {
-    credentials: "same-origin",
-    headers: { Accept: "text/html" },
-    signal,
-  });
-  if (!response.ok) throw new Error(`Route load failed: ${response.status}`);
-  const html = await response.text();
-  setCachedRouteHtml(urlHref, html);
-  return html;
-}
-
-export function prefetchRoute(href, { preloadCover = false } = {}) {
-  if (typeof window === "undefined") return;
-  const url = safeParseUrl(href, window.location.href);
-  if (!url || !isAppRouteUrl(url)) return;
-  if (isUniversityDetailPath(url.pathname)) {
-    loadRouteModule("university").catch(() => {});
-    warmUniversityCoverVideos();
-    if (hasStaticSnapshotAssets()) {
-      import("./pages/university/cover-credit.js").then((mod) => mod.loadPhotoCredits()).catch(() => {});
-    }
-    const uniId = extractUniversityIdFromLocation(url);
-    if (uniId && preloadCover && !preloadedCoverImages.has(uniId)) {
-      if (preloadedCoverImages.size >= PRELOADED_COVER_MAX_SIZE) {
-        const oldest = preloadedCoverImages.values().next().value;
-        if (oldest !== undefined) preloadedCoverImages.delete(oldest);
-      }
-      preloadedCoverImages.add(uniId);
-      void import("./pages/_shared.js")
-        .then(({ uniThumbnailSrc }) => {
-          const preloadImg = new Image();
-          preloadImg.decoding = "async";
-          preloadImg.src = uniThumbnailSrc(uniId, { forceFull: true });
-        })
-        .catch(() => {
-          preloadedCoverImages.delete(uniId);
-        });
-    }
-    if (isStaticSnapshotReady() && uniId) {
-      const lang = getCurrentLanguage();
-      void loadStaticUniversityDetail(uniId, lang).catch(() => {});
-      if (hasStaticReviewedAdmissions(uniId)) {
-        void loadStaticAdmissionsTranslations(uniId, lang).catch(() => {});
-        void loadStaticStudyOptions(uniId).catch(() => {});
-      }
-    }
-  }
-  if (getCachedRouteHtml(url.href)) return;
-  fetchRouteHtml(url.href).catch(() => {});
-}
-
-function shouldPrefetchLink(link) {
-  if (!link) return false;
-  if (link.hasAttribute("download")) return false;
-  const target = String(link.getAttribute("target") || "").trim().toLowerCase();
-  if (target && target !== "_self") return false;
-  const rawHref = String(link.getAttribute("href") || "").trim();
-  if (!rawHref || rawHref.startsWith("#")) return false;
-  if (link.closest(".legal-nav, .guide-nav")) return false;
-  const url = safeParseUrl(rawHref, window.location.href);
-  return Boolean(url && isAppRouteUrl(url));
-}
-
 async function guardProfileRouteLeave(currentUrl, navigationSequence, options) {
   const profileModalOpen = document.getElementById("profileModal")?.classList.contains("is-open");
   if (document.body.dataset.page !== "profile" && !isProfilePath(currentUrl.pathname) && !profileModalOpen) {
     return true;
   }
   const profileModule = await loadRouteModule("profile");
-  const canLeave = await profileModule?.requestProfileNavigationClose?.();
+  const canLeave = await profileModule.requestProfileNavigationClose();
   if (navigationSequence !== appRouteNavigationSequence) return false;
   if (canLeave !== false) return true;
   if (options.history === false) {
@@ -549,7 +140,7 @@ async function guardProfileRouteLeave(currentUrl, navigationSequence, options) {
       const delta = restoreIndex - targetIndex;
       if (delta) window.history.go(delta);
     } else if (lastLoadedAppRouteUrl) {
-      const state = window.history.state && typeof window.history.state === "object" ? window.history.state : {};
+      const state = readHistoryState() || {};
       window.history.pushState({ ...state, appRoute: true, appRouteHistoryIndex: restoreIndex }, "", lastLoadedAppRouteUrl);
     }
   }
@@ -574,7 +165,7 @@ function recordDepartedHistoryAndSnapshot(url, currentUrl, leavingUniversitiesPa
     onlySaved: Boolean(favBtn?.classList.contains("is-active")),
   };
   if (options.history !== false && !options.replace) {
-    const prevState = window.history.state && typeof window.history.state === "object" ? window.history.state : {};
+    const prevState = readHistoryState() || {};
     window.history.replaceState(
       {
         ...prevState,
@@ -600,7 +191,7 @@ function updateRouterHistoryState(url, options, { leavingUniversitiesPage, prese
   if (options.history !== false) {
     const method = options.replace ? "replaceState" : "pushState";
     const nextHistoryIndex = options.replace ? activeAppRouteHistoryIndex : activeAppRouteHistoryIndex + 1;
-    const state = window.history.state && typeof window.history.state === "object" ? window.history.state : {};
+    const state = readHistoryState() || {};
     window.history[method](
       {
         ...state,
@@ -728,10 +319,7 @@ async function resumeParkedCatalogRoute({ url, currentUrl, options, controller }
 
   controller.signal.throwIfAborted();
   const ctx = currentRouteContext();
-  syncNavbarSearchVisibility(ctx);
-  syncBottomNav();
-  syncSkipLinkTarget();
-  applyRouteLinks(document);
+  syncRouteChrome(ctx);
   if (activeReverseHandoff) {
     await waitForCoverTransition();
   }
@@ -762,7 +350,7 @@ async function loadAppRoute(rawHref, options = {}) {
   const sameDocumentPath = url.pathname === currentUrl.pathname && url.search === currentUrl.search;
   if (!options.force && sameDocumentPath && url.hash && url.hash !== currentUrl.hash) {
     const nextHistoryIndex = activeAppRouteHistoryIndex + 1;
-    const state = window.history.state && typeof window.history.state === "object" ? window.history.state : {};
+    const state = readHistoryState() || {};
     window.history.pushState({ ...state, appRoute: true, appRouteHistoryIndex: nextHistoryIndex }, "", url.href);
     activeAppRouteHistoryIndex = nextHistoryIndex;
     lastLoadedAppRouteUrl = url.href;
@@ -776,15 +364,7 @@ async function loadAppRoute(rawHref, options = {}) {
     return false;
   }
 
-  if (appRouteNavigationInFlight) {
-    try {
-      if (!appRouteNavigationInFlight.signal?.aborted) {
-        appRouteNavigationInFlight.abort();
-      }
-    } catch {
-      appRouteNavigationInFlight = null;
-    }
-  }
+  appRouteNavigationInFlight?.abort();
 
   const controller = new AbortController();
   appRouteNavigationInFlight = controller;
@@ -832,7 +412,7 @@ async function loadAppRoute(rawHref, options = {}) {
         if (parkCurrentCatalog({ currentUrl, targetUrl: url, ...departedCatalogMeta })) {
           clearCatalogReturnSnapshot();
         } else {
-          void routeModulePromises.get("universities")?.then((m) => m?.disposeUniversitiesPage?.()).catch(() => {});
+          void getRequestedRouteModule("universities")?.then((m) => m.disposeUniversitiesPage()).catch((error) => console.warn("Catalog disposal failed:", error));
         }
       } else if (!isUniversityDetailPath(url.pathname)) {
         evictParkedCatalog();
@@ -859,7 +439,7 @@ async function loadAppRoute(rawHref, options = {}) {
     const canRenderUniversityInTransition = Boolean(
       forwardHandoff
       && targetUniversityId
-      && routeModulePromises.has("university")
+      && getRequestedRouteModule("university")
       && hasInstantUniversityDetail(targetUniversityId),
     );
     const seedPreviewMod = forwardHandoff && targetUniversityId
@@ -945,7 +525,7 @@ function installClientRouter() {
   if (window.__unisearchClientRouterInstalled) return;
   window.__unisearchClientRouterInstalled = true;
 
-  const initialState = window.history.state && typeof window.history.state === "object" ? window.history.state : {};
+  const initialState = readHistoryState() || {};
   if (!Number.isInteger(initialState.appRouteHistoryIndex)) {
     activeAppRouteHistoryIndex = 0;
     window.history.replaceState(
@@ -976,7 +556,7 @@ function installClientRouter() {
     event.preventDefault();
     if (link.id === "detailBackBtn") {
       const returnHref = getParkedCatalogReturnHref(window.location.href) || getCatalogReturnHref(window.location.href);
-      const histState = window.history.state && typeof window.history.state === "object" ? window.history.state : null;
+      const histState = readHistoryState();
       const canHistoryGoBack = Boolean(
         returnHref
         && catalogBackHistoryIndex !== null

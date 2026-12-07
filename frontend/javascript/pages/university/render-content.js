@@ -1,17 +1,15 @@
 import { escapeHtml, escapeHtmlAttr } from "../../utils.js";
 import { t } from "../../i18n.js";
 import { translateWord } from "../../university-translations.js";
+import { trFactSource, trStudyMode, trUniversityDescription } from "../shared/data-labels.js";
 import {
   campusAreaFact,
   formatStudentCount,
   formatUiNumber,
   renderInlineIcon,
-  safeUrl,
   toFiniteNumber,
-  trFactSource,
-  trStudyMode,
-  trUniversityDescription,
-} from "../_shared.js";
+} from "../shared/ui-format.js";
+import { safeUrl } from "../shared/urls.js";
 import {
   getProgramLevelKeys,
   renderProgramCoverage,

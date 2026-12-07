@@ -23,16 +23,16 @@ import {
   splitExamEntries,
 } from "../../university-detail-helpers.js";
 import { translateWord } from "../../university-translations.js";
+import { renderAdmissionsOverview } from "../shared/admissions-stats.js";
 import {
-  renderAdmissionsOverview,
-  renderTrackLanguageExamGroup,
-  safeUrl,
   trProgramName,
   trStudyLevel,
   trTrackDescription,
   trTrackLabel,
   unknownFieldText,
-} from "../_shared.js";
+} from "../shared/data-labels.js";
+import { renderTrackLanguageExamGroup } from "../shared/track-language.js";
+import { safeUrl } from "../shared/urls.js";
 import {
   GENERAL_PROGRAM_KEY,
   admissionChoiceSelectionAttrs,

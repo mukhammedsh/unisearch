@@ -6,7 +6,7 @@ import { bindSearchFieldControls, isImeComposingEnter } from "../../utils/search
 import { getCurrentLanguage, tFormat } from "../../i18n.js";
 import { translateProgramName } from "../../university-translations.js";
 import { queryStaticStudyOptions } from "../universities/snapshot-filter.js";
-import { admissionsProgramLabel } from "./admissions-render.js";
+import { admissionsProgramLabel } from "./admissions-labels.js";
 import {
   ADMISSION_LEVELS,
   buildMajorFilterOptions,

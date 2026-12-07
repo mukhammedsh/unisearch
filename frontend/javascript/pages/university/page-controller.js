@@ -24,21 +24,21 @@ import { syncDetailWebsiteLink } from "./seed-preview.js";
 import { heroIcon } from "../../icons.js";
 import {
   fetchUniversityDetailCached,
-  modeAwareAnnualCost,
-  normalizeStudyModeForCost,
   readIdListStorage,
   rememberRecentUniversity,
-  renderInlineIcon,
   SAVED_UNIVERSITIES_KEY,
-  safeUrl,
+  writeIdListStorage,
+} from "../shared/cache.js";
+import {
   textOrUnknown,
-  toFiniteNumber,
   trCity,
   trCountry,
   trUniversityName,
   unknownFieldText,
-  writeIdListStorage,
-} from "../_shared.js";
+} from "../shared/data-labels.js";
+import { modeAwareAnnualCost, normalizeStudyModeForCost } from "../shared/finance.js";
+import { renderInlineIcon, toFiniteNumber } from "../shared/ui-format.js";
+import { safeUrl } from "../shared/urls.js";
 
 let detailProfileUpdatedHandler = null;
 let detailLanguageChangedHandler = null;

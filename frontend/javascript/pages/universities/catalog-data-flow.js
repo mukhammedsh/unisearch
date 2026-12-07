@@ -17,10 +17,10 @@ import { setTextWithFade } from "../../utils/motion-reveal.js";
 import { getCurrentLanguage, t } from "../../i18n.js";
 import { updateCatalogCountLabels } from "./saved-view.js";
 import { fetchUniversityDetailCached, ID_LIST_CHANGE_EVENT, RECENT_UNIVERSITIES_KEY } from "../shared/cache.js";
-import { resolveAiSortResult } from "./compare-helpers.js";
 import {
     fetchUniversitiesAiSort,
     fetchUniversitiesList,
+    resolveAiSortResult,
 } from "./api-client.js";
 import { renderCatalogPagination } from "./card-renderer.js";
 import { hydrateCardMapPreviews } from "./card-map-preview.js";
@@ -91,6 +91,8 @@ export function createCatalogDataFlow({
     let showingStaleData = false;
     let focusUniFallbackTried = false;
 
+    const isCurrentRun = (runSeq) => runSeq === fetchRunSeq && isCurrentCatalog();
+
     const fetchUniversities = (apiParams, extra = {}) => fetchUniversitiesList(apiParams, { apiState, logTranslationDebug, ...extra });
     const fetchAiSort = (payload, extra = {}) => fetchUniversitiesAiSort(payload, { apiState, logTranslationDebug, ...extra });
 
@@ -136,6 +138,51 @@ export function createCatalogDataFlow({
         return result;
     };
 
+    // The first count after load is placed as is; later changes settle with a fade.
+    const showTotal = (count) => {
+        state.lastCatalogTotal = count;
+        setTextWithFade(el.total, String(count), { instant: !listView.hasInitialPaint() });
+        updateCatalogCountLabels(count, { savedView: Boolean(state.saved_view) });
+    };
+
+    const renderListResults = (items, total, { warningText, animateResults }) => {
+        const mapController = getMapController();
+        showTotal(total);
+        listView.markInitialPaint();
+        if (!items.length) {
+            if (el.list) el.list.replaceChildren();
+            if (el.pagination) el.pagination.replaceChildren();
+            lastPaginationKey = "";
+            mapController.warmMapMode();
+            listView.renderState({ warningText, emptyHtml: listView.buildCatalogEmptyState() });
+            return;
+        }
+        listView.renderState({ warningText });
+        const listPatch = renderCardList(items);
+        mapController.warmMapMode();
+        if (animateResults && listPatch.structureChanged) {
+            markMotionEnter(el.list, ".uni-card", { limit: 16, staggerMs: 24 });
+        }
+        const paginationChanged = renderPagination(total);
+        if (animateResults && paginationChanged) {
+            markMotionEnter(el.pagination, ".page-btn", { limit: 10, staggerMs: 12 });
+        }
+    };
+
+    const renderMapResults = (items, total, { warningText, animateResults }) => {
+        showTotal(items.length);
+        getMapController().updateMapMarkers(items);
+        if (el.list) renderCardList(items);
+        renderPagination(total);
+        viewState.setViewModesReady(true);
+        viewState.syncViewModeControls();
+        if (animateResults) markMotionEnter(el.mapResults, ".u-map-results-list .uni-card", { limit: 12, staggerMs: 18 });
+        listView.renderState({
+            warningText,
+            emptyHtml: items.length ? "" : listView.buildCatalogEmptyState(),
+        });
+    };
+
     const renderFetchedData = (data, options = {}) => {
         const animateResults = options.animateResults !== false;
         const filtered = filterAndPaginateCatalogItems(data.items, {
@@ -159,81 +206,36 @@ export function createCatalogDataFlow({
             t("universities.state.ml_unavailable", "Interests from your profile are temporarily not affecting sorting.")
         );
         unifitBanner.update();
-        const mapController = getMapController();
 
-        if (state.viewMode === "list") {
-            state.lastCatalogTotal = total;
-            // The first count after load is placed as is; later changes settle with a fade.
-            setTextWithFade(el.total, String(total), { instant: !listView.hasInitialPaint() });
-            updateCatalogCountLabels(total, { savedView: Boolean(state.saved_view) });
-            listView.markInitialPaint();
-
-            if (!items.length) {
-                if (el.list) el.list.replaceChildren();
-                if (el.pagination) el.pagination.replaceChildren();
-                lastPaginationKey = "";
-                mapController.warmMapMode();
-                listView.renderState({ warningText, emptyHtml: listView.buildCatalogEmptyState() });
-            } else {
-                listView.renderState({ warningText });
-                const listPatch = renderCardList(items);
-                mapController.warmMapMode();
-                if (animateResults && listPatch.structureChanged) {
-                    markMotionEnter(el.list, ".uni-card", { limit: 16, staggerMs: 24 });
-                }
-                const paginationChanged = renderPagination(total);
-                if (animateResults && paginationChanged) {
-                    markMotionEnter(el.pagination, ".page-btn", { limit: 10, staggerMs: 12 });
-                }
-            }
-            compareController.renderCompareTray();
-            renderRecentlyViewedBar();
-            filterControls.updateMobileFilterUi();
-            layoutSync.scheduleSyncWorkspaceDepth();
-            return;
-        }
-
-        if (state.viewMode === "map") {
-            state.lastCatalogTotal = items.length;
-            setTextWithFade(el.total, String(items.length), { instant: !listView.hasInitialPaint() });
-            updateCatalogCountLabels(items.length, { savedView: Boolean(state.saved_view) });
-            mapController.updateMapMarkers(items);
-            if (el.list) renderCardList(items);
-            renderPagination(total);
-            viewState.setViewModesReady(true);
-            viewState.syncViewModeControls();
-            if (animateResults) markMotionEnter(el.mapResults, ".u-map-results-list .uni-card", { limit: 12, staggerMs: 18 });
-            listView.renderState({
-                warningText,
-                emptyHtml: items.length ? "" : listView.buildCatalogEmptyState(),
-            });
-            compareController.renderCompareTray();
-            compareController.syncCardActionState();
-            renderRecentlyViewedBar();
-            filterControls.updateMobileFilterUi();
-            layoutSync.scheduleSyncWorkspaceDepth();
-        }
+        if (state.viewMode === "list") renderListResults(items, total, { warningText, animateResults });
+        else if (state.viewMode === "map") renderMapResults(items, total, { warningText, animateResults });
+        else return;
+        compareController.renderCompareTray();
+        if (state.viewMode === "map") compareController.syncCardActionState();
+        renderRecentlyViewedBar();
+        filterControls.updateMobileFilterUi();
+        layoutSync.scheduleSyncWorkspaceDepth();
     };
 
     const resolveFocusedUniversityMetadata = async (uniId) => {
-        const cachedDetail = getFocusUniDetail?.() || null;
+        const cachedDetail = getFocusUniDetail();
         if (cachedDetail) {
-            markFocusUniReconciled?.(cachedDetail);
+            markFocusUniReconciled(cachedDetail);
             return cachedDetail;
         }
         try {
             const detail = await fetchUniversityDetailCached(uniId);
-            markFocusUniReconciled?.(detail || null);
+            markFocusUniReconciled(detail || null);
             return detail || null;
         } catch (error) {
             console.warn("Focused university metadata lookup failed:", error);
-            markFocusUniReconciled?.(null);
+            markFocusUniReconciled(null);
             return null;
         }
     };
 
     const ensureFocusedUniversityReconciled = async (uniId) => {
-        if (!uniId || getFocusUniReconciled?.()) return false;
+        if (!uniId || getFocusUniReconciled()) return false;
         if (!(state.country || state.region || state.city || state.only_reviewed || state.q)) return false;
         const detail = await resolveFocusedUniversityMetadata(uniId);
         if (!detail) return false;
@@ -263,15 +265,15 @@ export function createCatalogDataFlow({
                 showToast(t("universities.map_panel.points_failed", "Map markers could not be refreshed."), "warning");
             }),
         ]);
-        if (!isCurrentCatalog() || runSeq !== fetchRunSeq) return;
+        if (!isCurrentRun(runSeq)) return;
 
-        const activeFocusId = getFocusUniId?.() || "";
+        const activeFocusId = getFocusUniId();
         if (activeFocusId && !mapController.hasFocusedUniversity(activeFocusId)) {
             const limits = getCurrentLimits?.();
             if (!focusUniFallbackTried && limits) {
                 focusUniFallbackTried = true;
                 const detail = await resolveFocusedUniversityMetadata(activeFocusId);
-                if (!isCurrentCatalog() || runSeq !== fetchRunSeq) return;
+                if (!isCurrentRun(runSeq)) return;
                 if (detail) {
                     const locationChanged = reconcileFiltersForFocusedUniversity(state, detail, {
                         defaultSortMode,
@@ -347,10 +349,10 @@ export function createCatalogDataFlow({
             lastPaginationKey = "";
         }
         const mapController = getMapController();
-        const activeFocusId = getFocusUniId?.() || "";
-        if (activeFocusId && !getFocusUniReconciled?.()) {
+        const activeFocusId = getFocusUniId();
+        if (activeFocusId && !getFocusUniReconciled()) {
             const changed = await ensureFocusedUniversityReconciled(activeFocusId);
-            if (!isCurrentCatalog() || runSeq !== fetchRunSeq) return;
+            if (!isCurrentRun(runSeq)) return;
             if (changed) {
                 saveFilters(state);
                 filterControls.refreshLocationFilterLabels();
@@ -358,7 +360,7 @@ export function createCatalogDataFlow({
             }
         }
         if (state.viewMode === "map" && !mapController.hasMapInstance()) await mapController.initMap();
-        if (!isCurrentCatalog() || runSeq !== fetchRunSeq) return;
+        if (!isCurrentRun(runSeq)) return;
 
         setUrlParams(viewState.sectionUrlParams());
         const apiParams = viewState.buildParams(true);
@@ -368,12 +370,25 @@ export function createCatalogDataFlow({
 
         // A sleeping backend: show this browser's last result for the same request until the fresh one arrives.
         const showStaleResult = (staleData) => {
-            if (runSeq !== fetchRunSeq || !isCurrentCatalog()) return;
+            if (!isCurrentRun(runSeq)) return;
             staleShown = true;
             renderedInRun = true;
             showingStaleData = true;
             renderFetchedData(staleData, { animateResults: false });
             listView.setLoading(false, { preserveResults: true });
+        };
+
+        // A fresh result waits for a running cover transition, so the morphing card is not replaced mid-flight.
+        const renderFreshResult = async (data, isStillCurrent) => {
+            if (preserveVisibleResults && isCoverTransitionActive()) {
+                await waitForCoverTransition();
+                if (!isStillCurrent()) return;
+            }
+            const shouldAnimate = animateResults && !renderedInRun;
+            renderedInRun = true;
+            lastFetchFailed = false;
+            showingStaleData = Boolean(data?.__staleFallback);
+            renderFetchedData(data, { animateResults: shouldAnimate });
         };
 
         try {
@@ -395,18 +410,8 @@ export function createCatalogDataFlow({
                     fastFallbackMs: AI_FAST_FALLBACK_MS,
                     fetchAi: () => fetchAiSort(viewState.buildAiSortPayload(logTranslationDebug), { onStale: showStaleResult }),
                     fetchFallback: () => fetchUniversities(buildFallbackListParams(apiParams, state)),
-                    isCurrentRun: () => isCurrentCatalog() && runSeq === fetchRunSeq && state.sort === "uni_ai",
-                    renderData: async (data) => {
-                        if (preserveVisibleResults && isCoverTransitionActive()) {
-                            await waitForCoverTransition();
-                            if (!isCurrentCatalog() || runSeq !== fetchRunSeq || state.sort !== "uni_ai") return;
-                        }
-                        const shouldAnimate = animateResults && !renderedInRun;
-                        renderedInRun = true;
-                        lastFetchFailed = false;
-                        showingStaleData = Boolean(data?.__staleFallback);
-                        renderFetchedData(data, { animateResults: shouldAnimate });
-                    },
+                    isCurrentRun: () => isCurrentRun(runSeq) && state.sort === "uni_ai",
+                    renderData: (data) => renderFreshResult(data, () => isCurrentRun(runSeq) && state.sort === "uni_ai"),
                     onAiError: (err, mode) => {
                         const message = mode === "direct"
                             ? "AI sort failed, fallback list is used."
@@ -418,21 +423,13 @@ export function createCatalogDataFlow({
             }
 
             const data = await fetchUniversities(apiParams, { onStale: showStaleResult });
-            if (data?.__aborted || runSeq !== fetchRunSeq || !isCurrentCatalog()) return;
-            if (preserveVisibleResults && isCoverTransitionActive()) {
-                await waitForCoverTransition();
-                if (runSeq !== fetchRunSeq || !isCurrentCatalog()) return;
-            }
-            const shouldAnimate = animateResults && !renderedInRun;
-            renderedInRun = true;
-            lastFetchFailed = false;
-            showingStaleData = Boolean(data?.__staleFallback);
-            renderFetchedData(data, { animateResults: shouldAnimate });
+            if (data?.__aborted || !isCurrentRun(runSeq)) return;
+            await renderFreshResult(data, () => isCurrentRun(runSeq));
         } catch (err) {
-            if (runSeq !== fetchRunSeq || !isCurrentCatalog()) return;
+            if (!isCurrentRun(runSeq)) return;
             handleFetchError(err, { staleShown });
         } finally {
-            if (runSeq === fetchRunSeq && isCurrentCatalog()) {
+            if (isCurrentRun(runSeq)) {
                 listView.setLoading(false, { preserveResults: preserveVisibleResults });
                 viewState.restoreInitialScrollOnce();
                 viewState.maybeScheduleFirstVisitTour();

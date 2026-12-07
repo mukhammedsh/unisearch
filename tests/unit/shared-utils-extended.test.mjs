@@ -16,7 +16,16 @@ global.fetch = async (url) => {
 
 const i18n = await import("../../frontend/javascript/i18n.js");
 const { setLanguage } = i18n;
-const shared = await import("../../frontend/javascript/pages/_shared.js");
+const shared = Object.assign({}, ...await Promise.all([
+  import("../../frontend/javascript/pages/shared/admissions-stats.js"),
+  import("../../frontend/javascript/pages/shared/cache.js"),
+  import("../../frontend/javascript/pages/shared/catalog-preferences.js"),
+  import("../../frontend/javascript/pages/shared/data-labels.js"),
+  import("../../frontend/javascript/pages/shared/finance.js"),
+  import("../../frontend/javascript/pages/shared/track-language.js"),
+  import("../../frontend/javascript/pages/shared/ui-format.js"),
+  import("../../frontend/javascript/pages/shared/urls.js"),
+]));
 await initTestI18n(i18n);
 
 test("shared URL and asset helpers encode untrusted identifiers", () => {

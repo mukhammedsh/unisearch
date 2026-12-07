@@ -5,7 +5,7 @@ import { isPlainObject } from "../../university-detail-helpers.js";
 import { translateAdmissionText } from "../../university-translations.js";
 import { parseExactDeadlineDate } from "./deadline-calendar.js";
 import { renderFilterTabs } from "../../components/tabs.js";
-import { formatStudyLevelCounts, trProgramName } from "../_shared.js";
+import { formatStudyLevelCounts, trProgramName } from "../shared/data-labels.js";
 
 export const GENERAL_PROGRAM_KEY = "__general__";
 export const admissionProgramSelectionByUniversity = new Map();

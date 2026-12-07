@@ -2,8 +2,8 @@ import { stabilizeNumericRanges } from "../../utils.js";
 import { html, joinHtml, raw } from "../../utils/html.js";
 import { t, tFormat } from "../../i18n.js";
 import { heroIcon } from "../../icons.js";
-import { safeUrl } from "../_shared.js";
-import { admissionsCycleLabel, admissionsProgramLabel, admissionsRouteName } from "./admissions-render.js";
+import { safeUrl } from "../shared/urls.js";
+import { admissionsCycleLabel, admissionsProgramLabel, admissionsRouteName } from "./admissions-labels.js";
 import { glossaryTerms, renderTermHelp, renderTermList, renderTermsFor, routeWording } from "./admissions-glossary.js";
 import { admissionContextFields, admissionContextIsSaved, hasReadableAdmissionContext } from "./admissions-context.js";
 

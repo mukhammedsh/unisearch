@@ -91,15 +91,11 @@
         "frontend/javascript/currency.js",
         "frontend/javascript/icons.js",
         "frontend/javascript/main.js",
-        "frontend/javascript/pages/_shared.js",
         "frontend/javascript/pages/universities/compare-helpers.js",
         "frontend/javascript/pages/universities/compare-reviewed.js",
         "frontend/javascript/pages/universities/compare-specs.js",
         "frontend/javascript/pages/university/admission-section.js",
-        "frontend/javascript/pages/university/admissions-render.js",
         "frontend/javascript/pages/university/programs-section.js",
-        "frontend/javascript/utils/config.js",
-        "frontend/javascript/utils/persistence.js",
         "frontend/javascript/utils/selects.js"
       ],
       "rules": {
@@ -120,9 +116,7 @@
         "frontend/javascript/components/profile-ui.js",
         "frontend/javascript/components/profile/admission-evidence.js",
         "frontend/javascript/languages.js",
-        "frontend/javascript/pages/guide-navigation.js",
         "frontend/javascript/pages/universities.js",
-        "frontend/javascript/pages/universities/card-renderer.js",
         "frontend/javascript/pages/universities/catalog-data-flow.js",
         "frontend/javascript/pages/universities/catalog-view-state.js",
         "frontend/javascript/pages/universities/compare-controller.js",
@@ -186,7 +180,6 @@
         "frontend/javascript/components/profile/exam-breakdowns.js",
         "frontend/javascript/components/profile/profile-exam-editor.js",
         "frontend/javascript/main.js",
-        "frontend/javascript/pages/_shared.js",
         "frontend/javascript/pages/shared/cache.js",
         "frontend/javascript/pages/universities/card-renderer.js",
         "frontend/javascript/pages/universities/card-tooltips.js",
@@ -198,7 +191,6 @@
         "frontend/javascript/pages/university/admissions-key-facts.js",
         "frontend/javascript/pages/university/admissions-presentation.js",
         "frontend/javascript/pages/university/admissions-render.js",
-        "frontend/javascript/pages/university/deadline-calendar.js",
         "frontend/javascript/pages/university/funding-awards.js",
         "frontend/javascript/pages/university/overview-summary.js",
         "frontend/javascript/pages/university/page-controller.js",
@@ -207,8 +199,7 @@
         "frontend/javascript/pages/university/render-sections.js",
         "frontend/javascript/pages/university/section-context.js",
         "frontend/javascript/university-detail-helpers.js",
-        "frontend/javascript/utils/config.js",
-        "frontend/javascript/utils/persistence.js"
+        "frontend/javascript/utils/config.js"
       ],
       "rules": {
         "complexity": [

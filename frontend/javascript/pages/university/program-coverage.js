@@ -1,7 +1,8 @@
 import { escapeHtml, escapeHtmlAttr } from "../../utils.js";
 import { getCurrentLanguage, t } from "../../i18n.js";
 import { translateAdmissionText } from "../../university-translations.js";
-import { safeUrl, trProgramName } from "../_shared.js";
+import { trProgramName } from "../shared/data-labels.js";
+import { safeUrl } from "../shared/urls.js";
 
 export function normalizeProgramLevelKey(rawLevel) {
   const norm = String(rawLevel || "").trim().toLowerCase();

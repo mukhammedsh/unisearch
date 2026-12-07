@@ -4,7 +4,7 @@ import { catalogCountryForCode, escapeHtml, escapeHtmlAttr } from "../../utils/f
 import { t } from "../../i18n.js";
 import { loadProfile } from "../../utils.js";
 import { detectDeviceCountry } from "../../utils/locale.js";
-import { trCountry } from "../_shared.js";
+import { trCountry } from "../shared/data-labels.js";
 
 // Most visitors are Kazakhstani applicants; this country is offered when the device points to no catalog country.
 const FALLBACK_COUNTRY = "Kazakhstan";
