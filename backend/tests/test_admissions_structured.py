@@ -524,6 +524,12 @@ class DateRecordTests(unittest.TestCase):
         msn = next(record for record in past if record.fact_id == "nu-b-msn-process-dates")
         self.assertEqual(("2026-06-19", "23:59", None), (msn.date, msn.time, msn.text), "the MSN date is shown formatted, not as raw wording")
 
+    def test_mit_ses_deadline_keeps_the_published_cutoff_without_assuming_a_year(self):
+        cutoff = next(record for record in records("mit-usa-cambridge")
+                      if record.id == "ses-application-and-funding-details--date-1")
+        self.assertIsInstance(cutoff, DateRecord)
+        self.assertEqual(("12-15", "December 15 23:59 ET", None), (cutoff.month_day, cutoff.text, cutoff.date))
+
     def test_ordinal_days_whole_hours_and_pst_are_published_forms(self):
         row = fact("forms", {"deadline": "The application deadline is December 15th for the following September.",
                              "results": "June 1, 2027 (until 2 p.m Astana time)", "cee": "11:59pm, December 1, 2026, PST"},

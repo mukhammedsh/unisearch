@@ -202,6 +202,8 @@ def check_source(url: str, previous: str | None) -> Result:
             return Result(url, "content_manual_check", status, detail="Could not decode response text")
         normalized = clean_text(decoded) if media_type == "text/plain" else normalize_html(decoded)
         if not normalized:
+            if media_type != "text/plain" and 'src="/_Incapsula_Resource?' in decoded:
+                return Result(url, "blocked_manual_check", status, detail="Imperva challenge page")
             return Result(url, "content_manual_check", status, detail="No readable text")
         current = hashlib.sha256(normalized.encode("utf-8")).hexdigest()
         if previous is None:

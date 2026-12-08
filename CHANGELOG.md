@@ -2,6 +2,17 @@
 
 All notable changes to UniSearch are documented here.
 
+## 10.11.9 (2026-12-08) - Admissions source review
+
+### Fixed
+- Show the published Eastern Time cutoff for MIT's Social and Engineering Systems PhD application.
+- Link MIT's 2026–2027 undergraduate tuition and estimated budget to the working Student Financial Services page.
+- Correct the first deadline for MIT's blended Supply Chain Management program and show where its official pages disagree on the second deadline and certificate validity.
+
+### Maintenance
+- Show more flagged admissions sources in the tracking issue, with failed requests first and their error details.
+- Identify access challenges that return an otherwise blank success page so the source can be checked manually.
+
 ## 10.11.8 (2026-12-08) - CodeQL reliability fixes
 
 ### Maintenance

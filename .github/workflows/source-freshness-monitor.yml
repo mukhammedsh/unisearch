@@ -45,8 +45,15 @@ jobs:
           {
             printf '%s\n\n' "$marker"
             printf '%s official source(s) changed, failed, or have no baseline. Review the affected facts before updating the baseline.\n\n' "$alerts"
-            jq -r '[.results[] | select(.state == "broken" or .state == "changed" or .state == "unbaselined")][:25][] |
-              "- `\(.state)` — <\(.url)> — \([.references | to_entries[] | "\(.key): \(.value | join(", "))"] | join("; "))"' "$report"
+            jq -r '[.results[] | select(.state == "broken" or .state == "changed" or .state == "unbaselined")]
+              | sort_by([.state != "broken", .url])[]
+              | "- `\(.state)` — <\(.url)> — \([.references | to_entries[] | "\(.key): \(.value | join(", "))"] | join("; "))"
+                + (if (.detail // "") == "" then "" else " (\(.detail))" end)' "$report" |
+              LC_ALL=C awk '
+                { bytes += length($0) + 1 }
+                bytes <= 60000 { print }
+                END { if (bytes > 60000) print "\nAdditional sources are listed in the full reports." }
+              '
             printf '\n[Full Markdown and JSON reports](%s/%s/actions/runs/%s#artifacts)\n' \
               "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID"
           } > source-freshness/issue.md

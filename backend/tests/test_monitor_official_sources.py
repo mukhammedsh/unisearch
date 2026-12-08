@@ -91,6 +91,12 @@ class SourceMonitorTests(unittest.TestCase):
         with patch("scripts.monitor_official_sources.urlopen", side_effect=URLError("Offline")):
             self.assertEqual(check_source(URL, None).state, "broken")
 
+    def test_imperva_challenge_is_not_a_readable_source(self) -> None:
+        challenge = b'<head><script src="/_Incapsula_Resource?test"></script></head>'
+        with patch("scripts.monitor_official_sources.urlopen", return_value=Response(challenge)):
+            result = check_source(URL, "previous")
+        self.assertEqual(result, Result(URL, "blocked_manual_check", 200, detail="Imperva challenge page"))
+
     def test_writes_json_and_markdown_with_manual_checks_separate_from_alerts(self) -> None:
         blocked = "https://example.edu/fees"
         new = "https://example.edu/deadlines"
