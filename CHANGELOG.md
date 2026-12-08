@@ -8,6 +8,8 @@ All notable changes to UniSearch are documented here.
 - Show the published Eastern Time cutoff for MIT's Social and Engineering Systems PhD application.
 - Link MIT's 2026–2027 undergraduate tuition and estimated budget to the working Student Financial Services page.
 - Correct the first deadline for MIT's blended Supply Chain Management program and show where its official pages disagree on the second deadline and certificate validity.
+- Correct the fourth-round decision date shown for 14 Imperial Business School master's courses.
+- Stop showing the old July 31 deadline for the joint Nazarbayev University and SOAS degree. Its 2027 programme deadline is unconfirmed, and the tuition figure comes from Nazarbayev University.
 
 ### Maintenance
 - Show more flagged admissions sources in the tracking issue, with failed requests first and their error details.

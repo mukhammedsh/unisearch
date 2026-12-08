@@ -514,7 +514,7 @@ class DateRecordTests(unittest.TestCase):
             counts[entry["id"]] = len(dates)
             facts = read(DATA / entry["file"])["facts"]
             self.assertEqual([], [row["id"] for row in facts if "deadline_events" in (row.get("attributes") or {})])
-        self.assertEqual({"mit-usa-cambridge": 48, "imperial-college-london-uk": 1340, STANFORD: 73, NU: 46, NUS: 18}, counts)
+        self.assertEqual({"mit-usa-cambridge": 48, "imperial-college-london-uk": 1340, STANFORD: 73, NU: 45, NUS: 18}, counts)
         nu = [record for record in records(NU) if isinstance(record, DateRecord)]
         past = [record for record in nu if record.past_cycle and record.fact_id in {
             "nu-b-msbm-dates", "nu-b-mph-dates", "nu-b-msn-process-dates", "nu-b-md-process-dates"}]
@@ -529,6 +529,20 @@ class DateRecordTests(unittest.TestCase):
                       if record.id == "ses-application-and-funding-details--date-1")
         self.assertIsInstance(cutoff, DateRecord)
         self.assertEqual(("12-15", "December 15 23:59 ET", None), (cutoff.month_day, cutoff.text, cutoff.date))
+
+    def test_imperial_business_school_round_four_keeps_submission_and_decision_dates(self):
+        fact_id = "fact_imperial_ai_economics_and_policy_course_admission_dates_fees_awards"
+        dates = {record.event: record.date for record in records("imperial-college-london-uk")
+                 if isinstance(record, DateRecord) and record.fact_id == fact_id and record.name == "Round 4"
+                 and record.date is not None}
+        self.assertEqual({"application": "2027-04-28", "decision": "2027-06-16"}, dates)
+
+    def test_nu_soas_keeps_the_fee_without_reusing_a_withdrawn_deadline(self):
+        fact_id = "nu-b-joint-soas-dates-cost-support"
+        published = [record for record in records(NU) if record.fact_id == fact_id]
+        self.assertEqual(1, len(published))
+        self.assertIsInstance(published[0], PriceRecord)
+        self.assertEqual(15000, published[0].amount)
 
     def test_ordinal_days_whole_hours_and_pst_are_published_forms(self):
         row = fact("forms", {"deadline": "The application deadline is December 15th for the following September.",
