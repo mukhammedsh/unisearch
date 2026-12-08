@@ -45,7 +45,7 @@ def _checks(profile: dict) -> dict[str, str]:
 class DynamicDiscoveryTests(unittest.TestCase):
     def test_catalog_discovers_institutions_from_the_index(self) -> None:
         ids = admissions_catalog.institution_ids()
-        self.assertTrue(REVIEWED_BEFORE_NUS <= ids)
+        self.assertLessEqual(REVIEWED_BEFORE_NUS, ids)
         self.assertIn(NUS, ids)
 
     def test_reviewed_ids_endpoint_lists_every_catalog_institution(self) -> None:

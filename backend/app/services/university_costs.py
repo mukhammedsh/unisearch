@@ -173,16 +173,6 @@ def _university_cost_range(u: dict[str, Any]) -> dict[str, Any] | None:
     }
 
 
-def _catalog_costs(u: dict[str, Any], format_preference: Any = "any") -> dict[str, Any]:
-    """The costs a list request attached to the card, else the source's published costs for the study mode."""
-    if isinstance(u.get("catalog_costs"), dict):
-        return u["catalog_costs"]
-    # admissions_source builds on this module, so it is imported where it is used.
-    from app.services import admissions_source
-
-    return admissions_source.for_university(u).costs(study_mode=_normalize_study_mode(format_preference))
-
-
 def _legacy_published_costs(u: dict[str, Any], format_preference: Any = "any") -> dict[str, Any]:
     """A legacy record's published annual total and tuition for the study mode, in the catalog cost shape."""
     finance = u.get("finance") or {}
@@ -355,14 +345,11 @@ def legacy_costs(
     return published
 
 
-def _catalog_cost_range_usd(
-    u: dict[str, Any],
-    basis: str = "annual_total",
-    format_preference: Any = "any",
+def catalog_quote_range_usd(
+    quote: object,
     *,
     published_only: bool = False,
 ) -> tuple[float, float] | None:
-    quote = _catalog_costs(u, format_preference).get(basis)
     if not isinstance(quote, dict):
         return None
     if quote.get("annual_comparable") is False:

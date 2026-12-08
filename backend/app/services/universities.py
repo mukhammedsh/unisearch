@@ -16,13 +16,12 @@ from app.core.utils import (
 )
 from app.services import admissions_catalog, admissions_editorial, admissions_source
 from app.services import search as search_service
+from app.services.admissions_source import catalog_cost_range_usd as _catalog_cost_range_usd
 from app.services.finance_modes import normalize_study_mode as _normalize_study_mode
 from app.services.study_levels import same_level
 from app.services.university_costs import (
     LARGE_STUDENT_LIMIT,
     SMALL_STUDENT_LIMIT,
-    _catalog_cost_range_usd,
-    _catalog_costs,
     _effective_university_cost_usd,
     _get_list,
     _get_nested,
@@ -496,7 +495,7 @@ def _filter_pairs_by_tuition(
             cost = _catalog_cost_range_usd(u, basis, mode_pref)
         if cost is None:
             continue
-        quote = _catalog_costs(u, mode_pref).get(basis) or {}
+        quote = admissions_source.catalog_costs(u, mode_pref).get(basis) or {}
         if quote.get("intervals") or quote.get("amounts"):
             try:
                 ranges = quote.get("intervals") or [{"min": amount, "max": amount} for amount in quote["amounts"]]

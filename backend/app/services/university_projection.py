@@ -11,6 +11,7 @@ from app.core.utils import (
     safe_lower as _safe_lower,
 )
 from app.services import admissions_catalog, preference_factors
+from app.services.admissions_source import catalog_costs
 from app.services.finance_modes import normalize_study_mode as _normalize_study_mode
 from app.services.legacy_admissions_evidence import (
     retain_dated_tuition,
@@ -19,7 +20,6 @@ from app.services.legacy_admissions_evidence import (
     retain_supported_acceptance,
 )
 from app.services.university_costs import (
-    _catalog_costs,
     _effective_university_cost,
     _get_university_acceptance_rate,
     _has_any_aid,
@@ -306,7 +306,7 @@ def to_university_card(
         ],
         "abbreviations": [_safe_lower(x) for x in university_abbreviations(u)],
         "aid_any": _has_any_aid(u),
-        "catalog_costs": _catalog_costs(u, mode),
+        "catalog_costs": catalog_costs(u, mode),
         "cover_available": bool(u.get("cover_available")),
     }
     # Compact places such as the compare tray show the same short label as the map.

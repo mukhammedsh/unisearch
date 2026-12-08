@@ -2,6 +2,12 @@
 
 All notable changes to UniSearch are documented here.
 
+## 10.11.8 (2026-12-08) - CodeQL reliability fixes
+
+### Maintenance
+- Remove the circular dependency between admissions and cost calculations so both services can load independently.
+- Remove unused code from comparison and dossier expansion, and improve diagnostics for catalog test failures.
+
 ## 10.11.7 (2026-12-07) - One way to read an admission context
 
 ### Fixed

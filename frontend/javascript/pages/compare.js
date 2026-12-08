@@ -588,7 +588,7 @@ export async function initComparePage() {
 
   try {
     const [universities, photoCredits] = await Promise.all([
-      loadCompareUniversities(ids, { fetchUniversityDetailCached }),
+      loadCompareUniversities(ids),
       loadPhotoCredits(),
     ]);
     if (loadRun !== compareLoadRun || !container.isConnected) return;
