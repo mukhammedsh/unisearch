@@ -19,6 +19,7 @@ from functools import cached_property
 from typing import Any
 
 from app.services import admissions_catalog, university_costs
+from app.services.finance_modes import normalize_study_mode
 from app.services.university_costs import _get_list
 from app.services.university_tracks import (
     _canonical_major,
@@ -169,3 +170,21 @@ def for_university(university: dict[str, Any], subjects: LegacySubjects | None =
     if institution_id and institution_id in admissions_catalog.institution_ids():
         return ReviewedSource(institution_id)
     return LegacySource(university, subjects)
+
+
+def catalog_costs(u: dict[str, Any], format_preference: object = "any") -> dict[str, Any]:
+    """The costs a list request attached to the card, else the source's published costs for the study mode."""
+    if isinstance(u.get("catalog_costs"), dict):
+        return u["catalog_costs"]
+    return for_university(u).costs(study_mode=normalize_study_mode(format_preference))
+
+
+def catalog_cost_range_usd(
+    u: dict[str, Any],
+    basis: str = "annual_total",
+    format_preference: object = "any",
+    *,
+    published_only: bool = False,
+) -> tuple[float, float] | None:
+    quote = catalog_costs(u, format_preference).get(basis)
+    return university_costs.catalog_quote_range_usd(quote, published_only=published_only)

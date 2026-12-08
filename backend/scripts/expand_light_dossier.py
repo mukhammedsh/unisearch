@@ -51,7 +51,6 @@ from atomic_json import write_json_atomic  # noqa: E402
 from audit_universities_data import (  # noqa: E402
     DEFAULT_ADMISSIONS_CATALOG_PATH,
     DEFAULT_DATA_PATH,
-    DEFAULT_PRICE_COVERAGE_EXCEPTIONS_PATH,
     PRICE_COVERAGE_EXCEPTION_REASONS,
     PRICE_COVERAGE_EXCEPTIONS_SCHEMA,
     PRICE_COVERAGE_OPEN_ENTRIES,
@@ -90,7 +89,6 @@ VALID_EXCLUSION_OUTCOME_FACTS = ("early_career_salary", "median_earnings_10yr", 
 
 _INST_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 _RECORD_ID_RE = re.compile(r"^[a-z0-9][a-z0-9:._-]*$")
-_KIND_ORDER = {"price": 0, "date": 1, "minimum": 2, "requirement": 3}
 
 # Keep in sync with backend/tests/test_admissions_editorial.py so drafts fail before activation.
 _DIRECTIVE_RE = re.compile(
@@ -1760,13 +1758,6 @@ def expand_dossier(
     }
 
     if not write:
-        if cutover:
-            apply_cutover(
-                institution_id=institution_id,
-                institution_updates=dossier.get("institution_updates"),
-                universities_path=universities_path,
-                translations_path=universities_translations_path,
-            )
         return result
 
     admissions_dir = admissions_dir.resolve()

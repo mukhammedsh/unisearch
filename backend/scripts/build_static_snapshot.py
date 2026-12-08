@@ -82,7 +82,7 @@ def build_static_snapshot(output_dir: Path = DEFAULT_OUTPUT_DIR, *, include_asse
     from app.services import exams as exams_service
     from app.services import languages as languages_service
     from app.services import universities as uni_service
-    from app.services.university_costs import _catalog_costs
+    from app.services.admissions_source import catalog_costs as source_catalog_costs
 
     target = Path(output_dir).resolve()
     if target.exists():
@@ -115,7 +115,7 @@ def build_static_snapshot(output_dir: Path = DEFAULT_OUTPUT_DIR, *, include_asse
                 **uni,
                 "catalog_costs": admissions_catalog.catalog_costs(uid, study_mode="any")
                 if is_reviewed
-                else _catalog_costs(uni, "any"),
+                else source_catalog_costs(uni, "any"),
             }
             card = uni_service.to_university_card(uni_with_costs, format_preference="any", search_lang=lang)
             map_point = uni_service.to_university_map_point(uni_with_costs, search_lang=lang)

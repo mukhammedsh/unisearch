@@ -33,7 +33,7 @@ class UniversitySearchFieldsTests(unittest.TestCase):
         russian = university_localization.search_meta_for_lang(meta, "rus")
         self.assertIn("назарбаев университет", russian["name"])
         self.assertIn(meta["name"], russian["name"])
-        self.assertTrue(set(meta["major_exact_rus"]) <= set(russian["major_exact"]))
+        self.assertLessEqual(set(meta["major_exact_rus"]), set(russian["major_exact"]))
         kazakh = university_localization.search_meta_for_lang(meta, "kaz")
         self.assertIn("назарбаев университеті", kazakh["name"])
 

@@ -39,8 +39,14 @@ class AdmissionsSourceTests(unittest.TestCase):
 
     def test_cards_without_attached_costs_read_their_source(self):
         mit, oxford = _university(MIT), _university(OXFORD)
-        self.assertEqual(admissions_source.for_university(mit).costs(study_mode="any"), university_costs._catalog_costs(mit))
-        self.assertEqual(admissions_source.for_university(oxford).costs(study_mode="any"), university_costs._catalog_costs(oxford))
+        self.assertEqual(admissions_source.for_university(mit).costs(study_mode="any"), admissions_source.catalog_costs(mit))
+        self.assertEqual(admissions_source.for_university(oxford).costs(study_mode="any"), admissions_source.catalog_costs(oxford))
+
+    def test_catalog_costs_preserve_the_quote_attached_to_a_card(self) -> None:
+        quote = {"tuition": {"min": 100, "max": 200, "currency": "USD"}}
+        university = {"id": MIT, "catalog_costs": quote}
+        self.assertIs(quote, admissions_source.catalog_costs(university))
+        self.assertEqual((100, 200), admissions_source.catalog_cost_range_usd(university, "tuition"))
 
     def test_search_index_and_unifit_read_the_same_legacy_subjects(self):
         items, meta = universities.get_universities_with_meta()
