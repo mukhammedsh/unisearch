@@ -3,6 +3,7 @@ import { escapeHtml, escapeHtmlAttr } from "../../utils/format.js";
 import { formatPrice, formatPriceRange } from "../../currency.js";
 import { getCurrentLanguage, t, tFormat } from "../../i18n.js";
 import { heroIcon } from "../../icons.js";
+import { formatDate } from "../../utils/ui-locale.js";
 import { admissionDeadlineTitle, admissionsCycleLabel, admissionWindowName } from "./admissions-labels.js";
 import { renderAdmissionsContext, renderAdmissionsUnknowns } from "./admissions-render.js";
 import { renderAdmissionsValue } from "./admissions-values.js";
@@ -14,6 +15,7 @@ import { translateAdmissionEntry, translateAdmissionSummary, translateFactSource
 import { glossaryTerms, renderTermList } from "./admissions-glossary.js";
 import { isEvidenceReviewed as evidenceReviewed, isPublishedReference, isReviewedPublished as reviewed, needsResolution, publicationState, reviewNeedsResolution, reviewState } from "./admissions-status.js";
 import { buildCostBreakdown, renderCostProgressBar } from "./cost-breakdown.js";
+import { focusesSelection, readableFacts } from "./admissions-route-reading.js";
 
 const label = key => t(`university.admissions.reading.${key}`);
 const period = row => typeof row.period === "object" ? row.period?.label || "" : row.period || "";
@@ -24,8 +26,7 @@ export function formatPublishedDate(value) {
   if (iso) {
     const date = new Date(`${text}T00:00:00Z`);
     if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== text) return text;
-    const month = label(`month.${Number(iso[2])}`);
-    return getCurrentLanguage() === "eng" ? `${month} ${Number(iso[3])}, ${iso[1]}` : `${Number(iso[3])} ${month} ${iso[1]}`;
+    return formatDate(text);
   }
   // "mid-April", "early April" and "late May" are published as approximate dates; they read in the interface language.
   const middle = text.match(/^(mid-|early |late )(January|February|March|April|May|June|July|August|September|October|November|December)$/i);
@@ -39,16 +40,11 @@ export function formatPublishedDate(value) {
   const day = Number(match[2]);
   const date = new Date(Date.UTC(2000, month, day));
   if (date.getUTCMonth() !== month) return text;
-  const monthName = label(`month.${month + 1}`);
-  return getCurrentLanguage() === "eng" ? `${monthName} ${day}` : `${day} ${monthName}`;
+  return formatDate(`2000-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`, { year: false });
 }
 
-function linked(row, resolved) {
-  const routes = new Set([resolved.selected_route?.id, ...(resolved.selected_route?.shared_policy_context_ids || [])]);
-  return (resolved.reading_scope === "institution_route" && !row.scope?.option_ids?.length)
-    || row.scope?.option_ids?.includes(resolved.selected_option?.id)
-    || row.scope?.route_ids?.some(id => routes.has(id));
-}
+// An institution-wide reading is about every fact that names no program; otherwise a fact is linked when it is about the choice.
+const linked = (row, resolved) => (resolved.reading_scope === "institution_route" && !row.scope?.option_ids?.length) || focusesSelection(resolved, row);
 
 function safeSourceUrl(value) {
   try {
@@ -560,12 +556,12 @@ export function renderApplicantSection(source, domains, { checkDetails = "", cov
     const groups = factDateRecords(resolved, row.id).map(record => record.group);
     if (groups.some(group => ["events", "dated_reference"].includes(group)) || groups.includes("rounds") && linked(row, resolved)) ids.add(row.id);
   }
-  const rows = (resolved.facts || []).filter(row => ids.has(row.id) && row.applicability?.status !== "mismatched");
+  const rows = readableFacts(resolved, { tier: "any" }).filter(row => ids.has(row.id));
   const relevant = row => !referenceIds.has(row.id) && linked(row, resolved) && !(domains.includes("requirements") && /^(?:study_content|study_structure|degree_)/.test(row.topic));
   const focused = rows.filter(relevant);
   const general = rows.filter(row => !relevant(row));
   const mode = domains.includes("costs") ? "finance" : domains.includes("deadlines") ? "dates" : "requirements";
-  const summaryRows = (resolved.facts || []).filter(row => row.applicability?.status !== "mismatched");
+  const summaryRows = readableFacts(resolved, { tier: "any" });
   // This gap carries two source links without level-specific metadata; other unpublished dates use their own guidance.
   const tba = mode === "dates" && resolved.selected_route && !Object.values(resolved.context_applicability || {}).includes("mismatched") && (resolved.unknowns || []).find(row => row.id === "nu-b-gap-future-central-dates" && row.applicability?.status !== "mismatched" && row.scope?.option_ids?.includes(resolved.selected_option?.id));
   const tbaSource = tba && { ...tba, source_ids: tba.source_ids?.filter(id => resolved.selected_option?.levels?.includes("masters") ? id.includes("master-regular") : id.includes("doctoral-regular")) };

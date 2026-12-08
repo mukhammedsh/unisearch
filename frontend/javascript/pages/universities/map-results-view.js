@@ -12,6 +12,7 @@ import {
   rememberRecentUniversity,
 } from "../shared/cache.js";
 import { textOrUnknown, trCity, trCountry, trUniversityName } from "../shared/data-labels.js";
+import { passesClientFilters } from "./client-filters.js";
 
 /**
  * Maps each university ID in the results panel to its zero-based display index.
@@ -60,10 +61,7 @@ export function filterUniqueMapItems(rawItems, options = {}) {
   const source = Array.isArray(rawItems) ? rawItems : [];
   const clientFiltered = Boolean(onlySaved || onlyReviewed);
   const filtered = clientFiltered
-    ? source.filter((item) => (
-      (!onlySaved || savedUniversityIds.has(String(item?.id || "").trim()))
-      && (!onlyReviewed || item?.admissions_catalog?.availability === "reviewed")
-    ))
+    ? source.filter((item) => passesClientFilters(item, { onlySaved, onlyReviewed, savedIds: savedUniversityIds }))
     : source;
   const existingIds = new Set((Array.isArray(existingItems) ? existingItems : []).map((item) => String(item?.id || "")));
   return filtered.filter((item) => {

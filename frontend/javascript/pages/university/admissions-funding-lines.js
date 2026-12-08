@@ -5,7 +5,7 @@ import { t, tFormat } from "../../i18n.js";
 import { translateAdmissionEntry } from "../../university-translations.js";
 import { formatPublishedDate } from "./admissions-presentation.js";
 import { publishedDateText } from "./reviewed-dates.js";
-import { isReviewedPublished } from "./admissions-status.js";
+import { readableFacts } from "./admissions-route-reading.js";
 
 const MAX_FUNDING_LINES = 5;
 const isText = value => typeof value === "string" && value.trim() !== "";
@@ -59,12 +59,53 @@ function optionLines(rowId, value) {
  * @returns {string[]} The lines; empty when no fact has a shape that can be summarised (nothing is then promised on the page).
  */
 export function fundingKeyLines(rows, dateRecords = []) {
-  const lines = rows.flatMap(row => {
-    const value = row.value && typeof row.value === "object" && !Array.isArray(row.value) ? row.value : null;
+  return fundingLineEntries(rows, dateRecords).map(entry => entry.text);
+}
+
+const objectValue = row => row.value && typeof row.value === "object" && !Array.isArray(row.value) ? row.value : null;
+
+/**
+ * The same lines as `fundingKeyLines`, each with the fact it comes from.
+ * @param {Array<object>} rows Reviewed funding facts that apply to the selected path.
+ * @param {Array<object>} [dateRecords] Date records of the response.
+ * @returns {Array<{factId: string, text: string}>}
+ */
+function fundingLineEntries(rows, dateRecords = []) {
+  const seen = new Set();
+  const entries = rows.flatMap(row => {
+    const value = objectValue(row);
     const due = (Array.isArray(dateRecords) ? dateRecords : []).find(record => record.fact_id === row.id && record.group === "award");
-    return value ? [...awardLines(row.id, value, due), ...optionLines(row.id, value), ...coverageLines(value)] : [];
+    return (value ? [...awardLines(row.id, value, due), ...optionLines(row.id, value), ...coverageLines(value)] : []).map(text => ({ factId: row.id, text }));
+  }).filter(entry => !seen.has(entry.text) && seen.add(entry.text));
+  return entries.slice(0, MAX_FUNDING_LINES);
+}
+
+// What the source says about a named program beside its name: a published exclusion or an unconfirmed fit.
+const FUNDING_AVAILABILITY = {
+  excluded_by_published_course_rules: "funding_excluded",
+  not_established: "funding_unconfirmed",
+};
+
+/**
+ * Funding lines and the named programs that no line already describes, so a program the university names without an
+ * amount (or names as excluded for this course) is still listed. A possible award is never shown as a promise.
+ * @param {Array<object>} rows Reviewed funding facts that apply to the selected path.
+ * @param {Array<object>} [dateRecords] Date records of the response.
+ * @returns {{lines: string[], programs: Array<{factId: string, text: string}>}}
+ */
+export function fundingReading(rows, dateRecords = []) {
+  const entries = fundingLineEntries(rows, dateRecords);
+  const described = new Set(entries.map(entry => entry.factId));
+  const named = rows.filter(row => isText(objectValue(row)?.funding_program) && objectValue(row).funding_type !== "paid" && !described.has(row.id));
+  const unique = new Map(named.map(row => [JSON.stringify([row.value.funding_program, row.value.availability]), row]));
+  const programs = [...unique.values()].map(row => {
+    const name = row.value.funding_program === "Need-based Aid"
+      ? t("university.admissions.reading.aid_title")
+      : published(row.id ? `${row.id}#/value/funding_program` : "", row.value.funding_program);
+    const status = FUNDING_AVAILABILITY[row.value.availability];
+    return { factId: row.id, text: status ? `${name}: ${t(`university.admissions.reading.${status}`)}` : name };
   });
-  return [...new Set(lines)].slice(0, MAX_FUNDING_LINES);
+  return { lines: entries.map(entry => entry.text), programs };
 }
 
 /**
@@ -73,8 +114,8 @@ export function fundingKeyLines(rows, dateRecords = []) {
  * @returns {string} One sentence, or "" when no reviewed fee amount applies to the path.
  */
 export function applicationFeeText(resolved) {
-  const row = (resolved?.facts || []).find(fact => fact.topic === "application_fee" && isReviewedPublished(fact)
-    && fact.applicability?.status !== "mismatched" && Number.isFinite(fact.value?.amount) && isText(fact.value?.currency));
+  const row = readableFacts(resolved).find(fact => fact.topic === "application_fee"
+    && Number.isFinite(fact.value?.amount) && isText(fact.value?.currency));
   if (!row) return "";
   const { amount, currency, late_fee: late, late_window: window } = row.value;
   const fee = tFormat("university.admissions.key_facts.application_fee_amount", { amount: formatPrice(amount, currency) });

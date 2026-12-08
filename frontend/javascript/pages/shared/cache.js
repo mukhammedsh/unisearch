@@ -1,4 +1,4 @@
-import { isReviewedAdmissionsId, rememberAdmissionsMembership } from "../../utils/admissions-membership.js";
+import { hasReviewedAdmissions, isReviewedAdmissionsId, rememberAdmissionsMembership } from "../../utils/admissions-membership.js";
 import { API_BASE, createSafeStorage } from "../../utils.js";
 import { getCurrentLanguage } from "../../i18n.js";
 import { shouldOpenUniversitiesInNewTab, shouldStoreRecentUniversities } from "../../settings.js";
@@ -380,7 +380,7 @@ export function hasInstantUniversityDetail(universityId, lang = getCurrentLangua
 
   const cached = getDetailCacheEntry(key, normalizedLang);
   if (!cached) return false;
-  if (isReviewedAdmissionsId(key) || cached.data.admissions_catalog.availability === "reviewed") return false;
+  if (isReviewedAdmissionsId(key) || hasReviewedAdmissions(cached.data)) return false;
   return (Date.now() - cached.ts) < DETAIL_CACHE_TTL_MS;
 }
 
@@ -397,14 +397,14 @@ export async function fetchUniversityDetailCached(universityId, { requireReviewe
 
   const staticDetail = await loadStaticUniversityDetail(key, lang);
   if (staticDetail) {
-    if (!requireReviewedCatalog || staticDetail?.admissions_catalog?.availability === "reviewed") {
+    if (!requireReviewedCatalog || hasReviewedAdmissions(staticDetail)) {
       rememberAdmissionsMembership(staticDetail);
       return staticDetail;
     }
   }
 
   const cached = getDetailCacheEntry(key, lang);
-  const reviewed = cached?.data?.admissions_catalog?.availability === "reviewed";
+  const reviewed = hasReviewedAdmissions(cached?.data);
   const age = cached ? Date.now() - cached.ts : Number.POSITIVE_INFINITY;
   if (cached && !requireReviewedCatalog && !reviewed && age < DETAIL_CACHE_TTL_MS) return cached.data;
 
@@ -431,7 +431,7 @@ export async function fetchUniversityDetailCached(universityId, { requireReviewe
         if (response.ok) {
           // oxlint-disable-next-line no-await-in-loop
           const data = await response.json();
-          if (requireReviewedCatalog && data?.admissions_catalog?.availability !== "reviewed") {
+          if (requireReviewedCatalog && !hasReviewedAdmissions(data)) {
             throw new Error("Reviewed university catalog contract is unavailable");
           }
           rememberAdmissionsMembership(data);

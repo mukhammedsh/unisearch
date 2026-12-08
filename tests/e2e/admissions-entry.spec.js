@@ -97,9 +97,9 @@ test("Imperial reads a course with one application route directly, on selection 
   }
   await admissionAction.click();
   await expect(page.locator("#admissionsContext")).toHaveAttribute("data-state", "ready");
-  // The only route is selected like a manual choice: in the URL and the selection bar, but not saved.
+  // The only route is filled in by the server: shown in the selection bar, but neither written to the URL nor saved.
   await expect(page.locator("#admissionsRoute")).toHaveValue("procedure-computing-meng");
-  expect(new URL(page.url()).searchParams.get("admission_application_route")).toBe("procedure-computing-meng");
+  expect(new URL(page.url()).searchParams.get("admission_application_route")).toBe("");
   await expect(page.locator("#tab-admission")).toHaveClass(/active/);
   await page.locator('[data-tab="tab-programs"]').click();
   await expect(page.locator("#admissionsStudyOverview [data-award-explanation]")).toBeVisible();
@@ -157,7 +157,8 @@ test("mobile route selection reveals the updated context below the navigation", 
   await page.goto("/university.html?id=nazarbayev-university-kaz-astana&admission_option=nu-a-study-bachelor-in-nursing&admission_level=undergraduate&admission_application_route=#tab-admission");
   await expect(page.locator("#admissionsContext")).toHaveAttribute("data-state", "ready");
   await expect(page.locator("#admissionsRoute")).toHaveValue("nu-a-route-nursing");
-  await expect.poll(() => new URL(page.url()).searchParams.get("admission_application_route")).toBe("nu-a-route-nursing");
+  // The filled-in route is read again on every visit rather than written into the link.
+  expect(new URL(page.url()).searchParams.get("admission_application_route")).toBe("");
   await expect(page.locator(".admissions-application-link")).toBeVisible();
 });
 
@@ -269,9 +270,8 @@ test("an old link or saved choice naming a different applicant category does not
   await expect(page.locator("#admissionsAdvanced > summary")).toHaveText("Fee status");
   await expect(page.locator("#admissionsContext")).toHaveAttribute("data-state", "ready");
   expect(new URL(page.url()).searchParams.has("admission_route")).toBe(false);
-  await expect(page.locator("#admissionsSaveChoice")).toBeEnabled();
-  await page.locator("#admissionsSaveChoice").click();
+  // The page reads the saved program and route unchanged, so it shows them as saved; the stale category is ignored.
+  await expect(page.locator("#admissionsSaveChoice")).toBeDisabled();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("unisearch_profile")).selectedAdmissionChoices["imperial-college-london-uk"]);
   expect(saved.applicationRouteId).toBe("procedure-computing-meng");
-  expect(saved).not.toHaveProperty("applicantRoute");
 });

@@ -271,6 +271,8 @@ function renderControlsStatusHtml({ status, incompatible, readable, option, shar
  */
 export function renderAdmissionsControlsHtml({
   context,
+  // The reader's own values, without the ones the server filled in; only these are saved. Defaults to `context`.
+  ownContext = context,
   resolved,
   sharedRoutes,
   preparationEntries,
@@ -297,11 +299,14 @@ export function renderAdmissionsControlsHtml({
   const noRoute = Boolean(option && status === "ready" && !routes.length && !incompatible);
   const programSource = noRoute && resolved.sources?.find((source) => option.source_ids?.includes(source.id) && safeUrl(source.url));
   const onSupportRoute = resolved?.selected_route?.classification === "financial_support_application";
-  const canSave = status === "ready" && readable && !onSupportRoute
+  // A route the server filled in can be saved only while the page offers it; otherwise the reader sees no route to save.
+  const routeShown = Boolean(ownContext.study_option_id || ownContext.application_route_id)
+    || routes.some((row) => row.id === context.application_route_id);
+  const canSave = status === "ready" && readable && !onSupportRoute && routeShown
     && (option ? ["option", "route", "level"] : ["route", "level"]).every((key) => resolved.context_applicability[key] === "matched");
   const cycles = [...new Set((resolved?.facts || []).map((row) => row.scope?.cycle).filter((value) => typeof value === "string" && value.length <= 40))];
   const fields = admissionContextFields(resolved, context);
-  const isSaved = admissionContextIsSaved(context, savedChoice);
+  const isSaved = admissionContextIsSaved(ownContext, savedChoice);
   const savedDetails = buildSavedContextDetails({ savedChoice, isSaved, option, items, routes });
   const loading = status === "loading";
   const rootHidden = status === "ready" && !option && !sharedEntries.length && !legacyPending && !resetPending;

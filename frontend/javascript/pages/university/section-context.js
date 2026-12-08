@@ -1,6 +1,7 @@
 import { escapeHtml, escapeHtmlAttr, loadProfileForApi } from "../../utils.js";
 import { updateInPageHistoryState } from "../../utils/runtime.js";
 import { getCurrentLanguage, t } from "../../i18n.js";
+import { formatDate } from "../../utils/ui-locale.js";
 import { isPlainObject } from "../../university-detail-helpers.js";
 import { translateAdmissionText } from "../../university-translations.js";
 import { parseExactDeadlineDate } from "./deadline-calendar.js";
@@ -408,30 +409,18 @@ export function applicantRouteLabel(route) {
   return labels[String(route || "")] || t("university.admissions.context.unknown", "Unknown");
 }
 
-const KAZAKH_MONTHS = ["қаңтар", "ақпан", "наурыз", "сәуір", "мамыр", "маусым", "шілде", "тамыз", "қыркүйек", "қазан", "қараша", "желтоқсан"];
-
-function formatKazakhDate(date, includeYear = true) {
-  const day = date.getUTCDate();
-  const month = KAZAKH_MONTHS[date.getUTCMonth()];
-  return includeYear ? `${date.getUTCFullYear()} жылғы ${day} ${month}` : `${day} ${month}`;
-}
-
 export function localizeDeadlineDate(value) {
   const raw = String(value || "").trim();
   const language = getCurrentLanguage();
   if (language !== "rus" && language !== "kaz") return raw;
-  const locale = language === "kaz" ? "kk-KZ" : "ru-RU";
   const exact = parseExactDeadlineDate(raw);
-  if (exact) {
-    const date = new Date(`${exact}T00:00:00Z`);
-    return language === "kaz" ? formatKazakhDate(date) : new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(date);
-  }
+  if (exact) return formatDate(exact);
   const month = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   const partial = raw.match(/^([A-Za-z]+)\s+(\d{1,2})$/);
   const monthIndex = partial ? month.findIndex((name) => name.toLowerCase() === partial[1].toLowerCase()) : -1;
   if (monthIndex >= 0) {
-    const date = new Date(Date.UTC(2028, monthIndex, Number(partial[2])));
-    return language === "kaz" ? formatKazakhDate(date, false) : new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", timeZone: "UTC" }).format(date);
+    const day = String(Number(partial[2])).padStart(2, "0");
+    return formatDate(`2028-${String(monthIndex + 1).padStart(2, "0")}-${day}`, { year: false });
   }
   return translateAdmissionText(raw, raw);
 }

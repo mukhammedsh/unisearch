@@ -2,7 +2,7 @@
 
 import { escapeHtml, escapeHtmlAttr } from "../../utils.js";
 import { heroIcon } from "../../icons.js";
-import { getCurrentLanguage, t, tFormat } from "../../i18n.js";
+import { t, tFormat } from "../../i18n.js";
 import { convert, formatPrice } from "../../currency.js";
 import { translateFactSource } from "../../university-translations.js";
 import {
@@ -13,6 +13,8 @@ import {
 } from "../shared/finance.js";
 import { toFiniteNumber } from "../shared/ui-format.js";
 import { billingPeriodLabel } from "../university/admissions-presentation.js";
+import { hasReviewedAdmissions } from "../../utils/admissions-membership.js";
+import { intlLocale } from "../../utils/ui-locale.js";
 
 const FEE_STATUS_KEY_MAP = {
   "home fee": "home",
@@ -99,7 +101,7 @@ export function universityCardPriceInfo(university, basis = "annual_total") {
       basis,
     };
   }
-  if (basis === "tuition" || university?.admissions_catalog?.availability === "reviewed") {
+  if (basis === "tuition" || hasReviewedAdmissions(university)) {
     return { amount: null, currency: "", amountUSD: null };
   }
   return resolveUniversityCardPrice(university);
@@ -115,7 +117,7 @@ export function universityCardPriceInfo(university, basis = "annual_total") {
  */
 export function renderUniversityCardCosts(university, basis = "annual_total", scope = "catalog", options = {}) {
   let price = universityCardPriceInfo(university, basis);
-  if (basis === "annual_total" && price.amount === null && university?.admissions_catalog?.availability === "reviewed") {
+  if (basis === "annual_total" && price.amount === null && hasReviewedAdmissions(university)) {
     const tuition = universityCardPriceInfo(university, "tuition");
     if (tuition.amount !== null) price = tuition;
   }
@@ -125,7 +127,7 @@ export function renderUniversityCardCosts(university, basis = "annual_total", sc
     || price.calculation === "tuition_plus_living_range");
   const money = (value) => splitPriceDisplay(moneyOrUnknown(value, "placeholder.field.cost", "Cost", price.currency, {
     presentation: "summary",
-    locale: { eng: "en-US", rus: "ru-RU", kaz: "kk-KZ" }[getCurrentLanguage()] || "en-US",
+    locale: intlLocale(),
   }));
   const minimum = known ? money(range ? price.min : price.amount) : { primary: t("universities.cost.price_unavailable"), secondary: "" };
   const maximum = range ? money(price.max) : minimum;

@@ -9,20 +9,15 @@ from typing import Any
 from app.core.files import RequiredDataUnavailable, file_mtime
 from app.core.paths import CITIES_PATH, DATA_PATH
 from app.core.utils import (
-    norm_space as _norm_space,
-)
-from app.core.utils import (
-    norm_tag_key as _norm_tag_key,
-)
-from app.core.utils import (
     normalize_search_lang as _normalize_search_lang,
 )
 from app.core.utils import (
     safe_lower as _safe_lower,
 )
-from app.services import admissions_catalog, admissions_editorial
+from app.services import admissions_catalog, admissions_editorial, admissions_source
 from app.services import search as search_service
 from app.services.finance_modes import normalize_study_mode as _normalize_study_mode
+from app.services.study_levels import same_level
 from app.services.university_costs import (
     LARGE_STUDENT_LIMIT,
     SMALL_STUDENT_LIMIT,
@@ -33,7 +28,6 @@ from app.services.university_costs import (
     _get_nested,
     _get_university_acceptance_rate,
     _has_any_aid,
-    _profiled_legacy_costs,
     _to_float,
     student_size_band,
 )
@@ -43,26 +37,15 @@ from app.services.university_coverage import (
     build_coverage_by_program,
 )
 from app.services.university_localization import (
-    _CITY_LOCALIZED_BY_LANG,
-    _COUNTRY_LOCALIZED_BY_LANG,
-    _MAJOR_LOCALIZED_BY_LANG,
-    _NAME_VARIANTS_CACHE,
-    _STATE_LOCALIZED_BY_LANG,
-    _TAG_LOCALIZED_BY_LANG,
     SEARCH_LANG_ENG,
     SEARCH_LANG_KAZ,
     SEARCH_LANG_RUS,
-    _abbreviations_for_university,
-    _full_name_from_variants,
-    _hidden_search_aliases_for_university,
-    _load_localized_university_names,
-    _load_university_translations_raw,
-    _localize_university_payload,
-    _map_label_for_university,
-    _search_query_candidates,
-    _translate_group_value,
-    _translate_program_name,
-    _uniq_non_empty,
+    localize_university_payload,
+    localized_university_names,
+    search_fields,
+    search_meta_for_lang,
+    search_query_candidates,
+    translations_raw,
 )
 from app.services.university_projection import (
     _normalize_university_schema,
@@ -72,38 +55,26 @@ from app.services.university_projection import (
     to_university_map_point,
 )
 from app.services.university_tracks import (
-    _canonical_major,
     _iter_programs,
-    _major_tags_from_text,
-    _normalize_major_text,
     expand_admission_choices,
 )
 
 __all__ = [
     "DATA_PATH",
     "LARGE_STUDENT_LIMIT",
-    "SEARCH_LANG_ENG",
     "SEARCH_LANG_KAZ",
     "SEARCH_LANG_RUS",
     "SMALL_STUDENT_LIMIT",
     "UNIVERSITY_DETAIL_REPR_VERSION",
-    "_NAME_VARIANTS_CACHE",
     "_UNI_CACHE",
-    "_abbreviations_for_university",
     "_apply_sort",
     "_build_university_meta",
     "_catalog_cost_range_usd",
     "_effective_university_cost_usd",
     "_filter_by_search_query",
-    "_full_name_from_variants",
     "_get_university_acceptance_rate",
-    "_hidden_search_aliases_for_university",
-    "_load_localized_university_names",
-    "_load_university_translations_raw",
-    "_map_label_for_university",
     "_normalize_university_schema",
     "_sanitize_public_source_urls",
-    "_search_query_candidates",
     "expand_admission_choices",
     "file_mtime",
     "get_locations",
@@ -141,14 +112,14 @@ def _build_university_meta(
     formats = _get_list(u, ["academics", "formats"])
 
     program_names = [p.get("name") for p in programs]
-    reviewed = admissions_catalog.get_institution_summary(str(u.get("id") or ""))
-    if reviewed:
-        program_names = [option["title"] for option in reviewed["study_options"]]
-        study_levels = [level for option in reviewed["study_options"] for level in option["levels"]]
+    source = admissions_source.for_university(u)
+    reviewed = source.reviewed
+    if isinstance(source, admissions_source.ReviewedSource):
+        options = source.summary["study_options"]
+        program_names = [option["title"] for option in options]
+        study_levels = [level for option in options for level in option["levels"]]
         program_levels: list[Any] = [
-            "MBA"
-            for option in reviewed["study_options"]
-            if any(_MBA_RE.search(award) for award in option["awards"])
+            "MBA" for option in options if any(_MBA_RE.search(award) for award in option["awards"])
         ]
     else:
         program_levels = []
@@ -168,81 +139,8 @@ def _build_university_meta(
         if _MBA_RE.search(program_name):
             program_levels.append("MBA")
     program_formats = [p.get("study_mode") for p in programs]
-    major_exact = _uniq_non_empty(
-        [
-            tag
-            for value in (
-                majors + program_names + explicit_major_tags + program_major_tags
-            )
-            for tag in _major_tags_from_text(value)
-        ]
-    )
-    uni_id = str(u.get("id", "")).strip()
-    if rus_names is None:
-        rus_names = _load_localized_university_names(SEARCH_LANG_RUS)
-    if kaz_names is None:
-        kaz_names = _load_localized_university_names(SEARCH_LANG_KAZ)
-
-    country_key = _norm_space(_get_nested(u, ["location", "country"]))
-    city_key = _norm_space(_get_nested(u, ["location", "city"]))
-    state_key = _norm_space(_get_nested(u, ["location", "state"]))
-    description = _safe_lower(u.get("description"))
-    raw_tags = [
-        str(x or "").strip() for x in (u.get("tags") or []) if str(x or "").strip()
-    ]
-    hidden_search_aliases = _hidden_search_aliases_for_university(u)
-    tag_keys = [_norm_tag_key(x) for x in raw_tags if _norm_tag_key(x)]
-
-    major_exact_rus = _uniq_non_empty(
-        [
-            _MAJOR_LOCALIZED_BY_LANG[SEARCH_LANG_RUS].get(_safe_lower(x), "")
-            for x in major_exact
-            if x
-        ]
-    )
-    tags_rus = _uniq_non_empty(
-        [
-            _TAG_LOCALIZED_BY_LANG[SEARCH_LANG_RUS].get(_norm_tag_key(x), "")
-            for x in tag_keys
-            if x
-        ]
-    )
-    name_raw = _safe_lower(_full_name_from_variants(uni_id, SEARCH_LANG_ENG, str(u.get("name") or "")))
-    city_raw = _safe_lower(_get_nested(u, ["location", "city"]))
-    country_raw = _safe_lower(_get_nested(u, ["location", "country"]))
-    name_rus = _safe_lower(_full_name_from_variants(uni_id, SEARCH_LANG_RUS, rus_names.get(uni_id, "")))
-    city_rus = _safe_lower(_CITY_LOCALIZED_BY_LANG[SEARCH_LANG_RUS].get(city_key, ""))
-    country_rus = _safe_lower(
-        _COUNTRY_LOCALIZED_BY_LANG[SEARCH_LANG_RUS].get(country_key, "")
-    )
-    description_rus = _norm_space(
-        f"{name_rus or name_raw} {city_rus or city_raw} {country_rus or country_raw} {' '.join(tags_rus)}"
-    )
-    name_kaz = _safe_lower(_full_name_from_variants(uni_id, SEARCH_LANG_KAZ, kaz_names.get(uni_id, "")))
-    city_kaz = _safe_lower(_translate_group_value("city", city_key, SEARCH_LANG_KAZ))
-    country_kaz = _safe_lower(
-        _translate_group_value("country", country_key, SEARCH_LANG_KAZ)
-    )
-    state_kaz = _safe_lower(
-        _translate_group_value("state", state_key, SEARCH_LANG_KAZ)
-    )
-    major_exact_kaz = _uniq_non_empty(
-        [
-            _safe_lower(_translate_program_name(value, SEARCH_LANG_KAZ))
-            for value in major_exact
-            if value
-        ]
-    )
-    tags_kaz = _uniq_non_empty(
-        [
-            _safe_lower(_translate_group_value("tag", value, SEARCH_LANG_KAZ))
-            for value in raw_tags
-            if value
-        ]
-    )
-    description_kaz = _norm_space(
-        f"{name_kaz or name_raw} {city_kaz or city_raw} {country_kaz or country_raw} {' '.join(tags_kaz)}"
-    )
+    major_exact = admissions_source.subject_tags(majors + program_names + explicit_major_tags + program_major_tags)
+    localized = search_fields(u, major_exact, rus_names, kaz_names)
 
     choices = expand_admission_choices(u.get("admission_categories"))
     # Reviewed institutions keep funding facts in the admissions catalog, not in legacy
@@ -265,33 +163,15 @@ def _build_university_meta(
     has_aid = None if reviewed else _has_any_aid(u)
 
     return {
-        "name": name_raw,
-        "name_rus": name_rus,
+        **localized,
         "country": _safe_lower(_get_nested(u, ["location", "country"])),
-        "country_rus": country_rus,
         "city": _safe_lower(_get_nested(u, ["location", "city"])),
-        "city_rus": city_rus,
         "state": _safe_lower(_get_nested(u, ["location", "state"])),
-        "state_rus": _safe_lower(
-            _STATE_LOCALIZED_BY_LANG[SEARCH_LANG_RUS].get(state_key, "")
-        ),
-        "description": description,
-        "description_rus": description_rus,
-        "name_kaz": name_kaz,
-        "country_kaz": country_kaz,
-        "city_kaz": city_kaz,
-        "state_kaz": state_kaz,
-        "description_kaz": description_kaz,
-        "search_aliases": [_safe_lower(x) for x in hidden_search_aliases if x],
-        "tags": [_safe_lower(x) for x in raw_tags if x],
-        "tags_rus": [_safe_lower(x) for x in tags_rus if x],
-        "tags_kaz": tags_kaz,
+        "description": _safe_lower(u.get("description")),
         "size": student_size_band(u),
         "majors": [_safe_lower(x) for x in majors if x],
         "program_names": [_safe_lower(x) for x in program_names if x],
         "major_exact": [_safe_lower(x) for x in major_exact if x],
-        "major_exact_rus": [_safe_lower(x) for x in major_exact_rus if x],
-        "major_exact_kaz": major_exact_kaz,
         "study_levels": [_safe_lower(x) for x in study_levels if x]
         + [_safe_lower(x) for x in program_levels if x],
         "formats": [_safe_lower(x) for x in formats if x]
@@ -304,48 +184,15 @@ def _build_university_meta(
         "has_grant": has_grant,
         "has_paid": has_paid,
         "has_aid": has_aid,
+        # The search index of a legacy record's subjects, so the major filter need not rebuild it per request.
+        "legacy_subjects": None
+        if reviewed
+        else admissions_source.LegacySubjects(
+            tags=frozenset(major_exact),
+            majors=tuple(str(x) for x in majors if x),
+            program_names=tuple(str(x) for x in program_names if x),
+        ),
     }
-
-
-def _meta_for_search_lang(meta_row: dict[str, Any], search_lang: str) -> dict[str, Any]:
-    lang = _normalize_search_lang(search_lang)
-    if lang not in {SEARCH_LANG_RUS, SEARCH_LANG_KAZ}:
-        return meta_row
-
-    out = dict(meta_row)
-
-    def merged_text(*values: Any) -> str:
-        vals = _uniq_non_empty(
-            [str(v or "").strip() for v in values if str(v or "").strip()]
-        )
-        return " ".join(vals).strip()
-
-    suffix = "kaz" if lang == SEARCH_LANG_KAZ else "rus"
-    out["name"] = merged_text(meta_row.get("name"), meta_row.get(f"name_{suffix}", ""))
-    out["country"] = merged_text(
-        meta_row.get("country"), meta_row.get(f"country_{suffix}", "")
-    )
-    out["city"] = merged_text(meta_row.get("city"), meta_row.get(f"city_{suffix}", ""))
-    out["state"] = merged_text(meta_row.get("state"), meta_row.get(f"state_{suffix}", ""))
-    out["description"] = merged_text(
-        meta_row.get("description"), meta_row.get(f"description_{suffix}", "")
-    )
-    out["tags"] = _uniq_non_empty(
-        list(meta_row.get("tags", []) or [])
-        + list(meta_row.get(f"tags_{suffix}", []) or [])
-    )
-
-    localized_major_exact = list(meta_row.get(f"major_exact_{suffix}", []) or [])
-    out["major_exact"] = _uniq_non_empty(
-        list(meta_row.get("major_exact", []) or []) + localized_major_exact
-    )
-    out["majors"] = _uniq_non_empty(
-        list(meta_row.get("majors", []) or []) + localized_major_exact
-    )
-    out["program_names"] = _uniq_non_empty(
-        list(meta_row.get("program_names", []) or []) + localized_major_exact
-    )
-    return out
 
 
 def _apply_sort(
@@ -423,8 +270,8 @@ def _load_universities_cached() -> list[dict[str, Any]]:
             out: list[dict[str, Any]] = []
             meta_list: list[dict[str, Any]] = []
             by_id: dict[str, dict[str, Any]] = {}
-            rus_names = _load_localized_university_names(SEARCH_LANG_RUS)
-            kaz_names = _load_localized_university_names(SEARCH_LANG_KAZ)
+            rus_names = localized_university_names(SEARCH_LANG_RUS)
+            kaz_names = localized_university_names(SEARCH_LANG_KAZ)
             for row in data:
                 if not isinstance(row, dict):
                     continue
@@ -438,9 +285,9 @@ def _load_universities_cached() -> list[dict[str, Any]]:
                     by_id[uid] = norm
                     # Pre-build search meta for all supported search languages.
                     pm_eng = search_service.prepare_search_meta(meta_row)
-                    meta_rus = _meta_for_search_lang(meta_row, SEARCH_LANG_RUS)
+                    meta_rus = search_meta_for_lang(meta_row, SEARCH_LANG_RUS)
                     pm_rus = search_service.prepare_search_meta(meta_rus)
-                    meta_kaz = _meta_for_search_lang(meta_row, SEARCH_LANG_KAZ)
+                    meta_kaz = search_meta_for_lang(meta_row, SEARCH_LANG_KAZ)
                     pm_kaz = search_service.prepare_search_meta(meta_kaz)
                     meta_row["prepared_search_meta_eng"] = pm_eng
                     meta_row["prepared_search_meta_rus"] = pm_rus
@@ -476,8 +323,8 @@ def get_university_by_id(
         return None
     if not localized:
         return item
-    payload = _localize_university_payload(item, search_lang)
-    if str(item.get("id") or "") not in admissions_catalog.institution_ids():
+    payload = localize_university_payload(item, search_lang)
+    if not admissions_source.for_university(item).reviewed:
         payload["coverage_by_level"] = build_coverage_by_level(item)
         payload["coverage_by_program"] = build_coverage_by_program(item)
     return payload
@@ -506,7 +353,7 @@ def get_university_translation_bundle(
     search_lang: str | None = None,
 ) -> dict[str, Any]:
     lang = _normalize_search_lang(search_lang)
-    raw = _load_university_translations_raw()
+    raw = translations_raw()
     raw_langs = raw.get("languages")
     langs: dict[str, Any] = raw_langs if isinstance(raw_langs, dict) else {}
     raw_pack = langs.get(lang)
@@ -551,7 +398,7 @@ def _filter_by_search_query(
     q: str,
     lang: str,
 ) -> tuple[list[tuple[dict[str, Any], dict[str, Any]]], dict[str, float]]:
-    query_candidates = _search_query_candidates(q, search_lang=lang)
+    query_candidates = search_query_candidates(q, search_lang=lang)
     prepared_queries = []
     for q_val in query_candidates:
         pq = search_service.prepare_query(q_val)
@@ -568,7 +415,7 @@ def _filter_by_search_query(
     for u, m in pairs:
         pm = m.get(prepared_key)
         if not pm:
-            meta_search = _meta_for_search_lang(m, lang)
+            meta_search = search_meta_for_lang(m, lang)
             pm = search_service.prepare_search_meta(meta_search)
             if not pm:
                 continue
@@ -612,26 +459,10 @@ def _filter_pairs_by_major(
     major: str,
     study_level: str | None,
 ) -> list[tuple[dict[str, Any], dict[str, Any]]]:
-    m_exact = _canonical_major(major)
-    m_raw = _normalize_major_text(major)
     return [
         (u, meta_row)
         for (u, meta_row) in pairs
-        if (
-            (
-                bool(admissions_catalog.matching_study_options(u["id"], major, study_level))
-                if u.get("id") in admissions_catalog.institution_ids()
-                else (bool(m_exact) and any(x == m_exact for x in meta_row.get("major_exact", [])))
-            )
-            or (
-                u.get("id") not in admissions_catalog.institution_ids()
-                and not m_exact
-                and (
-                    any(_normalize_major_text(x) == m_raw for x in meta_row.get("majors", []))
-                    or any(_normalize_major_text(x) == m_raw for x in meta_row.get("program_names", []))
-                )
-            )
-        )
+        if admissions_source.for_university(u, meta_row.get("legacy_subjects")).matches_major(major, study_level)
     ]
 
 
@@ -639,21 +470,10 @@ def _filter_pairs_by_study_level(
     pairs: list[tuple[dict[str, Any], dict[str, Any]]],
     study_level: str,
 ) -> list[tuple[dict[str, Any], dict[str, Any]]]:
-    sl = _safe_lower(study_level)
     return [
         (u, meta_row)
         for (u, meta_row) in pairs
-        if any(
-            _safe_lower(x) == sl
-            or (
-                u.get("id") in admissions_catalog.institution_ids()
-                and admissions_catalog._normalized_level(sl) == _safe_lower(x)
-            )
-            or (sl in ("undergraduate", "bachelor") and _safe_lower(x) in ("undergraduate", "bachelor"))
-            or (sl in ("masters", "master") and _safe_lower(x) in ("masters", "master"))
-            or (sl in ("doctorate", "phd", "doctoral") and _safe_lower(x) in ("doctorate", "phd", "doctoral"))
-            for x in meta_row.get("study_levels", [])
-        )
+        if any(same_level(x, study_level) for x in meta_row.get("study_levels", []))
     ]
 
 
@@ -671,7 +491,7 @@ def _filter_pairs_by_tuition(
         basis = cost_basis
         cost = _catalog_cost_range_usd(u, basis, mode_pref)
         # A reviewed card without a published total shows its tuition, so the filter reads the same price.
-        if cost is None and basis == "annual_total" and u.get("id") in admissions_catalog.institution_ids():
+        if cost is None and basis == "annual_total" and admissions_source.for_university(u).reviewed:
             basis = "tuition"
             cost = _catalog_cost_range_usd(u, basis, mode_pref)
         if cost is None:
@@ -748,7 +568,7 @@ def _filter_university_pairs(
     # Reviewed institutions keep these facts in the admissions catalog, so an empty legacy value means
     # unknown, not "no": only a known mismatch excludes them, like the funding filter below.
     def reviewed_unknown(u: dict[str, Any], value: Any) -> bool:
-        return value is None and u.get("id") in admissions_catalog.institution_ids()
+        return value is None and admissions_source.for_university(u).reviewed
 
     if format:
         fm = _safe_lower(format)
@@ -842,17 +662,14 @@ def list_universities(
         (
             {
                 **u,
-                "catalog_costs": admissions_catalog.catalog_costs(
-                    u["id"],
+                "catalog_costs": admissions_source.for_university(u, m.get("legacy_subjects")).costs(
                     study_level,
                     mode_pref,
                     profile,
                     major=major,
                     fee_status_context=fee_status_context,
                     intended_entry_cycle=intended_entry_cycle,
-                )
-                if u.get("id") in admissions_catalog.institution_ids()
-                else _profiled_legacy_costs(u, mode_pref, profile),
+                ),
             },
             m,
         )

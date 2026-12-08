@@ -9,6 +9,7 @@ import { translateAdmissionEntry, translateProgramName } from "../../university-
 import { hasLabel, label, PREFIX } from "./admissions-labels.js";
 import { factTitle, hasPublishedIdentity, periodLine, recordStatusLine, scope, sources, sourcesBlock } from "./admissions-records.js";
 import { renderAdmissionsValue } from "./admissions-values.js";
+import { readableFacts } from "./admissions-route-reading.js";
 
 function countedMinimumLabel(exam, minimum) {
   const scheme = getExamConfig(exam)?.breakdown_scheme;
@@ -129,7 +130,7 @@ function reportedEvidenceRows(assessment, resolved) {
 // A check whose source record is rendered beside the assessment points to it instead of repeating the record.
 function recordedFactLookup(resolved, recordDomains) {
   const recordedIds = new Set(recordDomains.flatMap(domain => resolved.fact_groups?.[domain] || []));
-  const factIds = new Set((resolved.facts || []).filter(row => row.applicability?.status !== "mismatched").map(row => row.id));
+  const factIds = new Set(readableFacts(resolved, { tier: "any" }).map(row => row.id));
   return id => Boolean(id) && recordedIds.has(id) && factIds.has(id);
 }
 

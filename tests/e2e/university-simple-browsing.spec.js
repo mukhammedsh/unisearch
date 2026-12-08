@@ -202,9 +202,11 @@ async function chooseOption(page, item) {
   }
   const url = new URL(page.url());
   expect(url.searchParams.get("admission_option")).toBe(item.option);
-  // A program with exactly one application route is read through it directly; otherwise the route stays unchosen.
+  // A program with exactly one application route is read through it directly; the server fills it in, so the link
+  // carries no route either way.
   const routes = await page.locator("#admissionsRoute option").evaluateAll(options => options.map(option => option.value).filter(Boolean));
-  expect(url.searchParams.get("admission_application_route")).toBe(routes.length === 1 ? routes[0] : "");
+  expect(url.searchParams.get("admission_application_route")).toBe("");
+  if (routes.length === 1) await expect(page.locator("#admissionsRoute")).toHaveValue(routes[0]);
   await expect(page.locator("#admissionsStudyOverview .admissions-programs__admission-note")).toBeVisible();
   await page.locator('.d-tab-btn[data-tab="tab-admission"]').click();
   await expect(page.locator("#tab-admission")).toHaveClass(/active/);
@@ -414,7 +416,8 @@ async function chooseRoute(page, item) {
   await expect(page.locator("#admissionsContext[data-state='ready']")).toBeVisible();
   const advanced = page.locator("#admissionsAdvanced[data-admissions-advanced]");
   await expect(advanced).not.toHaveAttribute("open", "");
-  expect(new URL(page.url()).searchParams.get("admission_application_route")).toBe(item.route);
+  // A single-route course is filled in by the server and keeps the route out of the link.
+  expect(["", item.route]).toContain(new URL(page.url()).searchParams.get("admission_application_route"));
   expect(new URL(page.url()).searchParams.has("admission_route")).toBe(false);
 }
 
@@ -675,9 +678,12 @@ test("undergraduate requirements in all three universities can be read without a
   for (const item of choices) {
     await openGuestUniversity(page, item);
     await page.screenshot({ path: testInfo.outputPath(`${item.university}-overview.png`), fullPage: false });
-    // The route request may come from a manual choice or, for a single-route course, from the automatic selection.
-    const responsePromise = page.waitForResponse((response) => response.url().endsWith("/admissions-context") && response.request().method() === "POST"
-      && response.request().postDataJSON().context.application_route_id === item.route);
+    // The route request may come from a manual choice or, for a single-route course, from the route the server fills in.
+    const responsePromise = page.waitForResponse(async (response) => {
+      if (!response.url().endsWith("/admissions-context") || response.request().method() !== "POST") return false;
+      const requested = response.request().postDataJSON().context.application_route_id;
+      return requested ? requested === item.route : response.ok() && (await response.json())?.auto_filled?.application_route_id === item.route;
+    });
     await chooseOption(page, item);
     await selectAdmissionRoute(page, item.route);
     const contextResponse = await responsePromise;

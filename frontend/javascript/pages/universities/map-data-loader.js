@@ -19,6 +19,7 @@ import {
   renderMapResultsLoadFailedHtml,
   renderMapResultsPanelView,
 } from "./map-results-view.js";
+import { passesClientFilters } from "./client-filters.js";
 
 const MAP_RESULTS_PAGE_SIZE = 100;
 
@@ -287,8 +288,7 @@ export function createMapPointsLoader(deps) {
     const data = await response.json();
     const rows = Array.isArray(data.items) ? data.items : [];
     return rows.filter((item) => (
-      (!state.only_saved || savedUniversityIds.has(String(item?.id || "").trim()))
-      && (!state.only_reviewed || item?.admissions_catalog?.availability === "reviewed")
+      passesClientFilters(item, { onlySaved: state.only_saved, onlyReviewed: state.only_reviewed, savedIds: savedUniversityIds })
       && (!profiled || isPointInsideBounds(item, rect))
     ));
   }

@@ -4,6 +4,7 @@ from collections import defaultdict
 
 from app.core.paths import UNIVERSITY_NAME_VARIANTS_PATH
 from app.services import universities as universities_service
+from app.services import university_localization
 
 LANGS = ("eng", "rus", "kaz")
 
@@ -34,8 +35,8 @@ class UniversityNameVariantsDataTests(unittest.TestCase):
 
     def test_official_name_is_the_stored_full_name(self):
         entries = _entries()
-        rus_names = universities_service._load_localized_university_names("rus")
-        kaz_names = universities_service._load_localized_university_names("kaz")
+        rus_names = university_localization.localized_university_names("rus")
+        kaz_names = university_localization.localized_university_names("kaz")
         stored = {
             "eng": {u["id"]: u["name"] for u in universities_service.load_universities()},
             "rus": rus_names,
@@ -91,7 +92,7 @@ class UniversityNameVariantsDataTests(unittest.TestCase):
         for university in universities_service.load_universities():
             for lang in LANGS:
                 self.assertTrue(
-                    universities_service._map_label_for_university(university["id"], lang),
+                    university_localization.university_map_label(university["id"], lang),
                     f"{university['id']}: nothing to show on the map in {lang}",
                 )
 
@@ -100,12 +101,12 @@ class UniversityNameVariantsDataTests(unittest.TestCase):
         changed = json.loads(json.dumps(entries))
         changed["harvard-usa-cambridge"]["eng"]["main_abbreviation"] = "HU"
         changed["harvard-usa-cambridge"]["eng"]["abbreviations"].append("HU")
-        universities_service._NAME_VARIANTS_CACHE["data"] = changed
+        university_localization._NAME_VARIANTS_CACHE["data"] = changed
         try:
-            self.assertEqual(universities_service._map_label_for_university("harvard-usa-cambridge", "eng"), "HU")
-            self.assertEqual(universities_service._map_label_for_university("harvard-usa-cambridge", "rus"), "Гарвард")
+            self.assertEqual(university_localization.university_map_label("harvard-usa-cambridge", "eng"), "HU")
+            self.assertEqual(university_localization.university_map_label("harvard-usa-cambridge", "rus"), "Гарвард")
         finally:
-            universities_service._NAME_VARIANTS_CACHE["mtime"] = None
+            university_localization._NAME_VARIANTS_CACHE["mtime"] = None
 
     def test_no_name_is_shared_between_universities(self):
         owners = defaultdict(set)
@@ -123,7 +124,7 @@ class UniversityNameVariantsDataTests(unittest.TestCase):
                 self.assertTrue(source.get("checked"), uid)
 
     def test_hidden_aliases_hold_every_name_in_every_language(self):
-        aliases = universities_service._hidden_search_aliases_for_university(
+        aliases = university_localization.university_search_aliases(
             {"id": "kazakhstan-british-technical-university-kaz-almaty"}
         )
         self.assertEqual(
@@ -142,7 +143,7 @@ class UniversityNameVariantsDataTests(unittest.TestCase):
 
     def test_abbreviations_are_listed_apart_from_other_names(self):
         university = {"id": "kazakhstan-british-technical-university-kaz-almaty"}
-        self.assertEqual(universities_service._abbreviations_for_university(university), ["KBTU", "КБТУ", "ҚБТУ"])
+        self.assertEqual(university_localization.university_abbreviations(university), ["KBTU", "КБТУ", "ҚБТУ"])
         card = universities_service.to_university_card(
             universities_service._normalize_university_schema(
                 {
@@ -158,8 +159,8 @@ class UniversityNameVariantsDataTests(unittest.TestCase):
         self.assertIn("astana it university", card["search_aliases"])
 
     def test_unlisted_university_falls_back_to_its_stored_name(self):
-        self.assertEqual(universities_service._hidden_search_aliases_for_university({"id": "not-listed"}), [])
-        self.assertEqual(universities_service._full_name_from_variants("not-listed", "eng", "Stored Name"), "Stored Name")
+        self.assertEqual(university_localization.university_search_aliases({"id": "not-listed"}), [])
+        self.assertEqual(university_localization.university_full_name("not-listed", "eng", "Stored Name"), "Stored Name")
 
 
 class UniversityNameVariantsSearchTests(unittest.TestCase):
@@ -177,7 +178,7 @@ class UniversityNameVariantsSearchTests(unittest.TestCase):
         wrong = []
         for university in self.items:
             for lang in LANGS:
-                label = universities_service._map_label_for_university(university["id"], lang)
+                label = university_localization.university_map_label(university["id"], lang)
                 _, scores = universities_service._filter_by_search_query(self.pairs, label, lang)
                 own = scores.get(university["id"])
                 if own is None or any(score >= own for uid, score in scores.items() if uid != university["id"]):
@@ -206,11 +207,11 @@ class UniversityNameVariantsSearchTests(unittest.TestCase):
         entries = _entries()
         changed = json.loads(json.dumps(entries))
         changed["mit-usa-cambridge"]["eng"]["alternatives"].append("Zzyzx Polytechnic")
-        universities_service._NAME_VARIANTS_CACHE["data"] = changed
+        university_localization._NAME_VARIANTS_CACHE["data"] = changed
         try:
             meta = universities_service._build_university_meta({"id": "mit-usa-cambridge", "name": "Massachusetts Institute of Technology"})
         finally:
-            universities_service._NAME_VARIANTS_CACHE["mtime"] = None
+            university_localization._NAME_VARIANTS_CACHE["mtime"] = None
         self.assertIn("zzyzx polytechnic", meta["search_aliases"])
 
 

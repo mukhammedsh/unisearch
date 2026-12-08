@@ -2,9 +2,10 @@
 
 import { escapeHtml } from "../../utils.js";
 import { heroIcon, stripLeadingDecorations } from "../../icons.js";
-import { getCurrentLanguage, tFormat, tPlural } from "../../i18n.js";
+import { tFormat, tPlural } from "../../i18n.js";
 import { unknownFieldText } from "./data-labels.js";
 import { safeUrl } from "./urls.js";
+import { intlLocale } from "../../utils/ui-locale.js";
 
 export function toFiniteNumber(value) {
   if (value === null || value === undefined || value === "") return null;
@@ -15,10 +16,8 @@ export function toFiniteNumber(value) {
 export function formatUiNumber(value, options = {}) {
   const n = Number(value);
   if (!Number.isFinite(n)) return String(value ?? "").trim();
-  const currentLanguage = getCurrentLanguage();
-  const lang = currentLanguage === "rus" ? "ru-RU" : currentLanguage === "kaz" ? "kk-KZ" : "en-US";
   try {
-    return new Intl.NumberFormat(lang, options).format(n);
+    return new Intl.NumberFormat(intlLocale(), options).format(n);
   } catch {
     return String(n);
   }

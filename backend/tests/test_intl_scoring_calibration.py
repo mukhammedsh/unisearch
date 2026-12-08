@@ -2,7 +2,8 @@ import copy
 import unittest
 
 from app.services import universities as uni_service, admissions_catalog
-from app.services.ai_scoring import estimate_uni_chance, _normalize_gpa_score
+from app.services.ai_scoring import estimate_uni_chance
+from app.services.scoring_profile import _normalize_gpa_score
 
 
 class TestIntlScoringCalibration(unittest.TestCase):

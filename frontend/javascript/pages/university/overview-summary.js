@@ -2,36 +2,31 @@
 // what you'll need, who studies here), each with one line of meaning and a link to the tab holding the details.
 // Reviewed universities follow the active admission context (from URL, saved choice, or the Admission tab) and fall back
 // to the institution-wide first-year route when nothing is chosen; other universities use the detail payload already loaded.
-import { API_BASE, loadProfileForApi } from "../../utils.js";
+import { loadProfileForApi } from "../../utils.js";
 import { formatSavedBudget } from "../../utils/persistence.js";
 import { updateInPageHistoryState } from "../../utils/runtime.js";
 import { escapeHtml, escapeHtmlAttr } from "../../utils/format.js";
 import { getCurrentLanguage, t, tFormat } from "../../i18n.js";
 import { heroIcon } from "../../icons.js";
 import { formatPrice } from "../../currency.js";
-import { translateAdmissionEntry } from "../../university-translations.js";
 import { getExamDisplayName } from "../../utils/config.js";
 import { withoutBracketedText } from "../../utils/text.js";
 import { trFactSource, trTrackDescription } from "../shared/data-labels.js";
 import { originalPriceDisclosure } from "../shared/finance.js";
 import { formatUiNumber, toFiniteNumber } from "../shared/ui-format.js";
 import { safeUrl } from "../shared/urls.js";
-import { admissionsRequest, firstYearSharedRoute, readAdmissionContext } from "./admissions-controller.js";
-import { readForSinglePublishedCycle } from "./admissions-cycle.js";
-import { englishRequirementItems } from "./admissions-english.js";
-import { DOCUMENT_LABEL_KEYS, TEST_ONLY_DOCUMENT } from "./admissions-documents.js";
+import { admissionContextFromPage, firstYearSharedRoute } from "./admissions-context.js";
+import { readAdmissionContext } from "./admissions-context-reader.js";
+import { checklistItems } from "./admissions-checklist.js";
 import { admissionsCycleLabel, admissionsProgramLabel, admissionsRouteName } from "./admissions-labels.js";
-import { costFact, deadlineFact, englishRecommendationItem, fundingPolicyStatement, MARK_ICONS, minimumChecklist, requirementRecordsByFact } from "./admissions-key-facts.js";
-import { isReviewedPublished } from "./admissions-status.js";
+import { costFact, deadlineFact, fundingPolicyStatement, MARK_ICONS } from "./admissions-key-facts.js";
 import { extractUniversityDeadlines } from "./deadlines-section.js";
 import { getUndergraduateCategories } from "./section-context.js";
-import { loadStaticStudyOptions } from "../../utils/static-snapshot.js";
+import { hasReviewedAdmissions } from "../../utils/admissions-membership.js";
 
 const label = (key, fallback = "") => t(`university.ux2.${key}`, fallback);
 const MAX_CHECKLIST_ITEMS = 5;
 const MAX_LEGACY_EXTRAS = 4;
-const TEST_TOPICS = new Set(["academic_tests", "standardized_tests"]);
-const DOCUMENT_TOPICS = new Set(["documents", "application_documents", "application_process"]);
 const SALARY_FACTS = [
   ["early_career_salary", "early_career_salary_usd", "salary"],
   ["median_earnings_10yr", "median_earnings_10yr_usd", "earnings"],
@@ -39,86 +34,11 @@ const SALARY_FACTS = [
 
 const isString = value => typeof value === "string" && value.trim() !== "";
 const examName = id => getExamDisplayName(id, { locale: getCurrentLanguage() });
-const listOr = names => names.join(` ${label("or")} `);
 // Published outcome figures are in dollars and follow the reader's currency setting.
 const usd = amount => formatPrice(amount, "USD");
 
 // The Overview and the Admission tabs read the same default path.
 export { firstYearSharedRoute };
-
-// A recommendation that is not checked against a minimum is shown as one, never as something still to prepare.
-const markFor = (check, soft = false) => ({ met: "met", unmet: "below" })[check?.status] || (soft ? "recommended" : "todo");
-const isSoft = presence => isString(presence) && presence !== "required";
-
-// Published facts that apply to the read route, limited to reviewed and published records.
-function routeFacts(resolved, groups) {
-  const ids = new Set(groups.flatMap(group => resolved?.fact_groups?.[group] || []));
-  return (resolved?.facts || []).filter(row => ids.has(row.id) && row.applicability?.status !== "mismatched" && isReviewedPublished(row));
-}
-
-const presenceLabel = presence => t(`university.ux2.needs.presence_${presence}`) || t(`university.admissions.catalog.enum.${presence}`) || String(presence).replaceAll("_", " ");
-
-// A short checklist of the tests, language test and documents the route publishes. Marks come from the applicant's
-// own profile evidence: met, to add, or below a published minimum. Nothing here is a probability.
-// `profile` (the API profile, optional) lets a recommended English test show the applicant's own result, as on the Admission tab.
-export function checklistItems(resolved, profile = null) {
-  const checks = new Map((resolved?.assessment?.activeChoice?.details?.checks || []).map(check => [check.factId, check]));
-  const rows = routeFacts(resolved, ["requirements", "application"]);
-  const recordsByFact = requirementRecordsByFact(resolved);
-  const item = (kind, row, text, soft = false, extra = {}) => ({ kind, factId: row.id, mark: markFor(checks.get(row.id), soft), text, ...extra });
-  const structured = { tests: [], language: [], documents: [] };
-  const plain = { tests: [], documents: [] };
-  for (const row of rows) {
-    const record = recordsByFact.get(row.id);
-    if (record?.category === "exam_presence") {
-      const soft = isSoft(record.presence_kind || record.presence);
-      const exams = listOr(record.alternatives.map(examName));
-      structured.tests.push(item("tests", row, record.presence === "required" || !record.presence
-        ? tFormat("university.ux2.needs.test", { exams })
-        : tFormat("university.ux2.needs.test_other", { exams, presence: presenceLabel(record.presence) }), soft));
-      continue;
-    }
-    if (record?.category === "language_recommendation") {
-      const english = tFormat("university.ux2.needs.english", { presence: presenceLabel(record.presence) });
-      // A recommendation that applies only when English is not the first language says so beside the test.
-      const condition = isSoft(record.presence) && record.non_native_english_only ? `, ${label("needs.if_not_native")}` : "";
-      structured.language.push(item("language", row, `${english}${condition}`, isSoft(record.presence)));
-      continue;
-    }
-    const value = row.value;
-    if (value && typeof value === "object" && !Array.isArray(value)) {
-      if (Array.isArray(value.required) && value.required.every(isString) && DOCUMENT_TOPICS.has(row.topic)) {
-        for (const [index, document] of value.required.entries()) {
-          if (TEST_ONLY_DOCUMENT.test(document)) continue;
-          const key = DOCUMENT_LABEL_KEYS[document];
-          structured.documents.push(item("documents", row, key ? t(`university.admissions.reading.${key}`) : translateAdmissionEntry(row.id ? `${row.id}#/value/required/${index}` : "", document)));
-        }
-      }
-    } else if (isString(value)) {
-      // A university that publishes these as one sentence keeps its own (translated) wording.
-      if (TEST_TOPICS.has(row.topic)) plain.tests.push(item("tests", row, translateAdmissionEntry(row.id ? `${row.id}#/value` : "", value), false, { prose: true }));
-      else if (row.topic === "application_documents") plain.documents.push(item("documents", row, translateAdmissionEntry(row.id ? `${row.id}#/value` : "", value), false, { prose: true }));
-    }
-  }
-  const tests = structured.tests.slice(0, 1).concat(structured.tests.length ? [] : plain.tests.slice(0, 1));
-  const documents = structured.documents.length ? structured.documents : plain.documents.slice(0, 1);
-  // Published numeric minimums (NU's IELTS and SAT, for example) say more than a test name, so they lead when assessed.
-  // A kind of requirement without a checkable minimum keeps its published wording (MIT's recommended English test).
-  const minimums = minimumChecklist(resolved).map(({ kind, factId, mark, text, note, href }) => ({
-    kind, factId, mark, text, ...(note ? { note } : {}), ...(href ? { href } : {}),
-  }));
-  const kinds = new Set(minimums.map(entry => entry.kind));
-  const recommendation = profile ? englishRecommendationItem(resolved, profile) : null;
-  const language = recommendation
-    ? [{ kind: "language", factId: recommendation.factId, mark: recommendation.mark,
-      text: [recommendation.condition ? `${recommendation.text}, ${recommendation.condition}` : recommendation.text, recommendation.have].filter(Boolean).join(". ") }]
-    : structured.language.slice(0, 1);
-  // An English requirement the checks do not measure (a test that is not required, the course's IELTS level) leads the language line.
-  const englishLines = kinds.has("language") ? [] : englishRequirementItems(resolved).map(({ kind, factId, mark, text }) => ({ kind, factId, mark, text }));
-  const testsAndLanguage = [...minimums, ...(kinds.has("exam") || kinds.has("academic") ? [] : tests),
-    ...(kinds.has("language") ? [] : englishLines.length ? englishLines : language)];
-  return [...testsAndLanguage, ...documents].slice(0, MAX_CHECKLIST_ITEMS);
-}
 
 const percentText = value => formatUiNumber(Math.round(value * 10) / 10, { maximumFractionDigits: 1 });
 
@@ -188,7 +108,7 @@ export function peopleItems(university, { acceptanceRate = null, acceptanceMeta 
       source: source(university.housing.source, university.housing.source_url, "", university.housing.checked_at || university.housing.verified_at) });
   }
   // Reviewed universities show no earnings figure, as in comparison: their reviewed data holds no rechecked outcomes.
-  const reviewed = university?.admissions_catalog?.availability === "reviewed";
+  const reviewed = hasReviewedAdmissions(university);
   for (const [factKey, outcomeKey, kind] of reviewed ? [] : SALARY_FACTS) {
     const value = toFiniteNumber(university?.outcomes?.[outcomeKey]);
     const fact = university?.fact_provenance?.facts?.[factKey];
@@ -469,30 +389,29 @@ function openProgramsAtLevel(level) {
 
 // Mounts the summary into `container` and keeps it current. `legacy` carries the values the legacy page already computed.
 // Returns { dispose }; every request is cancelled and every listener removed on dispose.
-export function mountOverviewSummary({ container, university, universityId, reviewed, legacy = {}, waitForAdmissionContext = false }) {
+export function mountOverviewSummary({ container, university, universityId, reviewed, legacy = {} }) {
   if (!container) return { dispose() {} };
   const hasSelection = ctx => Boolean(ctx?.study_option_id || ctx?.application_route_id);
-  const readActiveContext = () => {
-    if (!reviewed || typeof window === "undefined") return null;
-    const initial = readAdmissionContext(new URL(window.location.href), loadProfileForApi(), universityId);
-    return hasSelection(initial) ? initial : null;
-  };
+  // The context of the page: the URL and the saved choice, as the Admission tab reads it. Reading the same context
+  // through the shared reader lets both answers come from one request.
+  const pageContext = () => (reviewed && typeof window !== "undefined"
+    ? admissionContextFromPage(new URL(window.location.href), loadProfileForApi(), universityId)
+    : null);
   let version = 0;
   let controller = null;
   let disposed = false;
-  let routeLoaded = false;
-  let route = null;
-  // Active program or route context read from URL, saved choice, or the Admission tab; overrides the default first-year route.
-  let activeContext = readActiveContext();
+  let activeContext = pageContext();
   let activeResolved = null;
-  // When mounted alongside admissions-controller, wait for its broadcast instead of firing a duplicate POST.
-  let awaitingController = Boolean(reviewed && waitForAdmissionContext);
-  let controllerFailed = false;
+  // The shared first-year route the server read because nothing was chosen; clicking a card opens that route.
+  let defaultRoute = null;
   const hasContent = () => Boolean(container.querySelector(".overview-summary__grid"));
 
   const show = html => { if (!disposed) container.innerHTML = html; };
-  const renderReviewed = (resolved, effectiveContext = null) => {
+  const renderReviewed = (resolved) => {
     const apiProfile = loadProfileForApi();
+    defaultRoute = resolved?.reading_scope === "institution_route" && resolved.auto_filled?.application_route_id
+      ? resolved.selected_route
+      : null;
     const cards = reviewedCards({
       resolved,
       university,
@@ -501,27 +420,17 @@ export function mountOverviewSummary({ container, university, universityId, revi
       profileExamIds: (apiProfile.exams || []).map(exam => exam.id),
       profile: apiProfile,
     });
-    const intro = summaryIntro(resolved, route, effectiveContext?.study_level || "");
+    const intro = summaryIntro(resolved, defaultRoute, resolved?.context?.study_level || "");
     show(renderSummary(cards, intro));
   };
   const onClick = event => {
     const tab = event.target.closest?.("[data-open-tab]")?.dataset.openTab;
     const level = event.target.closest?.("[data-open-level]")?.dataset.openLevel;
     if (level) openProgramsAtLevel(level);
-    else if (tab) openTab(tab, activeContext ? "" : (route?.id || ""));
-    else if (event.target.closest?.("[data-summary-retry]")) {
-      awaitingController = false;
-      controllerFailed = false;
-      void loadReviewed();
-    }
+    else if (tab) openTab(tab, hasSelection(activeContext) ? "" : (defaultRoute?.id || ""));
+    else if (event.target.closest?.("[data-summary-retry]")) void loadReviewed();
   };
   container.addEventListener("click", onClick);
-
-  const fetchJson = async (path, options = {}) => {
-    const response = await fetch(`${API_BASE}/universities/${encodeURIComponent(universityId)}/${path}`, options);
-    if (!response.ok) throw new Error(`Overview summary HTTP ${response.status}`);
-    return response.json();
-  };
 
   function renderLegacy() {
     const minPrice = typeof legacy.getMinPrice === "function" ? legacy.getMinPrice() : legacy.minPrice;
@@ -531,59 +440,24 @@ export function mountOverviewSummary({ container, university, universityId, revi
   async function loadReviewed() {
     const current = ++version;
     controller?.abort();
+    if (activeResolved?.selected_route) {
+      renderReviewed(activeResolved);
+      return;
+    }
     const request = controller = new AbortController();
     // A refresh keeps the answers already on screen; only the first load shows the loading state.
     if (!hasContent()) show(renderLoading());
     try {
-      if (!routeLoaded) {
-        const staticOptions = await loadStaticStudyOptions(universityId, { signal: request.signal }).catch((err) => {
-          if (err?.name === "AbortError") throw err;
-          return null;
-        });
-        const options = staticOptions
-          || await fetchJson(`study-options?${new URLSearchParams({ limit: "1", lang: getCurrentLanguage() })}`, { signal: request.signal });
+      let { resolved, autoFilled } = await readAdmissionContext(universityId, activeContext, { signal: request.signal });
+      if (current !== version) return;
+      if (!resolved?.selected_route && hasSelection(activeContext)) {
+        // A program that still needs a route is summarized by the shared first-year route, when the university has one.
+        const unchosen = { ...activeContext, study_option_id: "", application_route_id: "", study_level: "", intended_entry_cycle: "" };
+        ({ resolved, autoFilled } = await readAdmissionContext(universityId, unchosen, { signal: request.signal }));
         if (current !== version) return;
-        route = firstYearSharedRoute(options.shared_routes);
-        routeLoaded = true;
       }
-      if (activeResolved?.selected_route) {
-        renderReviewed(activeResolved, activeContext);
-        return;
-      }
-      if (awaitingController) return;
-      if (controllerFailed) {
-        show(renderError());
-        return;
-      }
-      const apiProfile = loadProfileForApi();
-      const defaultContext = route
-        ? { study_option_id: "", application_route_id: route.id, study_level: "undergraduate", intended_entry_cycle: "", fee_status_context: "unknown" }
-        : null;
-      const readContext = async (context) => {
-        // As in the Admission tab and the comparison, a route publishing one entry cycle is read for it, so its minimums can be checked.
-        const { resolved } = await readForSinglePublishedCycle(next => fetchJson("admissions-context", { method: "POST", headers: { "Content-Type": "application/json" },
-          signal: request.signal, body: JSON.stringify(admissionsRequest(apiProfile, next, universityId)) }), context);
-        return resolved;
-      };
-      let resolved = null;
-      let effectiveContext = activeContext || defaultContext;
-      if (activeContext) {
-        const candidate = await readContext({ ...activeContext });
-        if (current !== version) return;
-        if (candidate?.selected_route) {
-          resolved = candidate;
-        } else if (defaultContext) {
-          effectiveContext = defaultContext;
-          resolved = await readContext(defaultContext);
-          if (current !== version) return;
-          if (!resolved?.selected_route) throw new Error("Overview summary route is not readable");
-        }
-      } else if (defaultContext) {
-        resolved = await readContext(defaultContext);
-        if (current !== version) return;
-        if (!resolved?.selected_route) throw new Error("Overview summary route is not readable");
-      }
-      renderReviewed(resolved, effectiveContext);
+      if (!resolved?.selected_route && autoFilled.application_route_id) throw new Error("Overview summary route is not readable");
+      renderReviewed(resolved?.selected_route ? resolved : null);
     } catch (error) {
       if (request.signal.aborted || current !== version) return;
       console.error(error);
@@ -596,53 +470,23 @@ export function mountOverviewSummary({ container, university, universityId, revi
       renderLegacy();
       return;
     }
-    activeContext = readActiveContext();
+    activeContext = pageContext();
     activeResolved = null;
-    controllerFailed = false;
-    awaitingController = Boolean(waitForAdmissionContext);
-    if (!awaitingController) void loadReviewed();
+    void loadReviewed();
   };
   window.addEventListener("profileUpdated", onProfileUpdated);
+  // The Admission tab announces every context it reads; its readable answer is shown as is.
   const onAdmissionContext = event => {
     if (!reviewed || event.detail?.institutionId !== universityId) return;
-    const wasAwaiting = awaitingController;
-    awaitingController = false;
-    controllerFailed = Boolean(event.detail?.failed);
-    const incomingResolved = event.detail?.resolved || null;
-    const incomingContext = event.detail?.context && hasSelection(event.detail.context) ? { ...event.detail.context } : null;
-    if (incomingResolved?.selected_route) {
-      activeContext = incomingContext;
-      activeResolved = incomingResolved;
-      if (routeLoaded) {
-        version += 1;
-        controller?.abort();
-        renderReviewed(activeResolved, activeContext);
-      } else {
-        void loadReviewed();
-      }
-      return;
-    }
-    if (controllerFailed) {
+    if (event.detail.failed) {
+      version += 1;
+      controller?.abort();
       activeResolved = null;
-      if (routeLoaded) {
-        version += 1;
-        controller?.abort();
-        show(renderError());
-      } else {
-        void loadReviewed();
-      }
+      show(renderError());
       return;
     }
-    if (incomingResolved === null && "resolved" in (event.detail || {})) {
-      if (!wasAwaiting && !activeContext && !activeResolved) return;
-      activeContext = null;
-      activeResolved = null;
-      void loadReviewed();
-      return;
-    }
-    if (!incomingContext || (!wasAwaiting && JSON.stringify(incomingContext) === JSON.stringify(activeContext))) return;
-    activeContext = incomingContext;
-    activeResolved = null;
+    activeContext = { ...event.detail.context };
+    activeResolved = event.detail.resolved?.selected_route ? event.detail.resolved : null;
     void loadReviewed();
   };
   window.addEventListener("unisearch:admission-context", onAdmissionContext);

@@ -208,7 +208,7 @@ for (const [index, entry] of contrasts.entries()) for (const [position, language
     await expect(full.locator('a[href^="https://"]')).not.toHaveCount(0);
     await tab(page, "deadlines");
     if (["MS", "PhD"].includes(entry.kind)) {
-      await expect(page.locator("[data-program-deadlines]")).toContainText(/8.*2026|December 8/);
+      await expect(page.locator("[data-program-deadlines]")).toContainText(/8.*2026|2026 жылғы 8|December 8/);
       await expect(page.locator("[data-program-deadlines]")).toContainText(entry.kind);
       await expect(page.locator("[data-program-deadlines]")).toContainText("2027");
     } else {
@@ -366,10 +366,10 @@ for (const [index, entry] of [
     await programSources.locator(":scope > summary").click();
     await expect(programSources.locator("a")).not.toHaveCount(0);
     await expect(programSources.locator("[data-program-overview-sources] p")).toHaveCount(0);
-    // A program with one application route reads it directly; it is reflected in the URL but not saved as a choice.
+    // A program with one application route reads it directly; the server fills it in, and it is neither in the URL nor saved.
     await expect(page.locator("#admissionsRoute")).toHaveValue(entry.route);
     if (entry.route) {
-      expect(new URL(page.url()).searchParams.get("admission_application_route")).toBe(entry.route);
+      expect(new URL(page.url()).searchParams.get("admission_application_route")).toBe("");
       await expect(page.locator("[data-route-options]")).toHaveCount(0);
       expect(await page.evaluate(id => JSON.parse(localStorage.getItem("unisearch_profile") || "{}").selectedAdmissionChoices?.[id], university)).toBeUndefined();
     }

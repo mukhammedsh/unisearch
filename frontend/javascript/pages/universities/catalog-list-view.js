@@ -9,6 +9,7 @@ import {
     describeActiveFilters,
     renderEmptyStateCard,
 } from "./empty-state.js";
+import { passesClientFilters } from "./client-filters.js";
 
 const SKELETON_SHOW_DELAY_MS = 120;
 const SKELETON_FADE_MS = 160;
@@ -387,10 +388,7 @@ export function filterAndPaginateCatalogItems(rawItems, {
         };
     }
     const savedSet = new Set(Array.from(savedIds || []).map((id) => String(id || "").trim()).filter(Boolean));
-    const filteredItems = safeRaw.filter((item) => (
-        (!onlySaved || savedSet.has(String(item?.id || "").trim()))
-        && (!onlyReviewed || item?.admissions_catalog?.availability === "reviewed")
-    ));
+    const filteredItems = safeRaw.filter((item) => passesClientFilters(item, { onlySaved, onlyReviewed, savedIds: savedSet }));
     const items = viewMode === "map"
         ? filteredItems
         : filteredItems.slice((page - 1) * limit, page * limit);

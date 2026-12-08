@@ -2,6 +2,32 @@
 
 All notable changes to UniSearch are documented here.
 
+## 10.11.7 (2026-12-07) - One way to read an admission context
+
+### Fixed
+- The comparison now opens a program's only way to apply on its own, as the university page does, instead of asking which of a regular and a funding application to read.
+- UniFit reads a saved program choice with its only way to apply and its only published intake, so it assesses the same path the university page shows.
+- Comparison funding now lists the same funding lines as the university page, including support published with stated limits, instead of a lead sentence with nothing after it; paid programs are no longer listed as funding.
+- Dates and funding of a path shared through another shared path now reach the calendar and the comparison, as they already did on the university page.
+- The English line of the requirements checklist follows the same order on the Admission tab and the Overview, so a published English requirement is no longer shown beside a separate recommendation.
+- Returning from a funding application now goes back to the way to apply the page showed, including one filled in because it was the program's only way, and never to a route left over from an earlier choice or another page.
+- Remembering an admission choice no longer reloads the whole admission section; only its controls are redrawn.
+- Kazakh dates read the same everywhere on the university page, in the usual "2027 жылғы 5 қаңтар" order; the deadline calendar and published dates no longer put the year last, and Russian published dates match the calendar.
+- Program prices on the Programs tab use Kazakh number formatting in Kazakh instead of English separators.
+
+### Changed
+- A way to apply, an entry year or the shared first-year path that is filled in because there is nothing to choose no longer appears in links or saved choices; it is filled in again whenever the page is read.
+
+### Maintenance
+- Move the rules for filling in an admission context to the server and read it through one shared reader on the university page, its Overview, program previews and the comparison.
+- Add a project glossary and an architecture decision record for where these rules live.
+- Decide which published facts a block shows in one shared module, and build the requirements checklist in one place for the Overview, the Admission tab and the comparison.
+- Make every change to the university page's admission context one tested transition that names its effects, instead of writes spread across the page modules.
+- Answer search, UniFit and cost questions about reviewed and not-yet-reviewed universities through one admissions source, and convert study levels in one place. Search and UniFit now share one rule for whether a university offers a major.
+- Build the Russian and Kazakh search fields of every university in the localization module, which the catalog now uses only through its public functions.
+- Expose UniFit scoring through its two entry points only; tests reach the scoring internals in the modules that define them.
+- Format dates and numbers for the interface language through one shared module instead of a locale table in each view.
+
 ## 10.11.6 (2026-12-07) - UniFit preferences spotlight alignment
 
 ### Fixed

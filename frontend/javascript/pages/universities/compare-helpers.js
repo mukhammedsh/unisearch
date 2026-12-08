@@ -48,7 +48,6 @@ import {
 } from "../../university-detail-helpers.js";
 import { getFinanceForChoice } from "../university/finance-costs.js";
 import { isReviewedAdmissionsId, rememberAdmissionsMembership } from "../../utils/admissions-membership.js";
-import { admissionsRequest } from "../university/admissions-controller.js";
 
 export function compareCampusHtml(id, photos) {
   const credit = photos?.[id];
@@ -110,26 +109,6 @@ export async function fetchCompareStudyOptions(id, query = {}, options = {}) {
   const response = await (options.fetchImpl || fetch)(`${options.apiBase || ""}/universities/${encodeURIComponent(id)}/study-options?${params}`, { signal: options.signal });
   if (!response.ok) throw new Error(`Study options HTTP ${response.status}`);
   return response.json();
-}
-
-export async function fetchCompareAdmissionContext(id, context, profile, options = {}) {
-  const response = await (options.fetchImpl || fetch)(`${options.apiBase || ""}/universities/${encodeURIComponent(id)}/admissions-context`, {
-    method: "POST", headers: { "Content-Type": "application/json" }, signal: options.signal,
-    body: JSON.stringify(admissionsRequest(profile, context, id)),
-  });
-  if (!response.ok) throw new Error(`Admissions context HTTP ${response.status}`);
-  return response.json();
-}
-
-// After a deliberate program choice, the only route linked to that option can be applied.
-// A saved choice, URL or association alone never supplies a missing route, and several routes stay a choice.
-export function soleCompatibleRoute(resolved, context = {}) {
-  const routes = resolved?.available_routes;
-  if (!resolved?.selected_option || resolved.selected_route || !Array.isArray(routes) || routes.length !== 1) return null;
-  if (Object.values(resolved.context_applicability || {}).includes("mismatched")) return null;
-  const [route] = routes;
-  if (Array.isArray(route.levels) && route.levels.length && context.study_level && !route.levels.includes(context.study_level)) return null;
-  return route;
 }
 
 function formatCompareCost(value, fallbackKey = "placeholder.field.cost", fallback = "Cost", currency = "USD") {

@@ -1,7 +1,8 @@
 // Reviewed admission dates of the four reviewed universities, read only from the strict date records that the
 // admissions-context response carries (`date_records`). No fact value or official wording is parsed for a date here;
 // the wording a record keeps is shown as published.
-import { isEvidenceReviewed, isPublished, isPublishedReference, isReviewedPublished, publicationState } from "./admissions-status.js";
+import { isEvidenceReviewed, isPublished, isPublishedReference, publicationState } from "./admissions-status.js";
+import { readableFacts } from "./admissions-route-reading.js";
 
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -84,7 +85,7 @@ export function publishedDateText(record) {
 // A time taken from another fact is shown only while that fact is part of the path and reviewed.
 function timeSourceFact(resolved, record) {
   if (!record.time_source) return null;
-  return (resolved.facts || []).find(fact => fact.id === record.time_source.fact_id && isReviewedPublished(fact) && fact.applicability?.status !== "mismatched") || null;
+  return readableFacts(resolved).find(fact => fact.id === record.time_source.fact_id) || null;
 }
 
 const sourceUrlOf = (resolved, row) => resolved.sources?.find(source => row?.source_ids?.includes(source.id))?.url || "";
@@ -106,15 +107,11 @@ export function publishesDateRecords(resolved, row) {
     && factDateRecords(resolved, row.id).some(record => REFERENCE_GROUPS.has(record.group) || record.group === "rounds" || record.group === "period");
 }
 
-// Reviewed facts of the selected path whose dates reach the calendar.
+// Reviewed facts of the selected path whose dates reach the calendar; the server has already matched them to the
+// program and route, shared routes included.
 function calendarFacts(resolved) {
-  const option = resolved.selected_option;
-  const ids = new Set([...(resolved.fact_groups?.deadlines || []), ...(resolved.fact_groups?.funding || []), ...(resolved.fact_groups?.requirements || [])]);
-  const routeIds = new Set([resolved.selected_route.id, ...(resolved.selected_route.shared_policy_context_ids || [])]);
-  return (resolved.facts || []).filter(row => ids.has(row.id) && row.applicability?.status !== "mismatched"
-    && publishesDateRecords(resolved, row)
-    && (!row.scope?.option_ids?.length || row.scope.option_ids.includes(option?.id))
-    && (!row.scope?.route_ids?.length || row.scope.route_ids.some(id => routeIds.has(id))));
+  return readableFacts(resolved, { groups: ["deadlines", "funding", "requirements"], tier: "any" })
+    .filter(row => publishesDateRecords(resolved, row));
 }
 
 // One calendar event of an exact date record; its time shows only while the fact it comes from applies.

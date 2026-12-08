@@ -32,9 +32,11 @@ test("NU guest discovers Foundation, reads its own price and searches without an
   await foundation.locator(`[data-select-study-option='${FOUNDATION}']`).click();
   await expect(page.locator("#admissionsContext")).toHaveAttribute("data-state", "ready");
   await showTab(page, "admission");
-  // Foundation has one way in (the funding application follows an offer), so that path opens directly.
+  // Foundation has one way in (the funding application follows an offer), so the server reads that path directly
+  // without writing it into the link.
   await expect(page.locator("#admissionsContext")).toHaveAttribute("data-state", "ready");
-  expect(new URL(page.url()).searchParams.get("admission_application_route")).toBe(REGULAR);
+  await expect(page.locator("#admissionsRoute")).toHaveValue(REGULAR);
+  expect(new URL(page.url()).searchParams.get("admission_application_route")).toBe("");
   const languageGroup = page.locator('#detailRequirements [data-admissions-domain="requirements"] summary').filter({ hasText: "Language requirements" }).first();
   await openDisclosureParents(languageGroup);
   await expect(languageGroup).toBeVisible();
@@ -156,7 +158,8 @@ test("NU program readers can discover the separate institution-wide mid-year pat
   // The mid-year path is read for its single published intake without asking for a year.
   await openAdmissionSelectionEditor(page);
   await expect(page.locator("#admissionsAdvanced")).toBeHidden();
-  expect(new URL(page.url()).searchParams.get("admission_cycle")).toBe("Spring 2027");
+  await expect(page.locator("#admissionsCycle")).toHaveValue("Spring 2027");
+  expect(new URL(page.url()).searchParams.get("admission_cycle")).toBe("");
   await showTab(page, "deadlines");
   // The Dates tab answers first with the path's own dates: the mid-year window closed on November 28, 2026 (exact records).
   await expect(page.locator('#detailDeadlines [data-tab-answers="deadlines"]')).toContainText("November 28, 2026");

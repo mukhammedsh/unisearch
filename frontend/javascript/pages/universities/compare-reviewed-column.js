@@ -1,28 +1,18 @@
 /* frontend/javascript/pages/universities/compare-reviewed-column.js */
 // The column model of the reviewed comparison: which admission context a column reads and what it shows.
-import { API_BASE, loadProfileForApi } from "../../utils.js";
 import { t } from "../../i18n.js";
-import { fetchCompareAdmissionContext } from "./compare-helpers.js";
-import { readForSinglePublishedCycle } from "../university/admissions-cycle.js";
+import { readAdmissionContext } from "../university/admissions-context-reader.js";
 import { admissionsRouteName } from "../university/admissions-render.js";
 
 export const label = (key) => t(`universities.compare.reviewed.${key}`);
 export const catalogLabel = (key) => t(`university.admissions.catalog.${key}`);
 
-// One column read. A path that publishes a single entry cycle is read for it, as on the university page, so its minimums
-// are compared with the reader's results; the cycle is used only for this read and is never saved.
-export const readColumnContext = async (id, context, signal) => (await readForSinglePublishedCycle(
-  (next) => fetchCompareAdmissionContext(id, next, loadProfileForApi(), { apiBase: API_BASE, signal }), context)).resolved;
+// One column read, through the same reader as the university page: the server fills in the shared first-year route when
+// nothing is chosen, the only way to apply to a program and its only entry cycle, and none of them is ever saved.
+export const readColumnContext = async (id, context, signal) => (await readAdmissionContext(id, context, { signal })).resolved;
 
 export const isMismatched = (resolved) => Object.values(resolved?.context_applicability || {}).includes("mismatched");
 export const hasSelection = (context) => Boolean(context?.study_option_id || context?.application_route_id);
-
-// The context a column reads: the applicant's own choice, otherwise the shared first-year route when there is one.
-export function readableContext(column) {
-  if (hasSelection(column.context)) return column.context;
-  if (!column.sharedRoute) return null;
-  return { ...column.context, study_option_id: "", application_route_id: column.sharedRoute.id, study_level: "undergraduate" };
-}
 
 // What the column shows: a program, the shared first-year route, a program that still needs a route, or a prompt.
 export function columnScope(column) {

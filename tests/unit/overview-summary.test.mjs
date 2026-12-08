@@ -8,9 +8,11 @@ global.fetch = async url => ({ ok: true, text: () => readFile(new URL(`../../fro
 const i18n = await import("../../frontend/javascript/i18n.js");
 const { setLanguage } = i18n;
 const { costFact, deadlineFact } = await import("../../frontend/javascript/pages/university/admissions-key-facts.js");
+const { clearAdmissionContextReadings, readAdmissionContext } = await import("../../frontend/javascript/pages/university/admissions-context-reader.js");
 const {
-  checklistItems, costCard, deadlineCard, firstYearSharedRoute, legacyCards, legacyCostCard, legacyNeedsItems, mountOverviewSummary, peopleItems, renderSummary, reviewedCards, summaryIntro,
+  costCard, deadlineCard, firstYearSharedRoute, legacyCards, legacyCostCard, legacyNeedsItems, mountOverviewSummary, peopleItems, renderSummary, reviewedCards, summaryIntro,
 } = await import("../../frontend/javascript/pages/university/overview-summary.js");
+const { checklistItems } = await import("../../frontend/javascript/pages/university/admissions-checklist.js");
 await initTestI18n(i18n);
 setLanguage("eng", { emit: false });
 
@@ -280,7 +282,11 @@ test("mounted Overview updates for a selected route or program even when the uni
   };
   global.window = fakeWindow;
 
-  const firstYearResolved = resolvedWith([fact("tests", "standardized_tests", "SAT or ACT required for first-year.")]);
+  clearAdmissionContextReadings();
+  // With nothing chosen the server reads the shared first-year route and reports it as filled in.
+  const firstYearResolved = resolvedWith([fact("tests", "standardized_tests", "SAT or ACT required for first-year.")], [], {
+    reading_scope: "institution_route", auto_filled: { application_route_id: "first-year", study_level: "undergraduate" },
+  });
   const mastersResolved = resolvedWith([fact("tests", "standardized_tests", "Department graduate application required.")], [], {
     selected_option: { id: "mit-ms", title: "Computer Science", awards: ["SM"] },
     selected_route: { id: "mit-grad", title: "Graduate admission", shared_policy_context_ids: [] },
@@ -340,8 +346,10 @@ test("mounted Overview updates for a selected route or program even when the uni
   }
 });
 
-test("waiting for admissions-controller reuses its payload without a duplicate admissions-context POST", async () => {
+test("the Overview and the Admission tab share one admissions-context request", async () => {
   const { mountOverviewSummary } = await import("../../frontend/javascript/pages/university/overview-summary.js");
+  const { admissionContextFromPage } = await import("../../frontend/javascript/pages/university/admissions-context.js");
+  const { loadProfileForApi } = await import("../../frontend/javascript/utils.js");
   const previousFetch = global.fetch;
   const previousWindow = global.window;
   const listeners = new Map();
@@ -352,18 +360,15 @@ test("waiting for admissions-controller reuses its payload without a duplicate a
     dispatchEvent(event) { (listeners.get(event.type) || []).forEach(handler => handler(event)); },
   };
   global.window = fakeWindow;
+  clearAdmissionContextReadings();
 
   const firstYearResolved = resolvedWith([fact("tests", "standardized_tests", "SAT or ACT required for first-year.")], [], {
     selected_route: { id: "first-year", title: "First-year admission", applicant_route: "first_year", shared_policy_context_ids: ["a"] },
+    reading_scope: "institution_route", auto_filled: { application_route_id: "first-year", study_level: "undergraduate" },
   });
-  const sharedRoutes = [route("first-year", "first_year", ["undergraduate"], ["a"])];
   let contextRequests = 0;
   global.fetch = async (url) => {
-    const href = String(url);
-    if (href.includes("/study-options")) {
-      return { ok: true, json: async () => ({ items: [], total: 0, shared_routes: sharedRoutes }) };
-    }
-    if (href.includes("/admissions-context")) {
+    if (String(url).includes("/admissions-context")) {
       contextRequests += 1;
       return { ok: true, json: async () => firstYearResolved };
     }
@@ -377,30 +382,24 @@ test("waiting for admissions-controller reuses its payload without a duplicate a
     removeEventListener() {},
   };
 
-  const mounted = mountOverviewSummary({
-    container,
-    university: {},
-    universityId: "mit-usa-cambridge",
-    reviewed: true,
-    waitForAdmissionContext: true,
-  });
+  const mounted = mountOverviewSummary({ container, university: {}, universityId: "mit-usa-cambridge", reviewed: true });
   try {
+    // The Admission tab reads the same page context at the same time.
+    const pageContext = admissionContextFromPage(new URL(fakeWindow.location.href), loadProfileForApi(), "mit-usa-cambridge");
+    const tab = await readAdmissionContext("mit-usa-cambridge", pageContext);
     await new Promise(resolve => setTimeout(resolve, 20));
-    assert.equal(contextRequests, 0);
-
-    fakeWindow.dispatchEvent({
-      type: "unisearch:admission-context",
-      detail: { institutionId: "mit-usa-cambridge", context: { application_route_id: "first-year" }, resolved: firstYearResolved },
-    });
-    assert.equal(contextRequests, 0);
+    assert.equal(contextRequests, 1);
+    assert.equal(tab.resolved, firstYearResolved);
     assert.match(container.innerHTML, /SAT or ACT required for first-year\./);
 
-    // Profile updates also wait for the admissions controller broadcast rather than issuing a duplicate POST.
-    fakeWindow.dispatchEvent({ type: "profileUpdated" });
-    await new Promise(resolve => setTimeout(resolve, 20));
-    assert.equal(contextRequests, 0);
+    // The tab's announcement is shown without another request.
+    fakeWindow.dispatchEvent({
+      type: "unisearch:admission-context",
+      detail: { institutionId: "mit-usa-cambridge", context: pageContext, resolved: firstYearResolved },
+    });
+    assert.equal(contextRequests, 1);
 
-    // A controller failure surfaces the retry state cleanly instead of spinning forever.
+    // A failed read on the tab surfaces the retry state cleanly instead of spinning forever.
     fakeWindow.dispatchEvent({
       type: "unisearch:admission-context",
       detail: { institutionId: "mit-usa-cambridge", context: {}, resolved: null, failed: true },

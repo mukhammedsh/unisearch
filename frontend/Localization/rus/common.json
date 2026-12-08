@@ -322,5 +322,20 @@
   "university.admissions.check_date_unrecorded": "Дата проверки не указана",
   "university.admissions.checked": "Последняя проверка",
   "university.admissions.official_source": "Официальный источник",
-  "university.finance.award_unknown": "Не опубликовано"
+  "university.finance.award_unknown": "Не опубликовано",
+  "common.month.1": "января",
+  "common.month.10": "октября",
+  "common.month.11": "ноября",
+  "common.month.12": "декабря",
+  "common.month.2": "февраля",
+  "common.month.3": "марта",
+  "common.month.4": "апреля",
+  "common.month.5": "мая",
+  "common.month.6": "июня",
+  "common.month.7": "июля",
+  "common.month.8": "августа",
+  "common.month.9": "сентября",
+  "common.date.day_month": "{day} {month}",
+  "common.date.day_month_year": "{day} {month} {year}",
+  "common.date.month_year": "{month} {year}"
 }

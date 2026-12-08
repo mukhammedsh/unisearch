@@ -322,5 +322,20 @@
   "university.admissions.check_date_unrecorded": "Тексеру күні көрсетілмеген",
   "university.admissions.checked": "Соңғы тексеру",
   "university.admissions.official_source": "Ресми дереккөз",
-  "university.finance.award_unknown": "Жарияланбаған"
+  "university.finance.award_unknown": "Жарияланбаған",
+  "common.month.1": "қаңтар",
+  "common.month.10": "қазан",
+  "common.month.11": "қараша",
+  "common.month.12": "желтоқсан",
+  "common.month.2": "ақпан",
+  "common.month.3": "наурыз",
+  "common.month.4": "сәуір",
+  "common.month.5": "мамыр",
+  "common.month.6": "маусым",
+  "common.month.7": "шілде",
+  "common.month.8": "тамыз",
+  "common.month.9": "қыркүйек",
+  "common.date.day_month": "{day} {month}",
+  "common.date.day_month_year": "{year} жылғы {day} {month}",
+  "common.date.month_year": "{year} жылғы {month}"
 }

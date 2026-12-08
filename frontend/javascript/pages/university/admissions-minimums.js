@@ -2,8 +2,8 @@
 // so "IELTS 6.0" is never read as the whole requirement when Writing needs more.
 import { getCurrentLanguage, t, tFormat } from "../../i18n.js";
 import { getExamDisplayName } from "../../utils/config.js";
+import { intlLocale } from "../../utils/ui-locale.js";
 
-const locale = () => ({ eng: "en-US", rus: "ru-RU", kaz: "kk-KZ" })[getCurrentLanguage()] || "en-US";
 // Tests whose full set of sections is known, so equal minimums can be said as "every section" or "other sections".
 const SECTION_TOTALS = { IELTS: 4, TOEFL_iBT_0_120: 4, TOEFL_iBT_1_6: 4 };
 const EXAM_PREFIX = /^(?:IELTS|TOEFL_iBT_0_120|TOEFL_iBT_1_6|PTE|DET|UNT)_/i;
@@ -14,11 +14,11 @@ const EXAM_PREFIX = /^(?:IELTS|TOEFL_iBT_0_120|TOEFL_iBT_1_6|PTE|DET|UNT)_/i;
  * @param {number} value The score.
  * @returns {string}
  */
-export const minimumNumber = (exam, value) => new Intl.NumberFormat(locale(), { useGrouping: false,
+export const minimumNumber = (exam, value) => new Intl.NumberFormat(intlLocale(), { useGrouping: false,
   minimumFractionDigits: /^IELTS/i.test(exam || "") && Number.isInteger(value) ? 1 : 0 }).format(value);
 
 const examName = id => getExamDisplayName(id, { locale: getCurrentLanguage() });
-const joinNames = names => new Intl.ListFormat(locale(), { style: "long", type: "conjunction" }).format(names);
+const joinNames = names => new Intl.ListFormat(intlLocale(), { style: "long", type: "conjunction" }).format(names);
 
 /**
  * The reader's name of one section of a test (Writing, mathematical literacy), from the section id the minimum names.

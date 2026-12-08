@@ -3,6 +3,7 @@ import { getCurrentLanguage, t } from "../../i18n.js";
 import { translateAdmissionText } from "../../university-translations.js";
 import { trProgramName } from "../shared/data-labels.js";
 import { safeUrl } from "../shared/urls.js";
+import { intlLocale } from "../../utils/ui-locale.js";
 
 export function normalizeProgramLevelKey(rawLevel) {
   const norm = String(rawLevel || "").trim().toLowerCase();
@@ -164,8 +165,7 @@ function programCoveragePriceFactStrings(facts) {
       return [`${labels.join(" · ")}: ${amount}${currency ? ` (${currency})` : ""}`];
     }
     if (typeof fact.amount !== "number" || !Number.isFinite(fact.amount) || fact.amount <= 0) return [];
-    const locale = getCurrentLanguage().startsWith("ru") ? "ru-RU" : "en-US";
-    const amount = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(fact.amount);
+    const amount = new Intl.NumberFormat(intlLocale(), { maximumFractionDigits: 2 }).format(fact.amount);
     const currency = String(fact.currency || "").trim();
     return [`${labels.join(" · ")}: ${currency ? `${currency} ` : ""}${amount}`];
   });

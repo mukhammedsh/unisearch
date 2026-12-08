@@ -19,17 +19,16 @@ import { trFactSource } from "../shared/data-labels.js";
 import { formatUiNumber, toFiniteNumber } from "../shared/ui-format.js";
 import { safeUrl } from "../shared/urls.js";
 import { compareCampusHtml, compareLocationText, compareRankText, compareUniversityName, fetchCompareStudyOptions, universityLinkAttrs } from "./compare-helpers.js";
-import { admissionContextUrl, readAdmissionContext } from "../university/admissions-controller.js";
+import { admissionContextFromPage, admissionContextUrl } from "../university/admissions-context.js";
 import { admissionsCycleLabel, admissionsProgramLabel, studyOptionEssentials } from "../university/admissions-render.js";
 import { costFact, deadlineFact, fundingFact, MARK_ICONS } from "../university/admissions-key-facts.js";
-import { isEvidenceReviewed, isPublished } from "../university/admissions-status.js";
 import { billingPeriodLabel } from "../university/admissions-presentation.js";
 import {
   loadAdmissionsTranslationsForUniversities,
   loadAdmissionsTranslationsForUniversity,
-  translateAdmissionEntry,
 } from "../../university-translations.js";
-import { checklistItems, costCard, deadlineCard, firstYearSharedRoute, peopleItems } from "../university/overview-summary.js";
+import { costCard, deadlineCard, firstYearSharedRoute, peopleItems } from "../university/overview-summary.js";
+import { checklistItems } from "../university/admissions-checklist.js";
 import { comparisonPdfButton, pdfDeadlineItems, printComparisonPdf } from "./compare-pdf.js";
 import {
   compareShareButtonHtml,
@@ -43,7 +42,6 @@ import {
   hasSelection,
   isMismatched,
   label,
-  readableContext,
   readColumnContext,
   readsFacts,
   routeLabel,
@@ -52,9 +50,8 @@ import { openPicker, openUniversitySwapDialog } from "./compare-pickers.js";
 
 // A link into the university page that opens the same context and tab the column was read from.
 function detailHref(column, hash = "") {
-  const context = readableContext(column);
   const base = new URL(routeUniversityDetail(column.id), window.location.href);
-  const url = context ? admissionContextUrl(base, context) : base;
+  const url = hasSelection(column.context) ? admissionContextUrl(base, column.context) : base;
   url.hash = hash;
   return url.pathname + url.search + url.hash;
 }
@@ -193,32 +190,6 @@ function admissionRows(columns, profileExamIds, { forPdf = false } = {}) {
   ];
 }
 
-// Named funding programs published for the selected program and route, each with what the source says about it
-// (a published exclusion, an unconfirmed fit or a possible award). A possible award is never shown as a promise.
-const FUNDING_AVAILABILITY = {
-  excluded_by_published_course_rules: "funding_excluded",
-  not_established: "funding_unconfirmed",
-};
-
-function fundingPrograms(resolved) {
-  const ids = new Set(resolved?.fact_groups?.funding || []);
-  const optionId = resolved?.selected_option?.id;
-  const routeIds = new Set([resolved?.selected_route?.id, ...(resolved?.selected_route?.shared_policy_context_ids || [])]);
-  const rows = (resolved?.facts || []).filter((row) => ids.has(row.id) && isPublished(row) && isEvidenceReviewed(row)
-    && row.applicability?.status !== "mismatched" && typeof row.value?.funding_program === "string"
-    && (!row.scope?.option_ids?.length || row.scope.option_ids.includes(optionId))
-    && (!row.scope?.route_ids?.length || row.scope.route_ids.some((id) => routeIds.has(id))));
-  const unique = new Map(rows.map((row) => [JSON.stringify([row.value.funding_program, row.value.availability]), row]));
-  return [...unique.values()].map((row) => {
-    const name = row.value.funding_program === "Need-based Aid"
-      ? t("university.admissions.reading.aid_title")
-      : translateAdmissionEntry(row.id ? `${row.id}#/value/funding_program` : "", row.value.funding_program);
-    // A possible award is named alone; the policy note above already says that nothing is awarded or deducted.
-    const status = FUNDING_AVAILABILITY[row.value.availability];
-    return { factId: row.id, text: status ? `${name}: ${t(`university.admissions.reading.${status}`)}` : name };
-  });
-}
-
 const FEE_STATUSES = [
   ["unknown", "fee.both"],
   ["self_reported_home_domestic", "fee.home"],
@@ -284,11 +255,12 @@ function costRows(budgetUsd, { forPdf = false, budgetLabel } = {}) {
       keepEmpty: true,
       value: (column) => {
         if (!readsFacts(column)) return scopePlaceholder(column);
+        // The same funding reading as the Admission tab: its lines, then the named programs no line describes.
         const fact = fundingFact(column.resolved);
-        const programs = fundingPrograms(column.resolved);
         // Published policies are often a full sentence, so they read as body text rather than as a headline figure.
-        return { main: fact.text, kind: fact.text.length > 90 ? "prose" : "text", details: [...(fact.notes || []), ...programs.map((program) => program.text)],
-          sourceFactIds: programs.map((program) => program.factId) };
+        return { main: fact.text, kind: fact.text.length > 90 ? "prose" : "text",
+          details: [...(fact.notes || []), ...fact.lines, ...fact.programs.map((program) => program.text)],
+          sourceFactIds: fact.programs.map((program) => program.factId) };
       },
     },
   ];
@@ -470,7 +442,7 @@ export function mountReviewedComparison(container, universities, photos) {
     return {
       university,
       id,
-      context: sharedContext || readAdmissionContext(new URL(window.location.pathname, window.location.origin), loadProfileForApi(), id),
+      context: sharedContext || admissionContextFromPage(new URL(window.location.pathname, window.location.origin), loadProfileForApi(), id),
       fromSharedUrl: Boolean(sharedContext),
       sharedRoute: null,
       routesLoaded: false,
@@ -487,16 +459,19 @@ export function mountReviewedComparison(container, universities, photos) {
     column.status = "loading";
     try {
       const translationsPromise = loadAdmissionsTranslationsForUniversity(column.id).catch(() => null);
-      if (!column.routesLoaded) {
-        const data = await fetchCompareStudyOptions(column.id, { page: 1 }, { apiBase: API_BASE, signal: request.signal });
+      // The shared first-year route is offered in the program picker; the server reads it on its own when nothing is chosen.
+      const routesPromise = column.routesLoaded
+        ? Promise.resolve(null)
+        : fetchCompareStudyOptions(column.id, { page: 1 }, { apiBase: API_BASE, signal: request.signal });
+      const [resolved, data] = await Promise.all([
+        readColumnContext(column.id, column.context, request.signal),
+        routesPromise,
+        translationsPromise,
+      ]);
+      if (data) {
         column.sharedRoute = firstYearSharedRoute(data.shared_routes);
         column.routesLoaded = true;
       }
-      const context = readableContext(column);
-      const [resolved] = await Promise.all([
-        context ? readColumnContext(column.id, context, request.signal) : Promise.resolve(null),
-        translationsPromise,
-      ]);
       if (request !== column.request || disposed) return;
       column.resolved = resolved;
       column.status = "ready";
@@ -544,8 +519,9 @@ export function mountReviewedComparison(container, universities, photos) {
     saving = true;
     if (context && resolved?.selected_route && !isMismatched(resolved)) {
       saveSelectedAdmissionChoice(column.id, {
+        // A route the server filled in is not the reader's choice and is not saved; it is filled in again on every read.
         studyOptionId: resolved.selected_option?.id || "",
-        applicationRouteId: resolved.selected_route.id,
+        applicationRouteId: context.application_route_id || "",
         studyLevel: context.study_level,
         intendedEntryCycle: context.intended_entry_cycle,
         feeStatusContext: context.fee_status_context,
@@ -604,7 +580,7 @@ export function mountReviewedComparison(container, universities, photos) {
             column.university = detail;
             column.id = String(detail.id);
             column.fromSharedUrl = false;
-            column.context = readAdmissionContext(new URL(window.location.pathname, window.location.origin), loadProfileForApi(), column.id);
+            column.context = admissionContextFromPage(new URL(window.location.pathname, window.location.origin), loadProfileForApi(), column.id);
             column.sharedRoute = null;
             column.routesLoaded = false;
             column.resolved = null;
@@ -676,7 +652,7 @@ export function mountReviewedComparison(container, universities, photos) {
       const profile = loadProfileForApi();
       columns.forEach((column) => {
         if (!column.fromSharedUrl) {
-          column.context = readAdmissionContext(new URL(window.location.pathname, window.location.origin), profile, column.id);
+          column.context = admissionContextFromPage(new URL(window.location.pathname, window.location.origin), profile, column.id);
         }
       });
       syncReviewedCompareUrl(columns);

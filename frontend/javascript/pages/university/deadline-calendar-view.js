@@ -1,6 +1,7 @@
 import { escapeHtml, escapeHtmlAttr } from "../../utils/format.js";
 import { replayMotion } from "../../utils/runtime.js";
-import { getCurrentLanguage, t } from "../../i18n.js";
+import { t } from "../../i18n.js";
+import { formatDate, formatMonthYear } from "../../utils/ui-locale.js";
 import { heroIcon } from "../../icons.js";
 import { safeUrl } from "../shared/urls.js";
 import { createDeadlineIcs, getCalendarCells, parseExactDeadlineDate } from "./deadline-calendar.js";
@@ -17,16 +18,11 @@ export function renderDeadlineCalendar(deadlines, state = {}, { emptyNote = true
   // dates in words leaves it out.
   if (!dated.length && !emptyNote) return "";
   if (!dated.length) return `<section class="deadline-calendar deadline-calendar--empty" aria-label="${escapeHtmlAttr(label("calendar_title"))}"><p class="admissions-reading__note">${escapeHtml(label("calendar_no_exact"))}</p></section>`;
-  const language = getCurrentLanguage();
-  const locale = { eng: "en-US", rus: "ru-RU", kaz: "kk-KZ" }[language];
   const today = new Date().toISOString().slice(0, 10);
   const first = dated.find(entry => entry.date >= today) || dated[0];
   const monthKey = state.monthKey || first.date.slice(0, 7);
   const [year, month] = monthKey.split("-").map(Number);
-  const monthTitle = language === "kaz" ? `${year} жылғы ${t(`university.admissions.reading.month.${month}`)}`
-    : new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(year, month - 1, 1)));
-  const formatDate = date => language === "kaz" ? `${Number(date.slice(8))} ${t(`university.admissions.reading.month.${Number(date.slice(5, 7))}`)} ${date.slice(0, 4)}`
-    : new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
+  const monthTitle = formatMonthYear(year, month);
   const monthEvents = dated.filter(entry => entry.date.startsWith(monthKey));
   const activeDay = state.day?.startsWith(monthKey) ? state.day : monthEvents[0]?.date || "";
   const activeEvents = monthEvents.filter(entry => entry.date === activeDay);

@@ -7,16 +7,17 @@ import { translateAdmissionEntry, translateAdmissionSummary } from "../../univer
 import { localizeDuration, trProgramLanguage, trStudyMode } from "../shared/data-labels.js";
 import { hasReviewWarning, publicationState } from "./admissions-status.js";
 import { admissionsCycleLabel, label } from "./admissions-labels.js";
+import { readableFacts } from "./admissions-route-reading.js";
 import { entryPointer, escapePointer, safeUrl, sourceLink } from "./admissions-values.js";
 
 function reviewedStudyRows(resolved) {
   const option = resolved?.selected_option;
   if (!option) return [];
   const studyIds = new Set(resolved.fact_groups?.study || []);
-  return (resolved.facts || []).filter(row => studyIds.has(row.id)
+  return readableFacts(resolved, { tier: "any" }).filter(row => studyIds.has(row.id)
     && ["published", "published_with_limits", "partially_published"].includes(publicationState(row))
     && !hasReviewWarning(row)
-    && row.applicability?.status !== "mismatched" && row.scope?.option_ids?.includes(option.id)
+    && row.scope?.option_ids?.includes(option.id)
     && (!row.scope.route_ids?.length || ["study_content", "study_structure"].includes(row.topic)) && row.value && typeof row.value === "object");
 }
 
@@ -116,8 +117,8 @@ export function renderStudyOptionOverview(resolved, { includeSources = true } = 
       : option.description ? `${option.id}#/description` : "";
   const summary = descriptionId ? translateAdmissionSummary(descriptionId, { section: "study" }) : "";
   const translatedDescription = summary || (descriptionId ? translateAdmissionEntry(descriptionId, getCurrentLanguage() === "eng" ? description : "") : "");
-  const hasStudyRecords = (resolved.fact_groups?.study || []).some(id => resolved.facts?.some(row =>
-    row.id === id && row.scope?.option_ids?.includes(option.id) && row.applicability?.status !== "mismatched"));
+  const studyIds = new Set(resolved.fact_groups?.study || []);
+  const hasStudyRecords = readableFacts(resolved, { tier: "any" }).some(row => studyIds.has(row.id) && row.scope?.option_ids?.includes(option.id));
   const descriptionHtml = description ? `<p class="program-card__description"><span${translatedDescription ? "" : ' lang="en"'}>${escapeHtml(translatedDescription || description)}</span></p><p class="admissions-programs__admission-note">${escapeHtml(t("university.admissions.catalog.requirements_tab_hint"))}</p>`
     : `<p class="admissions-context__note" data-program-overview-missing>${escapeHtml(t(`university.admissions.reading.${hasStudyRecords ? "structured_study" : "overview_missing"}`))}</p>`;
   const fields = studyOptionEssentials(resolved).map(([key, value]) => `<div class="program-card-row"><dt class="program-card-label">${escapeHtml(label(`field.${key}`))}</dt><dd class="program-card-value">${escapeHtml(value)}</dd></div>`);

@@ -1,9 +1,10 @@
 // The expandable study-option cards: which are open, their previews, and the selected option's details.
-import { API_BASE, stabilizeNumericRanges } from "../../utils.js";
+import { stabilizeNumericRanges } from "../../utils.js";
 import { prefersReducedMotion } from "../../utils/runtime.js";
 import { setHtml } from "../../utils/html.js";
 import { admissionsProgramLabel } from "./admissions-labels.js";
-import { ADMISSIONS_TARGETS, admissionsRequest, buildPreviewContext } from "./admissions-context.js";
+import { ADMISSIONS_TARGETS, buildPreviewContext } from "./admissions-context.js";
+import { readAdmissionContext } from "./admissions-context-reader.js";
 import { admissionsLabel } from "./admissions-controls-render.js";
 import {
   renderProgramPreviewBodyHtml,
@@ -117,15 +118,10 @@ function createPreviewStore({ institutionId, getContext, isCurrentPage, isOpen, 
     const request = entry.abort = new AbortController();
     entry.body.setAttribute("aria-busy", "true");
     try {
-      const previewContext = buildPreviewContext(getContext(), option);
-      const response = await fetch(`${API_BASE}/universities/${encodeURIComponent(institutionId)}/admissions-context`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: request.signal,
-        body: JSON.stringify(admissionsRequest({}, previewContext, institutionId)),
+      // A preview reads the option on its own, without the reader's profile, through the same reader as the page.
+      const { resolved: data } = await readAdmissionContext(institutionId, buildPreviewContext(getContext(), option), {
+        signal: request.signal, profile: {},
       });
-      if (!response.ok) throw new Error(`Study preview HTTP ${response.status}`);
-      const data = await response.json();
       if (request !== entry.abort || previews.get(option.id) !== entry || !isOpen(option.id) || !isCurrentPage()) return;
       const height = entry.body.getBoundingClientRect().height;
       entry.data = data;

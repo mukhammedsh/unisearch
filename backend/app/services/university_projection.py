@@ -31,13 +31,13 @@ from app.services.university_costs import (
 from app.services.university_covers import cover_available
 from app.services.university_localization import (
     SEARCH_LANG_ENG,
-    _abbreviations_for_university,
-    _hidden_search_aliases_for_university,
-    _localize_university_payload,
-    _map_label_for_university,
-    _translate_group_value,
-    _translate_university_name,
-    _uniq_non_empty,
+    localize_university_payload,
+    translate_group_value,
+    translate_university_name,
+    uniq_non_empty,
+    university_abbreviations,
+    university_map_label,
+    university_search_aliases,
 )
 from app.services.university_tracks import (
     _derive_track_applicable_majors,
@@ -132,7 +132,7 @@ def _normalize_university_schema(u: dict[str, Any]) -> dict[str, Any]:
                 if key not in {"acceptance_rate_percent", "tuition_total_cost_year_usd"}
             }
         u["academics"] = {
-            "majors": _uniq_non_empty([option["title"] for option in options]),
+            "majors": uniq_non_empty([option["title"] for option in options]),
             "study_levels": u["admissions_catalog"]["study_levels"],
             "formats": list(summary["formats"]) if summary else [],
         }
@@ -152,7 +152,7 @@ def _normalize_university_schema(u: dict[str, Any]) -> dict[str, Any]:
 
     majors = academics.get("majors")
     if not isinstance(majors, list) or len(majors) == 0:
-        academics["majors"] = _uniq_non_empty([p.get("name") for p in programs])
+        academics["majors"] = uniq_non_empty([p.get("name") for p in programs])
 
     study_levels = academics.get("study_levels")
     if not isinstance(study_levels, list) or len(study_levels) == 0:
@@ -163,7 +163,7 @@ def _normalize_university_schema(u: dict[str, Any]) -> dict[str, Any]:
                 levels.extend(lv)
             elif lv is not None:
                 levels.append(lv)
-        academics["study_levels"] = _uniq_non_empty(levels)
+        academics["study_levels"] = uniq_non_empty(levels)
 
     existing_formats = academics.get("formats")
     if not isinstance(existing_formats, list) or len(existing_formats) == 0:
@@ -174,7 +174,7 @@ def _normalize_university_schema(u: dict[str, Any]) -> dict[str, Any]:
                 fmts.extend(mode)
             elif mode is not None:
                 fmts.append(mode)
-        academics["formats"] = _uniq_non_empty(fmts)
+        academics["formats"] = uniq_non_empty(fmts)
 
     acceptance_supported = retain_supported_acceptance(academics)
     for program in programs:
@@ -272,10 +272,10 @@ def to_university_card(
     city_value = location_obj.get("city")
     state_value = location_obj.get("state")
     if lang != SEARCH_LANG_ENG:
-        name_value = _translate_university_name(uid, name_value, lang)
-        country_value = _translate_group_value("country", country_value, lang)
-        city_value = _translate_group_value("city", city_value, lang)
-        state_value = _translate_group_value("state", state_value, lang)
+        name_value = translate_university_name(uid, name_value, lang)
+        country_value = translate_group_value("country", country_value, lang)
+        city_value = translate_group_value("city", city_value, lang)
+        state_value = translate_group_value("state", state_value, lang)
 
     out: dict[str, Any] = {
         "id": u.get("id"),
@@ -302,15 +302,15 @@ def to_university_card(
             "acceptance_rate_percent": _get_university_acceptance_rate(u),
         },
         "search_aliases": [
-            _safe_lower(x) for x in _hidden_search_aliases_for_university(u)
+            _safe_lower(x) for x in university_search_aliases(u)
         ],
-        "abbreviations": [_safe_lower(x) for x in _abbreviations_for_university(u)],
+        "abbreviations": [_safe_lower(x) for x in university_abbreviations(u)],
         "aid_any": _has_any_aid(u),
         "catalog_costs": _catalog_costs(u, mode),
         "cover_available": bool(u.get("cover_available")),
     }
     # Compact places such as the compare tray show the same short label as the map.
-    map_label = _map_label_for_university(uid, lang)
+    map_label = university_map_label(uid, lang)
     if map_label:
         out["map_label"] = map_label
     if isinstance(u.get("admissions_catalog"), dict):
@@ -357,9 +357,9 @@ def to_university_map_point(
     country_value = location_obj.get("country")
     city_value = location_obj.get("city")
     if lang != SEARCH_LANG_ENG:
-        name_value = _translate_university_name(uid, name_value, lang)
-        country_value = _translate_group_value("country", country_value, lang)
-        city_value = _translate_group_value("city", city_value, lang)
+        name_value = translate_university_name(uid, name_value, lang)
+        country_value = translate_group_value("country", country_value, lang)
+        city_value = translate_group_value("city", city_value, lang)
 
     out: dict[str, Any] = {
         "id": u.get("id"),
@@ -372,7 +372,7 @@ def to_university_map_point(
         "coordinates": {"lat": lat, "lon": lon},
         "cover_available": bool(u.get("cover_available")),
     }
-    map_label = _map_label_for_university(uid, lang)
+    map_label = university_map_label(uid, lang)
     if map_label:
         out["map_label"] = map_label
     if isinstance(u.get("admissions_catalog"), dict):
@@ -407,4 +407,4 @@ def _project_universities(
     lang = _normalize_search_lang(search_lang)
     if lang == SEARCH_LANG_ENG:
         return items
-    return [_localize_university_payload(u, search_lang=lang) for u in items]
+    return [localize_university_payload(u, search_lang=lang) for u in items]

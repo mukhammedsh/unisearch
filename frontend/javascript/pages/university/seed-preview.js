@@ -12,6 +12,7 @@ import {
   readIdListStorage,
   SAVED_UNIVERSITIES_KEY,
 } from "../shared/cache.js";
+import { hasReviewedAdmissions } from "../../utils/admissions-membership.js";
 
 /** @type {{ id: string, href: string, university: Record<string, any> } | null} */
 let pendingUniversitySeed = null;
@@ -200,7 +201,7 @@ export function mountUniversitySeedShell(university) {
     loadingEl.querySelector(".d-loading-cover")?.classList.remove("has-cover-handoff");
   }
 
-  document.body.classList.toggle("university--reviewed", university?.admissions_catalog?.availability === "reviewed");
+  document.body.classList.toggle("university--reviewed", hasReviewedAdmissions(university));
   cardEl.style.display = "block";
   cardEl.classList.add("is-mounted", "has-cover-handoff", "is-cover-entered");
   return true;

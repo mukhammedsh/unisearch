@@ -73,9 +73,10 @@ async function program(page, id, search = "Computing", level = "") {
 
 async function route(page, value) {
   await page.locator('.d-tab-btn[data-tab="tab-admission"]').click();
-  // A course with exactly one application route is read through it directly; otherwise the route is chosen here.
+  // A course with exactly one application route is read through it directly (filled in by the server and left out of
+  // the link); otherwise the route is chosen here.
   if (await page.locator("#admissionsRoute").inputValue() === value) {
-    expect(new URL(page.url()).searchParams.get("admission_application_route")).toBe(value);
+    expect(["", value]).toContain(new URL(page.url()).searchParams.get("admission_application_route"));
     return;
   }
   await expect(page.locator("#admissionsRoute")).toHaveValue("");

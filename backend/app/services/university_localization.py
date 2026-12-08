@@ -14,6 +14,9 @@ from app.core.utils import (
     norm_space as _norm_space,
 )
 from app.core.utils import (
+    norm_tag_key as _norm_tag_key,
+)
+from app.core.utils import (
     normalize_search_lang as _normalize_search_lang,
 )
 from app.core.utils import (
@@ -49,7 +52,7 @@ def _as_list(value: Any) -> list[Any]:
     return value if isinstance(value, list) else []
 
 
-def _uniq_non_empty(items: list[Any]) -> list[str]:
+def uniq_non_empty(items: list[Any]) -> list[str]:
     out: list[str] = []
     seen: set[str] = set()
     for it in items:
@@ -111,7 +114,7 @@ def _names_in_language(uid: str, lang: str) -> dict[str, Any]:
     }
 
 
-def _map_label_for_university(uid: str, lang: str) -> str | None:
+def university_map_label(uid: str, lang: str) -> str | None:
     """Marker text for the locale: the main abbreviation, else the short name.
 
     A language with nothing to show falls back to Russian for Kazakh and to English for Russian.
@@ -124,7 +127,7 @@ def _map_label_for_university(uid: str, lang: str) -> str | None:
     return None
 
 
-def _hidden_search_aliases_for_university(u: dict[str, Any]) -> list[str]:
+def university_search_aliases(u: dict[str, Any]) -> list[str]:
     """Every name a university goes by in any language: official names, abbreviations and alternatives.
 
     Search matches all of them whatever the interface language is, so a Cyrillic abbreviation
@@ -137,20 +140,20 @@ def _hidden_search_aliases_for_university(u: dict[str, Any]) -> list[str]:
     for lang in _NAME_LANGS:
         names = _names_in_language(uid, lang)
         values.extend([names["official"], *names["abbreviations"], *names["alternatives"]])
-    return _uniq_non_empty(values)
+    return uniq_non_empty(values)
 
 
-def _abbreviations_for_university(u: dict[str, Any]) -> list[str]:
+def university_abbreviations(u: dict[str, Any]) -> list[str]:
     """Abbreviations only, in every language (what the search box may show as a badge)."""
     uid = str((u or {}).get("id") or "").strip()
     if not uid:
         return []
-    return _uniq_non_empty(
+    return uniq_non_empty(
         [value for lang in _NAME_LANGS for value in _names_in_language(uid, lang)["abbreviations"]]
     )
 
 
-def _full_name_from_variants(uid: str, lang: str, fallback: str) -> str:
+def university_full_name(uid: str, lang: str, fallback: str) -> str:
     """The searchable official full name in a language, from the name variants file when the university has one."""
     return _names_in_language(uid, lang)["official"] or fallback
 
@@ -172,7 +175,7 @@ def _keyify(value: Any) -> str:
     return _keyify_text(_safe_lower(value))
 
 
-def _load_university_translations_raw() -> dict[str, Any]:
+def translations_raw() -> dict[str, Any]:
     mtime = file_mtime(UNIVERSITIES_TRANSLATIONS_PATH)
     if mtime is None:
         _UNI_TRANSLATIONS_CACHE["mtime"] = None
@@ -196,7 +199,7 @@ def _load_university_translations_raw() -> dict[str, Any]:
 
 def _translation_lang_pack(search_lang: Any) -> dict[str, Any]:
     lang = _normalize_search_lang(search_lang)
-    data = _load_university_translations_raw()
+    data = translations_raw()
     langs = _as_dict(data.get("languages"))
     return _as_dict(langs.get(lang))
 
@@ -223,7 +226,7 @@ def _replace_insensitive(text: str, search: str, replacement: str) -> str:
     return _compiled_word_pattern(src).sub(lambda _: str(replacement or ""), text_str)
 
 
-def _translate_group_value(group: str, value: Any, search_lang: Any) -> str:
+def translate_group_value(group: str, value: Any, search_lang: Any) -> str:
     raw = str(value or "").strip()
     if not raw:
         return raw
@@ -320,7 +323,7 @@ def _translate_track_label(value: Any, search_lang: Any) -> str:
     return out
 
 
-def _translate_university_name(
+def translate_university_name(
     university_id: Any, fallback: Any, search_lang: Any
 ) -> str:
     fallback_text = str(fallback or "").strip()
@@ -362,7 +365,7 @@ def _translate_maybe_list(value: Any, translator: Callable[[Any], str]) -> Any:
     return translator(value)
 
 
-def _localize_university_payload(
+def localize_university_payload(
     university: dict[str, Any], search_lang: Any
 ) -> dict[str, Any]:
     if not isinstance(university, dict):
@@ -380,24 +383,24 @@ def _localize_university_payload(
         return u
 
     uid = str(u.get("id") or "").strip()
-    u["name"] = _translate_university_name(uid, u.get("name"), lang)
+    u["name"] = translate_university_name(uid, u.get("name"), lang)
     u["description"] = _translate_university_description(u, lang)
 
     location = u.get("location")
     if isinstance(location, dict):
-        location["country"] = _translate_group_value(
+        location["country"] = translate_group_value(
             "country", location.get("country"), lang
         )
-        location["city"] = _translate_group_value("city", location.get("city"), lang)
-        location["state"] = _translate_group_value("state", location.get("state"), lang)
+        location["city"] = translate_group_value("city", location.get("city"), lang)
+        location["state"] = translate_group_value("state", location.get("state"), lang)
 
     tags = u.get("tags")
     if isinstance(tags, list):
-        u["tags"] = [_translate_group_value("tag", tag, lang) for tag in tags]
+        u["tags"] = [translate_group_value("tag", tag, lang) for tag in tags]
 
     student_life = u.get("student_life")
     if isinstance(student_life, dict):
-        student_life["size"] = _translate_group_value(
+        student_life["size"] = translate_group_value(
             "campus_size", student_size_band(u) or student_life.get("size"), lang
         )
 
@@ -409,12 +412,12 @@ def _localize_university_payload(
             ]
         if isinstance(academics.get("study_levels"), list):
             academics["study_levels"] = [
-                _translate_group_value("study_level", x, lang)
+                translate_group_value("study_level", x, lang)
                 for x in academics.get("study_levels", [])
             ]
         if isinstance(academics.get("formats"), list):
             academics["formats"] = [
-                _translate_group_value("study_mode", x, lang)
+                translate_group_value("study_mode", x, lang)
                 for x in academics.get("formats", [])
             ]
         programs = academics.get("programs")
@@ -425,15 +428,15 @@ def _localize_university_payload(
                 p["name"] = _translate_program_name(p.get("name"), lang)
                 p["study_levels"] = _translate_maybe_list(
                     p.get("study_levels"),
-                    lambda x: _translate_group_value("study_level", x, lang),
+                    lambda x: translate_group_value("study_level", x, lang),
                 )
                 p["study_mode"] = _translate_maybe_list(
                     p.get("study_mode"),
-                    lambda x: _translate_group_value("study_mode", x, lang),
+                    lambda x: translate_group_value("study_mode", x, lang),
                 )
                 p["language"] = _translate_maybe_list(
                     p.get("language"),
-                    lambda x: _translate_group_value("language", x, lang),
+                    lambda x: translate_group_value("language", x, lang),
                 )
                 if isinstance(p.get("major_tags"), list):
                     p["major_tags"] = [
@@ -457,7 +460,7 @@ def _localize_university_payload(
         if isinstance(row.get("study_mode"), (str, list)):
             row["study_mode"] = _translate_maybe_list(
                 row.get("study_mode"),
-                lambda x: _translate_group_value("study_mode", x, lang),
+                lambda x: translate_group_value("study_mode", x, lang),
             )
         if isinstance(row.get("extra_requirements"), list):
             row["extra_requirements"] = [
@@ -469,7 +472,7 @@ def _localize_university_payload(
             for lang_row in lang_reqs:
                 if not isinstance(lang_row, dict):
                     continue
-                lang_row["code"] = _translate_group_value("language", lang_row.get("code"), lang)
+                lang_row["code"] = translate_group_value("language", lang_row.get("code"), lang)
 
         scholarships = row.get("scholarships")
         if isinstance(scholarships, list):
@@ -697,7 +700,7 @@ _TAG_LOCALIZED_BY_LANG: dict[str, dict[str, str]] = {
 }
 
 
-def _load_localized_university_names(search_lang: str) -> dict[str, str]:
+def localized_university_names(search_lang: str) -> dict[str, str]:
     lang = _normalize_search_lang(search_lang)
     if lang not in {SEARCH_LANG_RUS, SEARCH_LANG_KAZ}:
         return {}
@@ -709,6 +712,107 @@ def _load_localized_university_names(search_lang: str) -> dict[str, str]:
         value = str(uni_name or "").strip()
         if key and value:
             out[key] = value
+    return out
+
+
+def search_fields(
+    u: dict[str, Any],
+    major_exact: list[str],
+    rus_names: dict[str, str] | None = None,
+    kaz_names: dict[str, str] | None = None,
+) -> dict[str, Any]:
+    """The localized fields of one university's search index row.
+
+    ``major_exact`` is the university's canonical subject tags. ``rus_names`` and ``kaz_names`` are the stored
+    translated university names; pass them when indexing many universities to load them once.
+    """
+    if rus_names is None:
+        rus_names = localized_university_names(SEARCH_LANG_RUS)
+    if kaz_names is None:
+        kaz_names = localized_university_names(SEARCH_LANG_KAZ)
+    uni_id = str(u.get("id", "")).strip()
+    location = _as_dict(u.get("location"))
+    country_key, city_key, state_key = (_norm_space(location.get(key)) for key in ("country", "city", "state"))
+    city_raw, country_raw = _safe_lower(location.get("city")), _safe_lower(location.get("country"))
+    raw_tags = [str(x or "").strip() for x in (u.get("tags") or []) if str(x or "").strip()]
+    tag_keys = [_norm_tag_key(x) for x in raw_tags if _norm_tag_key(x)]
+
+    name_raw = _safe_lower(university_full_name(uni_id, SEARCH_LANG_ENG, str(u.get("name") or "")))
+    tags_rus = uniq_non_empty([_TAG_LOCALIZED_BY_LANG[SEARCH_LANG_RUS].get(_norm_tag_key(x), "") for x in tag_keys if x])
+    name_rus = _safe_lower(university_full_name(uni_id, SEARCH_LANG_RUS, rus_names.get(uni_id, "")))
+    city_rus = _safe_lower(_CITY_LOCALIZED_BY_LANG[SEARCH_LANG_RUS].get(city_key, ""))
+    country_rus = _safe_lower(_COUNTRY_LOCALIZED_BY_LANG[SEARCH_LANG_RUS].get(country_key, ""))
+    name_kaz = _safe_lower(university_full_name(uni_id, SEARCH_LANG_KAZ, kaz_names.get(uni_id, "")))
+    city_kaz = _safe_lower(translate_group_value("city", city_key, SEARCH_LANG_KAZ))
+    country_kaz = _safe_lower(translate_group_value("country", country_key, SEARCH_LANG_KAZ))
+    tags_kaz = uniq_non_empty([_safe_lower(translate_group_value("tag", value, SEARCH_LANG_KAZ)) for value in raw_tags if value])
+    major_exact_rus = uniq_non_empty([_MAJOR_LOCALIZED_BY_LANG[SEARCH_LANG_RUS].get(_safe_lower(x), "") for x in major_exact if x])
+    return {
+        "name": name_raw,
+        "name_rus": name_rus,
+        "country_rus": country_rus,
+        "city_rus": city_rus,
+        "state_rus": _safe_lower(_STATE_LOCALIZED_BY_LANG[SEARCH_LANG_RUS].get(state_key, "")),
+        "description_rus": _norm_space(
+            f"{name_rus or name_raw} {city_rus or city_raw} {country_rus or country_raw} {' '.join(tags_rus)}"
+        ),
+        "name_kaz": name_kaz,
+        "country_kaz": country_kaz,
+        "city_kaz": city_kaz,
+        "state_kaz": _safe_lower(translate_group_value("state", state_key, SEARCH_LANG_KAZ)),
+        "description_kaz": _norm_space(
+            f"{name_kaz or name_raw} {city_kaz or city_raw} {country_kaz or country_raw} {' '.join(tags_kaz)}"
+        ),
+        "search_aliases": [_safe_lower(x) for x in university_search_aliases(u) if x],
+        "tags": [_safe_lower(x) for x in raw_tags if x],
+        "tags_rus": [_safe_lower(x) for x in tags_rus if x],
+        "tags_kaz": tags_kaz,
+        "major_exact_rus": [_safe_lower(x) for x in major_exact_rus if x],
+        "major_exact_kaz": uniq_non_empty(
+            [_safe_lower(_translate_program_name(value, SEARCH_LANG_KAZ)) for value in major_exact if value]
+        ),
+    }
+
+
+def search_meta_for_lang(meta_row: dict[str, Any], search_lang: str) -> dict[str, Any]:
+    """The search index row for one language: Russian or Kazakh fields are merged into the English ones."""
+    lang = _normalize_search_lang(search_lang)
+    if lang not in {SEARCH_LANG_RUS, SEARCH_LANG_KAZ}:
+        return meta_row
+
+    out = dict(meta_row)
+
+    def merged_text(*values: Any) -> str:
+        vals = uniq_non_empty(
+            [str(v or "").strip() for v in values if str(v or "").strip()]
+        )
+        return " ".join(vals).strip()
+
+    suffix = "kaz" if lang == SEARCH_LANG_KAZ else "rus"
+    out["name"] = merged_text(meta_row.get("name"), meta_row.get(f"name_{suffix}", ""))
+    out["country"] = merged_text(
+        meta_row.get("country"), meta_row.get(f"country_{suffix}", "")
+    )
+    out["city"] = merged_text(meta_row.get("city"), meta_row.get(f"city_{suffix}", ""))
+    out["state"] = merged_text(meta_row.get("state"), meta_row.get(f"state_{suffix}", ""))
+    out["description"] = merged_text(
+        meta_row.get("description"), meta_row.get(f"description_{suffix}", "")
+    )
+    out["tags"] = uniq_non_empty(
+        list(meta_row.get("tags", []) or [])
+        + list(meta_row.get(f"tags_{suffix}", []) or [])
+    )
+
+    localized_major_exact = list(meta_row.get(f"major_exact_{suffix}", []) or [])
+    out["major_exact"] = uniq_non_empty(
+        list(meta_row.get("major_exact", []) or []) + localized_major_exact
+    )
+    out["majors"] = uniq_non_empty(
+        list(meta_row.get("majors", []) or []) + localized_major_exact
+    )
+    out["program_names"] = uniq_non_empty(
+        list(meta_row.get("program_names", []) or []) + localized_major_exact
+    )
     return out
 
 
@@ -778,13 +882,13 @@ def _get_query_alias_index(
     return alias_map, program_exact_map, program_paren_prefixes
 
 
-def _search_query_candidates(
+def search_query_candidates(
     query: Any, search_lang: str = SEARCH_LANG_ENG, match_name_words: bool = False
 ) -> list[str]:
     raw = str(query or "").strip()
     if not raw:
         return []
-    candidates = _uniq_non_empty([raw])
+    candidates = uniq_non_empty([raw])
 
     lang = _normalize_search_lang(search_lang)
     flipped = search_service.flip_keyboard_layout(raw)
@@ -792,7 +896,7 @@ def _search_query_candidates(
         candidates.append(flipped)
 
     if lang == SEARCH_LANG_ENG:
-        return _uniq_non_empty(candidates)
+        return uniq_non_empty(candidates)
 
     norm_query = _norm_space(raw)
     alias_map, program_exact_map, program_paren_prefixes = _get_query_alias_index(lang)
@@ -817,4 +921,4 @@ def _search_query_candidates(
         if candidate:
             candidates.append(candidate)
 
-    return _uniq_non_empty(candidates)
+    return uniq_non_empty(candidates)

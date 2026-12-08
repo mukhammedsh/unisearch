@@ -13,6 +13,7 @@ from typing import Any
 from app.core.paths import DATA_DIR
 from app.services import admissions_index, admissions_structured
 from app.services import search as search_service
+from app.services.study_levels import catalog_level
 from app.services.university_tracks import _canonical_major, _major_tags_from_text, _normalize_major_text
 
 CATALOG_PATH = DATA_DIR / "admissions" / "index.json"
@@ -23,7 +24,6 @@ PUBLICATION_STATES = {"published", "published_with_limits", "partially_published
                       "conflicting", "historical", "unknown"}
 REVIEW_STATES = {"verified", "verified_with_limits", "partially_verified", "carried_forward", "conflicting", "needs_resolution", "superseded", "not_recorded"}
 ENTRY_VALUES = {"external", "external_restricted", "internal", "no_admission", "closed", "unresolved"}
-LEVEL_ALIASES = {"bachelor": "undergraduate", "master": "masters", "doctorate": "doctoral", "phd": "doctoral", "foundation": "preparation", "non-degree": "non_degree"}
 _SHA256_RE = re.compile(r"[a-f0-9]{64}")
 _LOCK = threading.Lock()
 _CACHE: dict[str, Any] = {
@@ -428,7 +428,7 @@ def _title_major_tags(title):
 
 
 def _filter_study_options(options, major=None, study_level=None):
-    level = _normalized_level(study_level)
+    level = catalog_level(study_level)
     subject = _canonical_major(major) if major else None
     return [
         option for option in options
@@ -469,7 +469,7 @@ def catalog_costs(institution_id, study_level=None, study_mode="any", profile=No
     profile = profile if isinstance(profile, dict) else None
     choice = (profile or {}).get("selectedAdmissionChoices", {}).get(institution_id, {}) if profile is not None else {}
     level_value = study_level or choice.get("studyLevel", (profile or {}).get("study_level"))
-    level = LEVEL_ALIASES.get(str(level_value or "").lower(), str(level_value or "").lower())
+    level = catalog_level(level_value) or ""
     if level == "any":
         level = ""
     options = {option["id"]: option for option in inst_summary["study_options"]}
@@ -878,11 +878,6 @@ def list_study_options(institution_id, search_candidates=(), study_level=None, p
             "items": [_option_summary(option) for _, option in items[start:start + limit]]}
 
 
-def _normalized_level(value):
-    text = str(value or "").strip().casefold()
-    return LEVEL_ALIASES.get(text, text) or None
-
-
 def _axis(values, selected):
     if not values or not selected:
         return "unknown"
@@ -943,6 +938,60 @@ def _cycle_axis(published, selected):
     if actual[1] and expected[1] and actual[1] != expected[1]:
         return "mismatched"
     return "matched"
+
+
+def default_shared_route(institution_id: str) -> dict[str, Any] | None:
+    """The first-year undergraduate application shared by the university's majors, or None when it has none.
+
+    A route without programs (such as a mid-year intake) cannot describe all majors, and a post-offer funding application
+    shares the programs but is not how one applies.
+    """
+    _, institution, _ = _institution(institution_id)
+    shared = sorted((route for route in institution["application_routes"]
+                     if _route_metadata(route).get("admission_scope") == "institution_wide_undergraduate"),
+                    key=lambda route: -len(route["option_ids"]))
+    route = next((route for route in shared if route.get("applicant_route") == "first_year"
+                  and route["classification"] != "financial_support_application" and route["option_ids"]), None)
+    return _route_summary(route) if route else None
+
+
+def route_levels(institution_id: str, route_id: str) -> list[str]:
+    """The study levels a route declares, normalized; empty when it declares none."""
+    _, _, indexed = _institution(institution_id)
+    route = indexed["application_routes"].get(route_id)
+    metadata = _route_metadata(route) if route else {}
+    values = metadata.get("levels") or metadata.get("study_levels") or []
+    values = values if isinstance(values, list) else [values]
+    return [level for value in values if (level := catalog_level(value))]
+
+
+def single_published_entry_cycle(resolved: dict[str, Any]) -> str:
+    """The only entry cycle the resolved path's requirements publish; "" when there are several or none.
+
+    Fee and date records name their own academic years and do not choose the intake.
+    """
+    requirement_ids = set(resolved.get("fact_groups", {}).get("requirements", []))
+    cycles: dict[str, str] = {}
+    for row in resolved.get("facts", []):
+        value = row.get("scope", {}).get("cycle") if row.get("id") in requirement_ids else None
+        if isinstance(value, str) and (key := _entry_cycle_key(value)):
+            cycles.setdefault(key, value)
+    return next(iter(cycles.values())) if len(cycles) == 1 else ""
+
+
+_ENTRY_CYCLE_FORM = re.compile(
+    r"20\d{2}(?:[/-](?:\d{2}|20\d{2}))?(?: entry)?|(?:fall|autumn|spring) 20\d{2}(?: entry)?|20\d{2} (?:fall|autumn|spring)",
+    re.IGNORECASE,
+)
+
+
+def _entry_cycle_key(value: str) -> str:
+    """The published cycle as one comparable key, or "" when the text names no intake (the page accepts the same forms)."""
+    text = " ".join(value.split())
+    if _ENTRY_CYCLE_FORM.fullmatch(text):
+        return text.casefold()
+    parsed = _cycle(text)
+    return f"{parsed[1] or ''} {parsed[0]}".strip() if parsed else ""
 
 
 def _published_cycle(row):
@@ -1007,7 +1056,7 @@ def _effective_context(
     effective = {
         "study_option_id": selection.get("studyOptionId"),
         "application_route_id": selection.get("applicationRouteId"),
-        "study_level": _normalized_level(profile.get("study_level") or profile.get("studyLevel")),
+        "study_level": catalog_level(profile.get("study_level") or profile.get("studyLevel")),
         "applicant_route": profile.get("applicant_route"),
         "intended_entry_cycle": profile.get("intended_entry_cycle"),
         "fee_status_context": profile.get("fee_status_context", "unknown"),
@@ -1023,7 +1072,7 @@ def _effective_context(
     for key in effective:
         if key in context:
             effective[key] = context[key]
-    effective["study_level"] = _normalized_level(effective["study_level"])
+    effective["study_level"] = catalog_level(effective["study_level"])
     return effective
 
 

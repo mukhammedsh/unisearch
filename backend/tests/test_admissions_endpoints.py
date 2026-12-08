@@ -5,7 +5,7 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.services import admissions_catalog, universities as university_service
+from app.services import admissions_catalog, university_localization
 
 
 class AdmissionsEndpointsTests(unittest.TestCase):
@@ -37,7 +37,7 @@ class AdmissionsEndpointsTests(unittest.TestCase):
         self.assertTrue(response.headers.get("ETag"))
         list_options.assert_called_once_with(
             "stanford-university-usa-ca",
-            search_candidates=university_service._search_query_candidates("computer science", search_lang="eng"),
+            search_candidates=university_localization.search_query_candidates("computer science", search_lang="eng"),
             study_level="undergraduate", page=2, limit=10, major=None,
         )
 
