@@ -285,6 +285,23 @@ class PriceRecordContextTests(unittest.TestCase):
         admissions_catalog.context_price_records(STANFORD, resolved)[0]["amount"] = 0
         self.assertEqual(before, admissions_catalog._load_institution(STANFORD)[2]["structured_records"])
 
+    def test_nu_biomedical_phd_uses_live_sources_and_keeps_earlier_tuition_as_reference(self):
+        option = "nu-b-study-ph-d-in-biomedical-sciences"
+        body = self.context(NU, study_option_id=option)
+        fee_id = "nu-b-phd-in-biomedical-sciences-dates-cost-funding"
+        price_quote = next(row for row in body["price_records"] if row["fact_id"] == fee_id)
+        self.assertEqual((23500, "2025-2026", True),
+                         (price_quote["amount"], price_quote["source_year"], price_quote["reference_only"]))
+        quotes = admissions_index.index_cost_quotes(institution(NU), structured.price_records(records(NU)))
+        self.assertNotIn(fee_id, {row["fact_id"] for row in quotes})
+        sources = {row["url"] for row in body["sources"]}
+        self.assertIn("https://prev.nu.edu.kz/en/academics/program/phd-of-biomedical-sciences", sources)
+        self.assertIn("https://nu.edu.kz/admissions/how-to-apply/doctoral_programs/regular-admissions-phd/", sources)
+        self.assertNotIn("https://nusom.nu.edu.kz/phd-in-biomedical-sciences", sources)
+        minimum = next(record for record in records(NU) if record.fact_id == "nu-b-phd-in-biomedical-sciences-entry")
+        self.assertEqual("manual_minimum", minimum.checks[0].kind)
+        self.assertTrue(any("2.75/4.00" in note and "3.00/4.00" in note for note in minimum.remaining_conditions))
+
     def test_executive_mba_price_is_one_whole_programme_fee_for_every_fee_status(self):
         for fee in ("unknown", "self_reported_home_domestic", "self_reported_international_overseas"):
             body = self.context("imperial-college-london-uk", study_option_id="imperial-option-executive-mba",
