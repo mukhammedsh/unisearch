@@ -224,7 +224,14 @@ def scan_sources(urls: list[str], baseline: dict[str, str]) -> list[Result]:
         by_host[urlsplit(url).hostname].append(url)
 
     def check_host(host_urls: list[str]) -> list[Result]:
-        return [check_source(url, baseline.get(url)) for url in host_urls]
+        results = []
+        for url in host_urls:
+            previous = baseline.get(url)
+            result = check_source(url, previous)
+            if result.state == "broken" and result.http_status is None:
+                result = check_source(url, previous)
+            results.append(result)
+        return results
 
     # Keep at most one request in flight per hostname.
     with ThreadPoolExecutor(max_workers=8) as pool:

@@ -5,11 +5,11 @@ import unittest
 from email.message import Message
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import patch
+from unittest.mock import call, patch
 from urllib.error import HTTPError, URLError
 
 from scripts.monitor_official_sources import (
-    FactReference, Result, check_source, collect_sources, normalize_html, write_report,
+    FactReference, Result, check_source, collect_sources, normalize_html, scan_sources, write_report,
 )
 
 URL = "https://admissions.example.edu/deadlines"
@@ -96,6 +96,19 @@ class SourceMonitorTests(unittest.TestCase):
         with patch("scripts.monitor_official_sources.urlopen", return_value=Response(challenge)):
             result = check_source(URL, "previous")
         self.assertEqual(result, Result(URL, "blocked_manual_check", 200, detail="Imperva challenge page"))
+
+    def test_scan_retries_network_failures_once_but_keeps_real_http_failures(self) -> None:
+        changed = Result(URL, "changed", 200, "new", "old")
+        timeout = Result(URL, "broken", detail="Network error (TimeoutError)")
+        missing = Result(URL, "broken", 404, detail="HTTP 404")
+        for answers, expected in (
+            ([timeout, changed], changed), ([timeout, timeout], timeout), ([missing], missing),
+        ):
+            with self.subTest(answers=answers), patch(
+                "scripts.monitor_official_sources.check_source", side_effect=answers,
+            ) as fetch:
+                self.assertEqual([expected], scan_sources([URL], {URL: "old"}))
+                self.assertEqual([call(URL, "old")] * len(answers), fetch.call_args_list)
 
     def test_writes_json_and_markdown_with_manual_checks_separate_from_alerts(self) -> None:
         blocked = "https://example.edu/fees"

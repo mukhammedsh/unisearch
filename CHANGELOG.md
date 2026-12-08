@@ -14,6 +14,7 @@ All notable changes to UniSearch are documented here.
 ### Maintenance
 - Show more flagged admissions sources in the tracking issue, with failed requests first and their error details.
 - Identify access challenges that return an otherwise blank success page so the source can be checked manually.
+- Retry source requests once after a network failure before flagging the source.
 
 ## 10.11.8 (2026-12-08) - CodeQL reliability fixes
 
