@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 from app.core.paths import DATA_DIR, UNIVERSITIES_TRANSLATIONS_PATH
 from app.main import app
-from app.services import admissions_catalog, admissions_translations, universities as uni_service
+from app.services import admissions_catalog, admissions_editorial, admissions_translations, universities as uni_service
 from fastapi.testclient import TestClient
 
 NU = "nazarbayev-university-kaz-astana"
@@ -25,6 +25,54 @@ class AdmissionsTranslationsTests(unittest.TestCase):
 
     def tearDown(self) -> None:
         admissions_translations.clear_cache()
+
+    def test_collect_sources_from_record_cleans_in_memory_sources(self) -> None:
+        institution = {
+            "facts": [{"id": "fact", "value": "Submit your transcript. Internal note."}],
+            "sources": [{"id": "source", "title": "Application guide"}],
+        }
+        structured_records = (
+            {"kind": "minimum", "fact_id": "fact", "remaining_conditions": ["Internal note.", "Send another copy."]},
+        )
+        rewrite = admissions_editorial.Rewrite({"phrase": "Send another copy.", "replace": "Include a second copy."})
+
+        sources = admissions_translations.collect_sources_from_record(
+            institution,
+            structured_records,
+            editorial_rules=(frozenset({"Internal note"}), (rewrite,)),
+        )
+
+        self.assertEqual(sources.summary_texts["fact"], "Submit your transcript.")
+        self.assertEqual(sources.entry_texts["source"], "Application guide")
+        address = "fact#/remaining_conditions/0"
+        self.assertEqual(sources.entry_texts[address], "Include a second copy.")
+        self.assertEqual(sources.entries[address], admissions_translations.text_sha256("Include a second copy."))
+        self.assertNotIn("fact#/remaining_conditions/1", sources.entries)
+
+    def test_record_extraction_matches_runtime_for_reviewed_institutions(self) -> None:
+        editorial_rules = admissions_editorial.load_language_rules("eng")
+        for uid in sorted(admissions_catalog.institution_ids()):
+            with self.subTest(institution_id=uid):
+                institution = admissions_catalog.get_institution(uid)
+                assert institution is not None
+                self.assertEqual(
+                    admissions_translations.collect_institution_sources(uid),
+                    admissions_translations.collect_sources_from_record(
+                        institution,
+                        admissions_catalog.get_structured_records(uid),
+                        editorial_rules=editorial_rules,
+                    ),
+                )
+
+    def test_sources_cache_key_reads_public_revisions(self) -> None:
+        with (
+            patch.object(admissions_catalog, "get_revision", return_value="catalog") as catalog_revision,
+            patch.object(admissions_catalog, "get_structured_revision", return_value="structured") as structured_revision,
+            patch.object(admissions_editorial, "revision", return_value="editorial"),
+        ):
+            self.assertEqual(admissions_translations._sources_cache_key(), "catalog|structured|editorial")
+        catalog_revision.assert_called_once_with()
+        structured_revision.assert_called_once_with()
 
     def test_catalog_translation_bundle_excludes_admissions_and_stays_under_1mb(self) -> None:
         for lang in ("eng", "rus", "kaz"):

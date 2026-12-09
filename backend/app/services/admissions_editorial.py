@@ -242,6 +242,15 @@ def load_rewrites(path=None):
     return _load(path)["rewrites"]
 
 
+EditorialRules: TypeAlias = tuple[frozenset[str], tuple[Rewrite, ...]]  # noqa: UP040
+
+
+def load_language_rules(language: str) -> EditorialRules:
+    """Get a language's clauses and ordered rewrites from the same editorial snapshot."""
+    notes = _load()
+    return notes["clauses"].get(language, frozenset()), notes["rewrites"].get(language, ())
+
+
 def strip_text(text, clauses):
     """Drop listed clauses; keep every other clause and its original wording."""
     pieces = CLAUSE_SPLIT.split(text)
@@ -317,8 +326,7 @@ def strip_payload(value, clauses, rewrites=()):
 
 def strip_applicant_payload(payload):
     """Applicant responses use the English source; translations are cleaned in the bundle."""
-    notes = _load()
-    return strip_payload(payload, notes["clauses"]["eng"], notes["rewrites"]["eng"])
+    return strip_payload(payload, *load_language_rules("eng"))
 
 
 def clean_translation_pack(pack, language):

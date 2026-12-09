@@ -382,10 +382,7 @@ def _check_editorial_voice(
     errors: list[str],
 ) -> None:
     """Reject maintainer directives and researcher voice before expanding runtime data."""
-    notes = admissions_editorial._load()
-    listed_clauses = set(notes["clauses"]["eng"])
-    eng_clauses = notes["clauses"]["eng"]
-    eng_rewrites = notes["rewrites"]["eng"]
+    eng_clauses, eng_rewrites = admissions_editorial.load_language_rules("eng")
 
     candidates = [
         *_collect_applicant_strings(
@@ -405,7 +402,7 @@ def _check_editorial_voice(
             continue
         for piece in admissions_editorial.CLAUSE_SPLIT.split(text):
             clause = admissions_editorial.clause_core(piece)
-            if clause in listed_clauses:
+            if clause in eng_clauses:
                 issue = f"editorial maintainer clause not allowed in light dossier: {clause!r}"
                 if issue not in seen_issues:
                     seen_issues.add(issue)
@@ -1153,81 +1150,6 @@ def _validate_and_normalize_dossier(
     return institution_payload, summary_sections, parsed_records, price_exceptions, errors
 
 
-def _collect_sources_in_memory(
-    institution_payload: dict[str, Any],
-    structured_records: Sequence[PriceRecord | DateRecord | MinimumRecord | RequirementRecord],
-) -> admissions_translations.CurrentSources:
-    """Compute CurrentSources for an in-memory institution and structured records without disk I/O."""
-    notes = admissions_editorial._load()
-    eng_clauses = notes["clauses"]["eng"]
-    eng_rewrites = notes["rewrites"]["eng"]
-    sources = admissions_translations._empty_sources()
-
-    raw_facts = [
-        {k: fact[k] for k in admissions_translations._FACT_EXTRACT_KEYS if k in fact}
-        for fact in institution_payload.get("facts", [])
-    ]
-    for fact in admissions_editorial.strip_payload(raw_facts, eng_clauses, eng_rewrites):
-        admissions_translations._collect_fact_sources(fact, sources)
-
-    raw_unks = [
-        {
-            k: v
-            for k, v in unk.items()
-            if k == "id" or (k not in admissions_translations.SKIP_RECORD_KEYS and k != "publication_status")
-        }
-        for unk in institution_payload.get("unknowns", [])
-    ]
-    for unk in admissions_editorial.strip_payload(raw_unks, eng_clauses, eng_rewrites):
-        unk_id = str(unk["id"])
-        if "scope" in unk:
-            admissions_translations._walk_field_keys(unk["scope"], sources)
-        for key, value in unk.items():
-            key_str = str(key)
-            if key_str in admissions_translations.SKIP_RECORD_KEYS or key_str == "publication_status":
-                continue
-            admissions_translations._walk_scalar_strings(
-                value, f"/{admissions_translations.escape_pointer(key_str)}", unk_id, "unknown", sources
-            )
-
-    for src in admissions_editorial.strip_payload(
-        [{"id": s["id"], "title": s.get("title")} for s in institution_payload.get("sources", [])],
-        eng_clauses,
-        eng_rewrites,
-    ):
-        title = str(src.get("title") or "").strip()
-        if title:
-            admissions_translations._register_entry(sources, str(src["id"]), title, "source")
-
-    stripped_options = admissions_editorial.strip_payload(
-        [admissions_catalog._option_summary(o) for o in institution_payload.get("study_options", [])],
-        eng_clauses,
-        eng_rewrites,
-    )
-    admissions_translations._collect_study_option_sources(
-        institution_payload, stripped_options, sources, eng_clauses, eng_rewrites
-    )
-
-    stripped_routes = admissions_editorial.strip_payload(
-        [admissions_catalog._route_summary(r) for r in institution_payload.get("application_routes", [])],
-        eng_clauses,
-        eng_rewrites,
-    )
-    for route in stripped_routes:
-        route_id = str(route["id"])
-        for key, value in route.items():
-            key_str = str(key)
-            if key_str in admissions_translations.SKIP_RECORD_KEYS or key_str in admissions_translations._ROUTE_SKIP_KEYS:
-                continue
-            admissions_translations._walk_scalar_strings(
-                value, f"/{admissions_translations.escape_pointer(key_str)}", route_id, "route", sources
-            )
-
-    structured_dicts = [rec.model_dump(mode="json", exclude_defaults=True) for rec in structured_records]
-    admissions_translations._collect_structured_record_sources(structured_dicts, sources, eng_clauses, eng_rewrites)
-    return sources
-
-
 def _build_translation_packs(
     dossier: Mapping[str, Any],
     institution_payload: dict[str, Any],
@@ -1236,7 +1158,12 @@ def _build_translation_packs(
 ) -> dict[str, dict[str, Any]]:
     """Build verified `schema_version: 2` translation packs for `eng`, `rus`, and `kaz`."""
     institution_id = str(institution_payload["institution"]["id"])
-    sources = _collect_sources_in_memory(institution_payload, structured_records)
+    structured_dicts = [rec.model_dump(mode="json", exclude_defaults=True) for rec in structured_records]
+    sources = admissions_translations.collect_sources_from_record(
+        institution_payload,
+        structured_dicts,
+        editorial_rules=admissions_editorial.load_language_rules("eng"),
+    )
     ui_field_labels = _load_ui_field_labels()
     dossier_field_tr = dossier.get("field_translations") if isinstance(dossier.get("field_translations"), dict) else {}
 

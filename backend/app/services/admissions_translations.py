@@ -6,6 +6,7 @@ import hashlib
 import json
 import re
 import threading
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -284,11 +285,11 @@ def _collect_fact_sources(fact: dict[str, Any], sources: CurrentSources) -> None
 
 
 def _collect_study_option_sources(
-    inst: dict[str, Any],
+    inst: Mapping[str, Any],
     stripped_options: list[dict[str, Any]],
     sources: CurrentSources,
     eng_clauses: frozenset[str],
-    eng_rewrites: tuple[Any, ...],
+    eng_rewrites: tuple[admissions_editorial.Rewrite, ...],
 ) -> None:
     raw_by_id = {str(o["id"]): o for o in inst.get("study_options", [])}
     for opt in stripped_options:
@@ -336,12 +337,12 @@ def _collect_study_option_sources(
 
 
 def _collect_structured_record_sources(
-    records: list[dict[str, Any]],
+    records: Sequence[Mapping[str, Any]],
     sources: CurrentSources,
     eng_clauses: frozenset[str],
-    eng_rewrites: tuple[Any, ...],
+    eng_rewrites: tuple[admissions_editorial.Rewrite, ...],
 ) -> None:
-    cleaned_records = admissions_editorial.strip_payload(records, eng_clauses, eng_rewrites)
+    cleaned_records = admissions_editorial.strip_payload([dict(record) for record in records], eng_clauses, eng_rewrites)
     for rec in cleaned_records:
         kind = rec.get("kind")
         if kind == "minimum":
@@ -386,27 +387,26 @@ _SOURCES_LOCK = threading.Lock()
 _FACT_EXTRACT_KEYS = ("id", *SUMMARY_FACT_FIELDS)
 
 
-def _collect_institution_sources_into(
-    uid: str,
-    sources: CurrentSources,
-    eng_clauses: frozenset[str],
-    eng_rewrites: tuple[Any, ...],
-) -> None:
-    inst = admissions_catalog.get_institution(uid)
-    if inst is None:
-        return
-    _, _, indexed = admissions_catalog._load_institution(uid)
+def collect_sources_from_record(
+    institution: Mapping[str, Any],
+    structured_records: Sequence[Mapping[str, Any]],
+    *,
+    editorial_rules: admissions_editorial.EditorialRules,
+) -> CurrentSources:
+    """Extract cleaned English originals and hashes using the supplied records and rules."""
+    eng_clauses, eng_rewrites = editorial_rules
+    sources = _empty_sources()
 
     raw_facts = [
         {k: fact[k] for k in _FACT_EXTRACT_KEYS if k in fact}
-        for fact in inst.get("facts", [])
+        for fact in institution.get("facts", [])
     ]
     for fact in admissions_editorial.strip_payload(raw_facts, eng_clauses, eng_rewrites):
         _collect_fact_sources(fact, sources)
 
     raw_unks = [
         {k: v for k, v in unk.items() if k == "id" or (k not in SKIP_RECORD_KEYS and k != "publication_status")}
-        for unk in inst.get("unknowns", [])
+        for unk in institution.get("unknowns", [])
     ]
     for unk in admissions_editorial.strip_payload(raw_unks, eng_clauses, eng_rewrites):
         unk_id = str(unk["id"])
@@ -418,21 +418,21 @@ def _collect_institution_sources_into(
                 continue
             _walk_scalar_strings(value, f"/{escape_pointer(key_str)}", unk_id, "unknown", sources)
 
-    raw_srcs = [{"id": s["id"], "title": s.get("title")} for s in inst.get("sources", [])]
+    raw_srcs = [{"id": s["id"], "title": s.get("title")} for s in institution.get("sources", [])]
     for src in admissions_editorial.strip_payload(raw_srcs, eng_clauses, eng_rewrites):
         title = str(src.get("title") or "").strip()
         if title:
             _register_entry(sources, str(src["id"]), title, "source")
 
     stripped_options = admissions_editorial.strip_payload(
-        [admissions_catalog._option_summary(o) for o in inst.get("study_options", [])],
+        [admissions_catalog.option_summary(option) for option in institution.get("study_options", [])],
         eng_clauses,
         eng_rewrites,
     )
-    _collect_study_option_sources(inst, stripped_options, sources, eng_clauses, eng_rewrites)
+    _collect_study_option_sources(institution, stripped_options, sources, eng_clauses, eng_rewrites)
 
     stripped_routes = admissions_editorial.strip_payload(
-        [admissions_catalog._route_summary(r) for r in inst.get("application_routes", [])],
+        [admissions_catalog.route_summary(route) for route in institution.get("application_routes", [])],
         eng_clauses,
         eng_rewrites,
     )
@@ -445,11 +445,12 @@ def _collect_institution_sources_into(
             _walk_scalar_strings(value, f"/{escape_pointer(key_str)}", route_id, "route", sources)
 
     _collect_structured_record_sources(
-        indexed.get("structured_records", []),
+        structured_records,
         sources,
         eng_clauses,
         eng_rewrites,
     )
+    return sources
 
 
 def _empty_sources() -> CurrentSources:
@@ -466,12 +467,14 @@ def _empty_sources() -> CurrentSources:
 
 @lru_cache(maxsize=128)
 def _collect_institution_sources_cached(institution_id: str, _cache_key: str) -> CurrentSources:
-    notes = admissions_editorial._load()
-    eng_clauses = notes["clauses"]["eng"]
-    eng_rewrites = notes["rewrites"]["eng"]
-    sources = _empty_sources()
-    _collect_institution_sources_into(institution_id, sources, eng_clauses, eng_rewrites)
-    return sources
+    institution = admissions_catalog.get_institution(institution_id)
+    if institution is None:
+        return _empty_sources()
+    return collect_sources_from_record(
+        institution,
+        admissions_catalog.get_structured_records(institution_id),
+        editorial_rules=admissions_editorial.load_language_rules("eng"),
+    )
 
 
 @lru_cache(maxsize=4)
@@ -490,9 +493,10 @@ def _collect_current_sources_cached(cache_key: str) -> CurrentSources:
 
 
 def _sources_cache_key() -> str:
-    idx = admissions_catalog._load_index_unlocked()
+    catalog_rev = admissions_catalog.get_revision()
+    structured_rev = admissions_catalog.get_structured_revision()
     notes_rev = admissions_editorial.revision()
-    return f"{idx['revision']}|{idx['structured_revision']}|{notes_rev}"
+    return f"{catalog_rev}|{structured_rev}|{notes_rev}"
 
 
 def collect_institution_sources(institution_id: str) -> CurrentSources:
@@ -579,7 +583,7 @@ def _resolve_entry_text(
 def _clean_for_lang(
     text: str,
     clauses: frozenset[str],
-    rewrites: tuple[tuple[str, str], ...],
+    rewrites: tuple[admissions_editorial.Rewrite, ...],
 ) -> str:
     return admissions_editorial.clean_text(text, clauses, rewrites)
 
@@ -594,9 +598,7 @@ def _build_institution_runtime_pack_cached(
 ) -> dict[str, Any]:
     raw = _load_pack_cached(path_str, mtime)
     sources = _collect_institution_sources_cached(institution_id, cache_key)
-    notes = admissions_editorial._load()
-    clauses = notes["clauses"].get(lang, frozenset())
-    rewrites = notes["rewrites"].get(lang, ())
+    clauses, rewrites = admissions_editorial.load_language_rules(lang)
 
     raw_shared = raw.get("shared")
     raw_entries_obj = raw.get("entries")

@@ -7,6 +7,7 @@ import json
 import re
 import threading
 from collections import OrderedDict
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -408,6 +409,12 @@ def get_minimum_records(institution_id: str) -> dict[str, dict[str, Any]]:
     return entities["minimum_records"]
 
 
+def get_structured_records(institution_id: str) -> list[dict[str, Any]]:
+    """Return cached structured records for one reviewed institution. Treat them as read-only."""
+    _, _, entities = _load_institution(institution_id)
+    return entities["structured_records"]
+
+
 def get_institution_summary(institution_id: str) -> dict[str, Any] | None:
     """Return the lightweight index entry for an accepted institution without loading its full file."""
     return _load_index()["summaries"].get(institution_id)
@@ -733,7 +740,8 @@ def _institution(institution_id):
     return {"revision": revision}, institution, indexed
 
 
-def _option_summary(option):
+def option_summary(option: Mapping[str, Any]) -> dict[str, Any]:
+    """Project a study option to its applicant-facing summary."""
     summary = {key: option[key] for key in ("id", "title", "levels", "awards", "route_ids", "parent_option_id", "source_ids", "fact_ids", "entry")}
     metadata = option.get("attributes", {})
     for key in ("application", "application_classification", "application_classifications", "catalog_classification",
@@ -750,7 +758,8 @@ def _route_metadata(route):
     return {**route.get("attributes", {}), **route.get("index_attributes", {})}
 
 
-def _route_summary(route):
+def route_summary(route: Mapping[str, Any]) -> dict[str, Any]:
+    """Project an application route to its applicant-facing summary."""
     summary = {key: route[key] for key in ("id", "title", "classification", "entry", "target", "destination", "shared_form_family",
                                          "option_ids", "source_ids", "fact_ids", "shared_policy_context_ids")}
     metadata = _route_metadata(route)
@@ -857,13 +866,13 @@ def list_study_options(institution_id, search_candidates=(), study_level=None, p
                     key=lambda route: -len(route["option_ids"]))
     shared_ids = {route["id"] for route in shared}
     return {"institution_id": institution_id, "revision": cached["revision"], "total": len(items), "page": page, "limit": limit,
-            "shared_routes": [{**_route_summary(route), "levels": ["undergraduate"]}
+            "shared_routes": [{**route_summary(route), "levels": ["undergraduate"]}
                               for route in shared if study_level in (None, "undergraduate")],
             # A preparatory year applied for through the shared undergraduate application, e.g. NU's Foundation Year.
-            "preparation_entries": [_option_summary(option) for option in institution["study_options"]
+            "preparation_entries": [option_summary(option) for option in institution["study_options"]
                                     if option["levels"] == ["preparation"] and shared_ids.intersection(option["route_ids"])
                                     and study_level in (None, "undergraduate", "preparation")],
-            "items": [_option_summary(option) for _, option in items[start:start + limit]]}
+            "items": [option_summary(option) for _, option in items[start:start + limit]]}
 
 
 def _axis(values, selected):
@@ -940,7 +949,7 @@ def default_shared_route(institution_id: str) -> dict[str, Any] | None:
                     key=lambda route: -len(route["option_ids"]))
     route = next((route for route in shared if route.get("applicant_route") == "first_year"
                   and route["classification"] != "financial_support_application" and route["option_ids"]), None)
-    return _route_summary(route) if route else None
+    return route_summary(route) if route else None
 
 
 def route_levels(institution_id: str, route_id: str) -> list[str]:
@@ -1179,13 +1188,13 @@ def resolve_context(institution_id, profile=None, context=None):
                 domains = ["reference"] if row.get("attributes", {}).get("presentation_reference") else list(dict.fromkeys(domain for topic in topics for domain in _topic_domains(topic)))
                 for domain in domains:
                     groups.setdefault(domain, []).append(row["id"])
-    available_routes = [_route_summary(indexed["application_routes"][route_id]) for route_id in option["route_ids"]
+    available_routes = [route_summary(indexed["application_routes"][route_id]) for route_id in option["route_ids"]
                         if route_id == effective["application_route_id"] or not set(_route_metadata(indexed["application_routes"][route_id]).get("policy_for_route_ids", [])).intersection(option["route_ids"])] if option else []
     if shared_reading:
         # Without a program, the university's other shared paths (such as a post-offer funding application) stay reachable.
-        available_routes = [_route_summary(row) for row in institution["application_routes"]
+        available_routes = [route_summary(row) for row in institution["application_routes"]
                             if _route_metadata(row).get("admission_scope") == "institution_wide_undergraduate"]
-    selected_option = _option_summary(option) if option else None
+    selected_option = option_summary(option) if option else None
     if selected_option is not None:
         selected_option["overviews"] = []
         for evidence_profile in option.get("evidence_profiles", []):
@@ -1200,7 +1209,7 @@ def resolve_context(institution_id, profile=None, context=None):
     return {"institution_id": institution_id, "revision": cached["revision"], "context": effective,
             "reading_scope": "institution_route" if shared_reading else "study_option",
             "context_applicability": statuses, "selected_option": selected_option,
-            "selected_route": _route_summary(route) if route else None, "available_routes": available_routes,
+            "selected_route": route_summary(route) if route else None, "available_routes": available_routes,
             "facts": facts, "unknowns": unknowns, "fact_groups": groups,
             "sources": [copy.deepcopy(source) for source in institution["sources"] if source["id"] in source_ids],
             "reference_labels": _reference_labels(indexed),
