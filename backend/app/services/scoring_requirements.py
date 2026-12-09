@@ -7,7 +7,7 @@ from app.core.utils import clamp as _clamp
 from app.core.utils import to_float as _to_num
 from app.services import admissions_assessment, admissions_catalog, admissions_reading
 from app.services import exams as exams_service
-from app.services.scoring_costs import _entry_cycle_parts
+from app.services.entry_cycle import entry_cycle_parts as _entry_cycle_parts
 from app.services.scoring_profile import (
     _admission_choice_key,
     _build_user_context,

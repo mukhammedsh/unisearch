@@ -6,7 +6,6 @@ from app.services.ai_scoring import (
     estimate_uni_chance as _estimate_uni_chance,
     sort_universities_ai as _sort_universities_ai,
 )
-from app.services.scoring_costs import _effective_track_cost_details
 from app.services.scoring_profile import _build_user_context
 from app.services.scoring_requirements import _choice_matches_study_level
 from app.schemas.payloads import ProfilePayload, to_profile_dict
@@ -235,23 +234,6 @@ class AiScoringTests(unittest.TestCase):
         self.assertIsNone(result["overallChance"])
         self.assertEqual("unknown", result["choices"][0]["applicability"]["cycle"])
 
-    def test_old_university_cost_is_not_returned_as_current_for_new_entry_cycle(self):
-        university = {
-            "id": "cycle-cost-u",
-            "finance": {
-                "total_cost_year_usd": 50000,
-                "costs_breakdown_year_usd": {"Tuition": 40000},
-                "academic_year": "2026–27",
-            },
-        }
-        choice = {"study_level": "Bachelor"}
-
-        cost = _effective_track_cost_details(
-            university, choice, intended_entry_cycle="2027 entry"
-        )
-
-        self.assertEqual((0.0, 0.0, "USD", "unavailable"), cost)
-
     def test_mit_first_year_profile_does_not_use_transfer_admission_or_stale_cost(self):
         mit = uni_service.get_university_by_id("mit-usa-cambridge")
         self.assertIsNotNone(mit)
@@ -336,10 +318,6 @@ class AiScoringTests(unittest.TestCase):
                 )
             ],
         }
-        mba = {"study_levels": ["Master"], "scope": "graduate_business"}
-
-        self.assertEqual((0.0, 0.0, "USD", "unavailable"), _effective_track_cost_details(university, mba))
-        self.assertEqual(85960, _effective_track_cost_details(university, {"study_levels": ["Bachelor"]})[0])
 
         match_data = sort_universities_ai([university], profile={"studyLevel": "Master"})[0]["matchData"]
         self.assertEqual("unavailable", match_data["costMode"])
@@ -519,7 +497,7 @@ class AiScoringTests(unittest.TestCase):
         self.assertIsNone(invalid["selected_route"])
         self.assertEqual(invalid["facts"], [])
 
-    def test_oxford_computer_science_range_keeps_gbp_and_no_fake_scalar_price(self):
+    def test_oxford_computer_science_reference_range_is_not_a_unifit_price(self):
         from app.services.university_tracks import expand_admission_choices
 
         oxford = uni_service.get_university_by_id("university-of-oxford-uk-oxford")
@@ -544,60 +522,15 @@ class AiScoringTests(unittest.TestCase):
         ):
             result = sort_universities_ai([oxford], profile=profile)[0]["matchData"]
 
-        self.assertEqual("on-campus_range", result["costMode"])
+        # The earlier record's published range is reference only: it is not a UniFit price.
+        self.assertEqual("unavailable", result["costMode"])
         self.assertIsNone(result["finalPrice"])
         self.assertIsNone(result["finalPriceUSD"])
         self.assertIsNone(result["costYearNative"])
         self.assertIsNone(result["costYearUSD"])
         self.assertEqual("unknown_cost", result["budgetStatus"])
         self.assertIsNone(result["affordabilityGap"])
-        self.assertEqual(
-            {
-                "minNative": 79855.0,
-                "maxNative": 86155.0,
-                "currency": "GBP",
-                "minUSD": 159710.0,
-                "maxUSD": 172310.0,
-                "academicYear": "2027-28",
-                "feeStatus": "overseas",
-                "scope": "program",
-                "source": "Oxford Computer Science course page",
-                "sourceUrl": "https://www.ox.ac.uk/admissions/undergraduate/courses/course-listing/computer-science",
-                "sourceUrls": [
-                    "https://www.ox.ac.uk/admissions/undergraduate/courses/course-listing/computer-science",
-                    "https://www.ox.ac.uk/admissions/undergraduate/fees-and-funding/living-costs",
-                ],
-            },
-            result["costRange"],
-        )
-
-    def test_unconvertible_range_keeps_native_bounds_and_leaves_usd_unknown(self):
-        from app.services.university_tracks import expand_admission_choices
-
-        oxford = uni_service.get_university_by_id("university-of-oxford-uk-oxford")
-        self.assertIsNotNone(oxford)
-        choice = next(
-            row
-            for row in expand_admission_choices(oxford.get("admission_categories"))
-            if row.get("category_id") == "university_of_oxford_uk_oxford_computer_science_undergraduate"
-            and row.get("funding_type") == "paid"
-        )
-        profile = {
-            "studyLevel": "Bachelor",
-            "selectedAdmissionChoices": {
-                oxford["id"]: _choice_selection(choice.get("choice_key")),
-            },
-        }
-
-        with patch("app.services.currency.convert", side_effect=ValueError("unsupported currency")):
-            result = sort_universities_ai([oxford], profile=profile)[0]["matchData"]
-
-        cost_range = result["costRange"]
-        self.assertEqual(79855.0, cost_range["minNative"])
-        self.assertEqual(86155.0, cost_range["maxNative"])
-        self.assertEqual("GBP", cost_range["currency"])
-        self.assertIsNone(cost_range["minUSD"])
-        self.assertIsNone(cost_range["maxUSD"])
+        self.assertNotIn("costRange", result)
 
     def test_build_user_context_flattens_composite_exam_components(self):
         profile = {
@@ -1915,35 +1848,6 @@ class AiScoringTests(unittest.TestCase):
         self.assertFalse(bool(match.get("meetMinRequirements")))
         self.assertGreaterEqual(int(match.get("conditionalRequirements", 0) or 0), 1)
 
-    def test_ai_sort_online_mode_uses_tuition_only_cost(self):
-        items = [
-            {
-                "id": "u-online",
-                "name": "Online Cost University",
-                "rank": 100,
-                "finance": {
-                    "total_cost_year_usd": 30000,
-                    "total_cost_year_usd_by_mode": {"online": 17000},
-                    "costs_breakdown_year_usd": {
-                        "Tuition": 10000,
-                        "Housing_Dorm": 15000,
-                        "Food": 5000,
-                    },
-                    "financial_aid": {"merit_based": False, "need_based": False},
-                },
-                "academics": {"acceptance_rate_percent": 50},
-                "admission_categories": _categories_from_requirement_profiles([{"id": "t1", "label": "Default", "requirements": {}, "stats_avg": {}}]),
-            }
-        ]
-        profile = {"budget": 12000, "studyMode": "Online"}
-
-        result = sort_universities_ai(items, profile=profile, budget_vs_prestige=50, funding_type="any")
-        match = result[0].get("matchData", {})
-
-        self.assertAlmostEqual(10000.0, float(match.get("costYearUSD", 0.0)), places=6)
-        self.assertAlmostEqual(10000.0, float(match.get("finalPrice", 0.0)), places=6)
-        self.assertEqual("online_tuition_only", str(match.get("costMode")))
-
     def test_uni_chance_fit_is_independent_of_study_mode_and_cost(self):
         university = {
             "id": "u-chance-online",
@@ -1978,95 +1882,6 @@ class AiScoringTests(unittest.TestCase):
         self.assertEqual(chance_oncampus.get("overallChance"), chance_online.get("overallChance"))
         self.assertEqual("published_requirements_met_percent", chance_online.get("scoreMeaning"))
         self.assertNotIn("affordability", (chance_online.get("choices") or [{}])[0].get("details", {}))
-
-    def test_ai_sort_online_without_tuition_does_not_fallback_to_oncampus_total(self):
-        items = [
-            {
-                "id": "u-online-missing",
-                "name": "Online Missing Tuition University",
-                "rank": 100,
-                "finance": {
-                    "total_cost_year_usd": 30000,
-                    "costs_breakdown_year_usd": {
-                        "Housing_Dorm": 20000,
-                        "Food": 10000,
-                    },
-                    "financial_aid": {"merit_based": False, "need_based": False},
-                },
-                "academics": {"acceptance_rate_percent": 50},
-                "admission_categories": _categories_from_requirement_profiles([{"id": "t1", "label": "Default", "requirements": {}, "stats_avg": {}}]),
-            }
-        ]
-        profile = {"budget": 1000, "studyMode": "Online"}
-
-        result = sort_universities_ai(items, profile=profile, budget_vs_prestige=50, funding_type="any")
-        match = result[0].get("matchData", {})
-
-        self.assertIsNone(match.get("costYearUSD"))
-        self.assertIsNone(match.get("finalPrice"))
-        self.assertEqual("online_missing_tuition", str(match.get("costMode")))
-
-    def test_ai_sort_preserves_sticker_price_for_grant_track_without_verified_net_price(self):
-        items = [
-            {
-                "id": "u-kzt-test",
-                "name": "Kazakhstan Test University",
-                "rank": 200,
-                "finance": {
-                    "currency": "KZT",
-                    "total_cost_year_usd": 2000000,
-                    "costs_breakdown_year_usd": {
-                        "Tuition": 1950000,
-                        "Student_Fees": 50000,
-                    },
-                    "financial_aid": {"merit_based": True, "need_based": False},
-                },
-                "academics": {"acceptance_rate_percent": 50},
-                "admission_categories": _categories_from_requirement_profiles([
-                    {
-                        "id": "t-kzt-grant",
-                        "label": "Grant Track",
-                        "funding_type": "grant",
-                        "requirements": {},
-                        "stats_avg": {},
-                    }
-                ]),
-            }
-        ]
-        profile = {"budget": 10000, "studyMode": "On-campus"}
-        result = sort_universities_ai(items, profile=profile, budget_vs_prestige=50, funding_type="grant")
-        match = result[0].get("matchData", {})
-
-        self.assertEqual("KZT", match.get("currency"))
-        self.assertAlmostEqual(2000000.0, float(match.get("finalPrice", 0.0)), places=2)
-        self.assertAlmostEqual(2000000.0, float(match.get("costYearNative", 0.0)), places=2)
-        self.assertGreater(float(match.get("costYearUSD", 0.0)), 4000.0)
-        self.assertAlmostEqual(float(match.get("costYearUSD", 0.0)), float(match.get("finalPriceUSD", 0.0)), places=6)
-
-    def test_ai_sort_empty_choices_preserves_native_cost_and_currency(self):
-        items = [
-            {
-                "id": "u-kzt-no-choices",
-                "name": "Kazakhstan No Choices University",
-                "rank": 200,
-                "finance": {
-                    "currency": "KZT",
-                    "total_cost_year_usd": 2000000,
-                    "financial_aid": {"merit_based": False, "need_based": False},
-                },
-                "academics": {"acceptance_rate_percent": 50},
-                "admission_categories": [],
-            }
-        ]
-        profile = {"budget": 10000, "studyMode": "On-campus"}
-        result = sort_universities_ai(items, profile=profile, budget_vs_prestige=50, funding_type="any")
-        match = result[0].get("matchData", {})
-
-        self.assertEqual("KZT", match.get("currency"))
-        self.assertAlmostEqual(2000000.0, float(match.get("finalPrice", 0.0)), places=2)
-        self.assertAlmostEqual(2000000.0, float(match.get("costYearNative", 0.0)), places=2)
-        self.assertGreater(float(match.get("costYearUSD", 0.0)), 4000.0)
-        self.assertGreater(float(match.get("finalPriceUSD", 0.0)), 4000.0)
 
     def test_budget_preference_slider_does_not_switch_requirement_fit_meaning(self):
         items = [

@@ -11,15 +11,9 @@ from app.core.utils import (
 from app.core.utils import (
     to_float_default as _to_num_default,
 )
-from app.services import admissions_source, preference_factors
-from app.services import universities as universities_service
+from app.services import admissions_source, preference_factors, price_quote
 from app.services.finance_modes import normalize_study_mode as _normalize_study_mode
 from app.services.ml_scoring import get_ml_recommender, get_ml_runtime_status
-from app.services.scoring_costs import (
-    _cost_to_usd,
-    _effective_track_cost_details,
-    _track_cost_range_payload,
-)
 from app.services.scoring_profile import (
     _admission_choice_key,
     _build_user_context,
@@ -382,177 +376,100 @@ def _resolve_choice_selection_for_sort(
 def _compute_sort_budget_outcome(
     *,
     row: dict[str, Any],
-    row_id: str,
     canonical_context: bool,
     profile: dict[str, Any],
     budget: float | None,
     preferred_mode: str,
     selection_state: dict[str, Any],
 ) -> dict[str, Any]:
-    """Compute tuition/living cost numbers, budget status, and affordability gap."""
-    target_level = selection_state["target_level"]
-    target_category = selection_state["target_category"]
-    target_cycle = selection_state["target_cycle"]
-    selected_program_id = selection_state["selected_program_id"]
-    eligible_choices = selection_state["eligible_choices"]
-    active_raw_choice = selection_state["active_raw_choice"]
-    base_raw_choice = selection_state["base_raw_choice"]
+    """Compare the reviewed price quote of the reader's context with their budget.
 
-    legacy_reference = (row.get("admissions_catalog") or {}).get("availability") == "legacy_unreviewed"
-    if canonical_context or (
-        not eligible_choices
-        and (target_level != "any" or target_category or target_cycle or selected_program_id)
-    ):
-        raw_finance = row.get("finance")
-        finance: dict[str, Any] = raw_finance if isinstance(raw_finance, dict) else {}
-        cost_usd, cost_native = 0.0, 0.0
-        cost_currency = str(finance.get("currency") or "USD").strip().upper()
-        cost_mode = "unavailable"
-    else:
-        cost_usd, cost_native, cost_currency, cost_mode = _effective_track_cost_details(
-            row,
-            base_raw_choice,
-            preferred_mode=preferred_mode,
-            intended_entry_cycle=target_cycle,
-        )
-    aid_any = None if canonical_context else _get_track_funding_type(active_raw_choice) == "grant"
-
-    cost_range_payload = (
-        _track_cost_range_payload(row, base_raw_choice)
-        if cost_mode == "on-campus_range"
-        else None
-    )
-    cost_unavailable = legacy_reference or cost_mode in {
-        "unavailable",
-        "online_missing_tuition",
-        "on-campus_range",
+    An earlier record's prices are reference only, so they never decide a university's budget fit.
+    """
+    raw_finance = row.get("finance")
+    finance: dict[str, Any] = raw_finance if isinstance(raw_finance, dict) else {}
+    outcome: dict[str, Any] = {
+        "aid_any": None if canonical_context else _get_track_funding_type(selection_state["active_raw_choice"]) == "grant",
+        "cost_usd": None,
+        "cost_native": None,
+        "cost_currency": str(finance.get("currency") or "USD").strip().upper(),
+        "cost_mode": "unavailable",
+        "cost_unavailable": True,
+        "final_price_native": None,
+        "final_price_usd": None,
+        "affordability_gap": None,
+        "budget_status": price_quote.budget_fit(None, budget)[0],
+        "cost_quote": None,
+        "budget_assessment": None,
+        "projected_costs": None,
     }
-    final_price_native: float | None = None if cost_unavailable else cost_native
-    final_price_usd: float | None = (
-        None if final_price_native is None else _cost_to_usd(final_price_native, cost_currency)
+    if not canonical_context:
+        return outcome
+
+    target_level = selection_state["target_level"]
+    projected_costs = admissions_source.for_university(row).costs(target_level, preferred_mode, profile)
+    # Preserve price-band annotations from the same scoped catalog projection.
+    for basis_key in ("annual_total", "tuition"):
+        previous = (row.get("catalog_costs") or {}).get(basis_key) or {}
+        if projected_costs.get(basis_key) and previous.get("filter_match"):
+            projected_costs[basis_key]["filter_match"] = previous["filter_match"]
+    annual_total = projected_costs.get("annual_total")
+    basis = (
+        "annual_total"
+        if annual_total and annual_total.get("calculation") != "tuition_plus_living_range"
+        else "tuition"
     )
-
-    affordability_gap: float | None = None
-    budget_status = "not_set"
-    if budget is not None and budget > 0:
-        budget_status = "unknown_cost"
-        if not legacy_reference and cost_mode == "on-campus_range" and isinstance(cost_range_payload, dict):
-            min_usd = _to_num(cost_range_payload.get("minUSD"))
-            max_usd = _to_num(cost_range_payload.get("maxUSD"))
-            if min_usd is not None and min_usd > budget:
-                affordability_gap = _clamp01(1.0 - (budget / min_usd))
-                budget_status = "over_budget"
-            elif max_usd is not None and max_usd <= budget:
-                affordability_gap = 0.0
-                budget_status = "within_budget"
-            elif min_usd is not None and max_usd is not None:
-                budget_status = "uncertain_range"
-        elif not cost_unavailable and final_price_usd is not None:
-            affordability_gap = (
-                _clamp01(1.0 - (budget / final_price_usd))
-                if final_price_usd > budget
-                else 0.0
-            )
-            budget_status = "over_budget" if final_price_usd > budget else "within_budget"
-
+    quote = projected_costs.get(basis)
+    evidence = "unavailable"
+    bounds: tuple[float, float] | None = None
     cost_quote = None
-    budget_assessment = None
-    projected_costs = None
-    if canonical_context:
-        projected_costs = admissions_source.for_university(row).costs(target_level, preferred_mode, profile)
-        # Preserve price-band annotations from the same scoped catalog projection.
-        for basis_key in ("annual_total", "tuition"):
-            previous = (row.get("catalog_costs") or {}).get(basis_key) or {}
-            if projected_costs.get(basis_key) and previous.get("filter_match"):
-                projected_costs[basis_key]["filter_match"] = previous["filter_match"]
-        annual_total = projected_costs.get("annual_total")
-        basis = (
-            "annual_total"
-            if annual_total and annual_total.get("calculation") != "tuition_plus_living_range"
-            else "tuition"
+    if quote:
+        bounds = price_quote.usd_range(quote)
+        cost_quote = {
+            **quote,
+            "basis": basis,
+            "minUSD": bounds[0] if bounds else None,
+            "maxUSD": bounds[1] if bounds else None,
+        }
+        evidence = (
+            "period_not_annual"
+            if quote.get("annual_comparable") is False
+            else "fee_status_unknown"
+            if quote["fee_status_match"] == "unknown"
+            else "scope_unknown"
+            if target_level == "any" and not projected_costs.get("scope", {}).get("study_level")
+            else "applicable"
+            if quote["cycle_status"] == "matched"
+            else "dated_reference"
         )
-        quote = projected_costs.get(basis)
-        evidence = "unavailable"
-        status = "not_set" if budget is None or budget <= 0 else "unknown_cost"
-        affordability_gap = None
-        bounds: tuple[float, float] | None = None
-        if quote:
-            bounds = universities_service._catalog_cost_range_usd({"catalog_costs": projected_costs}, basis)
-            cost_quote = {
-                **quote,
-                "basis": basis,
-                "minUSD": bounds[0] if bounds else None,
-                "maxUSD": bounds[1] if bounds else None,
-            }
-            evidence = (
-                "period_not_annual"
-                if quote.get("annual_comparable") is False
-                else "fee_status_unknown"
-                if quote["fee_status_match"] == "unknown"
-                else "scope_unknown"
-                if target_level == "any" and not projected_costs.get("scope", {}).get("study_level")
-                else "applicable"
-                if quote["cycle_status"] == "matched"
-                else "dated_reference"
-            )
-            if bounds and budget is not None and budget > 0 and evidence not in {"fee_status_unknown", "scope_unknown"}:
-                low, high = bounds
-                if low > budget:
-                    status, affordability_gap = "over_budget", _clamp01(1.0 - budget / low)
-                elif high <= budget:
-                    status, affordability_gap = "within_budget", 0.0
-                else:
-                    status = "uncertain_range"
-        full_budget = basis == "annual_total" and quote is not None
-        budget_assessment = {
+    comparable = evidence not in {"fee_status_unknown", "scope_unknown"}
+    status, affordability_gap = price_quote.budget_fit(bounds if comparable else None, budget)
+    full_budget = basis == "annual_total" and quote is not None
+    applicable = full_budget and evidence == "applicable"
+    outcome.update(
+        affordability_gap=affordability_gap,
+        cost_quote=cost_quote,
+        projected_costs=projected_costs,
+        budget_assessment={
             "status": status,
             "basis": basis if quote else None,
             "evidence": evidence,
             "full_budget": full_budget,
             "exclusions": quote["exclusions"] if quote else [],
-        }
-        budget_status = (
-            status
-            if full_budget and evidence == "applicable"
-            else "not_set"
-            if budget is None or budget <= 0
-            else "unknown_cost"
+        },
+        budget_status=status if applicable else price_quote.budget_fit(None, budget)[0],
+        cost_mode="published_annual_total" if applicable else "published_reference" if quote else "unavailable",
+    )
+    if applicable and bounds is not None and quote is not None and cost_quote is not None and quote["min"] == quote["max"]:
+        outcome.update(
+            cost_unavailable=False,
+            cost_native=quote["min"],
+            cost_currency=quote["currency"],
+            cost_usd=cost_quote["minUSD"],
+            final_price_native=quote["min"],
+            final_price_usd=cost_quote["minUSD"],
         )
-        cost_mode = (
-            "published_annual_total"
-            if full_budget and evidence == "applicable"
-            else "published_reference"
-            if quote
-            else "unavailable"
-        )
-        cost_unavailable = not (
-            full_budget
-            and evidence == "applicable"
-            and bounds is not None
-            and quote is not None
-            and quote["min"] == quote["max"]
-        )
-        if not cost_unavailable and quote is not None and cost_quote is not None:
-            cost_native, cost_currency = quote["min"], quote["currency"]
-            cost_usd = cost_quote["minUSD"]
-            final_price_native, final_price_usd = cost_native, cost_usd
-
-    return {
-        "aid_any": aid_any,
-        "cost_usd": cost_usd,
-        "cost_native": cost_native,
-        "cost_currency": cost_currency,
-        "cost_mode": cost_mode,
-        "cost_range_payload": cost_range_payload,
-        "cost_unavailable": cost_unavailable,
-        "final_price_native": final_price_native,
-        "final_price_usd": final_price_usd,
-        "affordability_gap": affordability_gap,
-        "budget_status": budget_status,
-        "cost_quote": cost_quote,
-        "budget_assessment": budget_assessment,
-        "projected_costs": projected_costs,
-    }
+    return outcome
 
 
 def _score_university_for_ai(
@@ -616,7 +533,6 @@ def _score_university_for_ai(
 
     budget_outcome = _compute_sort_budget_outcome(
         row=row,
-        row_id=row_id,
         canonical_context=canonical_context,
         profile=profile,
         budget=ctx["budget"],
@@ -760,7 +676,6 @@ def _score_university_for_ai(
         "mlReason": str(ml_status.get("reason") or ""),
         "mlModel": str(ml_status.get("semanticModel") or ml_status.get("semanticModelConfigured") or ""),
         "costMode": budget_outcome["cost_mode"],
-        "costRange": budget_outcome["cost_range_payload"],
         "recommendedChoiceKey": recommended_choice_key,
         "recommendedChoiceId": selection_state["recommended_choice_id"],
         "recommendedChoiceLabel": selection_state["recommended_choice_label"],

@@ -23,6 +23,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
+from app.services import price_quote
 from app.services.university_costs import exact_student_count
 
 RESEARCH_INTENSITY_ANCHORS: tuple[float, float] = (0.1, 30.0)
@@ -114,15 +115,8 @@ def cost_vs_prestige(university: dict[str, Any], annual_cost_usd: float | None =
     """Mean of the known cost and rank positions; ``annual_cost_usd`` overrides the earlier finance field."""
     if annual_cost_usd is None:
         finance = university.get("finance")
-        annual_cost_usd = _number(finance.get("total_cost_year_usd")) if isinstance(finance, dict) else None
-        currency = str((finance or {}).get("currency") or "USD").strip().upper() if isinstance(finance, dict) else "USD"
-        if annual_cost_usd is not None and currency != "USD":
-            from app.services.currency import convert
-
-            try:
-                annual_cost_usd = _number(convert(annual_cost_usd, currency, "USD"))
-            except ValueError:
-                annual_cost_usd = None
+        finance = finance if isinstance(finance, dict) else {}
+        annual_cost_usd = price_quote.amount_usd(finance.get("total_cost_year_usd"), finance.get("currency") or "USD")
     parts = []
     if annual_cost_usd is not None and annual_cost_usd > 0:
         parts.append(log_position(annual_cost_usd, *ANNUAL_COST_USD_ANCHORS))

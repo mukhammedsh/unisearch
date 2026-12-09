@@ -4,6 +4,9 @@ All notable changes to UniSearch are documented here.
 
 ## 10.11.9 (2026-12-08) - Admissions source review
 
+### Removed
+- UniFit results no longer include a price range for universities without a reviewed admissions catalog. That reference price never affected ranking or budget fit.
+
 ### Fixed
 - Show the published Eastern Time cutoff for MIT's Social and Engineering Systems PhD application.
 - Link MIT's 2026–2027 undergraduate tuition and estimated budget to the working Student Financial Services page.
@@ -18,6 +21,7 @@ All notable changes to UniSearch are documented here.
 - Show more flagged admissions sources in the tracking issue, with failed requests first and their error details.
 - Identify access challenges that return an otherwise blank success page so the source can be checked manually.
 - Retry source requests once after a network failure before flagging the source.
+- Convert and compare published prices with one set of rules, so a price that cannot be converted to US dollars stays unknown and is never read as a dollar amount.
 
 ## 10.11.8 (2026-12-08) - CodeQL reliability fixes
 

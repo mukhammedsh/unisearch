@@ -128,7 +128,6 @@ class UniversityListProjectionTests(unittest.TestCase):
 
         self.assertIsNone(finance.get("total_cost_year_usd"))
         self.assertEqual("GBP", finance.get("currency"))
-        self.assertIsNone(uni_service._effective_university_cost_usd(university))
 
         no_currency_card = uni_service.to_university_card({"id": "unpriced-u", "finance": {}})
         self.assertIsNone((no_currency_card.get("finance") or {}).get("currency"))
@@ -144,19 +143,6 @@ class UniversityListProjectionTests(unittest.TestCase):
 
         self.assertEqual(38440, card_finance["total_cost_year_usd"])
         self.assertEqual("GBP", card_finance["currency"])
-        with patch("app.services.currency.convert", return_value=48050) as convert:
-            self.assertEqual(48050, uni_service._effective_university_cost_usd(university))
-        convert.assert_called_once_with(38440.0, "GBP", "USD")
-
-    def test_unconvertible_root_price_is_not_projected_as_usd(self):
-        university = {
-            "id": "unconvertible-uk-u",
-            "name": "Unconvertible UK University",
-            "finance": {"total_cost_year_usd": 38440, "currency": "ZZZ"},
-        }
-
-        with patch("app.services.currency.convert", side_effect=ValueError("unsupported currency")):
-            self.assertIsNone(uni_service._effective_university_cost_usd(university))
 
     def test_unconvertible_range_keeps_native_bounds_and_leaves_usd_unknown(self):
         university = {

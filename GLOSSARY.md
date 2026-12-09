@@ -52,6 +52,14 @@ _Avoid_: Visible facts, filtered facts
 The rules for how an **Admission context** changes when a reader chooses a **Study option**, an **Application route** or a field, opens a **Funding application** and returns from it, or saves the choice.
 _Avoid_: Selection state, admission store
 
+**Price quote**:
+One published price that applies to an **Admission context**: a range in one currency, for a billing period, fee status and **Entry cycle**, with the exclusions the university states. A **Reviewed university**'s quotes are confirmed facts; an earlier record's quotes are reference only.
+_Avoid_: Cost quote, price record, cost
+
+**Budget fit**:
+Whether a **Price quote** falls within the reader's budget (within, over, a range that straddles it, or unknown), together with how far the quote can be relied on for that answer. A price that cannot be compared in a common currency, or that is not an annual price, gives an unknown fit, never a zero price.
+_Avoid_: Affordability, budget status
+
 **Requirements checklist**:
 The short list a **Route reading** gives of what to prepare: published minimums with the reader's own status, one English line, one test and the documents.
 _Avoid_: Needs list

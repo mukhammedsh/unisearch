@@ -134,7 +134,8 @@ backend/app/
     ├── admissions_reading.py     # Fills in what an admission context leaves no choice about, then assesses it
     ├── ai_scoring.py             # UniFit composite personalized ranking orchestrator
     ├── scoring_profile.py        # Profile context, exam/language normalization, and choice selection
-    ├── scoring_costs.py          # Track costs, currency conversion, and budget comparisons
+    ├── price_quote.py            # Price quotes in US dollars and their budget fit
+    ├── entry_cycle.py            # Reading an entry cycle such as "Fall 2027" from free text
     ├── scoring_requirements.py   # Published minimum-requirements fit estimation (`estimate_uni_chance`)
     ├── universities.py           # Catalog loading, filtering, search, and sorting orchestrator
     ├── university_costs.py       # University cost quotes, financial aid, acceptance rate, and size bands

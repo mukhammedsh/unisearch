@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from app.core.paths import DATA_DIR
-from app.services import admissions_index, admissions_structured
+from app.services import admissions_index, admissions_structured, price_quote
 from app.services import search as search_service
 from app.services.study_levels import catalog_level
 from app.services.university_tracks import _canonical_major, _major_tags_from_text, _normalize_major_text
@@ -705,19 +705,6 @@ def context_requirement_records(institution_id, resolved):
     return _context_records(institution_id, resolved, "requirement")
 
 
-def _usd_range(quote):
-    """Convert an annual quote for budget comparison; other billing periods stay unconverted."""
-    if not quote.get("annual_comparable"):
-        return None
-    if quote["currency"] == "USD":
-        return {"min": quote["min"], "max": quote["max"]}
-    from app.services.currency import convert
-    try:
-        return {"min": round(convert(quote["min"], quote["currency"], "USD")), "max": round(convert(quote["max"], quote["currency"], "USD"))}
-    except ValueError:
-        return None
-
-
 def selected_costs(institution_id, context):
     """Published reference costs for one resolved selection, with a USD range when the quote is annual."""
     costs = catalog_costs(institution_id, context.get("study_level"), fee_status_context=context.get("fee_status_context"),
@@ -725,7 +712,8 @@ def selected_costs(institution_id, context):
                           study_option_id=context.get("study_option_id"), application_route_id=context.get("application_route_id"))
     for basis in ("annual_total", "tuition"):
         if isinstance(costs.get(basis), dict):
-            costs[basis]["usd"] = _usd_range(costs[basis])
+            bounds = price_quote.usd_range(costs[basis])
+            costs[basis]["usd"] = {"min": round(bounds[0]), "max": round(bounds[1])} if bounds else None
     return costs
 
 

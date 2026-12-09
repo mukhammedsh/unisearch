@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from functools import cached_property
 from typing import Any
 
-from app.services import admissions_catalog, university_costs
+from app.services import admissions_catalog, price_quote, university_costs
 from app.services.finance_modes import normalize_study_mode
 from app.services.university_costs import _get_list
 from app.services.university_tracks import (
@@ -187,4 +187,4 @@ def catalog_cost_range_usd(
     published_only: bool = False,
 ) -> tuple[float, float] | None:
     quote = catalog_costs(u, format_preference).get(basis)
-    return university_costs.catalog_quote_range_usd(quote, published_only=published_only)
+    return price_quote.usd_range(quote, published_only=published_only)

@@ -14,7 +14,7 @@ from app.core.utils import (
 from app.core.utils import (
     safe_lower as _safe_lower,
 )
-from app.services import admissions_catalog, admissions_editorial, admissions_source
+from app.services import admissions_catalog, admissions_editorial, admissions_source, price_quote
 from app.services import search as search_service
 from app.services.admissions_source import catalog_cost_range_usd as _catalog_cost_range_usd
 from app.services.finance_modes import normalize_study_mode as _normalize_study_mode
@@ -22,7 +22,6 @@ from app.services.study_levels import same_level
 from app.services.university_costs import (
     LARGE_STUDENT_LIMIT,
     SMALL_STUDENT_LIMIT,
-    _effective_university_cost_usd,
     _get_list,
     _get_nested,
     _get_university_acceptance_rate,
@@ -69,7 +68,6 @@ __all__ = [
     "_apply_sort",
     "_build_university_meta",
     "_catalog_cost_range_usd",
-    "_effective_university_cost_usd",
     "_filter_by_search_query",
     "_get_university_acceptance_rate",
     "_normalize_university_schema",
@@ -155,9 +153,6 @@ def _build_university_meta(
         else any(_safe_lower(c.get("funding_type")) == "paid" for c in choices if isinstance(c, dict))
     )
     acceptance_rate = _get_university_acceptance_rate(u)
-    cost_usd_any = _effective_university_cost_usd(u, "any")
-    cost_usd_online = _effective_university_cost_usd(u, "online")
-    cost_usd_oncampus = _effective_university_cost_usd(u, "on-campus")
     rank_num = _to_float(u.get("rank")) or 999999.0
     has_aid = None if reviewed else _has_any_aid(u)
 
@@ -175,9 +170,6 @@ def _build_university_meta(
         + [_safe_lower(x) for x in program_levels if x],
         "formats": [_safe_lower(x) for x in formats if x]
         + [_safe_lower(x) for x in program_formats if x],
-        "cost_usd_any": cost_usd_any,
-        "cost_usd_online": cost_usd_online,
-        "cost_usd_oncampus": cost_usd_oncampus,
         "acceptance_rate": acceptance_rate,
         "rank_num": rank_num,
         "has_grant": has_grant,
@@ -483,8 +475,6 @@ def _filter_pairs_by_tuition(
     cost_basis: str,
     mode_pref: str,
 ) -> list[tuple[dict[str, Any], dict[str, Any]]]:
-    from app.services.currency import convert
-
     filtered: list[tuple[dict[str, Any], dict[str, Any]]] = []
     for u, m in pairs:
         basis = cost_basis
@@ -497,16 +487,8 @@ def _filter_pairs_by_tuition(
             continue
         quote = admissions_source.catalog_costs(u, mode_pref).get(basis) or {}
         if quote.get("intervals") or quote.get("amounts"):
-            try:
-                ranges = quote.get("intervals") or [{"min": amount, "max": amount} for amount in quote["amounts"]]
-                costs = [
-                    (
-                        convert(row["min"], quote["currency"], "USD"),
-                        convert(row["max"], quote["currency"], "USD"),
-                    )
-                    for row in ranges
-                ]
-            except (KeyError, TypeError, ValueError):
+            costs = price_quote.published_ranges_usd(quote)
+            if costs is None:
                 continue
             if not any(
                 (min_tuition is None or high >= min_tuition)

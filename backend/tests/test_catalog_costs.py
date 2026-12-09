@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 from app.schemas.admissions_structured import PriceRecord
-from app.services import admissions_catalog, admissions_index, admissions_structured, universities
+from app.services import admissions_catalog, admissions_index, admissions_structured, price_quote, universities
 
 
 MIT = "mit-usa-cambridge"
@@ -117,9 +117,9 @@ class CatalogCostTests(unittest.TestCase):
             imperial = admissions_catalog.selected_costs(IMPERIAL, {"study_level": "undergraduate"})
         self.assertEqual({"min": 20100, "max": round(imperial["tuition"]["max"] * 2)}, imperial["tuition"]["usd"])
         whole_program = {"min": 14000, "max": 14000, "currency": "USD", "annual_comparable": False}
-        self.assertIsNone(admissions_catalog._usd_range(whole_program))
+        self.assertIsNone(price_quote.usd_range(whole_program))
         with patch("app.services.currency.convert", side_effect=ValueError("unsupported")):
-            self.assertIsNone(admissions_catalog._usd_range({**whole_program, "currency": "XYZ", "annual_comparable": True}))
+            self.assertIsNone(price_quote.usd_range({**whole_program, "currency": "XYZ", "annual_comparable": True}))
 
     def test_imperial_does_not_sum_different_years_or_use_placement_year_fees(self):
         costs = admissions_catalog.catalog_costs(IMPERIAL)
