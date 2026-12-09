@@ -72,6 +72,7 @@ test("SPA navigation keeps the dirty profile until discard and disposes its glob
   await page.locator("#profileDiscardBtn").click();
   await expect(page.locator("#profilePage")).toHaveCount(0);
   await expect.poll(profileHandlersPresent).toEqual([false, false, false, false, false]);
+  await expect.poll(() => page.evaluate(() => "__unisearchProfileDraft" in window)).toBe(false);
 });
 
 test("browser back waits for the profile decision and can restore the canceled route", async ({ page }) => {

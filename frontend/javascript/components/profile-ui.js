@@ -390,8 +390,8 @@ export function initProfileUI() {
     };
     state.profileStoragePersistent = !isFutureProfile(state.profile);
 
-    window.__unisearchProfileDraft = {
-        isActive: () => isDedicatedPage || modal.classList.contains("is-open"),
+    const draftBridge = {
+        isActive: () => !state.disposed && (isDedicatedPage || modal.classList.contains("is-open")),
         get: () => cloneProfile(state.profile),
         set: (nextProfile) => {
             setProfileDraft(state, els, nextProfile);
@@ -401,6 +401,7 @@ export function initProfileUI() {
             refreshSaveState(els, state);
         },
     };
+    window.__unisearchProfileDraft = draftBridge;
 
     populateMajors(els.profileMajorSelect);
     const disposeEvents = bindProfileEvents(els, state);
@@ -412,6 +413,9 @@ export function initProfileUI() {
     }
     return () => {
         disposeEvents();
+        if (window.__unisearchProfileDraft === draftBridge) {
+            delete window.__unisearchProfileDraft;
+        }
         if (modal.dataset.bound === "1") delete modal.dataset.bound;
     };
 }
