@@ -1,11 +1,10 @@
-"""Published admissions requirements fit evaluation and per-choice chance estimation."""
+"""Legacy admissions requirements fit and per-choice scoring."""
 
 import re
 from typing import Any
 
 from app.core.utils import clamp as _clamp
 from app.core.utils import to_float as _to_num
-from app.services import admissions_assessment, admissions_catalog, admissions_reading
 from app.services import exams as exams_service
 from app.services.entry_cycle import entry_cycle_parts as _entry_cycle_parts
 from app.services.scoring_profile import (
@@ -58,27 +57,6 @@ def has_admissions_selection(profile: dict[str, Any], university_id: str = "") -
     selections = profile.get("selectedAdmissionChoices") or {}
     rows = [selections.get(university_id, {})] if university_id else selections.values()
     return any(isinstance(row, dict) and (row.get("studyOptionId") or row.get("applicationRouteId")) for row in rows)
-
-
-def _assess_admissions_selection(university_id: str, profile: dict[str, Any]) -> dict[str, Any]:
-    if has_admissions_selection(profile, university_id):
-        # A saved choice is completed as on the university page: the only way in and the only entry cycle are filled in.
-        resolved = admissions_reading.read_context(university_id, profile=profile)
-        result = resolved["assessment"]
-    else:
-        resolved = admissions_catalog.resolve_unselected_context(university_id, profile=profile)
-        result = admissions_assessment.assess_resolved_context(resolved, profile)
-    choice = result["choices"][0]
-    percent = result.get("overallChance")
-    level = _chance_level(percent) if percent is not None else _no_data_chance_level(profile)
-    choice["level"] = level
-    result.update({
-        "bestChoiceKey": choice["choiceKey"], "bestChoiceId": choice["choiceId"],
-        "bestChoiceLabel": choice["choiceLabel"], "selectedChoiceKey": choice["choiceKey"],
-        "selectedByUser": has_admissions_selection(profile, university_id), "level": level,
-        "catalogRevision": resolved["revision"],
-    })
-    return result
 
 
 def _choice_matches_applicant_route(choice: dict[str, Any], target_category: Any) -> bool:
@@ -176,7 +154,7 @@ def _choice_result_by_key(rows: list[dict[str, Any]], choice_key: Any) -> dict[s
     return None
 
 
-def _chance_level(chance_pct: float) -> dict[str, str]:
+def chance_level(chance_pct: float) -> dict[str, str]:
     if chance_pct >= 100:
         return {"id": "all_met", "label": "All published requirements met"}
     if chance_pct >= 80:
@@ -237,7 +215,7 @@ def _chance_no_data_label(reason: str, profile: dict[str, Any]) -> str:
     return str((labels.get(locale) or labels["eng"]).get(reason) or (labels.get(locale) or labels["eng"])["no_score_profile"])
 
 
-def _no_data_chance_level(profile: dict[str, Any]) -> dict[str, str]:
+def no_data_chance_level(profile: dict[str, Any]) -> dict[str, str]:
     return {
         "id": "no_data",
         "label": {"rus": "Нет данных", "kaz": "Дерек жоқ"}.get(_chance_locale(profile), "No data"),
@@ -679,7 +657,7 @@ def _build_no_choices_chance_response(
     return {
         "overallChance": None,
         "scoreMeaning": "published_requirements_met_percent",
-        "level": _no_data_chance_level(profile),
+        "level": no_data_chance_level(profile),
         "bestChoiceKey": "none",
         "bestChoiceId": "",
         "bestChoiceLabel": "No choices for selected filters",
@@ -763,7 +741,7 @@ def _evaluate_per_choice_chance(
                 "fundingOptionId": str(choice.get("funding_option_id") or ""),
                 "chancePercent": chance_pct,
                 "scoreMeaning": "published_requirements_met_percent",
-                "level": _chance_level(chance_pct) if chance_pct is not None else _no_data_chance_level(profile),
+                "level": chance_level(chance_pct) if chance_pct is not None else no_data_chance_level(profile),
                 "badges": track_badges,
                 "factors": factors,
                 "conditional": no_data_reason == "missing_evidence",
@@ -789,7 +767,7 @@ def _evaluate_per_choice_chance(
     return per_choice
 
 
-def estimate_uni_chance(
+def assess_legacy_requirements(
     university: dict[str, Any],
     profile: dict[str, Any] | None = None,
     *,
@@ -797,8 +775,6 @@ def estimate_uni_chance(
     lang_cfg: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     profile = profile if isinstance(profile, dict) else {}
-    if str(university.get("id") or "") in admissions_catalog.institution_ids():
-        return _assess_admissions_selection(str(university.get("id") or ""), profile)
 
     lang_cfg = lang_cfg if isinstance(lang_cfg, dict) else _language_config()
     ctx = user_context if isinstance(user_context, dict) else _build_user_context(profile, lang_cfg)
@@ -821,7 +797,7 @@ def estimate_uni_chance(
         "choiceLabel": "General admission",
         "chancePercent": None,
         "scoreMeaning": "published_requirements_met_percent",
-        "level": _no_data_chance_level(profile),
+        "level": no_data_chance_level(profile),
         "chanceAvailable": False,
         "reason": "no_published_requirements",
         "label": _chance_no_data_label("no_published_requirements", profile),
@@ -833,7 +809,7 @@ def estimate_uni_chance(
     return {
         "overallChance": best.get("chancePercent"),
         "scoreMeaning": "published_requirements_met_percent",
-        "level": best.get("level", _no_data_chance_level(profile)),
+        "level": best.get("level", no_data_chance_level(profile)),
         "bestChoiceKey": best.get("choiceKey"),
         "bestChoiceId": best.get("choiceId"),
         "bestChoiceLabel": best.get("choiceLabel"),

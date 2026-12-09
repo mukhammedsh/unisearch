@@ -132,11 +132,12 @@ backend/app/
     ├── admissions_assessment.py  # Source-backed requirements assessment
     ├── admissions_editorial.py   # Applicant-facing admissions copy and localization
     ├── admissions_reading.py     # Fills in what an admission context leaves no choice about, then assesses it
+    ├── admissions_source.py      # Reviewed catalog and legacy record adapters for admissions facts
     ├── ai_scoring.py             # UniFit composite personalized ranking orchestrator
     ├── scoring_profile.py        # Profile context, exam/language normalization, and choice selection
     ├── price_quote.py            # Price quotes in US dollars and their budget fit
     ├── entry_cycle.py            # Reading an entry cycle such as "Fall 2027" from free text
-    ├── scoring_requirements.py   # Published minimum-requirements fit estimation (`estimate_uni_chance`)
+    ├── scoring_requirements.py   # Legacy minimum-requirements fit and shared result labels
     ├── universities.py           # Catalog loading, filtering, search, and sorting orchestrator
     ├── university_costs.py       # University cost quotes, financial aid, acceptance rate, and size bands
     ├── university_coverage.py    # Program-scoped catalog coverage summaries
@@ -204,7 +205,9 @@ Implemented in `backend/app/services/ai_scoring.py`, UniFit ranks catalog option
 
 Minimum requirements match reports the percentage of evaluable, published academic and language minimum checks met for the applicable admission choice. Its denominator excludes evidence-presence checks, funding conditions, and nonnumeric or holistic requirements. It is a requirements-fit measure, not a probability of admission, overall eligibility decision, or funding prediction.
 
-The user-facing name has changed; internal scoring and saved-state identifiers remain supported. For reviewed institutions, `POST /universities/{university_id}/admissions-context` returns a source-backed assessment for the selected study option, application route, and applicant context. UniFit ranking evaluates requirements fit internally via `ai_scoring.py` and `scoring_requirements.py` (`estimate_uni_chance`); the standalone `/uni-chance` HTTP route is retired. Missing required evidence, unresolved numeric applicability, an unsupported numeric minimum, an unreviewed route, or a route with no measurable published minimums produces no percentage. A known unmet measurable minimum may produce zero. Published admitted-score ranges and acceptance rates remain separate context and do not generate or adjust this percentage. See the [admissions product model](admissions-product-model.md#scoring-meaning-and-unresolved-decisions) and [runtime contract](admissions-runtime-contract.md) for its evidence and response contract.
+The user-facing name has changed; internal scoring and saved-state identifiers remain supported. For reviewed institutions, `POST /universities/{university_id}/admissions-context` returns a source-backed assessment for the selected study option, application route, and applicant context. UniFit ranking calls `ai_scoring.estimate_uni_chance`, which asks the university's admissions source to assess requirements fit. The standalone `/uni-chance` HTTP route is retired. Missing required evidence, unresolved numeric applicability, an unsupported numeric minimum, an unreviewed route, or a route with no measurable published minimums produces no percentage. A known unmet measurable minimum may produce zero. Published admitted-score ranges and acceptance rates remain separate context and do not generate or adjust this percentage. See the [admissions product model](admissions-product-model.md#scoring-meaning-and-unresolved-decisions) and [runtime contract](admissions-runtime-contract.md) for its evidence and response contract.
+
+The same admissions source supplies study option titles to semantic matching and public admissions fields and coverage to university responses. Reviewed requirements fit uses the catalog assessment and completes saved choices through `admissions_reading.py`. Earlier records use the legacy assessment in `scoring_requirements.py`.
 
 ### C. ML Semantic Matching (Gemini Embeddings)
 Implemented in `backend/app/services/ml_scoring.py` and `backend/app/services/gemini_embeddings.py`:

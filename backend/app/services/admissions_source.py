@@ -2,7 +2,8 @@
 
 A reviewed university is one in the accepted admissions catalog; every other university is described by its
 legacy record in ``universities.json``. Search, UniFit and cost display ask the source instead of checking
-catalog membership themselves, so both kinds answer the same questions through one interface:
+catalog membership themselves. The adapters answer the same questions about requirements fit, study option
+titles, and the public university record, alongside these search and cost operations:
 
 - ``reviewed``: whether the catalog describes it. Funding and format facts of a reviewed university live in the
   catalog, so a missing legacy value means unknown, never "no".
@@ -18,9 +19,19 @@ from dataclasses import dataclass
 from functools import cached_property
 from typing import Any
 
-from app.services import admissions_catalog, price_quote, university_costs
+from app.services import (
+    admissions_assessment,
+    admissions_catalog,
+    admissions_reading,
+    price_quote,
+    scoring_requirements,
+    university_costs,
+)
 from app.services.finance_modes import normalize_study_mode
+from app.services.legacy_admissions_evidence import normalize_legacy_public_fields
 from app.services.university_costs import _get_list
+from app.services.university_coverage import build_coverage_by_level, build_coverage_by_program
+from app.services.university_localization import uniq_non_empty
 from app.services.university_tracks import (
     _canonical_major,
     _iter_programs,
@@ -29,6 +40,10 @@ from app.services.university_tracks import (
 )
 
 LEGACY_REVISION = "legacy"
+
+
+def catalog_revision() -> str:
+    return admissions_catalog.get_revision()
 
 
 @dataclass(frozen=True)
@@ -87,12 +102,83 @@ class ReviewedSource:
 
     @property
     def revision(self) -> str:
-        return admissions_catalog.get_revision()
+        return catalog_revision()
 
     @property
     def summary(self) -> dict[str, Any]:
         """The catalog index entry: study options with titles, levels and awards."""
         return admissions_catalog.get_institution_summary(self.institution_id) or {"study_options": []}
+
+    def requirements_fit(
+        self,
+        profile: dict[str, Any] | None = None,
+        *,
+        user_context: dict[str, Any] | None = None,
+        lang_cfg: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        profile = profile if isinstance(profile, dict) else {}
+        selected = scoring_requirements.has_admissions_selection(profile, self.institution_id)
+        if selected:
+            # A saved choice is completed as on the university page: the only way in and the only entry cycle are filled in.
+            resolved = admissions_reading.read_context(self.institution_id, profile=profile)
+            result = resolved["assessment"]
+        else:
+            resolved = admissions_catalog.resolve_unselected_context(self.institution_id, profile=profile)
+            result = admissions_assessment.assess_resolved_context(resolved, profile)
+        choice = result["choices"][0]
+        percent = result.get("overallChance")
+        level = (
+            scoring_requirements.chance_level(percent)
+            if percent is not None
+            else scoring_requirements.no_data_chance_level(profile)
+        )
+        choice["level"] = level
+        result.update({
+            "bestChoiceKey": choice["choiceKey"], "bestChoiceId": choice["choiceId"],
+            "bestChoiceLabel": choice["choiceLabel"], "selectedChoiceKey": choice["choiceKey"],
+            "selectedByUser": selected, "level": level,
+            "catalogRevision": resolved["revision"],
+        })
+        return result
+
+    def study_option_titles(self) -> list[str]:
+        return [option["title"] for option in self.summary["study_options"]]
+
+    def public_contract(self) -> dict[str, Any]:
+        return admissions_catalog.get_public_contract(self.institution_id)
+
+    def normalize_public_fields(self, u: dict[str, Any]) -> None:
+        contract = self.public_contract()
+        u["admissions_catalog"] = contract
+        summary = self.summary
+        for key in (
+            "admission_categories",
+            "finance",
+            "qualification_guidance",
+            "admission_portals",
+            "fellowships_and_grants",
+            "requirements",
+        ):
+            u.pop(key, None)
+        provenance = u.get("fact_provenance")
+        if isinstance(provenance, dict) and isinstance(provenance.get("facts"), dict):
+            provenance["facts"] = {
+                key: value
+                for key, value in provenance["facts"].items()
+                if key not in {"acceptance_rate_percent", "tuition_total_cost_year_usd"}
+            }
+        u["academics"] = {
+            "majors": uniq_non_empty([option["title"] for option in summary["study_options"]]),
+            "study_levels": contract["study_levels"],
+            "formats": list(summary.get("formats", [])),
+        }
+
+    def filter_card_finance(self, card: dict[str, Any]) -> None:
+        card.pop("finance", None)
+        card.pop("aid_any", None)
+
+    def detail_coverage(self) -> dict[str, Any]:
+        return {}
 
     def costs(
         self,
@@ -133,6 +219,38 @@ class LegacySource:
     @cached_property
     def subjects(self) -> LegacySubjects:
         return self.indexed_subjects or legacy_subjects(self.university)
+
+    def requirements_fit(
+        self,
+        profile: dict[str, Any] | None = None,
+        *,
+        user_context: dict[str, Any] | None = None,
+        lang_cfg: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        return scoring_requirements.assess_legacy_requirements(
+            self.university, profile, user_context=user_context, lang_cfg=lang_cfg
+        )
+
+    def study_option_titles(self) -> list[str]:
+        names = (program.get("name") for program in _iter_programs(self.university))
+        return [title for name in names if name is not None and (title := str(name).strip())]
+
+    def public_contract(self) -> None:
+        return None
+
+    def normalize_public_fields(self, u: dict[str, Any]) -> None:
+        # The public university record still includes metadata for unreviewed admissions.
+        u["admissions_catalog"] = admissions_catalog.legacy_public_contract()
+        normalize_legacy_public_fields(u)
+
+    def filter_card_finance(self, card: dict[str, Any]) -> None:
+        """Keep the legacy reference finance and aid fields already on the card."""
+
+    def detail_coverage(self) -> dict[str, Any]:
+        return {
+            "coverage_by_level": build_coverage_by_level(self.university),
+            "coverage_by_program": build_coverage_by_program(self.university),
+        }
 
     def costs(
         self,

@@ -25,7 +25,7 @@ from app.core.settings import (
     ML_SEMANTIC_EMBEDDINGS_SCORE_SPAN,
     ML_SEMANTIC_EMBEDDINGS_TIMEOUT_SEC,
 )
-from app.services import admissions_catalog
+from app.services import admissions_source
 from app.services.gemini_embeddings import (
     GeminiEmbeddingsError,
     embed_text,
@@ -315,21 +315,7 @@ class MLRecommender:
             country = _safe_text(location.get("country")) if isinstance(location, dict) else ""
             location_text = " ".join(part for part in (city, country) if part)
 
-            program_names: list[str] = []
-            academics = uni.get("academics", {})
-            if isinstance(academics, dict):
-                programs = academics.get("programs", [])
-                if isinstance(programs, list):
-                    for row in programs:
-                        if not isinstance(row, dict):
-                            continue
-                        p_name = _safe_text(row.get("name"))
-                        if p_name:
-                            program_names.append(p_name)
-
-            if uni.get("id") in admissions_catalog.institution_ids():
-                summary = admissions_catalog.get_institution_summary(uni["id"])
-                program_names = [option["title"] for option in (summary["study_options"] if summary else [])]
+            program_names = admissions_source.for_university(uni).study_option_titles()
             unique_programs: list[str] = []
             seen_programs: set[str] = set()
             for p_name in program_names:
@@ -471,7 +457,7 @@ class MLRecommender:
         self._semantic_ready = True
 
     def _load_and_fit(self) -> None:
-        self._catalog_revision = admissions_catalog.get_revision()
+        self._catalog_revision = admissions_source.catalog_revision()
         try:
             self._data_mtime = self.data_path.stat().st_mtime
         except OSError:
@@ -505,7 +491,7 @@ class MLRecommender:
         if (
             data_mtime != self._data_mtime
             or embeddings_mtime != self._embeddings_mtime
-            or admissions_catalog.get_revision() != getattr(self, "_catalog_revision", None)
+            or admissions_source.catalog_revision() != getattr(self, "_catalog_revision", None)
         ):
             self._load_and_fit()
 

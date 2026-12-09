@@ -31,7 +31,6 @@ from app.services.scoring_requirements import (
     _choice_result_by_key,
     _get_cached_admission_choices,
     _known_program_ids,
-    estimate_uni_chance,
 )
 from app.services.study_levels import legacy_level
 
@@ -47,6 +46,18 @@ _UI_BADGE_THRESHOLDS = {
 }
 
 _FACTORS_CACHE: dict[str, dict[str, float | None]] = {}
+
+
+def estimate_uni_chance(
+    university: dict[str, Any],
+    profile: dict[str, Any] | None = None,
+    *,
+    user_context: dict[str, Any] | None = None,
+    lang_cfg: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    return admissions_source.for_university(university).requirements_fit(
+        profile, user_context=user_context, lang_cfg=lang_cfg
+    )
 
 
 def _preference01(value: Any, fallback: float = 50.0) -> float:

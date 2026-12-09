@@ -29,11 +29,7 @@ from app.services.university_costs import (
     _to_float,
     student_size_band,
 )
-from app.services.university_coverage import (
-    _MBA_RE,
-    build_coverage_by_level,
-    build_coverage_by_program,
-)
+from app.services.university_coverage import _MBA_RE
 from app.services.university_localization import (
     SEARCH_LANG_ENG,
     SEARCH_LANG_KAZ,
@@ -243,7 +239,7 @@ def _apply_sort(
 
 def _load_universities_cached() -> list[dict[str, Any]]:
     mtime = file_mtime(DATA_PATH)
-    admissions_revision = admissions_catalog.get_revision()
+    admissions_revision = admissions_source.catalog_revision()
     if mtime is None:
         raise RequiredDataUnavailable("University data is unavailable")
 
@@ -315,9 +311,7 @@ def get_university_by_id(
     if not localized:
         return item
     payload = localize_university_payload(item, search_lang)
-    if not admissions_source.for_university(item).reviewed:
-        payload["coverage_by_level"] = build_coverage_by_level(item)
-        payload["coverage_by_program"] = build_coverage_by_program(item)
+    payload.update(admissions_source.for_university(item).detail_coverage())
     return payload
 
 

@@ -724,12 +724,16 @@ def selected_costs(institution_id, context):
     return costs
 
 
+def legacy_public_contract() -> dict[str, Any]:
+    return {"availability": "legacy_unreviewed", "schema_version": "admissions-storage-1.0", "revision": None,
+            "study_option_count": None, "study_levels": []}
+
+
 def get_public_contract(institution_id):
     cached = _load_index()
     summary = cached["summaries"].get(institution_id)
     if summary is None:
-        return {"availability": "legacy_unreviewed", "schema_version": "admissions-storage-1.0", "revision": None,
-                "study_option_count": None, "study_levels": []}
+        return legacy_public_contract()
     return {"availability": "reviewed", "schema_version": "admissions-storage-1.0", "revision": cached["revision"],
             "study_option_count": summary["study_option_count"],
             "study_levels": list(summary["study_levels"])}

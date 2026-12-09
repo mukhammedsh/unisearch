@@ -6,7 +6,7 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.services import admissions_catalog, admissions_reading, scoring_requirements
+from app.services import admissions_catalog, admissions_reading, ai_scoring
 
 MIT = "mit-usa-cambridge"
 NU = "nazarbayev-university-kaz-astana"
@@ -90,7 +90,7 @@ class AdmissionsReadingTests(unittest.TestCase):
 
     def test_unifit_completes_a_saved_choice_like_the_page(self):
         profile = {"selectedAdmissionChoices": {STANFORD: {"studyOptionId": "stanford-option-law-jd"}}}
-        result = scoring_requirements._assess_admissions_selection(STANFORD, profile)
+        result = ai_scoring.estimate_uni_chance({"id": STANFORD}, profile)
         self.assertEqual(result["choices"][0]["routeId"], "professional-evidence:law_jd_admission")
 
 
