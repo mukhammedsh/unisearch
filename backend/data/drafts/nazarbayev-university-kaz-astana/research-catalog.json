@@ -9107,8 +9107,8 @@
       ],
       "fact_ids": [],
       "source_ids": [
-        "nu-b-src-ph-d-in-biomedical-sciences",
-        "nu-b-src-doctoral-regular"
+        "nu-b-src-doctoral-regular",
+        "nu-b-src-doctoral-aid"
       ],
       "scope": {
         "option_ids": null,
@@ -30740,18 +30740,16 @@
       "value": {
         "qualification": "Bachelor and master or MD/equivalent; final-year master transcript accepted for consideration",
         "gpa": {
-          "regular_own_page": 3.0,
-          "financial_aid_own_page": 2.75,
-          "central_regular_table": 2.75,
+          "minimum": 2.75,
           "scale": 4,
           "scope": "master degree",
-          "assessment": "Regular numeric applicability unresolved due source conflict; aid table has its own scope"
+          "assessment": "NU publishes a minimum master’s CGPA of 2.75 out of 4.00 for the 2027–2028 intake."
         },
         "english": {
           "IELTS": 6.5,
           "each_section": 6,
           "TOEFL": "ETS equivalent; Home Edition/PDT and IELTS Online/Indicator excluded where stated",
-          "waiver": "Documented English-language/English-medium degree; committee discretion; NU-graduate waiver specified on Life Sciences page"
+          "waiver": "NU lists prior study in a country where English is the language of official communication and academic instruction, or a degree officially taught in English. The university decides whether the exemption applies."
         },
         "GRE": "optional; no numerical minimum",
         "purpose_word_limit": 500,
@@ -30760,7 +30758,7 @@
           "age": "within12 months",
           "referee_condition": null
         },
-        "research_proposal": "Required project proposal, aid checklist<=500words",
+        "research_proposal": "The regular admissions table requests a written project proposal. The financial-support checklist asks for a statement of purpose of up to 500 words.",
         "program_addition": "Three preferred PhD projects optional"
       },
       "scope": {
@@ -30792,14 +30790,21 @@
       "period": null,
       "related_fact_ids": null,
       "source_ids": [
-        "nu-b-src-ph-d-in-biomedical-sciences",
-        "nu-b-src-doctoral-regular"
+        "nu-b-src-doctoral-regular",
+        "nu-b-src-doctoral-aid"
       ],
-      "publication_status": "published_with_source_scope_conflict",
-      "review_status": "verified_source_conflict",
+      "publication_status": "published",
+      "review_status": "verified",
       "review_status_field": "review_status",
-      "checked_at": "2026-10-24",
-      "attributes": {},
+      "checked_at": "2026-12-08",
+      "attributes": {
+        "historical_gpa_evidence": {
+          "regular_minimum": 3.0,
+          "scale": 4,
+          "intake": "2026–2027",
+          "url": "https://www.nusom.nu.edu.kz/phd-in-biomedical-sciences"
+        }
+      },
       "provenance": {
         "packet_id": "b",
         "evidence_file": "packet-b/research.json",
@@ -30835,9 +30840,8 @@
           "Purpose statement",
           "CV",
           "Medical certificate",
-          "Criminal-record document where programme checklist specifies it",
-          "Project proposal<=500words in aid checklist",
-          "Evidence of professional/volunteer lab-relevant experience; optional list of3 preferred projects"
+          "Written research proposal for regular admission",
+          "Evidence of lab-related experience for financial support; optional list of three preferred projects"
         ],
         "language": "English/notarized English translation",
         "CV": "one page",
@@ -30872,13 +30876,13 @@
       "period": null,
       "related_fact_ids": null,
       "source_ids": [
-        "nu-b-src-ph-d-in-biomedical-sciences",
-        "nu-b-src-doctoral-regular"
+        "nu-b-src-doctoral-regular",
+        "nu-b-src-doctoral-aid"
       ],
       "publication_status": "published",
       "review_status": "verified",
       "review_status_field": "review_status",
-      "checked_at": "2026-10-24",
+      "checked_at": "2026-12-08",
       "attributes": {},
       "provenance": {
         "packet_id": "b",
@@ -30904,16 +30908,16 @@
       "topic": "course_specific_admission_dates_fees_funding_awards",
       "topic_field": "kind",
       "value": {
-        "current_cycle": "2027-28 central application/test deadlinesTBA",
+        "current_cycle": "NU is accepting PhD applications for 2027–2028. Application and test deadlines are to be announced.",
         "tuition_reference": {
           "amount": 23500,
           "currency": "USD",
           "kzt_reference": 12008500,
           "period": "academic year",
-          "source_year": "2025-2026 centrally; own programme annual quote yearless"
+          "source_year": "2025-2026"
         },
-        "funding": "Own financial-aid tab establishes grant competition; exact individual coverage/renewal or2027 quota not published there",
-        "shared_policy": "Use C-owned central PhD funding policy within exact SOM/program scope",
+        "funding": "The School of Medicine financial-support checklist applies. No confirmed 2027–2028 programme-specific tuition, coverage, renewal terms or grant quota was found.",
+        "shared_policy": "Earlier dates below belong to 2026–2027 and are retained as historical references.",
         "paid_prior_visa": "2026-06-01 14:00 Astana; EnglishJune1",
         "paid_other": "2026-07-17 14:00 Astana; EnglishJuly17",
         "grant_international": "2026-03-17 14:00 Astana; English23:59",
@@ -30948,13 +30952,15 @@
       "period": null,
       "related_fact_ids": null,
       "source_ids": [
-        "nu-b-src-ph-d-in-biomedical-sciences",
-        "nu-b-src-doctoral-regular"
+        "nu-b-src-doctoral-regular",
+        "nu-b-src-doctoral-aid",
+        "nu-b-src-fees",
+        "nu-b-src-phd-opening-2027-28"
       ],
       "publication_status": "partially_published",
       "review_status": "verified",
       "review_status_field": "review_status",
-      "checked_at": "2026-10-24",
+      "checked_at": "2026-12-08",
       "attributes": {},
       "provenance": {
         "packet_id": "b",
@@ -31493,14 +31499,14 @@
       "topic_field": "kind",
       "value": {
         "programme_start": "September; the NU page now names a September 2027 start",
-        "deadline": "31July, year not stated on the SOAS course page; the NU page gives no deadline",
-        "general_taught_master_window": "SOAS general guidance saysSeptember2027 applications open shortly; joint programme-specific cycle confirmation not explicit",
+        "deadline": "The current SOAS and NU course pages do not publish a programme-specific deadline for September 2027. An earlier SOAS page listed July 31 without a year.",
+        "general_taught_master_window": "Check the joint programme application for the confirmed deadline. A general SOAS deadline may not apply to this joint degree.",
         "tuition": {
           "amount": 15000,
           "currency": "GBP",
           "period": "whole one-year joint programme",
           "source_year": null,
-          "billing": "Single tuition fee; do not create one full fee for each campus"
+          "billing": "NU publishes one fee for the joint programme. The current SOAS course page says the fee is to be confirmed."
         },
         "housing": {
           "London": "Short stay; NU page says no mainSOAS halls; partner accommodation available",
@@ -38527,13 +38533,13 @@
     },
     {
       "id": "nu-b-src-ph-d-in-biomedical-sciences",
+      "url": "https://prev.nu.edu.kz/en/academics/program/phd-of-biomedical-sciences",
+      "title": "Ph.D. in Biomedical Sciences | NU academic catalogue",
+      "checked_at": "2026-12-08",
       "owner_packet": "b",
-      "url": "https://nusom.nu.edu.kz/phd-in-biomedical-sciences",
-      "title": "Ph.D. in Biomedical Sciences",
-      "checked_at": "2026-10-23",
-      "content_reviewed_at": "2026-10-24",
+      "content_reviewed_at": "2026-12-08",
       "access_status": "retrieved",
-      "review_status": "reviewed",
+      "review_status": "Programme description reviewed on the replacement catalogue page",
       "review_status_field": "content_review_status",
       "publication_status": "mixed-cycle content; each fact needs its own scope",
       "attributes": {
@@ -38541,7 +38547,7 @@
         "institution_hosted": true,
         "original_content_reviewed_at": "2026-10-23",
         "rechecked_at": "2026-10-24",
-        "review_note": "Programme curriculum, own entry profiles and exceptions, documents, dates, tuition/funding references reviewed",
+        "review_note": "The official catalogue confirms campus, language, delivery, duration and total credits. Earlier school-page details remain in the original research evidence.",
         "aliases": [
           "nu-b-src-phdbs"
         ],
@@ -38558,10 +38564,15 @@
           }
         ],
         "latest_access_check": {
-          "checked_at": "2026-10-25",
-          "method": "HEAD",
+          "checked_at": "2026-12-08",
+          "method": "GET",
           "http_status": 200,
-          "final_url": "https://nusom.nu.edu.kz/phd-in-biomedical-sciences"
+          "final_url": "https://prev.nu.edu.kz/en/academics/program/phd-of-biomedical-sciences"
+        },
+        "previous_programme_page": "https://nusom.nu.edu.kz/phd-in-biomedical-sciences",
+        "previous_programme_page_access": {
+          "checked_at": "2026-12-08",
+          "http_status": 404
         }
       },
       "provenance": {
@@ -39568,6 +39579,13 @@
         "original_scope": null,
         "original_source_ids": null
       }
+    },
+    {
+      "id": "nu-b-src-phd-opening-2027-28",
+      "url": "https://nu.edu.kz/announcement/applications-for-nu-phd-programs-2027-2028-academic-year-are-now-open/",
+      "title": "Applications for NU PhD programmes for 2027–2028",
+      "checked_at": "2026-12-08",
+      "review_note": "Confirms the opening of the cycle and that submission deadlines will be announced later."
     },
     {
       "id": "nu-b-src-doctoral-aid",
@@ -42251,7 +42269,9 @@
       "id": "nu-b-gap-som-phd-regular-gpa",
       "owner_packet": "b",
       "scope": {
-        "option_ids": null,
+        "option_ids": [
+          "nu-b-study-ph-d-in-global-health"
+        ],
         "route_ids": null,
         "study_levels": null,
         "applicant_categories": null,
@@ -42259,7 +42279,6 @@
         "fee_status": null,
         "additional_dimensions": {
           "programs": [
-            "PhD Biomedical Sciences",
             "PhD Global Health"
           ],
           "application_category": "regular"
@@ -42272,14 +42291,14 @@
           "application_category": "regular"
         }
       },
-      "reason": "Own regular tables state3.00, own aid tables2.75, and central regular SOM table2.75. Preserve regular/aid distinction and unresolved central-versus-own regular scope.",
-      "official_next_step": "Programme admission office clarifies applicable regularMAR; no automatic overallGPA assessment on conflicting scope.",
+      "reason": "For Global Health, the School of Medicine page and the central regular admissions table give different master’s GPA thresholds. The programme’s financial-support table gives 2.75/4.00.",
+      "official_next_step": "Confirm the regular Global Health minimum with the programme admissions office or in the NU application portal.",
       "next_step_field": "next_action",
       "cross_packet_ref_ids": [],
       "source_ids": [
-        "nu-b-src-ph-d-in-biomedical-sciences",
         "nu-b-src-ph-d-in-global-health",
-        "nu-b-src-doctoral-regular"
+        "nu-b-src-doctoral-regular",
+        "nu-b-src-doctoral-aid"
       ],
       "publication_status": "conflicting",
       "review_status": "verified_source_conflict",

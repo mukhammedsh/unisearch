@@ -2,6 +2,23 @@
 
 All notable changes to UniSearch are documented here.
 
+## 10.11.9 (2026-12-08) - Admissions source review
+
+### Fixed
+- Show the published Eastern Time cutoff for MIT's Social and Engineering Systems PhD application.
+- Link MIT's 2026–2027 undergraduate tuition and estimated budget to the working Student Financial Services page.
+- Correct the first deadline for MIT's blended Supply Chain Management program and show where its official pages disagree on the second deadline and certificate validity.
+- Correct the fourth-round decision date shown for 14 Imperial Business School master's courses.
+- Stop showing the old July 31 deadline for the joint Nazarbayev University and SOAS degree. Its 2027 programme deadline is unconfirmed, and the tuition figure comes from Nazarbayev University.
+- Replace the broken NU Biomedical Sciences PhD link, clarify the differing GPA figures, and keep the 2025–2026 tuition out of current cost estimates.
+- Show NU's published 2.75 master's GPA minimum for the 2027–2028 Biomedical Sciences PhD intake.
+- Cite Imperial's course page for current Pears Cumbria entry requirements and fees, with older test cutoffs retained as historical evidence.
+
+### Maintenance
+- Show more flagged admissions sources in the tracking issue, with failed requests first and their error details.
+- Identify access challenges that return an otherwise blank success page so the source can be checked manually.
+- Retry source requests once after a network failure before flagging the source.
+
 ## 10.11.8 (2026-12-08) - CodeQL reliability fixes
 
 ### Maintenance

@@ -202,6 +202,8 @@ def check_source(url: str, previous: str | None) -> Result:
             return Result(url, "content_manual_check", status, detail="Could not decode response text")
         normalized = clean_text(decoded) if media_type == "text/plain" else normalize_html(decoded)
         if not normalized:
+            if media_type != "text/plain" and 'src="/_Incapsula_Resource?' in decoded:
+                return Result(url, "blocked_manual_check", status, detail="Imperva challenge page")
             return Result(url, "content_manual_check", status, detail="No readable text")
         current = hashlib.sha256(normalized.encode("utf-8")).hexdigest()
         if previous is None:
@@ -222,7 +224,14 @@ def scan_sources(urls: list[str], baseline: dict[str, str]) -> list[Result]:
         by_host[urlsplit(url).hostname].append(url)
 
     def check_host(host_urls: list[str]) -> list[Result]:
-        return [check_source(url, baseline.get(url)) for url in host_urls]
+        results = []
+        for url in host_urls:
+            previous = baseline.get(url)
+            result = check_source(url, previous)
+            if result.state == "broken" and result.http_status is None:
+                result = check_source(url, previous)
+            results.append(result)
+        return results
 
     # Keep at most one request in flight per hostname.
     with ThreadPoolExecutor(max_workers=8) as pool:

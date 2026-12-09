@@ -8424,7 +8424,18 @@
             "imperial_page_medicine_graduate_entry"
           ]
         }
-      ]
+      ],
+      "historical_thresholds": {
+        "entry_year": 2026,
+        "UCAT": {
+          "home": 1960,
+          "contextual": 1910
+        },
+        "GAMSAT": {
+          "home": 59,
+          "contextual": 53
+        }
+      }
     },
     {
       "id": "imperial-ug-tuition-fees-page",

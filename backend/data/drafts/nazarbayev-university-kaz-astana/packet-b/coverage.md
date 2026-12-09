@@ -58,6 +58,8 @@ The192 facts include153 complete-review facts and39 explicitly superseded first-
 
 ## Remaining publication/scope gaps
 
+- Biomedical Sciences PhD, checked 2026-12-08. The former School of Medicine programme page returned HTTP 404. The [NU programme catalogue](https://prev.nu.edu.kz/en/academics/program/phd-of-biomedical-sciences) confirms the programme's structure. For applications use the [regular doctoral admissions page](https://nu.edu.kz/admissions/how-to-apply/doctoral_programs/regular-admissions-phd/) and [financial-support checklist](https://nu.edu.kz/admissions/how-to-apply/doctoral_programs/financial-aid-scholarships-phd/). Both central tables give 2.75/4.00 for the master's GPA. The earlier school page gave 3.00/4.00 for regular admission, so the regular minimum remains a manual check. NU labels $23,500 per year as 2025–2026 tuition on its doctoral admissions page. A programme-specific 2027–2028 rate and deadlines have not been confirmed.
+
 `gaps` contains10 sourced, verified records with official next steps: future exact dates, undated fees/current funding allocation, MBA/EMBA conflicts, SOMregularGPA conflict, joint yearless cycle/funding, MPAfee/source-duration change, public-account/offer checklists, curriculum-credit anomalies and EMBA contact-only price. These do not represent ordinary unsearched pages. Grant opportunities never become a personal award or assumed net price.
 
 ## Checks

@@ -124,7 +124,7 @@ test("accepted undergraduate costs remain scoped to the shared institutional rou
   assert.match(html, /MIT undergraduate admission/);
   assert.match(html, /Academic year/);
   assert.match(html, /USD/);
-  assertHasExactHref(html, "https://sfs.mit.edu/cost-of-attendance-class-of-2030/");
+  assertHasExactHref(html, "https://sfs.mit.edu/undergraduate-students/the-cost-of-attendance/coa/");
   assert.doesNotMatch(html, /Business Analytics|Course 15-2|program-specific price/i);
 });
 

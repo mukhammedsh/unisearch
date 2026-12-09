@@ -285,6 +285,24 @@ class PriceRecordContextTests(unittest.TestCase):
         admissions_catalog.context_price_records(STANFORD, resolved)[0]["amount"] = 0
         self.assertEqual(before, admissions_catalog._load_institution(STANFORD)[2]["structured_records"])
 
+    def test_nu_biomedical_phd_uses_live_sources_and_keeps_earlier_tuition_as_reference(self):
+        option = "nu-b-study-ph-d-in-biomedical-sciences"
+        body = self.context(NU, study_option_id=option)
+        fee_id = "nu-b-phd-in-biomedical-sciences-dates-cost-funding"
+        price_quote = next(row for row in body["price_records"] if row["fact_id"] == fee_id)
+        self.assertEqual((23500, "2025-2026", True),
+                         (price_quote["amount"], price_quote["source_year"], price_quote["reference_only"]))
+        quotes = admissions_index.index_cost_quotes(institution(NU), structured.price_records(records(NU)))
+        self.assertNotIn(fee_id, {row["fact_id"] for row in quotes})
+        sources = {row["url"] for row in body["sources"]}
+        self.assertIn("https://prev.nu.edu.kz/en/academics/program/phd-of-biomedical-sciences", sources)
+        self.assertIn("https://nu.edu.kz/admissions/how-to-apply/doctoral_programs/regular-admissions-phd/", sources)
+        self.assertNotIn("https://nusom.nu.edu.kz/phd-in-biomedical-sciences", sources)
+        minimum = next(record for record in records(NU) if record.fact_id == "nu-b-phd-in-biomedical-sciences-entry")
+        gpa = minimum.checks[0]
+        self.assertEqual(("manual_minimum", 2.75, 4), (gpa.kind, gpa.minimum, gpa.scale))
+        self.assertIn("The GPA minimum applies to a master’s degree.", minimum.remaining_conditions)
+
     def test_executive_mba_price_is_one_whole_programme_fee_for_every_fee_status(self):
         for fee in ("unknown", "self_reported_home_domestic", "self_reported_international_overseas"):
             body = self.context("imperial-college-london-uk", study_option_id="imperial-option-executive-mba",
@@ -514,7 +532,7 @@ class DateRecordTests(unittest.TestCase):
             counts[entry["id"]] = len(dates)
             facts = read(DATA / entry["file"])["facts"]
             self.assertEqual([], [row["id"] for row in facts if "deadline_events" in (row.get("attributes") or {})])
-        self.assertEqual({"mit-usa-cambridge": 48, "imperial-college-london-uk": 1340, STANFORD: 73, NU: 46, NUS: 18}, counts)
+        self.assertEqual({"mit-usa-cambridge": 48, "imperial-college-london-uk": 1340, STANFORD: 73, NU: 45, NUS: 18}, counts)
         nu = [record for record in records(NU) if isinstance(record, DateRecord)]
         past = [record for record in nu if record.past_cycle and record.fact_id in {
             "nu-b-msbm-dates", "nu-b-mph-dates", "nu-b-msn-process-dates", "nu-b-md-process-dates"}]
@@ -523,6 +541,26 @@ class DateRecordTests(unittest.TestCase):
         self.assertEqual((12, 14), (sum(record.calendar for record in past), sum(not record.calendar for record in past)))
         msn = next(record for record in past if record.fact_id == "nu-b-msn-process-dates")
         self.assertEqual(("2026-06-19", "23:59", None), (msn.date, msn.time, msn.text), "the MSN date is shown formatted, not as raw wording")
+
+    def test_mit_ses_deadline_keeps_the_published_cutoff_without_assuming_a_year(self):
+        cutoff = next(record for record in records("mit-usa-cambridge")
+                      if record.id == "ses-application-and-funding-details--date-1")
+        self.assertIsInstance(cutoff, DateRecord)
+        self.assertEqual(("12-15", "December 15 23:59 ET", None), (cutoff.month_day, cutoff.text, cutoff.date))
+
+    def test_imperial_business_school_round_four_keeps_submission_and_decision_dates(self):
+        fact_id = "fact_imperial_ai_economics_and_policy_course_admission_dates_fees_awards"
+        dates = {record.event: record.date for record in records("imperial-college-london-uk")
+                 if isinstance(record, DateRecord) and record.fact_id == fact_id and record.name == "Round 4"
+                 and record.date is not None}
+        self.assertEqual({"application": "2027-04-28", "decision": "2027-06-16"}, dates)
+
+    def test_nu_soas_keeps_the_fee_without_reusing_a_withdrawn_deadline(self):
+        fact_id = "nu-b-joint-soas-dates-cost-support"
+        published = [record for record in records(NU) if record.fact_id == fact_id]
+        self.assertEqual(1, len(published))
+        self.assertIsInstance(published[0], PriceRecord)
+        self.assertEqual(15000, published[0].amount)
 
     def test_ordinal_days_whole_hours_and_pst_are_published_forms(self):
         row = fact("forms", {"deadline": "The application deadline is December 15th for the following September.",
