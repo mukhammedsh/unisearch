@@ -52,11 +52,17 @@ test("a potential video winner suppresses the morph until video availability is 
 const universityId = "example-university";
 const videos = [{ id: "abcdefghijk", title: "Tour", languages: ["en"], category: "", channel: "" }];
 
+function deferred() {
+  let resolve;
+  const promise = new Promise((res) => { resolve = res; });
+  return { promise, resolve };
+}
+
 function setup(t, options = {}) {
   const scope = new AbortController();
   t.after(() => scope.abort());
   let priority = ["video", "photo", "map"];
-  const { promise, resolve } = Promise.withResolvers();
+  const { promise, resolve } = deferred();
   const changes = [];
   const writes = [];
   const controller = createCoverModeController({

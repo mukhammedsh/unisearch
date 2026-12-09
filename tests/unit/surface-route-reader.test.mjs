@@ -56,9 +56,16 @@ test("hasSelection and defaultSharedRouteFromResolved evaluate pure route-readin
   );
 });
 
+function deferred() {
+  let resolve;
+  let reject;
+  const promise = new Promise((res, rej) => { resolve = res; reject = rej; });
+  return { promise, resolve, reject };
+}
+
 test("loads a route reading and prevents stale out-of-order responses from overwriting newer reads", async () => {
-  const first = Promise.withResolvers();
-  const second = Promise.withResolvers();
+  const first = deferred();
+  const second = deferred();
   const calls = [];
   const states = [];
 
@@ -199,7 +206,7 @@ test("fallbackToDefaultSharedRoute reports an error when an auto-filled route is
 
 test("followAdmissionContextBroadcast adopts matching broadcasts, ignores other institutions, and handles failure", async () => {
   const target = new EventTarget();
-  const inFlight = Promise.withResolvers();
+  const inFlight = deferred();
   let reads = 0;
   let abortedInFlight = false;
   const states = [];

@@ -439,7 +439,7 @@ export function createCatalogDataFlow({
 
     const bindWindowEvents = (scope) => {
         const logError = (err) => console.error(err);
-        const runFetch = (options) => fetchAndRender(options).catch(logError);
+        const runFetch = (options) => { void fetchAndRender(options).catch(logError); };
         const quietFetchOpts = { preserveVisibleResults: true, animateResults: false };
         scope.on(window, APP_EVENTS.profileUpdated, () => {
             if (!isCurrentCatalog()) return;
