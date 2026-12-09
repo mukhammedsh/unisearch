@@ -149,7 +149,7 @@ describe('settings.js', () => {
 
     setSettingValue(SETTING_PREFERRED_CURRENCY, 'KZT');
     assert.strictEqual(getPreferredCurrencySetting(), 'KZT');
-    assert.strictEqual(dispatchedEvents.length, 2);
+    assert.deepStrictEqual(dispatchedEvents.map((event) => event.type), ['settingsChanged', 'settingsChanged', 'currencyChanged']);
     assert.strictEqual(dispatchedEvents[1].detail.key, SETTING_PREFERRED_CURRENCY);
     assert.strictEqual(dispatchedEvents[1].detail.value, 'KZT');
   });
@@ -177,7 +177,10 @@ describe('settings.js', () => {
     assert.strictEqual(defaults.find((row) => row.key === SETTING_CURRENCY_DISPLAY).value, 'preferred');
     assert.strictEqual(mockStorage.unisearch_preferred_currency, undefined);
     assert.ok(dispatchedEvents.some((e) => e.type === 'settingsChanged' && e.detail.key === 'reset'));
-    assert.ok(dispatchedEvents.some((e) => e.type === 'currencyChanged'));
+    assert.deepStrictEqual(dispatchedEvents.filter((e) => e.type === 'currencyChanged').map((e) => e.detail), [{
+      key: 'preferred_currency', value: 'USD', currency: 'USD', preferredCurrency: 'USD',
+      mode: 'preferred', displayMode: 'preferred',
+    }]);
   });
 });
 

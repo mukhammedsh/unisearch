@@ -5,6 +5,8 @@ import { frontendStaticAsset } from "./runtime.js";
 
 const SNAPSHOT_PREFIX = "snapshot";
 const SUPPORTED_LANGS = new Set(["eng", "rus", "kaz"]);
+// Matches SNAPSHOT_SCHEMA_VERSION in backend/scripts/build_static_snapshot.py; 1.1 added US-dollar price ranges.
+const SNAPSHOT_SCHEMA_VERSION = "static-snapshot-1.1";
 
 /**
  * @typedef {Record<string, unknown>} SnapshotPayload
@@ -111,7 +113,7 @@ export async function loadStaticSnapshotManifest() {
   manifestState = "loading";
   manifestPromise = fetchSnapshotJson("manifest.json")
     .then((data) => {
-      if (data && typeof data === "object" && data.schema_version === "static-snapshot-1.0") {
+      if (data && typeof data === "object" && data.schema_version === SNAPSHOT_SCHEMA_VERSION) {
         manifestData = /** @type {StaticSnapshotManifest} */ (data);
         manifestState = "ready";
         return manifestData;
@@ -252,7 +254,8 @@ export async function loadStaticCatalog(language = "eng", { signal } = {}) {
 
   const inFlight = fetchSnapshotJson(`catalog/${lang}.json`)
     .then((data) => {
-      if (data && Array.isArray(data.items)) {
+      // A catalog cached from an earlier deployment lacks the price ranges this filter reads, so it is skipped.
+      if (data && Array.isArray(data.items) && data.schema_version === SNAPSHOT_SCHEMA_VERSION) {
         catalogByLang.set(lang, data);
         return data;
       }

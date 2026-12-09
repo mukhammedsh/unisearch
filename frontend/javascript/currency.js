@@ -351,12 +351,6 @@ export function setPreferredCurrency(code) {
   const normalized = String(code || "USD").trim().toUpperCase();
   safeLocalStorage.set("unisearch_preferred_currency", normalized);
   setSettingValue(SETTING_PREFERRED_CURRENCY, normalized);
-  safeDispatchEvent("currencyChanged", {
-    currency: normalized,
-    preferredCurrency: normalized,
-    mode: getCurrencyDisplayMode(),
-    displayMode: getCurrencyDisplayMode(),
-  });
   return normalized;
 }
 
@@ -370,12 +364,6 @@ export function setCurrencyDisplayMode(mode) {
   const normalized = String(mode || "preferred").trim().toLowerCase();
   const valid = ["preferred", "original", "both"].includes(normalized) ? normalized : "preferred";
   setSettingValue(SETTING_CURRENCY_DISPLAY, valid);
-  safeDispatchEvent("currencyChanged", {
-    mode: valid,
-    displayMode: valid,
-    currency: getPreferredCurrency(),
-    preferredCurrency: getPreferredCurrency(),
-  });
   return valid;
 }
 
@@ -701,20 +689,4 @@ export function formatHiddenOriginalPrice(min, max = min, originalCurrency = "US
     return formatMoney(low, origCode);
   }
   return `${formatMoney(low, origCode)} – ${formatMoney(high, origCode)}`;
-}
-
-if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
-  window.addEventListener("settingsChanged", (e) => {
-    const key = e?.detail?.key;
-    if (key === SETTING_PREFERRED_CURRENCY || key === SETTING_CURRENCY_DISPLAY) {
-      safeDispatchEvent("currencyChanged", {
-        key,
-        value: e.detail.value,
-        currency: getPreferredCurrency(),
-        preferredCurrency: getPreferredCurrency(),
-        mode: getCurrencyDisplayMode(),
-        displayMode: getCurrencyDisplayMode(),
-      });
-    }
-  });
 }

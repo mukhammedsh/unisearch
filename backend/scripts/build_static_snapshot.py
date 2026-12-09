@@ -13,7 +13,7 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parents[2]
 BACKEND_DIR = REPO_ROOT / "backend"
 DEFAULT_OUTPUT_DIR = REPO_ROOT / "frontend" / "snapshot"
-SNAPSHOT_SCHEMA_VERSION = "static-snapshot-1.0"
+SNAPSHOT_SCHEMA_VERSION = "static-snapshot-1.1"
 LANGUAGES = ("eng", "rus", "kaz")
 REVIEWED_LEVELS = ("preparation", "undergraduate", "masters", "doctoral", "professional", "residency", "non_degree")
 
@@ -71,6 +71,15 @@ def _reviewed_costs_by_level(institution_id: str, study_levels: list[str], admis
     return out
 
 
+def _usd_prices(costs: object) -> dict[str, Any]:
+    """US-dollar comparison ranges of each cost basis, so the snapshot price filter needs no exchange rates."""
+    from app.services import price_quote
+
+    if not isinstance(costs, dict):
+        return {}
+    return {basis: price_quote.usd_comparison(costs.get(basis)) for basis in ("annual_total", "tuition")}
+
+
 def build_static_snapshot(output_dir: Path = DEFAULT_OUTPUT_DIR, *, include_assets: bool = False) -> dict[str, Any]:
     """Generate static public JSON files from the backend services without any profile data."""
     if str(BACKEND_DIR) not in sys.path:
@@ -124,6 +133,7 @@ def build_static_snapshot(output_dir: Path = DEFAULT_OUTPUT_DIR, *, include_asse
             entry: dict[str, Any] = {
                 "card": card,
                 "map_label": str(map_point.get("map_label") or "") if isinstance(map_point, dict) else "",
+                "usd_prices": _usd_prices(card.get("catalog_costs")),
                 "meta": {
                     "country": meta.get("country", ""),
                     "city": meta.get("city", ""),
@@ -139,6 +149,9 @@ def build_static_snapshot(output_dir: Path = DEFAULT_OUTPUT_DIR, *, include_asse
             }
             if is_reviewed:
                 entry["costs_by_level"] = _reviewed_costs_by_level(uid, study_levels, admissions_catalog)
+                entry["usd_prices_by_level"] = {
+                    level: _usd_prices(costs) for level, costs in entry["costs_by_level"].items()
+                }
             catalog_items.append(entry)
 
             detail = uni_service.get_university_by_id(uid, search_lang=lang, localized=True)

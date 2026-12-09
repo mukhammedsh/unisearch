@@ -18,7 +18,7 @@ global.fetch = async (url) => {
     return {
       ok: true,
       headers: { get: () => "application/json" },
-      json: async () => ({ schema_version: "static-snapshot-1.0", reviewed_ids: ["mit-usa-cambridge"] }),
+      json: async () => ({ schema_version: "static-snapshot-1.1", reviewed_ids: ["mit-usa-cambridge"] }),
     };
   }
   if (resourcePath.endsWith("snapshot/translations/kaz.json")) {

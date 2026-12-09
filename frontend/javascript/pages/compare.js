@@ -1,3 +1,4 @@
+import { APP_EVENTS, createRouteScope } from "../utils/app-events.js";
 import {
   prefersReducedMotion,
   bindImageFallbacks,
@@ -88,10 +89,8 @@ function stageMotion(stage) {
 let reviewedView = null;
 let ignoreProfileUpdates = false;
 let compareLoadRun = 0;
-let comparePopStateHandler = null;
-let compareProfileUpdatedHandler = null;
-let compareLanguageChangedHandler = null;
-let compareReconnectHandler = null;
+/** @type {ReturnType<typeof createRouteScope> | null} */
+let compareScope = null;
 function getCompareIdsFromUrl() {
   const params = new URLSearchParams(window.location.search || "");
   const rawIds = String(params.get("ids") || "").split(",");
@@ -519,14 +518,8 @@ export function disposeComparePage() {
   compareLoadRun++;
   renderedStage = null;
   disposeReviewedView();
-  window.removeEventListener("popstate", comparePopStateHandler);
-  window.removeEventListener("profileUpdated", compareProfileUpdatedHandler);
-  window.removeEventListener("languageChanged", compareLanguageChangedHandler);
-  if (compareReconnectHandler) {
-    window.removeEventListener("app:online-reconnect", compareReconnectHandler);
-    compareReconnectHandler = null;
-  }
-  comparePopStateHandler = compareProfileUpdatedHandler = compareLanguageChangedHandler = null;
+  compareScope?.dispose();
+  compareScope = null;
 }
 
 export async function initComparePage() {
@@ -534,26 +527,22 @@ export async function initComparePage() {
   if (!container) return;
   const loadRun = ++compareLoadRun;
   disposeReviewedView();
-  window.removeEventListener("popstate", comparePopStateHandler);
-  window.removeEventListener("profileUpdated", compareProfileUpdatedHandler);
-  window.removeEventListener("languageChanged", compareLanguageChangedHandler);
-  if (compareReconnectHandler) {
-    window.removeEventListener("app:online-reconnect", compareReconnectHandler);
-    compareReconnectHandler = null;
-  }
-  comparePopStateHandler = () => {
+  compareScope?.dispose();
+  const scope = createRouteScope();
+  compareScope = scope;
+  scope.on(window, "popstate", function onComparePopState() {
     if (!container.isConnected || document.body.dataset.page !== "compare" || reviewedView) return;
     const targetStage = getStageFromUrl();
     if (targetStage !== currentStage && activeUniversities.length === COMPARE_PAIR_SIZE) {
       (targetStage === "configure" ? renderCompareConfigure(container) : renderCompareResults(container)).catch(error => console.error(error));
     }
-  };
-  compareProfileUpdatedHandler = () => {
+  });
+  scope.on(window, APP_EVENTS.profileUpdated, function onCompareProfileUpdated() {
     if (ignoreProfileUpdates || !container.isConnected || document.body.dataset.page !== "compare") return;
     if (reviewedView) reviewedView.onProfileUpdated();
     else void initComparePage();
-  };
-  compareLanguageChangedHandler = event => {
+  });
+  scope.on(window, APP_EVENTS.languageChanged, function onCompareLanguageChanged(event) {
     const refresh = (async () => {
       await initUniversityTranslations();
       if (loadRun !== compareLoadRun || !container.isConnected || document.body.dataset.page !== "compare") return;
@@ -565,10 +554,7 @@ export async function initComparePage() {
     })();
     event?.detail?.waitUntil?.(refresh);
     refresh.catch(error => console.error("Failed to translate university comparison:", error));
-  };
-  window.addEventListener("popstate", comparePopStateHandler);
-  window.addEventListener("profileUpdated", compareProfileUpdatedHandler);
-  window.addEventListener("languageChanged", compareLanguageChangedHandler);
+  });
 
   bindCompareEvents(container);
 
@@ -647,10 +633,8 @@ export async function initComparePage() {
       targetEl: container,
       onRetry: () => initComparePage(),
     });
-    compareReconnectHandler = () => {
-      compareReconnectHandler = null;
+    scope.on(window, APP_EVENTS.onlineReconnect, function onCompareReconnect() {
       initComparePage().catch((error) => console.warn("Comparison reconnect reload failed:", error));
-    };
-    window.addEventListener("app:online-reconnect", compareReconnectHandler, { once: true });
+    }, { once: true });
   }
 }

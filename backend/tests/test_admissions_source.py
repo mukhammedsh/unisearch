@@ -1,8 +1,19 @@
+import ast
+import inspect
 import unittest
 
 from app.schemas.admissions import AdmissionContextInput
-from app.services import admissions_catalog, admissions_source, universities, university_costs
+from app.services import (
+    admissions_catalog,
+    admissions_source,
+    ml_scoring,
+    scoring_requirements,
+    universities,
+    university_costs,
+    university_projection,
+)
 from app.services.study_levels import catalog_level, legacy_level, same_level
+from app.services.university_coverage import build_coverage_by_program
 
 MIT = "mit-usa-cambridge"
 OXFORD = "university-of-oxford-uk-oxford"
@@ -16,6 +27,90 @@ def _university(university_id):
 
 
 class AdmissionsSourceTests(unittest.TestCase):
+    def test_reviewed_requirements_fit_handles_saved_and_unselected_context(self) -> None:
+        source = admissions_source.ReviewedSource(MIT)
+        unselected = source.requirements_fit()
+        self.assertFalse(unselected["selectedByUser"])
+        self.assertIsNone(unselected["overallChance"])
+        selected = source.requirements_fit({
+            "selectedAdmissionChoices": {MIT: {"applicationRouteId": "mit-transfer"}},
+        })
+        self.assertTrue(selected["selectedByUser"])
+        self.assertEqual("mit-transfer", selected["choices"][0]["routeId"])
+        self.assertEqual(source.revision, selected["catalogRevision"])
+
+    def test_legacy_requirements_fit_scores_the_published_minimum(self) -> None:
+        source = admissions_source.LegacySource({
+            "id": "legacy-fixture",
+            "admission_categories": [{
+                "id": "bachelor",
+                "requirement_profiles": [{"id": "minimums", "requirements": {"SAT": 1200}}],
+            }],
+        })
+        missing = source.requirements_fit()
+        fit = source.requirements_fit({"exams": [{"id": "SAT", "score": 1400}]})
+        self.assertEqual("missing_evidence", missing["reason"])
+        self.assertIsNone(missing["overallChance"])
+        self.assertEqual(100, fit["overallChance"])
+        self.assertNotIn("catalogRevision", fit)
+
+    def test_reviewed_public_fields_use_the_catalog(self) -> None:
+        source = admissions_source.ReviewedSource(MIT)
+        self.assertEqual(admissions_catalog.get_public_contract(MIT), source.public_contract())
+        title = "Computer Science and Engineering (Course 6-3)"
+        self.assertIn(title, source.study_option_titles())
+        row = {
+            "finance": {"total_cost_year_usd": 1},
+            "academics": {"majors": ["Legacy major"]},
+            "fact_provenance": {"facts": {"acceptance_rate_percent": {}, "tuition_total_cost_year_usd": {}, "rank": {}}},
+        }
+        source.normalize_public_fields(row)
+        self.assertEqual(source.public_contract(), row["admissions_catalog"])
+        self.assertIn(title, row["academics"]["majors"])
+        self.assertEqual({"rank": {}}, row["fact_provenance"]["facts"])
+        self.assertNotIn("finance", row)
+        card = {"finance": {}, "aid_any": True, "admissions_catalog": row["admissions_catalog"]}
+        source.filter_card_finance(card)
+        self.assertEqual({"admissions_catalog": source.public_contract()}, card)
+        self.assertEqual({}, source.detail_coverage())
+
+    def test_legacy_public_fields_retain_reference_data_and_coverage(self) -> None:
+        row = {
+            "id": "legacy-fixture",
+            "academics": {"programs": [
+                {"id": "design", "name": " Design ", "study_levels": ["Bachelor"]},
+                {"name": " "},
+                None,
+            ]},
+        }
+        source = admissions_source.LegacySource(row)
+        self.assertIsNone(source.public_contract())
+        self.assertEqual(["Design"], source.study_option_titles())
+        source.normalize_public_fields(row)
+        self.assertEqual(admissions_catalog.get_public_contract(row["id"]), row["admissions_catalog"])
+        self.assertEqual(["Design"], row["academics"]["majors"])
+        card = {"finance": {}, "aid_any": False}
+        source.filter_card_finance(card)
+        self.assertEqual({"finance": {}, "aid_any": False}, card)
+        coverage = source.detail_coverage()
+        self.assertEqual({"coverage_by_program": build_coverage_by_program(row)}, coverage)
+        self.assertNotIn("coverage_by_level", coverage)
+        self.assertTrue(coverage["coverage_by_program"])
+
+    def test_consumers_do_not_import_the_reviewed_catalog(self) -> None:
+        for module in (ml_scoring, scoring_requirements, university_projection):
+            with self.subTest(module=module.__name__):
+                imports = ast.walk(ast.parse(inspect.getsource(module)))
+                imported_modules = set()
+                for node in imports:
+                    if isinstance(node, ast.ImportFrom):
+                        imported_modules.update((node.module or "").split("."))
+                    if isinstance(node, (ast.Import, ast.ImportFrom)):
+                        imported_modules.update(part for alias in node.names for part in alias.name.split("."))
+                self.assertNotIn("admissions_catalog", imported_modules)
+                if module is scoring_requirements:
+                    self.assertTrue({"admissions_assessment", "admissions_reading", "admissions_source"}.isdisjoint(imported_modules))
+
     def test_reviewed_university_reads_the_catalog(self):
         source = admissions_source.for_university(_university(MIT))
         self.assertTrue(source.reviewed)

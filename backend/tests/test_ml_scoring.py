@@ -122,7 +122,7 @@ class MlRecommenderTests(unittest.TestCase):
         self.recommender._data_mtime = self.data_path.stat().st_mtime
         self.recommender._embeddings_mtime = -1.0
         self.recommender._catalog_revision = "previous"
-        with patch.object(ml_scoring.admissions_catalog, "get_revision", return_value="current"), patch.object(
+        with patch.object(ml_scoring.admissions_source, "catalog_revision", return_value="current"), patch.object(
             self.recommender, "_load_and_fit"
         ) as reload_corpus:
             self.recommender._ensure_fresh()

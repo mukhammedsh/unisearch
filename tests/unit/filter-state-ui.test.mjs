@@ -10,6 +10,7 @@ import {
   TRADEOFF_CONFIGS,
 } from "../../frontend/javascript/pages/universities/filter-state-ui.js";
 import { createFilterControls, snapTradeoffPointerValue } from "../../frontend/javascript/pages/universities/filter-controls.js";
+import { createCatalogQuery } from "../../frontend/javascript/pages/universities/catalog-query.js";
 
 describe("filter-state-ui pure helpers", () => {
   test("countActiveTradeoffs counts only sliders moved away from neutral 50", () => {
@@ -188,9 +189,17 @@ describe("createFilterControls coordinator lifecycle", () => {
       maxCostLabel: { textContent: "" },
     };
 
+    const catalogQuery = createCatalogQuery({
+      state,
+      save: () => {},
+      onClearScroll: () => { clearedScroll += 1; },
+      onFetch: () => { fetched += 1; },
+    });
+
     const controls = createFilterControls({
       el,
       state,
+      catalogQuery,
       defaultSortMode: "name_asc",
       getCurrentCurrency: () => currency,
       setCurrentCurrency: (next) => { currency = next; },
@@ -198,9 +207,6 @@ describe("createFilterControls coordinator lifecycle", () => {
       setCurrentLimits: (next) => { limits = next; },
       syncSearchClearButton: () => {},
       syncSavedFilterButtons: () => {},
-      clearSavedScrollPosition: () => { clearedScroll += 1; },
-      refetch: () => {},
-      fetchAndRender: () => { fetched += 1; },
       onFilterSummaryChange: () => { summaryUpdates += 1; },
     });
 
@@ -229,6 +235,7 @@ describe("createFilterControls coordinator lifecycle", () => {
       assert.equal(winListeners.filter((item) => item.type === "citiesLoaded").length, 0);
     } finally {
       controls.dispose();
+      catalogQuery.dispose();
       global.window.addEventListener = originalAdd;
       global.window.removeEventListener = originalRemove;
       global.getComputedStyle = originalGetComputedStyle;

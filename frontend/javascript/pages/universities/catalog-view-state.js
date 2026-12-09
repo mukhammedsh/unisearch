@@ -106,6 +106,7 @@ export function shouldOpenFirstVisitTour({
  * @param {{
  *   el: Record<string, any>,
  *   state: Record<string, any>,
+ *   catalogQuery: ReturnType<import("./catalog-query.js").createCatalogQuery>,
  *   getCurrentCurrency: () => string,
  *   getCurrentLimits: () => { min: number, max: number, step: number },
  *   getFocusUniId: () => string,
@@ -115,13 +116,14 @@ export function shouldOpenFirstVisitTour({
  *   getLayoutSync: () => any,
  *   getUnifitBanner: () => any,
  *   switchView: (mode: string, save?: boolean, options?: Record<string, any>) => Promise<void>,
- *   refetch: () => void,
  *   fetchAndRender: (options?: Record<string, any>) => Promise<void>,
+ *   logTranslationDebug?: ((label: string, payload?: Record<string, unknown>) => void) | null,
  * }} options
  */
 export function createCatalogViewState({
     el,
     state,
+    catalogQuery,
     getCurrentCurrency,
     getCurrentLimits,
     getFocusUniId,
@@ -131,8 +133,8 @@ export function createCatalogViewState({
     getLayoutSync,
     getUnifitBanner,
     switchView,
-    refetch,
     fetchAndRender,
+    logTranslationDebug = null,
 }) {
     let viewModesReady = false;
     let hasRestoredInitialScroll = false;
@@ -184,29 +186,27 @@ export function createCatalogViewState({
         el.qInput.setAttribute("data-i18n-aria-label", placeholderKey);
     };
 
-    const buildParams = (forApi = false) => buildCatalogParams(state, {
-        forApi,
+    const queryOptions = () => ({
         minSlider: el.minSlider,
         maxSlider: el.maxSlider,
         currentCurrency: getCurrentCurrency(),
         currentLimits: getCurrentLimits(),
+    });
+
+    const buildParams = (forApi = false) => buildCatalogParams(state, {
+        ...queryOptions(),
+        forApi,
         focusUniId: getFocusUniId(),
     });
 
     const sectionUrlParams = () => buildSectionUrlParams(state, {
-        minSlider: el.minSlider,
-        maxSlider: el.maxSlider,
-        currentCurrency: getCurrentCurrency(),
-        currentLimits: getCurrentLimits(),
+        ...queryOptions(),
         focusUniId: getFocusUniId(),
     });
 
-    const buildAiSortPayload = (logTranslationDebug) => buildCatalogAiSortPayload(state, {
-        minSlider: el.minSlider,
-        maxSlider: el.maxSlider,
-        currentCurrency: getCurrentCurrency(),
-        currentLimits: getCurrentLimits(),
-        logTranslationDebug,
+    const buildAiSortPayload = (debugLogger = logTranslationDebug) => buildCatalogAiSortPayload(state, {
+        ...queryOptions(),
+        logTranslationDebug: debugLogger,
     });
 
     const setSectionUrl = (replace = true) => {
@@ -359,6 +359,7 @@ export function createCatalogViewState({
         listenersController = new AbortController();
         const { signal } = listenersController;
         const opts = { signal };
+        const commit = catalogQuery.commitFilterChange;
         const onPreferencesSortChange = bindUnifitPreferencesTip(el.unifitPreferences, signal);
 
         el.qInput?.addEventListener("input", () => {
@@ -371,7 +372,7 @@ export function createCatalogViewState({
             state.sort = next.sort;
             if (next.syncRelevance) getFilterControls().syncRelevanceSortOption();
             if (state.activeTab !== "catalog" && !getCompareController().isCompareSelectionMode()) return;
-            refetch();
+            commit();
         }, opts);
 
         el.qInput?.addEventListener("blur", () => {
@@ -392,7 +393,7 @@ export function createCatalogViewState({
             if (state.sort === "relevance") state.sort = "name_asc";
             getFilterControls().syncRelevanceSortOption();
             if (state.activeTab !== "catalog" && !getCompareController().isCompareSelectionMode()) return;
-            refetch();
+            commit();
         }, opts);
 
         bindSavedViewSwitch(el.savedFilterButtons, state, opts);
@@ -405,7 +406,7 @@ export function createCatalogViewState({
             filterControls.updateSliderVisibility();
             filterControls.updateMobileFilterUi();
             onPreferencesSortChange(nextSort === "uni_ai");
-            refetch();
+            commit();
         }, opts);
 
         el.state?.addEventListener("click", handleStateActionClick, opts);

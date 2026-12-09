@@ -34,20 +34,28 @@ class UniFitBudgetPolicyTests(unittest.TestCase):
             "exams": [{"id": "SAT", "score": 1300}],
         }
 
-    def test_known_over_budget_cost_lowers_rank_without_hiding_option(self):
+    def test_earlier_record_price_never_decides_budget_fit(self):
+        # Reviewed price quotes decide budget fit (test_admissions_scoring_integration); an earlier record's are
+        # reference only, so a known reference price neither lowers the rank nor counts as within budget.
         expensive = university("expensive", 30000, requirements={"SAT": 1200}, rank=1)
         affordable = university("affordable", 15000, requirements={"SAT": 1200}, rank=100)
 
-        low_budget = sort_universities_ai([expensive, affordable], {**self.profile, "budget": 20000})
-        self.assertEqual(["affordable", "expensive"], [row["id"] for row in low_budget])
-        self.assertEqual("over_budget", low_budget[1]["matchData"]["budgetStatus"])
-        self.assertGreater(low_budget[1]["matchData"]["finalScore"], low_budget[0]["matchData"]["finalScore"])
+        for budget in (20000, 40000):
+            with self.subTest(budget=budget):
+                results = sort_universities_ai([affordable, expensive], {**self.profile, "budget": budget})
+                self.assertEqual(["expensive", "affordable"], [row["id"] for row in results])
+                for row in results:
+                    match = row["matchData"]
+                    self.assertEqual("unknown_cost", match["budgetStatus"])
+                    self.assertIsNone(match["affordabilityGap"])
+                    self.assertIsNone(match["finalPriceUSD"])
+                    self.assertEqual("unavailable", match["costMode"])
+                    self.assertNotIn("costRange", match)
 
-        high_budget = sort_universities_ai([expensive, affordable], {**self.profile, "budget": 40000})
-        self.assertEqual(["expensive", "affordable"], [row["id"] for row in high_budget])
-        self.assertTrue(all(row["matchData"]["budgetStatus"] == "within_budget" for row in high_budget))
+        unset = sort_universities_ai([expensive], self.profile)[0]["matchData"]
+        self.assertEqual("not_set", unset["budgetStatus"])
 
-    def test_possible_grant_does_not_reduce_cost_and_unknown_is_not_zero(self):
+    def test_possible_grant_is_not_claimed_and_unknown_cost_is_not_zero(self):
         grant = university(
             "grant",
             30000,
@@ -60,10 +68,10 @@ class UniFitBudgetPolicyTests(unittest.TestCase):
         results = sort_universities_ai([grant, unknown], {**self.profile, "budget": 20000})
         by_id = {row["id"]: row["matchData"] for row in results}
 
-        self.assertEqual(30000, by_id["grant"]["finalPriceUSD"])
-        self.assertEqual("over_budget", by_id["grant"]["budgetStatus"])
         self.assertIsNone(by_id["grant"]["grantPotential"])
+        self.assertIsNone(by_id["grant"]["finalPriceUSD"])
         self.assertIsNone(by_id["unknown"]["finalPriceUSD"])
+        self.assertIsNone(by_id["unknown"]["costYearUSD"])
         self.assertEqual("unknown_cost", by_id["unknown"]["budgetStatus"])
         self.assertIsNone(by_id["unknown"]["affordabilityGap"])
 

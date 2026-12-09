@@ -1,3 +1,5 @@
+import { APP_EVENTS } from "../../utils/app-events.js";
+
 const ISSUE_FORM = "https://github.com/mukhammedsh/unisearch/issues/new?template=data-inaccuracy.yml";
 const PUBLIC_SITE = "https://unisearch.web.app";
 const TABS = new Set(["tab-general", "tab-programs", "tab-admission", "tab-deadlines", "tab-finance"]);
@@ -54,7 +56,7 @@ export function mountDataReport(university) {
   for (const event of ["focus", "pointerdown", "contextmenu", "click"]) {
     anchor.addEventListener(event, update, { signal: listeners.signal });
   }
-  for (const event of ["popstate", "unisearch:admission-context"]) {
+  for (const event of ["popstate", APP_EVENTS.admissionContextChanged]) {
     window.addEventListener(event, update, { signal: listeners.signal });
   }
   update();

@@ -76,8 +76,11 @@ describe('currency.js', () => {
     assert.strictEqual(getPreferredCurrency(), 'KZT');
 
     const currencyEvents = dispatchedEvents.filter((e) => e.type === 'currencyChanged');
-    assert.ok(currencyEvents.length >= 1);
-    assert.strictEqual(currencyEvents[currencyEvents.length - 1].detail.preferredCurrency, 'KZT');
+    assert.strictEqual(currencyEvents.length, 1);
+    assert.deepStrictEqual(currencyEvents[0].detail, {
+      key: 'preferred_currency', value: 'KZT', currency: 'KZT', preferredCurrency: 'KZT',
+      mode: 'preferred', displayMode: 'preferred',
+    });
   });
 
   test('getCurrencyDisplayMode returns preferred default and setCurrencyDisplayMode updates', () => {
@@ -88,8 +91,11 @@ describe('currency.js', () => {
     assert.strictEqual(getCurrencyDisplayMode(), 'both');
 
     const currencyEvents = dispatchedEvents.filter((e) => e.type === 'currencyChanged');
-    assert.ok(currencyEvents.length >= 1);
-    assert.strictEqual(currencyEvents[currencyEvents.length - 1].detail.displayMode, 'both');
+    assert.strictEqual(currencyEvents.length, 1);
+    assert.deepStrictEqual(currencyEvents[0].detail, {
+      key: 'currency_display_mode', value: 'both', currency: 'USD', preferredCurrency: 'USD',
+      mode: 'both', displayMode: 'both',
+    });
 
     // Invalid mode defaults to preferred
     assert.strictEqual(setCurrencyDisplayMode('invalid_mode'), 'preferred');

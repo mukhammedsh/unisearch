@@ -3,6 +3,7 @@
 // Reviewed universities follow the active admission context (from URL, saved choice, or the Admission tab) and fall back
 // to the institution-wide first-year route when nothing is chosen; other universities use the detail payload already loaded.
 import { loadProfileForApi } from "../../utils.js";
+import { APP_EVENTS, createRouteScope } from "../../utils/app-events.js";
 import { formatSavedBudget } from "../../utils/persistence.js";
 import { updateInPageHistoryState } from "../../utils/runtime.js";
 import { escapeHtml, escapeHtmlAttr } from "../../utils/format.js";
@@ -15,8 +16,8 @@ import { trFactSource, trTrackDescription } from "../shared/data-labels.js";
 import { originalPriceDisclosure } from "../shared/finance.js";
 import { formatUiNumber, toFiniteNumber } from "../shared/ui-format.js";
 import { safeUrl } from "../shared/urls.js";
-import { admissionContextFromPage, firstYearSharedRoute } from "./admissions-context.js";
-import { readAdmissionContext } from "./admissions-context-reader.js";
+import { admissionContextFromPage } from "./admissions-context.js";
+import { createSurfaceRouteReader, hasSelection } from "./surface-route-reader.js";
 import { checklistItems } from "./admissions-checklist.js";
 import { admissionsCycleLabel, admissionsProgramLabel, admissionsRouteName } from "./admissions-labels.js";
 import { costFact, deadlineFact, fundingPolicyStatement, MARK_ICONS } from "./admissions-key-facts.js";
@@ -36,9 +37,6 @@ const isString = value => typeof value === "string" && value.trim() !== "";
 const examName = id => getExamDisplayName(id, { locale: getCurrentLanguage() });
 // Published outcome figures are in dollars and follow the reader's currency setting.
 const usd = amount => formatPrice(amount, "USD");
-
-// The Overview and the Admission tabs read the same default path.
-export { firstYearSharedRoute };
 
 const percentText = value => formatUiNumber(Math.round(value * 10) / 10, { maximumFractionDigits: 1 });
 
@@ -391,27 +389,12 @@ function openProgramsAtLevel(level) {
 // Returns { dispose }; every request is cancelled and every listener removed on dispose.
 export function mountOverviewSummary({ container, university, universityId, reviewed, legacy = {} }) {
   if (!container) return { dispose() {} };
-  const hasSelection = ctx => Boolean(ctx?.study_option_id || ctx?.application_route_id);
-  // The context of the page: the URL and the saved choice, as the Admission tab reads it. Reading the same context
-  // through the shared reader lets both answers come from one request.
-  const pageContext = () => (reviewed && typeof window !== "undefined"
-    ? admissionContextFromPage(new URL(window.location.href), loadProfileForApi(), universityId)
-    : null);
-  let version = 0;
-  let controller = null;
-  let disposed = false;
-  let activeContext = pageContext();
-  let activeResolved = null;
-  // The shared first-year route the server read because nothing was chosen; clicking a card opens that route.
-  let defaultRoute = null;
+  const scope = createRouteScope();
   const hasContent = () => Boolean(container.querySelector(".overview-summary__grid"));
+  const show = html => { if (!scope.isDisposed()) container.innerHTML = html; };
 
-  const show = html => { if (!disposed) container.innerHTML = html; };
-  const renderReviewed = (resolved) => {
+  const renderReviewed = (resolved, defaultRoute) => {
     const apiProfile = loadProfileForApi();
-    defaultRoute = resolved?.reading_scope === "institution_route" && resolved.auto_filled?.application_route_id
-      ? resolved.selected_route
-      : null;
     const cards = reviewedCards({
       resolved,
       university,
@@ -423,83 +406,59 @@ export function mountOverviewSummary({ container, university, universityId, revi
     const intro = summaryIntro(resolved, defaultRoute, resolved?.context?.study_level || "");
     show(renderSummary(cards, intro));
   };
-  const onClick = event => {
-    const tab = event.target.closest?.("[data-open-tab]")?.dataset.openTab;
-    const level = event.target.closest?.("[data-open-level]")?.dataset.openLevel;
-    if (level) openProgramsAtLevel(level);
-    else if (tab) openTab(tab, hasSelection(activeContext) ? "" : (defaultRoute?.id || ""));
-    else if (event.target.closest?.("[data-summary-retry]")) void loadReviewed();
-  };
-  container.addEventListener("click", onClick);
 
   function renderLegacy() {
     const minPrice = typeof legacy.getMinPrice === "function" ? legacy.getMinPrice() : legacy.minPrice;
     show(renderSummary(legacyCards({ university, minPrice, acceptanceRate: legacy.acceptanceRate, acceptanceMeta: legacy.acceptanceMeta }), label("intro_legacy")));
   }
 
-  async function loadReviewed() {
-    const current = ++version;
-    controller?.abort();
-    if (activeResolved?.selected_route) {
-      renderReviewed(activeResolved);
-      return;
-    }
-    const request = controller = new AbortController();
-    // A refresh keeps the answers already on screen; only the first load shows the loading state.
-    if (!hasContent()) show(renderLoading());
-    try {
-      let { resolved, autoFilled } = await readAdmissionContext(universityId, activeContext, { signal: request.signal });
-      if (current !== version) return;
-      if (!resolved?.selected_route && hasSelection(activeContext)) {
-        // A program that still needs a route is summarized by the shared first-year route, when the university has one.
-        const unchosen = { ...activeContext, study_option_id: "", application_route_id: "", study_level: "", intended_entry_cycle: "" };
-        ({ resolved, autoFilled } = await readAdmissionContext(universityId, unchosen, { signal: request.signal }));
-        if (current !== version) return;
+  const reader = reviewed ? createSurfaceRouteReader({
+    institutionId: universityId,
+    // The context of the page: the URL and the saved choice, as the Admission tab reads it. Reading the same context
+    // through the shared reader lets both answers come from one request.
+    readContext: () => (typeof window !== "undefined"
+      ? admissionContextFromPage(new URL(window.location.href), loadProfileForApi(), universityId)
+      : {}),
+    fallbackToDefaultSharedRoute: true,
+    followAdmissionContextBroadcast: true,
+    refreshOnProfileUpdated: true,
+    onChange(state) {
+      if (state.status === "loading") {
+        // A refresh keeps the answers already on screen; only the first load shows the loading state.
+        if (!hasContent()) show(renderLoading());
+        return;
       }
-      if (!resolved?.selected_route && autoFilled.application_route_id) throw new Error("Overview summary route is not readable");
-      renderReviewed(resolved?.selected_route ? resolved : null);
-    } catch (error) {
-      if (request.signal.aborted || current !== version) return;
-      console.error(error);
-      show(renderError());
-    }
-  }
+      if (state.status === "error") {
+        show(renderError());
+        return;
+      }
+      renderReviewed(state.resolved, state.defaultRoute);
+    },
+  }) : null;
+  if (reader) scope.addCleanup(() => reader.dispose());
 
-  const onProfileUpdated = () => {
-    if (!reviewed) {
-      renderLegacy();
-      return;
+  scope.on(container, "click", event => {
+    const tab = event.target.closest?.("[data-open-tab]")?.dataset.openTab;
+    const level = event.target.closest?.("[data-open-level]")?.dataset.openLevel;
+    if (level) openProgramsAtLevel(level);
+    else if (tab) {
+      const state = reader?.getState();
+      openTab(tab, hasSelection(state?.context) ? "" : (state?.defaultRoute?.id || ""));
+    } else if (event.target.closest?.("[data-summary-retry]")) {
+      void reader?.load();
     }
-    activeContext = pageContext();
-    activeResolved = null;
-    void loadReviewed();
-  };
-  window.addEventListener("profileUpdated", onProfileUpdated);
-  // The Admission tab announces every context it reads; its readable answer is shown as is.
-  const onAdmissionContext = event => {
-    if (!reviewed || event.detail?.institutionId !== universityId) return;
-    if (event.detail.failed) {
-      version += 1;
-      controller?.abort();
-      activeResolved = null;
-      show(renderError());
-      return;
-    }
-    activeContext = { ...event.detail.context };
-    activeResolved = event.detail.resolved?.selected_route ? event.detail.resolved : null;
-    void loadReviewed();
-  };
-  window.addEventListener("unisearch:admission-context", onAdmissionContext);
-  if (reviewed) void loadReviewed(); else renderLegacy();
+  });
+
+  if (reader) {
+    void reader.load();
+  } else {
+    scope.on(typeof window !== "undefined" ? window : null, APP_EVENTS.profileUpdated, renderLegacy);
+    renderLegacy();
+  }
 
   return {
     dispose() {
-      disposed = true;
-      version += 1;
-      controller?.abort();
-      container.removeEventListener("click", onClick);
-      window.removeEventListener("profileUpdated", onProfileUpdated);
-      window.removeEventListener("unisearch:admission-context", onAdmissionContext);
+      scope.dispose();
     },
   };
 }

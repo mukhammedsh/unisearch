@@ -5,6 +5,7 @@ import re
 from typing import Any
 
 from app.core.utils import to_float as _num_or_none
+from app.services import price_quote
 from app.services.finance_modes import (
     extract_tuition_cost as _extract_tuition_cost,
 )
@@ -119,28 +120,6 @@ def _effective_university_cost(
     return total if total is not None and math.isfinite(total) and total >= 0 else None
 
 
-def _effective_university_cost_usd(
-    u: dict[str, Any],
-    format_preference: Any = "any",
-) -> float | None:
-    mode = _normalize_study_mode(format_preference)
-    raw_cost = _effective_university_cost(u, format_preference=mode)
-    if raw_cost is None:
-        return None
-    if raw_cost <= 0:
-        return raw_cost
-    finance = _as_dict(u.get("finance"))
-    currency_code = str(finance.get("currency") or "USD").strip().upper()
-    if not currency_code or currency_code == "USD":
-        return raw_cost
-    try:
-        from app.services.currency import convert
-
-        return max(0.0, float(convert(raw_cost, currency_code, "USD")))
-    except ValueError:
-        return None
-
-
 def _university_cost_range(u: dict[str, Any]) -> dict[str, Any] | None:
     finance = _as_dict(u.get("finance"))
     minimum = _to_float(finance.get("total_cost_year_min"))
@@ -149,17 +128,8 @@ def _university_cost_range(u: dict[str, Any]) -> dict[str, Any] | None:
         return None
 
     currency = str(finance.get("currency") or "").strip().upper() or None
-    minimum_usd = maximum_usd = None
-    if currency == "USD":
-        minimum_usd, maximum_usd = minimum, maximum
-    elif currency:
-        try:
-            from app.services.currency import convert
-
-            minimum_usd = max(0.0, float(convert(minimum, currency, "USD")))
-            maximum_usd = max(0.0, float(convert(maximum, currency, "USD")))
-        except ValueError:
-            minimum_usd = maximum_usd = None
+    usd = price_quote.usd_range({"min": minimum, "max": maximum, "currency": currency})
+    minimum_usd, maximum_usd = usd if usd else (None, None)
 
     return {
         "min": minimum,
@@ -343,45 +313,6 @@ def legacy_costs(
                 return {"annual_total": None, "tuition": tuition, "reference": True}
             return {"annual_total": None, "tuition": None, "reference": True}
     return published
-
-
-def catalog_quote_range_usd(
-    quote: object,
-    *,
-    published_only: bool = False,
-) -> tuple[float, float] | None:
-    if not isinstance(quote, dict):
-        return None
-    if quote.get("annual_comparable") is False:
-        return None
-    low: float | None
-    high: float | None
-    if published_only and "published_intervals" in quote:
-        intervals = quote["published_intervals"]
-        if not intervals:
-            return None
-        bounds = [(_to_float(interval.get("min")), _to_float(interval.get("max"))) for interval in intervals]
-        if any(low is None or high is None for low, high in bounds):
-            return None
-        low = min(bound[0] for bound in bounds if bound[0] is not None)
-        high = max(bound[1] for bound in bounds if bound[1] is not None)
-    elif published_only and quote.get("calculation") == "tuition_plus_living_range":
-        return None
-    else:
-        low, high = _to_float(quote.get("min")), _to_float(quote.get("max"))
-    if low is None or high is None or not math.isfinite(low) or not math.isfinite(high) or low < 0 or high < low:
-        return None
-    currency = quote.get("currency")
-    if currency == "USD":
-        return low, high
-    if not currency:
-        return None
-    try:
-        from app.services.currency import convert
-
-        return float(convert(low, currency, "USD")), float(convert(high, currency, "USD"))
-    except ValueError:
-        return None
 
 
 def _get_university_acceptance_rate(u: dict[str, Any]) -> float | None:

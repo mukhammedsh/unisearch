@@ -14,8 +14,9 @@ import { setupSlidingIndicator } from "../../utils/selects.js";
 import { formatUiNumber } from "../shared/ui-format.js";
 import { compareLocationText, compareUniversityName, fetchCompareStudyOptions } from "./compare-helpers.js";
 import { programProfileSuggestions } from "../university/admissions-controller.js";
+import { readAdmissionContext } from "../university/admissions-context-reader.js";
 import { admissionsProgramLabel } from "../university/admissions-render.js";
-import { catalogLabel, columnScope, hasSelection, isMismatched, label, readColumnContext, routeLabel } from "./compare-reviewed-column.js";
+import { catalogLabel, columnScope, hasSelection, isMismatched, label, routeLabel } from "./compare-reviewed-column.js";
 import { hasReviewedAdmissions } from "../../utils/admissions-membership.js";
 
 const PICKER_LEVELS = ["preparation", "undergraduate", "masters", "doctoral", "professional", "residency", "non_degree"];
@@ -331,7 +332,7 @@ export function openPicker({ column, trigger, onApply }) {
     };
     try {
       // The server fills in the only way to apply to the program; several ways stay the reader's choice.
-      const resolved = await readColumnContext(column.id, context);
+      const { resolved } = await readAdmissionContext(column.id, context);
       if (!dialog.open) return;
       if (!resolved.selected_route && resolved.available_routes?.length > 1 && !isMismatched(resolved)) {
         picker.pending = resolved;
@@ -357,7 +358,7 @@ export function openPicker({ column, trigger, onApply }) {
     picker.step = "applying";
     render();
     try {
-      const resolved = await readColumnContext(column.id, context);
+      const { resolved } = await readAdmissionContext(column.id, context);
       if (!dialog.open) return;
       onApply(context, resolved);
       void closeDialog(dialog);

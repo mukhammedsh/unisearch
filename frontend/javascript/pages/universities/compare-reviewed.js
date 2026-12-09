@@ -8,6 +8,7 @@
 // Layout follows the familiar product-comparison pattern: identity heads, topic sections, a label per row and one
 // value per university, with a compact sticky strip of names while the heads are out of view.
 import { API_BASE, bindImageFallbacks, loadProfile, loadProfileForApi, markMotionEnter, saveSelectedAdmissionChoice } from "../../utils.js";
+import { createRouteScope } from "../../utils/app-events.js";
 import { formatSavedBudget } from "../../utils/persistence.js";
 import { escapeHtml, escapeHtmlAttr } from "../../utils/format.js";
 import { t, tFormat } from "../../i18n.js";
@@ -19,7 +20,8 @@ import { trFactSource } from "../shared/data-labels.js";
 import { formatUiNumber, toFiniteNumber } from "../shared/ui-format.js";
 import { safeUrl } from "../shared/urls.js";
 import { compareCampusHtml, compareLocationText, compareRankText, compareUniversityName, fetchCompareStudyOptions, universityLinkAttrs } from "./compare-helpers.js";
-import { admissionContextFromPage, admissionContextUrl } from "../university/admissions-context.js";
+import { admissionContextFromPage, admissionContextUrl, firstYearSharedRoute } from "../university/admissions-context.js";
+import { createSurfaceRouteReader } from "../university/surface-route-reader.js";
 import { admissionsCycleLabel, admissionsProgramLabel, studyOptionEssentials } from "../university/admissions-render.js";
 import { costFact, deadlineFact, fundingFact, MARK_ICONS } from "../university/admissions-key-facts.js";
 import { billingPeriodLabel } from "../university/admissions-presentation.js";
@@ -27,7 +29,7 @@ import {
   loadAdmissionsTranslationsForUniversities,
   loadAdmissionsTranslationsForUniversity,
 } from "../../university-translations.js";
-import { costCard, deadlineCard, firstYearSharedRoute, peopleItems } from "../university/overview-summary.js";
+import { costCard, deadlineCard, peopleItems } from "../university/overview-summary.js";
 import { checklistItems } from "../university/admissions-checklist.js";
 import { comparisonPdfButton, pdfDeadlineItems, printComparisonPdf } from "./compare-pdf.js";
 import {
@@ -42,7 +44,6 @@ import {
   hasSelection,
   isMismatched,
   label,
-  readColumnContext,
   readsFacts,
   routeLabel,
 } from "./compare-reviewed-column.js";
@@ -431,59 +432,84 @@ function loadingHtml() {
 
 // Mounts the comparison for two reviewed universities. Returns controls the page uses on profile and language changes.
 export function mountReviewedComparison(container, universities, photos) {
-  let disposed = false;
+  const scope = createRouteScope();
   let saving = false;
   let observer = null;
   let picker = null;
   const pageUrl = new URL(window.location.href);
+  const defaultColumnContext = (id, profile = loadProfileForApi()) => admissionContextFromPage(
+    new URL(window.location.pathname, window.location.origin),
+    profile,
+    id,
+  );
   const columns = universities.map((university, index) => {
     const id = String(university.id);
     const sharedContext = readReviewedCompareSlotParams(pageUrl, index);
-    return {
+    const column = {
       university,
       id,
-      context: sharedContext || admissionContextFromPage(new URL(window.location.pathname, window.location.origin), loadProfileForApi(), id),
+      context: sharedContext || defaultColumnContext(id),
       fromSharedUrl: Boolean(sharedContext),
       sharedRoute: null,
       routesLoaded: false,
+      routesAbort: null,
       resolved: null,
       status: "loading",
-      request: null,
+      reader: null,
     };
+    column.reader = createSurfaceRouteReader({
+      institutionId: id,
+      readContext: () => (column.fromSharedUrl ? column.context : defaultColumnContext(column.id)),
+      fallbackToDefaultSharedRoute: false,
+      onError: (error) => console.error("Failed to load a reviewed comparison column:", error),
+      onChange: (state) => {
+        column.context = state.context;
+        column.resolved = state.resolved;
+        column.status = state.status;
+      },
+    });
+    scope.addCleanup(() => {
+      column.routesAbort?.abort();
+      column.reader.dispose();
+    });
+    return column;
   });
   syncReviewedCompareUrl(columns);
 
-  async function loadColumn(column) {
-    column.request?.abort();
-    const request = column.request = new AbortController();
-    column.status = "loading";
+  async function loadColumnRoutes(column) {
+    if (column.routesLoaded) return;
+    column.routesAbort?.abort();
+    const request = column.routesAbort = new AbortController();
+    const institutionId = column.id;
     try {
-      const translationsPromise = loadAdmissionsTranslationsForUniversity(column.id).catch(() => null);
       // The shared first-year route is offered in the program picker; the server reads it on its own when nothing is chosen.
-      const routesPromise = column.routesLoaded
-        ? Promise.resolve(null)
-        : fetchCompareStudyOptions(column.id, { page: 1 }, { apiBase: API_BASE, signal: request.signal });
-      const [resolved, data] = await Promise.all([
-        readColumnContext(column.id, column.context, request.signal),
-        routesPromise,
-        translationsPromise,
-      ]);
-      if (data) {
-        column.sharedRoute = firstYearSharedRoute(data.shared_routes);
-        column.routesLoaded = true;
-      }
-      if (request !== column.request || disposed) return;
-      column.resolved = resolved;
-      column.status = "ready";
+      const data = await fetchCompareStudyOptions(institutionId, { page: 1 }, { apiBase: API_BASE, signal: request.signal });
+      if (request !== column.routesAbort || scope.isDisposed() || column.id !== institutionId) return;
+      column.sharedRoute = firstYearSharedRoute(data.shared_routes);
+      column.routesLoaded = true;
     } catch (error) {
-      if (request.signal.aborted || request !== column.request || disposed) return;
-      console.error("Failed to load a reviewed comparison column:", error);
-      column.status = "error";
+      if (request.signal.aborted || request !== column.routesAbort || scope.isDisposed()) return;
+      console.warn("Failed to load comparison shared routes:", error);
+    } finally {
+      if (column.routesAbort === request) column.routesAbort = null;
     }
   }
 
+  async function loadColumn(column, nextContext, { swapInstitution = false } = {}) {
+    const readingPromise = swapInstitution
+      ? column.reader.setInstitution(column.id, nextContext)
+      : nextContext !== undefined
+        ? column.reader.setContext(nextContext)
+        : column.reader.load();
+    await Promise.all([
+      readingPromise,
+      loadColumnRoutes(column),
+      loadAdmissionsTranslationsForUniversity(column.id).catch(() => null),
+    ]);
+  }
+
   function render() {
-    if (disposed || !container.isConnected) return;
+    if (scope.isDisposed() || !container.isConnected) return;
     const profile = loadProfileForApi();
     container.innerHTML = renderReviewedComparisonPage(columns, {
       photos,
@@ -507,8 +533,8 @@ export function mountReviewedComparison(container, universities, photos) {
     observer.observe(heads);
   }
 
-  async function reloadColumn(column) {
-    const pending = loadColumn(column);
+  async function reloadColumn(column, nextContext, options) {
+    const pending = loadColumn(column, nextContext, options);
     render();
     await pending;
     render();
@@ -536,18 +562,16 @@ export function mountReviewedComparison(container, universities, photos) {
   function applyChoice(column, context, resolved) {
     column.fromSharedUrl = false;
     persistChoice(column, context, resolved);
-    column.request?.abort();
     if (context) {
-      column.context = context;
-      column.resolved = resolved;
-      column.status = "ready";
+      void column.reader.setContext(context, resolved);
       syncReviewedCompareUrl(columns);
       render();
       return;
     }
-    column.context = { ...column.context, study_option_id: "", application_route_id: "", study_level: "" };
+    const cleared = { ...column.context, study_option_id: "", application_route_id: "", study_level: "" };
+    column.context = cleared;
     syncReviewedCompareUrl(columns);
-    void reloadColumn(column);
+    void reloadColumn(column, cleared);
   }
 
   const onClick = (event) => {
@@ -575,19 +599,19 @@ export function mountReviewedComparison(container, universities, photos) {
         onChoose: async (picked) => {
           try {
             const detail = await fetchUniversityDetailCached(picked.id);
-            if (disposed || !detail) return;
-            column.request?.abort();
+            if (scope.isDisposed() || !detail) return;
+            column.routesAbort?.abort();
             column.university = detail;
             column.id = String(detail.id);
             column.fromSharedUrl = false;
-            column.context = admissionContextFromPage(new URL(window.location.pathname, window.location.origin), loadProfileForApi(), column.id);
             column.sharedRoute = null;
             column.routesLoaded = false;
-            column.resolved = null;
+            const nextContext = defaultColumnContext(column.id);
+            column.context = nextContext;
             const nextIds = columns.map((c) => c.id);
             writeIdListStorage(COMPARE_UNIVERSITIES_KEY, nextIds);
             syncReviewedCompareUrl(columns);
-            void reloadColumn(column);
+            void reloadColumn(column, nextContext, { swapInstitution: true });
           } catch (error) {
             console.error("Failed to swap reviewed comparison university:", error);
             column.status = "error";
@@ -609,9 +633,11 @@ export function mountReviewedComparison(container, universities, photos) {
       if (!column || column.status === "loading" || (column.context.fee_status_context || "unknown") === fee.dataset.compareFee) return;
       const { uniId, compareFee } = fee.dataset;
       const hadFocus = document.activeElement === fee;
-      column.context = { ...column.context, fee_status_context: compareFee };
+      const nextContext = { ...column.context, fee_status_context: compareFee };
+      column.context = nextContext;
       syncReviewedCompareUrl(columns);
-      void reloadColumn(column).then(() => {
+      void reloadColumn(column, nextContext).then(() => {
+        if (scope.isDisposed() || column.id !== uniId) return;
         // Loading removes the pressed button; return focus to it unless the reader has moved on.
         if (hadFocus && document.activeElement === document.body) {
           container.querySelector(`[data-uni-id="${CSS.escape(uniId)}"][data-compare-fee="${CSS.escape(compareFee)}"]`)?.focus({ preventScroll: true });
@@ -632,10 +658,14 @@ export function mountReviewedComparison(container, universities, photos) {
       navigateToAppRoute(routeCompareSelection());
     }
   };
-  container.addEventListener("click", onClick);
+  scope.on(container, "click", onClick);
+  scope.addCleanup(() => {
+    observer?.disconnect();
+    picker?.close?.();
+  });
 
   container.innerHTML = loadingHtml();
-  const ready = Promise.all(columns.map(loadColumn)).then(() => {
+  const ready = Promise.all(columns.map((column) => loadColumn(column))).then(() => {
     render();
     markMotionEnter(container, ".compare-reviewed__head, .compare-reviewed__section", { limit: 8, staggerMs: 24 });
   });
@@ -648,22 +678,18 @@ export function mountReviewedComparison(container, universities, photos) {
     },
     // Saved choices, budget or exam results changed elsewhere: read them again unless this page made the change.
     onProfileUpdated() {
-      if (saving || disposed) return;
+      if (saving || scope.isDisposed()) return;
       const profile = loadProfileForApi();
       columns.forEach((column) => {
         if (!column.fromSharedUrl) {
-          column.context = admissionContextFromPage(new URL(window.location.pathname, window.location.origin), profile, column.id);
+          column.context = defaultColumnContext(column.id, profile);
         }
       });
       syncReviewedCompareUrl(columns);
-      void Promise.all(columns.map(loadColumn)).then(render);
+      void Promise.all(columns.map((column) => loadColumn(column, column.context))).then(render);
     },
     dispose() {
-      disposed = true;
-      observer?.disconnect();
-      picker?.close?.();
-      columns.forEach((column) => column.request?.abort());
-      container.removeEventListener("click", onClick);
+      scope.dispose();
     },
   };
 }

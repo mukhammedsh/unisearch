@@ -1,3 +1,4 @@
+import { APP_EVENTS, createRouteScope } from "../../utils/app-events.js";
 import {
   escapeHtml,
   getFlagImg,
@@ -45,18 +46,8 @@ import { renderInlineIcon, toFiniteNumber } from "../shared/ui-format.js";
 import { safeUrl } from "../shared/urls.js";
 import { hasReviewedAdmissions } from "../../utils/admissions-membership.js";
 
-let detailProfileUpdatedHandler = null;
-let detailLanguageChangedHandler = null;
-let detailLanguageVisualPendingHandler = null;
-let detailLanguageFinishedHandler = null;
-let detailCurrencyChangedHandler = null;
-let detailOnlineReconnectHandler = null;
-let detailPopStateHandler = null;
-let detailAdmissionsCleanup = null;
-let detailOverviewSummaryCleanup = null;
-let detailGalleryCleanup = null;
-let detailTabsCleanup = null;
-let detailDataReportCleanup = null;
+/** @type {ReturnType<typeof createRouteScope> | null} */
+let detailScope = null;
 let detailPageVersion = 0;
 
 function clearDetailLanguageSkeletons() {
@@ -94,54 +85,6 @@ function showDetailLanguageSkeletons() {
       </div>
     `);
   });
-}
-
-function bindDetailLanguageLifecycle() {
-  detailLanguageVisualPendingHandler = showDetailLanguageSkeletons;
-  window.addEventListener("languageChangeVisualPending", detailLanguageVisualPendingHandler);
-  detailLanguageFinishedHandler = clearDetailLanguageSkeletons;
-  window.addEventListener("languageChangeFinished", detailLanguageFinishedHandler);
-}
-
-function cleanupDetailListeners() {
-  detailGalleryCleanup?.();
-  detailGalleryCleanup = null;
-  detailTabsCleanup?.();
-  detailTabsCleanup = null;
-  detailDataReportCleanup?.();
-  detailDataReportCleanup = null;
-  detailAdmissionsCleanup?.();
-  detailAdmissionsCleanup = null;
-  detailOverviewSummaryCleanup?.();
-  detailOverviewSummaryCleanup = null;
-  if (detailProfileUpdatedHandler) {
-    window.removeEventListener("profileUpdated", detailProfileUpdatedHandler);
-    detailProfileUpdatedHandler = null;
-  }
-  if (detailLanguageChangedHandler) {
-    window.removeEventListener("languageChanged", detailLanguageChangedHandler);
-    detailLanguageChangedHandler = null;
-  }
-  if (detailLanguageVisualPendingHandler) {
-    window.removeEventListener("languageChangeVisualPending", detailLanguageVisualPendingHandler);
-    detailLanguageVisualPendingHandler = null;
-  }
-  if (detailLanguageFinishedHandler) {
-    window.removeEventListener("languageChangeFinished", detailLanguageFinishedHandler);
-    detailLanguageFinishedHandler = null;
-  }
-  if (detailCurrencyChangedHandler) {
-    window.removeEventListener("currencyChanged", detailCurrencyChangedHandler);
-    detailCurrencyChangedHandler = null;
-  }
-  if (detailOnlineReconnectHandler) {
-    window.removeEventListener("app:online-reconnect", detailOnlineReconnectHandler);
-    detailOnlineReconnectHandler = null;
-  }
-  if (detailPopStateHandler) {
-    window.removeEventListener("popstate", detailPopStateHandler);
-    detailPopStateHandler = null;
-  }
 }
 
 function renderDetailLocation(university, translatedCity, translatedCountry) {
@@ -192,12 +135,12 @@ function bindDetailActions({ id, minPrice, university, universityId }) {
   mapParams.set("focus_uni", String(university.id || id));
   const mapHref = routeUniversities(mapParams);
 
-  detailGalleryCleanup = mountUniversityGallery(document.getElementById("detailCover"), universityId, {
+  detailScope.addCleanup(mountUniversityGallery(document.getElementById("detailCover"), universityId, {
     coverAvailable: university?.cover_available !== false,
     coordinates: university?.coordinates,
     universityName: trUniversityName(university),
     mapHref,
-  });
+  }));
 
   syncDetailWebsiteLink(university.website, safeUrl);
 
@@ -320,14 +263,14 @@ function renderReviewedUniversityPage({ id, preserveVisibleContent, university, 
     officialRank: rankValue !== null && rankValue > 0 && rankStatus === "official", includeAdmissionRate: false,
   });
   const mounted = mountAdmissionsCatalog(universityId);
-  detailAdmissionsCleanup = mounted.dispose;
-  detailOverviewSummaryCleanup = mountOverviewSummaryBlock({ university, universityId, reviewed: true }).dispose;
+  detailScope.addCleanup(mounted.dispose);
+  detailScope.addCleanup(mountOverviewSummaryBlock({ university, universityId, reviewed: true }).dispose);
   if (cardEl) {
     cardEl.style.display = "block";
     cardEl.classList.add("is-mounted");
   }
   setupUniversityTabs(cardEl);
-  detailTabsCleanup = mountTabsNavigation(cardEl);
+  detailScope.addCleanup(mountTabsNavigation(cardEl));
   const initialUrl = new URL(window.location.href);
   const requestedTab = initialUrl.hash.match(/^#tab-(general|programs|admission|deadlines|finance)$/)?.[1];
   const initialTab = requestedTab || (initialUrl.searchParams.get("admission_application_route") ? "admission"
@@ -381,7 +324,7 @@ async function renderLegacyUniversityPage({ id, university, universityId, cardEl
       : {});
 
   renderOverviewSection({ acceptanceMeta, acceptanceRate, container: document.getElementById("detailRecommendations"), officialRank, university });
-  detailOverviewSummaryCleanup = mountOverviewSummaryBlock({
+  detailScope.addCleanup(mountOverviewSummaryBlock({
     university, universityId, reviewed: false,
     legacy: {
       acceptanceMeta, acceptanceRate,
@@ -389,7 +332,7 @@ async function renderLegacyUniversityPage({ id, university, universityId, cardEl
       getMinPrice: () => computeMinPrice(university, loadProfile()?.studyLevel || loadProfile()?.study_level,
         normalizeStudyModeForCost(loadProfile()?.studyMode || "Any"), annualCostForTrack),
     },
-  }).dispose;
+  }).dispose);
   renderExtraSection({ container: document.getElementById("detailExtra"), university });
 
   const openLegacyTab = (tabId, { replace = false } = {}) => {
@@ -476,14 +419,12 @@ async function renderLegacyUniversityPage({ id, university, universityId, cardEl
     if (!skipPrograms) renderProgramsTab();
     renderFinanceTab();
   };
-  detailProfileUpdatedHandler = refreshAdmissionContext;
-  window.addEventListener("profileUpdated", detailProfileUpdatedHandler);
-  detailPopStateHandler = () => {
+  detailScope.on(window, APP_EVENTS.profileUpdated, refreshAdmissionContext);
+  detailScope.on(window, "popstate", () => {
     const tab = window.location.hash.match(/^#(tab-(?:general|programs|admission|deadlines|finance))$/)?.[1];
     if (tab) document.querySelector(`[data-tab="${tab}"]`)?.click();
     refreshAdmissionContext();
-  };
-  window.addEventListener("popstate", detailPopStateHandler);
+  });
 
   if (stateEl) stateEl.textContent = "";
   if (cardEl) {
@@ -491,7 +432,7 @@ async function renderLegacyUniversityPage({ id, university, universityId, cardEl
     cardEl.classList.add("is-mounted");
   }
   setupUniversityTabs(cardEl);
-  detailTabsCleanup = mountTabsNavigation(cardEl);
+  detailScope.addCleanup(mountTabsNavigation(cardEl));
   // A link to a tab (for example from the overview or another page) opens that tab, as on reviewed pages.
   const requestedTab = window.location.hash.match(/^#tab-(general|programs|admission|deadlines|finance)$/)?.[1];
   if (requestedTab && requestedTab !== "general") document.querySelector(`[data-tab="tab-${requestedTab}"]`)?.click();
@@ -510,7 +451,8 @@ export async function initUniversityPage(options = {}) {
   const cardEl = document.getElementById("detailCard");
   const loadingEl = document.getElementById("detailLoading");
 
-  cleanupDetailListeners();
+  detailScope?.dispose();
+  detailScope = createRouteScope();
 
   const setDetailLoading = (isLoading) => {
     if (!loadingEl) return;
@@ -553,9 +495,9 @@ export async function initUniversityPage(options = {}) {
     rememberRecentUniversity(universityId);
     const legacyPrograms = reviewed ? undefined : new Set((university.academics?.programs || [])
       .map((program) => String(program.id || program.source_name || program.name || program.program_name || "").trim()));
-    detailDataReportCleanup = mountDataReport({
+    detailScope.addCleanup(mountDataReport({
       universityId, universityName: trUniversityName(university), language: getCurrentLanguage(), reviewed, legacyPrograms,
-    });
+    }));
 
     if (reviewed) {
       renderReviewedUniversityPage({ id, preserveVisibleContent, university, universityId, cardEl });
@@ -578,12 +520,9 @@ export async function initUniversityPage(options = {}) {
         onRetry: () => initUniversityPage(),
       });
     }
-    const onDetailOnlineReconnect = async () => {
-      detailOnlineReconnectHandler = null;
-      await initUniversityPage();
-    };
-    detailOnlineReconnectHandler = onDetailOnlineReconnect;
-    window.addEventListener("app:online-reconnect", onDetailOnlineReconnect, { once: true });
+    detailScope.on(window, APP_EVENTS.onlineReconnect, function onDetailOnlineReconnect() {
+      return initUniversityPage();
+    }, { once: true });
   } finally {
     if (pageVersion === detailPageVersion) {
       setDetailLoading(false);
@@ -593,32 +532,29 @@ export async function initUniversityPage(options = {}) {
 }
 
 function bindDetailRefreshLifecycle() {
+  const scope = detailScope;
   const onDetailLanguageChanged = (event) => {
-    detailLanguageChangedHandler = null;
     const refreshPromise = (async () => {
       try {
         await initUniversityTranslations();
       } catch (error) {
         console.warn("Failed to refresh university translations, keeping fallback copy:", error);
       }
-      await initUniversityPage({ preserveVisibleContent: true });
+      if (!scope.isDisposed()) await initUniversityPage({ preserveVisibleContent: true });
     })();
     event?.detail?.waitUntil?.(refreshPromise);
     refreshPromise.catch((error) => console.error(error));
   };
-  detailLanguageChangedHandler = onDetailLanguageChanged;
-  window.addEventListener("languageChanged", onDetailLanguageChanged, { once: true });
-  bindDetailLanguageLifecycle();
-
-  const onDetailCurrencyChanged = async () => {
-    detailCurrencyChangedHandler = null;
-    await initUniversityPage({ preserveVisibleContent: true });
-  };
-  detailCurrencyChangedHandler = onDetailCurrencyChanged;
-  window.addEventListener("currencyChanged", onDetailCurrencyChanged, { once: true });
+  scope.on(window, APP_EVENTS.languageChanged, onDetailLanguageChanged, { once: true });
+  scope.on(window, APP_EVENTS.languageVisualPending, showDetailLanguageSkeletons);
+  scope.on(window, APP_EVENTS.languageFinished, clearDetailLanguageSkeletons);
+  scope.on(window, APP_EVENTS.currencyChanged, function onDetailCurrencyChanged() {
+    return initUniversityPage({ preserveVisibleContent: true });
+  }, { once: true });
 }
 
 export function disposeUniversityPage() {
   detailPageVersion += 1;
-  cleanupDetailListeners();
+  detailScope?.dispose();
+  detailScope = null;
 }

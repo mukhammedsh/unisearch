@@ -1,5 +1,4 @@
 import { prefersReducedMotion, replayMotion } from "../utils.js";
-import { bindGuideHashChange } from "./shared/cache.js";
 import { setNavCollapseOpen, setupGuideSubsections } from "./guide-subsections.js";
 import { COMPACT_GUIDE_QUERY, createGuideContents } from "./guide-contents.js";
 import { createGuidePager } from "./guide-pager.js";
@@ -135,16 +134,17 @@ function bindGuideLinks({ guideNav, guideContent, contents, compactLayout, resol
 
 /**
  * Shows one Guide section at a time and keeps the contents, history, and scroll position in step.
- * Everything it adds is removed when `signal` aborts.
+ * Everything it adds is removed when the route scope is disposed.
  * @param {{
  *   page: HTMLElement,
  *   navLinks: HTMLAnchorElement[],
  *   sections: HTMLElement[],
  *   guideNav: HTMLElement | null,
- *   signal: AbortSignal,
+ *   scope: ReturnType<typeof import("../utils/app-events.js").createRouteScope>,
  * }} options
  */
-export function setupGuideSectionNavigation({ page, navLinks, sections, guideNav, signal }) {
+export function setupGuideSectionNavigation({ page, navLinks, sections, guideNav, scope }) {
+  const { signal } = scope;
   let anchorScrollRafId = 0;
   let focusHeadingRafId = 0;
 
@@ -275,7 +275,7 @@ export function setupGuideSectionNavigation({ page, navLinks, sections, guideNav
     signal,
   });
 
-  const disposeHashChange = bindGuideHashChange(() => {
+  scope.on(window, "hashchange", () => {
     const hash = String(window.location.hash || "");
     if (!hash) {
       if (compactLayout.matches) showHub();
@@ -286,11 +286,10 @@ export function setupGuideSectionNavigation({ page, navLinks, sections, guideNav
     if (target) activateSection(target.sectionId, { scroll: true, anchor: target.anchor });
   });
 
-  signal.addEventListener("abort", () => {
-    disposeHashChange();
+  scope.addCleanup(() => {
     window.cancelAnimationFrame(anchorScrollRafId);
     window.cancelAnimationFrame(focusHeadingRafId);
-  }, { once: true });
+  });
 
   return {
     activateSection,

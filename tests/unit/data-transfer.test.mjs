@@ -184,7 +184,10 @@ describe("data-transfer.js", () => {
     assert.equal(htmlAttrs["data-theme"], "dark");
     assert.ok(JSON.parse(mockStorage[SETTINGS_CACHE_KEY]).some(({ key }) => key === SETTING_REDUCED_MOTION));
     assert.ok(dispatchedEvents.some((e) => e.type === "unisearch:data-imported"));
-    assert.ok(dispatchedEvents.some((e) => e.type === "currencyChanged"));
+    assert.deepEqual(dispatchedEvents.filter((e) => e.type === "currencyChanged").map((e) => e.detail), [{
+      key: "preferred_currency", value: "EUR", currency: "EUR", preferredCurrency: "EUR",
+      mode: "both", displayMode: "both",
+    }]);
   });
 
   test("old backups preserve local accessibility and Guide reading preferences", async () => {

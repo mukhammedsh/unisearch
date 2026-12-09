@@ -2,9 +2,7 @@
 
 import {
     CITY_OPTIONS_BY_COUNTRY,
-    debounce,
     loadFilters,
-    saveFilters,
     setupSlidingIndicator,
 } from "../utils.js";
 import {
@@ -51,7 +49,9 @@ import {
     createCatalogViewState,
     resolveCompareRedirectUrl,
 } from "./universities/catalog-view-state.js";
+import { createRouteScope } from "../utils/app-events.js";
 import { createCatalogDataFlow } from "./universities/catalog-data-flow.js";
+import { createCatalogQuery } from "./universities/catalog-query.js";
 
 export { reviewedCardIndicators };
 export { universityCardPriceInfo, renderUniversityCardCosts, buildRankSourceTooltip } from "./universities/card-tooltips.js";
@@ -60,13 +60,9 @@ const CACHE_TTL_MS = 30000;
 
 let activeSessionCleanup = null;
 let activeLifecycleHooks = null;
-let __universitiesWindowBindings = [];
+/** @type {ReturnType<typeof createRouteScope> | null} */
+let catalogScope = null;
 let __universitiesApiState = null;
-
-function bindWindowListener(eventName, handler) {
-    window.addEventListener(eventName, handler);
-    __universitiesWindowBindings.push([eventName, handler]);
-}
 
 export function disposeUniversitiesPage() {
     unregisterCatalogLifecycle(activeLifecycleHooks);
@@ -76,10 +72,8 @@ export function disposeUniversitiesPage() {
     activeSessionCleanup = null;
     abortUniversitiesApiRequests(__universitiesApiState);
     __universitiesApiState = null;
-    for (const [eventName, handler] of __universitiesWindowBindings) {
-        window.removeEventListener(eventName, handler);
-    }
-    __universitiesWindowBindings = [];
+    catalogScope?.dispose();
+    catalogScope = null;
 }
 
 export function initUniversitiesPage() {
@@ -127,12 +121,15 @@ export function initUniversitiesPage() {
     const apiState = createUniversitiesApiState({ cacheTtlMs: CACHE_TTL_MS, useSessionCache: true });
     __universitiesApiState = apiState;
 
+    const getCurrentCurrency = () => currentCurrency;
+    const getCurrentLimits = () => currentLimits;
+
     const listView = createCatalogListView({
         el,
         state,
         hydratedFromSnapshot,
-        getCurrentCurrency: () => currentCurrency,
-        getCurrentLimits: () => currentLimits,
+        getCurrentCurrency,
+        getCurrentLimits,
     });
 
     let mapController = null;
@@ -152,36 +149,39 @@ export function initUniversitiesPage() {
     });
     const unifitBanner = createUnifitBannerController({ el, state });
 
-    const scheduleRefetch = debounce(() => {
-        if (!isCurrentCatalog()) return;
-        state.page = 1;
-        layoutSync.clearSavedScrollPosition();
-        filterControls.updateMobileFilterUi();
-        saveFilters(state);
-        dataFlow.fetchAndRender();
-    }, 250);
-
-    const refetch = (...args) => {
-        if (filterControls.isMobileEditing()) return;
-        clearFocusUni();
-        saveFilters(state);
-        scheduleRefetch(...args);
+    const focus = {
+        getId: () => focusUniId,
+        isDone: () => focusUniDone,
+        setDone: (done) => { focusUniDone = done; },
     };
+    const fetchAndRender = (options) => dataFlow.fetchAndRender(options);
+
+    const catalogQuery = createCatalogQuery({
+        state,
+        debounceMs: 250,
+        isActive: isCurrentCatalog,
+        isMobileEditing: () => Boolean(filterControls?.isMobileEditing()),
+        onClearFocus: clearFocusUni,
+        onClearScroll: layoutSync.clearSavedScrollPosition,
+        onBeforeFetch: () => filterControls?.updateMobileFilterUi(),
+        onFetch: fetchAndRender,
+    });
 
     const viewState = createCatalogViewState({
         el,
         state,
-        getCurrentCurrency: () => currentCurrency,
-        getCurrentLimits: () => currentLimits,
-        getFocusUniId: () => focusUniId,
+        catalogQuery,
+        getCurrentCurrency,
+        getCurrentLimits,
+        getFocusUniId: focus.getId,
         isCurrentCatalog,
         getCompareController: () => compareController,
         getFilterControls: () => filterControls,
         getLayoutSync: () => layoutSync,
         getUnifitBanner: () => unifitBanner,
         switchView: (...args) => mapController.switchView(...args),
-        refetch,
-        fetchAndRender: (options) => dataFlow.fetchAndRender(options),
+        fetchAndRender,
+        logTranslationDebug,
     });
     viewState.syncViewModeControls();
 
@@ -191,11 +191,11 @@ export function initUniversitiesPage() {
     compareController = createCompareController({
         el,
         state,
+        catalogQuery,
         initialCompareIds,
         getLastRenderedItems: () => dataFlow.getLastRenderedItems(),
         onRenderRecentlyViewed: () => renderRecentlyViewedBar(),
         onHideSearchSuggestions: viewState.hideSearchSuggestions,
-        onRefetch: () => refetch(),
         onSyncSectionVisibility: (options) => viewState.syncSectionVisibility(options),
     });
 
@@ -209,17 +209,14 @@ export function initUniversitiesPage() {
     filterControls = createFilterControls({
         el,
         state,
+        catalogQuery,
         defaultSortMode,
-        getCurrentCurrency: () => currentCurrency,
+        getCurrentCurrency,
         setCurrentCurrency: (currency) => { currentCurrency = currency; },
-        getCurrentLimits: () => currentLimits,
+        getCurrentLimits,
         setCurrentLimits: (limits) => { currentLimits = limits; },
         syncSearchClearButton: viewState.syncSearchClearButton,
         syncSavedFilterButtons: viewState.syncSavedFilterButtons,
-        clearSavedScrollPosition: layoutSync.clearSavedScrollPosition,
-        onFilterMutation: clearFocusUni,
-        refetch,
-        fetchAndRender: (options) => dataFlow.fetchAndRender(options),
         // The chips mount right after the filter controls, so the first summary update can arrive before them.
         onFilterSummaryChange: () => quickFilters?.sync(),
     });
@@ -237,6 +234,7 @@ export function initUniversitiesPage() {
     dataFlow = createCatalogDataFlow({
         el,
         state,
+        catalogQuery,
         apiState,
         listView,
         viewState,
@@ -252,8 +250,8 @@ export function initUniversitiesPage() {
         renderCard,
         defaultSortMode,
         pageParams,
-        getCurrentLimits: () => currentLimits,
-        getFocusUniId: () => focusUniId,
+        getCurrentLimits,
+        getFocusUniId: focus.getId,
         getFocusUniReconciled: () => focusUniReconciled,
         getFocusUniDetail: () => focusUniDetail,
         markFocusUniReconciled: (detail) => {
@@ -264,45 +262,34 @@ export function initUniversitiesPage() {
 
     mapController = createUniversitiesMapController({
         el,
-        state,
+        query: catalogQuery,
         apiState,
-        savedUniversityIds: compareController.getSavedUniversityIds(),
-        getFocusUniId: () => focusUniId,
-        isFocusUniDone: () => focusUniDone,
-        setFocusUniDone: (done) => { focusUniDone = done; },
-        getLastRenderedItems: () => dataFlow.getLastRenderedItems(),
-        setLastRenderedItems: (items) => dataFlow.setLastRenderedItems(items),
-        setViewModesReady: (ready) => viewState.setViewModesReady(ready),
-        syncViewModeControls: viewState.syncViewModeControls,
-        syncSectionUrl: () => viewState.setSectionUrl(true),
-        scheduleSyncWorkspaceDepth: layoutSync.scheduleSyncWorkspaceDepth,
-        updateUnifitWarningBanner: unifitBanner.update,
-        renderCompareTray: compareController.renderCompareTray,
-        syncCardActionState: compareController.syncCardActionState,
+        focus,
+        view: viewState,
+        compare: compareController,
+        dataFlow,
+        layoutSync,
+        unifitBanner,
+        renderCard,
         renderRecentlyViewedBar,
         updateMobileFilterUi: filterControls.updateMobileFilterUi,
-        isCompareSelectionMode: compareController.isCompareSelectionMode,
-        toggleCompareUniversity: compareController.toggleCompareUniversity,
-        openUniversityDetail: compareController.openUniversityDetail,
-        universityLinkAttrs: compareController.universityLinkAttrs,
-        renderCard,
-        buildParams: viewState.buildParams,
-        buildAiSortPayload: () => viewState.buildAiSortPayload(logTranslationDebug),
-        fetchUniversities: dataFlow.fetchUniversities,
-        fetchUniversitiesAiSort: dataFlow.fetchAiSort,
-        fetchAndRender: (options) => dataFlow.fetchAndRender(options),
     });
 
     activeSessionCleanup = () => {
         catalogDisposed = true;
-        listView.dispose();
-        viewState.dispose();
-        layoutSync.dispose();
-        compareController.dispose();
-        filterControls.dispose();
-        mapController.dispose();
-        recentController.dispose();
-        quickFilters.dispose();
+        for (const part of [
+            catalogQuery,
+            listView,
+            viewState,
+            layoutSync,
+            compareController,
+            filterControls,
+            mapController,
+            recentController,
+            quickFilters,
+        ]) {
+            part.dispose();
+        }
     };
 
     activeLifecycleHooks = {
@@ -384,6 +371,7 @@ export function initUniversitiesPage() {
         fetchOptions: hydratedFromSnapshot ? { preserveVisibleResults: true, animateResults: false } : undefined,
     }).catch((err) => console.error(err));
 
-    dataFlow.bindWindowEvents(bindWindowListener);
+    catalogScope = createRouteScope();
+    dataFlow.bindWindowEvents(catalogScope);
     layoutSync.syncWorkspaceDepth();
 }

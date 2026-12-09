@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 from app.services import admissions_catalog
-from app.services.university_coverage import build_coverage_by_level, build_coverage_by_program
+from app.services.university_coverage import build_coverage_by_program
 from app.services.universities import get_university_by_id
 
 
@@ -99,55 +99,46 @@ class UniversityCoverageTests(unittest.TestCase):
                 with self.assertRaises(admissions_catalog.InstitutionNotFoundError):
                     admissions_catalog.resolve_context(university_id)
 
-    def test_mixed_msc_and_mba_category_covers_both_master_tracks(self):
-        coverage = build_coverage_by_level(
-            {
-                "admission_categories": [
-                    {
-                        "id": "business_msc_mba",
-                        "study_levels": ["Master"],
-                        "deadlines": [{"deadline": "October 1"}],
-                    }
-                ]
-            }
-        )
-        self.assertEqual(set(coverage), {"master", "mba"})
-        self.assertEqual(coverage["master"]["deadlines"]["approximate_or_yearless"], "available")
-        self.assertEqual(coverage["mba"]["deadlines"]["approximate_or_yearless"], "available")
-
-    def test_generic_graduate_deadline_does_not_count_as_mba_deadline(self):
-        coverage = build_coverage_by_level(
-            {
-                "academics": {
-                    "programs": [
-                        {"name": "MSc in Data Science", "study_levels": ["Master"]},
-                        {"name": "Full-Time MBA", "study_levels": ["Master"]},
-                    ]
-                },
-                "deadlines": {
-                    "graduate_taught_masters": {
-                        "application_deadline": "2026-09-01",
-                    }
-                },
-            }
-        )
-        self.assertEqual(coverage["master"]["deadlines"]["exact_dated"], "available")
-        self.assertEqual(coverage["mba"]["deadlines"]["exact_dated"], "not_catalogued")
-
-    def test_paid_only_route_is_not_counted_as_aid_or_funding_coverage(self):
-        coverage = build_coverage_by_level(
-            {
-                "academics": {"programs": [{"name": "Bachelor Program", "study_levels": ["Bachelor"]}]},
-                "admission_categories": [
-                    {
-                        "id": "bachelor_paid",
-                        "study_levels": ["Bachelor"],
-                        "funding_options": [{"id": "paid", "funding_type": "paid"}],
-                    }
-                ],
-            }
-        )
-        self.assertEqual(coverage["bachelor"]["aid_funding"], "not_catalogued")
+    def test_generic_graduate_deadlines_and_unscoped_categories_do_not_attach_to_named_programs(self):
+        coverage = {
+            row["program_name"]: row
+            for row in build_coverage_by_program(
+                {
+                    "academics": {
+                        "programs": [
+                            {"name": "MSc in Data Science", "study_levels": ["Master"]},
+                            {"name": "Full-Time MBA", "study_levels": ["Master"]},
+                            {
+                                "name": "MSc and MBA Dual Degree",
+                                "study_levels": ["Master"],
+                                "deadlines": [{"deadline": "October 1"}],
+                            },
+                            {"name": "Bachelor Program", "study_levels": ["Bachelor"]},
+                        ]
+                    },
+                    "admission_categories": [
+                        {
+                            "id": "general",
+                            "scope": "general",
+                            "requirement_profiles": [{"requirements": {"SAT": 1400}}],
+                        }
+                    ],
+                    "deadlines": {
+                        "graduate_taught_masters": {
+                            "application_deadline": "2026-09-01",
+                        }
+                    },
+                }
+            )
+        }
+        self.assertEqual(coverage["MSc in Data Science"]["study_levels"], ["master"])
+        self.assertEqual(coverage["Full-Time MBA"]["study_levels"], ["mba"])
+        self.assertEqual(coverage["MSc and MBA Dual Degree"]["study_levels"], ["master", "mba"])
+        self.assertEqual(coverage["MSc in Data Science"]["deadline"]["status"], "not_catalogued")
+        self.assertEqual(coverage["Full-Time MBA"]["deadline"]["status"], "not_catalogued")
+        self.assertEqual(coverage["MSc and MBA Dual Degree"]["deadline"]["status"], "approximate_or_yearless")
+        self.assertEqual(coverage["Bachelor Program"]["requirements"]["status"], "not_catalogued")
+        self.assertEqual(coverage["MSc in Data Science"]["requirements"]["status"], "not_catalogued")
 
     def test_program_deadline_and_prior_year_tuition_keep_distinct_sources_and_cycles(self):
         coverage = build_coverage_by_program({
@@ -167,25 +158,13 @@ class UniversityCoverageTests(unittest.TestCase):
         self.assertEqual(coverage["tuition_mandatory_fees"]["cycle"], "2026-27 published fees; 2027-28 not confirmed")
         self.assertEqual(coverage["tuition_mandatory_fees"]["source_url"], "https://example.edu/2026-27-fees")
 
-    def test_legacy_bachelor_only_row_does_not_gain_graduate_coverage(self):
-        coverage = get_university_by_id("eth-zurich-ch-zurich", localized=True)["coverage_by_level"]
-        self.assertEqual(set(coverage), {"bachelor"})
-        self.assertEqual(coverage["bachelor"]["costs"]["undergraduate_root_finance"], "not_catalogued")
-
-    def test_unscoped_legacy_categories_do_not_create_levels(self):
-        coverage = build_coverage_by_level(
-            {
-                "academics": {"study_levels": ["Bachelor", "Master"], "programs": []},
-                "admission_categories": [
-                    {
-                        "id": "general",
-                        "scope": "general",
-                        "requirement_profiles": [{"requirements": {"SAT": 1400}}],
-                    }
-                ],
-            }
-        )
-        self.assertEqual(coverage, {})
+    def test_legacy_detail_omits_coverage_by_level_and_retains_coverage_by_program(self):
+        detail = get_university_by_id("eth-zurich-ch-zurich", localized=True)
+        self.assertIsNotNone(detail)
+        assert detail is not None
+        self.assertNotIn("coverage_by_level", detail)
+        self.assertIn("coverage_by_program", detail)
+        self.assertIsInstance(detail["coverage_by_program"], list)
 
     def test_mit_bachelor_routes_target_the_institution_and_share_only_explicit_budget_guidance(self):
         first_year = self.resolve("mit-usa-cambridge", "mit-course-6-3-bachelor", "mit-first-year", "undergraduate")

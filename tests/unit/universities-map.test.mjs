@@ -537,34 +537,41 @@ describe("map-data-loader pure params & map-controller disposal", () => {
     };
     const state = { viewMode: "list", lastCatalogTotal: 5, saved_view: false };
     const totalEl = { textContent: "5" };
+    let persistCalls = 0;
+    let sectionUrlSyncs = 0;
     const controller = createUniversitiesMapController({
       el: { mapResults, total: totalEl, list: { style: {} }, pagination: { style: {} }, mapStage: { style: {} } },
-      state,
+      query: { state, persist: () => { persistCalls += 1; } },
       apiState: { profiledEndpointUnavailableUntil: 0, cacheTtlMs: 60000 },
-      savedUniversityIds: new Set(),
-      getFocusUniId: () => "",
-      isFocusUniDone: () => false,
-      setFocusUniDone: () => {},
-      setLastRenderedItems: () => {},
-      getLastRenderedItems: () => [],
-      setViewModesReady: () => {},
-      syncViewModeControls: () => {},
-      scheduleSyncWorkspaceDepth: () => {},
-      updateUnifitWarningBanner: () => {},
-      renderCompareTray: () => {},
-      syncCardActionState: () => {},
+      focus: { getId: () => "", isDone: () => false, setDone: () => {} },
+      view: {
+        setViewModesReady: () => {},
+        syncViewModeControls: () => {},
+        setSectionUrl: () => { sectionUrlSyncs += 1; },
+        buildParams: () => new URLSearchParams(),
+        buildAiSortPayload: () => ({}),
+      },
+      compare: {
+        getSavedUniversityIds: () => new Set(),
+        renderCompareTray: () => {},
+        syncCardActionState: () => {},
+        isCompareSelectionMode: () => false,
+        toggleCompareUniversity: () => false,
+        openUniversityDetail: () => {},
+        universityLinkAttrs: () => "",
+      },
+      dataFlow: {
+        setLastRenderedItems: () => {},
+        getLastRenderedItems: () => [],
+        fetchUniversities: async () => ({ items: [], total: 0 }),
+        fetchAiSort: async () => ({ items: [], total: 0 }),
+        fetchAndRender: () => {},
+      },
+      layoutSync: { scheduleSyncWorkspaceDepth: () => {} },
+      unifitBanner: { update: () => {} },
+      renderCard: () => "",
       renderRecentlyViewedBar: () => {},
       updateMobileFilterUi: () => {},
-      isCompareSelectionMode: () => false,
-      toggleCompareUniversity: () => {},
-      openUniversityDetail: () => {},
-      universityLinkAttrs: () => "",
-      renderCard: () => "",
-      buildParams: () => new URLSearchParams(),
-      buildAiSortPayload: () => ({}),
-      fetchUniversities: async () => ({ items: [], total: 0 }),
-      fetchUniversitiesAiSort: async () => ({ items: [], total: 0 }),
-      fetchAndRender: () => {},
     });
 
     assert.equal(listeners.length, 1);
@@ -572,6 +579,10 @@ describe("map-data-loader pure params & map-controller disposal", () => {
     assert.equal(totalEl.textContent, "0");
     assert.equal(controller.getMapResultsCount(), 0);
     assert.equal(controller.hasMapInstance(), false);
+
+    controller.switchView("list", false);
+    assert.equal(persistCalls, 1);
+    assert.equal(sectionUrlSyncs, 0);
 
     controller.dispose();
     assert.equal(listeners.length, 0);
@@ -648,24 +659,30 @@ describe("map-data-loader pure params & map-controller disposal", () => {
     };
     const loader = createMapResultsLoader({
       el: { mapResults: mapResultsEl, total: { textContent: "" } },
-      state: { viewMode: "map", sort: "rank_asc", only_saved: false, only_reviewed: false, saved_view: false },
-      savedUniversityIds: new Set(),
+      query: { state: { viewMode: "map", sort: "rank_asc", only_saved: false, only_reviewed: false, saved_view: false } },
+      focus: { getId: () => "" },
+      view: {
+        buildParams: () => new URLSearchParams("lang=eng&sort=rank_asc"),
+        buildAiSortPayload: () => ({}),
+      },
+      compare: {
+        getSavedUniversityIds: () => new Set(),
+        renderCompareTray: () => {},
+        syncCardActionState: () => {},
+      },
+      dataFlow: {
+        setLastRenderedItems: () => {},
+        getLastRenderedItems: () => [],
+        fetchUniversities: async () => ({ items: [{ id: "mit" }], total: 1 }),
+        fetchAiSort: async () => ({ items: [], total: 0 }),
+      },
+      layoutSync: { scheduleSyncWorkspaceDepth: () => {} },
+      unifitBanner: { update: () => {} },
       getActiveMapUniId: () => "",
       setActiveMapUniId: () => {},
-      getFocusUniId: () => "",
-      setLastRenderedItems: () => {},
-      getLastRenderedItems: () => [],
-      updateUnifitWarningBanner: () => {},
-      renderCompareTray: () => {},
-      syncCardActionState: () => {},
       renderRecentlyViewedBar: () => {},
       updateMobileFilterUi: () => {},
-      scheduleSyncWorkspaceDepth: () => {},
       renderCard: (u) => `<article class="uni-card" data-uni-id="${u.id}"></article>`,
-      buildParams: () => new URLSearchParams("lang=eng&sort=rank_asc"),
-      buildAiSortPayload: () => ({}),
-      fetchUniversities: async () => ({ items: [{ id: "mit" }], total: 1 }),
-      fetchUniversitiesAiSort: async () => ({ items: [], total: 0 }),
       onOrderChanged: () => {},
       onInitialFrameReady: () => {},
       onPanelRendered: () => { renderedCallbacks += 1; },

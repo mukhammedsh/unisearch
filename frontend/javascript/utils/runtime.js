@@ -384,25 +384,7 @@ export function safeBlur(element) {
   }
 }
 
-/**
- * Dispatch a standard or custom DOM event safely when the target is available.
- * @param {string} type
- * @param {unknown} [detail]
- * @param {EventTarget | null} [target]
- * @returns {boolean}
- */
-export function safeDispatchEvent(type, detail = undefined, target = typeof window !== "undefined" ? window : null) {
-  if (!target || typeof target.dispatchEvent !== "function") return false;
-  try {
-    const event = detail === undefined
-      ? new Event(type)
-      : new CustomEvent(type, { detail });
-    target.dispatchEvent(event);
-    return true;
-  } catch {
-    return false;
-  }
-}
+export { safeDispatchEvent } from "./app-events.js";
 
 /**
  * Update the current history entry URL without throwing in restricted origins or sandboxes.

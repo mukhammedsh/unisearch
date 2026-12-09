@@ -1,10 +1,11 @@
 // @ts-check
 /* cover-video-storage.js - Bounded localStorage persistence for per-university cover mode, video state, and timecodes */
 
+import { isCoverMode } from "../../utils/cover-mode.js";
 import { safeLocalStorage } from "../../utils/safe-storage.js";
 
 /**
- * @typedef {"photo" | "map" | "video"} CoverMode
+ * @typedef {import("../../utils/cover-mode.js").CoverMode} CoverMode
  * @typedef {{
  *   coverMode?: CoverMode,
  *   language?: string,
@@ -23,9 +24,6 @@ const MAX_STORED_VIDEOS = 60;
 const MAX_SCOPED_VIDEOS_PER_UNI = 16;
 const MIN_RESUME_SECONDS = 3;
 const UNIVERSITY_ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-
-const VALID_MODES = new Set(["photo", "map", "video"]);
-const DEFAULT_COVER_ORDER = /** @type {const} */ (["photo", "map", "video"]);
 
 /**
  * Trims a timestamped map to the most recently updated `limit` entries.
@@ -75,63 +73,6 @@ function updateUniversityCoverPrefs(universityId, patch) {
 }
 
 /**
- * Normalizes a cover-priority order array (or legacy single cover mode string) into a full 3-item priority list.
- * @param {unknown} raw
- * @returns {CoverMode[]}
- */
-function normalizePriorityList(raw) {
-  /** @type {CoverMode[]} */
-  const out = [];
-  const seen = new Set();
-  const candidates = Array.isArray(raw) ? raw : (typeof raw === "string" ? [raw] : []);
-  for (const item of candidates) {
-    const mode = String(item || "").trim();
-    if (!VALID_MODES.has(mode) || seen.has(mode)) continue;
-    seen.add(mode);
-    out.push(/** @type {CoverMode} */ (mode));
-  }
-  for (const fallback of DEFAULT_COVER_ORDER) {
-    if (!seen.has(fallback)) out.push(fallback);
-  }
-  return out;
-}
-
-/**
- * Resolves the university cover mode from per-university memory, the global Settings priority order,
- * and which media sources exist for the university.
- * @param {{
- *   savedMode?: string | null,
- *   priority?: readonly string[] | null,
- *   defaultMode?: string | null,
- *   coverAvailable?: boolean,
- *   hasCoordinates?: boolean,
- *   hasVideos?: boolean,
- * }} [options]
- * @returns {CoverMode | "empty"}
- */
-export function resolveInitialCoverMode({
-  savedMode = null,
-  priority = null,
-  defaultMode = null,
-  coverAvailable = true,
-  hasCoordinates = false,
-  hasVideos = false,
-} = {}) {
-  /** @param {string} mode */
-  const canUse = (mode) => (
-    (mode === "photo" && coverAvailable)
-    || (mode === "map" && hasCoordinates)
-    || (mode === "video" && hasVideos)
-  );
-  if (savedMode && canUse(savedMode)) return /** @type {CoverMode} */ (savedMode);
-  const order = normalizePriorityList(priority ?? defaultMode);
-  for (const mode of order) {
-    if (canUse(mode)) return mode;
-  }
-  return "empty";
-}
-
-/**
  * Reads the last cover mode (`"photo" | "map" | "video"`) saved for a university.
  * @param {string} universityId
  * @returns {CoverMode | null}
@@ -140,7 +81,7 @@ export function readUniversityCoverMode(universityId) {
   const uid = normalizeUniversityId(universityId);
   if (!uid) return null;
   const mode = readCoverPrefsMap()[uid]?.coverMode;
-  return typeof mode === "string" && VALID_MODES.has(mode) ? /** @type {CoverMode} */ (mode) : null;
+  return isCoverMode(mode) ? mode : null;
 }
 
 /**
@@ -149,7 +90,7 @@ export function readUniversityCoverMode(universityId) {
  * @param {CoverMode} mode
  */
 export function writeUniversityCoverMode(universityId, mode) {
-  if (!VALID_MODES.has(mode)) return;
+  if (!isCoverMode(mode)) return;
   updateUniversityCoverPrefs(universityId, { coverMode: mode });
 }
 
@@ -296,26 +237,6 @@ export function writeVideoProgress(videoId, seconds) {
   const map = readProgressMap();
   map[id] = { time: whole, updatedAt: Date.now() };
   safeLocalStorage.setJson(VIDEO_PROGRESS_KEY, pruneByUpdatedAt(map, MAX_STORED_VIDEOS));
-}
-
-/** @type {Record<string, unknown[]> | null} */
-let loadedVideosMap = null;
-
-/**
- * Records the loaded university videos map so route transitions can check video availability
- * without importing the async video data loader into the initial boot bundle.
- * @param {Record<string, unknown[]> | null} map
- */
-export function setLoadedUniversityVideosMap(map) {
-  loadedVideosMap = map;
-}
-
-/**
- * Returns the cached university videos map if already fetched in this session, or `null`.
- * @returns {Record<string, unknown[]> | null}
- */
-export function getLoadedUniversityVideosMap() {
-  return loadedVideosMap;
 }
 
 /**

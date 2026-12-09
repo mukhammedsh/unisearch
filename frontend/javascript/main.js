@@ -1,3 +1,4 @@
+import { APP_EVENTS, emitAppEvent } from "./utils/app-events.js";
 import { loadGlobalLayout, renderErrorScreen } from "./components.js";
 import { classifyError, initNetworkStatusMonitor } from "./components/network-status.js";
 import { isSettingsHistoryNavigation } from "./components/settings-navigation.js";
@@ -673,7 +674,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const ctx = currentRouteContext();
     hydrateRouteShell(ctx);
-    window.dispatchEvent(new CustomEvent("languageChanged"));
+    emitAppEvent(APP_EVENTS.languageChanged);
 
     await initRoutePage(ctx);
     dismissSiteLoader();

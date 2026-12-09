@@ -1,3 +1,4 @@
+import { APP_EVENTS, emitAppEvent } from "./utils/app-events.js";
 import { getPreferredCurrency } from "./currency.js";
 import { stabilizeNumericRanges } from "./utils/text.js";
 import { safeSessionStorage } from "./utils/safe-storage.js";
@@ -533,7 +534,7 @@ export function setLanguage(lang, options = {}) {
     });
   }
   if (changed && emit) {
-    window.dispatchEvent(new CustomEvent("languageChanged", { detail: { language: next } }));
+    emitAppEvent(APP_EVENTS.languageChanged, { language: next });
   }
   return next;
 }

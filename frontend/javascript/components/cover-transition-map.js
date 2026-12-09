@@ -1,5 +1,5 @@
 // @ts-check
-/* cover-transition-map.js - Cover mode matching and tile-grid morph helpers for map ↔ map transitions */
+/* cover-transition-map.js - Tile-grid morph helpers for map ↔ map transitions */
 
 import { heroIcon } from "../icons.js";
 
@@ -10,9 +10,6 @@ const CARD_PIN_SIZE_PX = 30;
 const COVER_PIN_SIZE_PX = 36;
 const DEFAULT_COVER_DURATION_MS = 240;
 const DEFAULT_COVER_EASING = "cubic-bezier(0.2, 0, 0, 1)";
-/** @type {readonly ("photo" | "map" | "video")[]} */
-const DEFAULT_PRIORITY = Object.freeze(["photo", "map", "video"]);
-
 /**
  * @typedef {{
  *   getCoordinates: () => { lat: number, lon: number },
@@ -307,107 +304,6 @@ export function captureSnapshotMetrics(img, clipContainer) {
  */
 export function clipInsetValue(rect, cw, ch, radius) {
   return `inset(${rect.top}px ${cw - rect.right}px ${ch - rect.bottom}px ${rect.left}px round ${radius})`;
-}
-
-/**
- * Normalizes a cover priority setting (array or legacy single string) into a 3-mode order.
- * @param {unknown} rawPriority
- * @returns {("photo" | "map" | "video")[]}
- */
-function normalizePriority(rawPriority) {
-  /** @type {("photo" | "map" | "video")[]} */
-  const out = [];
-  const source = Array.isArray(rawPriority) ? rawPriority : typeof rawPriority === "string" ? [rawPriority] : [];
-  for (const item of source) {
-    if ((item === "photo" || item === "map" || item === "video") && !out.includes(item)) {
-      out.push(item);
-    }
-  }
-  for (const fallback of DEFAULT_PRIORITY) {
-    if (!out.includes(fallback)) out.push(fallback);
-  }
-  return out;
-}
-
-/**
- * Resolves the expected initial cover mode on the university detail page (`"photo"`, `"map"`,
- * or `null` when video/unknown/unavailable so cover morphs should be skipped).
- * @param {{
- *   hasPhoto?: boolean,
- *   hasCoordinates?: boolean,
- *   savedMode?: "photo" | "map" | "video" | null,
- *   priority?: unknown,
- *   hasVideos?: boolean,
- *   videosLoaded?: boolean,
- * }} options
- * @returns {"photo" | "map" | null}
- */
-export function resolveExpectedDetailCoverMode({
-  hasPhoto = false,
-  hasCoordinates = true,
-  savedMode = null,
-  priority = DEFAULT_PRIORITY,
-  hasVideos = false,
-  videosLoaded = false,
-}) {
-  const coverAvailable = Boolean(hasPhoto);
-  const coordsAvailable = Boolean(hasCoordinates);
-
-  if (savedMode === "video") {
-    if (!videosLoaded || hasVideos) return null;
-  } else if (savedMode === "map" && coordsAvailable) {
-    return "map";
-  } else if (savedMode === "photo" && coverAvailable) {
-    return "photo";
-  }
-
-  for (const mode of normalizePriority(priority)) {
-    if (mode === "photo") {
-      if (coverAvailable) return "photo";
-      continue;
-    }
-    if (mode === "map") {
-      if (coordsAvailable) return "map";
-      continue;
-    }
-    if (mode === "video") {
-      if (!videosLoaded || hasVideos) return null;
-    }
-  }
-  return null;
-}
-
-/**
- * Decides whether a catalog card cover (`"photo"` or `"map"`) matches the initial cover mode
- * expected on the university detail page, so mismatched transitions skip the cover morph.
- * @param {{
- *   cardKind: "photo" | "map" | null | undefined,
- *   savedMode?: "photo" | "map" | "video" | null,
- *   priority?: unknown,
- *   hasCoordinates?: boolean,
- *   hasVideos?: boolean,
- *   videosLoaded?: boolean,
- * }} options
- * @returns {boolean}
- */
-export function shouldMorphForwardCover({
-  cardKind,
-  savedMode = null,
-  priority = DEFAULT_PRIORITY,
-  hasCoordinates = true,
-  hasVideos = false,
-  videosLoaded = false,
-}) {
-  if (cardKind !== "photo" && cardKind !== "map") return false;
-  const expected = resolveExpectedDetailCoverMode({
-    hasPhoto: cardKind === "photo",
-    hasCoordinates: cardKind === "map" || Boolean(hasCoordinates),
-    savedMode,
-    priority,
-    hasVideos,
-    videosLoaded,
-  });
-  return expected === cardKind;
 }
 
 /**

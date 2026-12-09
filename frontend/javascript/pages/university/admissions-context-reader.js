@@ -1,6 +1,7 @@
 // Reading an admission context. The university page, its Overview, program previews and the comparison all read through
 // `readAdmissionContext`. The server fills in what a context leaves no choice about (docs/adr/0002) and reports it in
 // `auto_filled`; this module adds the request, a short session cache and one shared request for identical reads.
+import { APP_EVENTS, onAppEvent } from "../../utils/app-events.js";
 import { API_BASE, loadProfileForApi } from "../../utils.js";
 import { getCurrentLanguage } from "../../i18n.js";
 import { admissionsRequest } from "./admissions-context.js";
@@ -24,11 +25,12 @@ export function clearAdmissionContextReadings() {
   cache.clear();
 }
 
-if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
-  for (const eventName of ["profileUpdated", "languageChanged", "unisearch:data-imported", "unisearch:data-cleared"]) {
-    window.addEventListener(eventName, clearAdmissionContextReadings);
-  }
-}
+onAppEvent([
+  APP_EVENTS.profileUpdated,
+  APP_EVENTS.languageChanged,
+  APP_EVENTS.dataImported,
+  APP_EVENTS.dataCleared,
+], clearAdmissionContextReadings);
 
 function cached(key) {
   const entry = cache.get(key);

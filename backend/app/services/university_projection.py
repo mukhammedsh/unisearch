@@ -1,6 +1,5 @@
 """University schema normalization, URL sanitization, card projection, and map points."""
 
-import copy
 import urllib.parse
 from typing import Any
 
@@ -10,15 +9,8 @@ from app.core.utils import (
 from app.core.utils import (
     safe_lower as _safe_lower,
 )
-from app.services import admissions_catalog, preference_factors
-from app.services.admissions_source import catalog_costs
+from app.services import admissions_source
 from app.services.finance_modes import normalize_study_mode as _normalize_study_mode
-from app.services.legacy_admissions_evidence import (
-    retain_dated_tuition,
-    retain_scoped_finance,
-    retain_scoped_requirements,
-    retain_supported_acceptance,
-)
 from app.services.university_costs import (
     _effective_university_cost,
     _get_university_acceptance_rate,
@@ -34,16 +26,9 @@ from app.services.university_localization import (
     localize_university_payload,
     translate_group_value,
     translate_university_name,
-    uniq_non_empty,
     university_abbreviations,
     university_map_label,
     university_search_aliases,
-)
-from app.services.university_tracks import (
-    _derive_track_applicable_majors,
-    _derive_track_score_profile,
-    _filter_academics_for_product_scope,
-    _should_keep_track_for_product_scope,
 )
 
 COLLEGE_SCORECARD_PUBLIC_API_KEY = "DEMO_KEY"
@@ -88,160 +73,14 @@ def _sanitize_public_source_urls(data: Any) -> Any:
     return data
 
 
-def _filter_legacy_choice_evidence(choice: dict[str, Any]) -> None:
-    retain_dated_tuition(choice)
-    if isinstance(choice.get("finance_override"), dict):
-        retain_scoped_finance(choice["finance_override"])
-    for funding in choice.get("funding_options") or []:
-        if isinstance(funding, dict):
-            retain_scoped_requirements(funding)
-            if isinstance(funding.get("finance_override"), dict):
-                retain_scoped_finance(funding["finance_override"])
-
-
 def _normalize_university_schema(u: dict[str, Any]) -> dict[str, Any]:
-    """
-    Adds backward-compatible academics fields for the new DB structure:
-    - academics.programs[].name -> academics.majors
-    - academics.programs[].study_levels -> academics.study_levels
-    - academics.programs[].study_mode -> academics.formats
-    """
+    """Normalize the public record using the university's admissions source."""
     if not isinstance(u, dict):
         return {}
 
-    uid = str(u.get("id") or "")
-    u["cover_available"] = cover_available(uid)
-    u["admissions_catalog"] = admissions_catalog.get_public_contract(uid)
-    if uid in admissions_catalog.institution_ids():
-        summary = admissions_catalog.get_institution_summary(uid)
-        options = summary["study_options"] if summary else []
-        for key in (
-            "admission_categories",
-            "finance",
-            "qualification_guidance",
-            "admission_portals",
-            "fellowships_and_grants",
-            "requirements",
-        ):
-            u.pop(key, None)
-        provenance = u.get("fact_provenance")
-        if isinstance(provenance, dict) and isinstance(provenance.get("facts"), dict):
-            provenance["facts"] = {
-                key: value
-                for key, value in provenance["facts"].items()
-                if key not in {"acceptance_rate_percent", "tuition_total_cost_year_usd"}
-            }
-        u["academics"] = {
-            "majors": uniq_non_empty([option["title"] for option in options]),
-            "study_levels": u["admissions_catalog"]["study_levels"],
-            "formats": list(summary["formats"]) if summary else [],
-        }
-        return u
-
-    academics = u.get("academics")
-    if not isinstance(academics, dict):
-        academics = {}
-        u["academics"] = academics
-
-    programs_raw = academics.get("programs", [])
-    programs = (
-        [p for p in programs_raw if isinstance(p, dict)]
-        if isinstance(programs_raw, list)
-        else []
-    )
-
-    majors = academics.get("majors")
-    if not isinstance(majors, list) or len(majors) == 0:
-        academics["majors"] = uniq_non_empty([p.get("name") for p in programs])
-
-    study_levels = academics.get("study_levels")
-    if not isinstance(study_levels, list) or len(study_levels) == 0:
-        levels: list[Any] = []
-        for p in programs:
-            lv = p.get("study_levels")
-            if isinstance(lv, list):
-                levels.extend(lv)
-            elif lv is not None:
-                levels.append(lv)
-        academics["study_levels"] = uniq_non_empty(levels)
-
-    existing_formats = academics.get("formats")
-    if not isinstance(existing_formats, list) or len(existing_formats) == 0:
-        fmts: list[Any] = []
-        for p in programs:
-            mode = p.get("study_mode")
-            if isinstance(mode, list):
-                fmts.extend(mode)
-            elif mode is not None:
-                fmts.append(mode)
-        academics["formats"] = uniq_non_empty(fmts)
-
-    acceptance_supported = retain_supported_acceptance(academics)
-    for program in programs:
-        program.pop("acceptance_rate_percent", None)
-        retain_dated_tuition(program)
-    if not acceptance_supported:
-        provenance = u.get("fact_provenance")
-        if isinstance(provenance, dict) and isinstance(provenance.get("facts"), dict):
-            provenance["facts"].pop("acceptance_rate_percent", None)
-    finance = u.get("finance")
-    if isinstance(finance, dict):
-        retain_scoped_finance(finance)
-    factors = u.get("factors")
-    if isinstance(factors, dict):
-        if not acceptance_supported:
-            factors["social_vs_hardcore"] = None
-        # Recompute from the filtered record instead of using the old price.
-        factors["budget_vs_prestige"] = preference_factors.cost_vs_prestige(u)
-
-    categories = u.get("admission_categories")
-    if isinstance(categories, list):
-        kept_categories: list[dict[str, Any]] = []
-        for raw_category in categories:
-            if not isinstance(raw_category, dict):
-                continue
-
-            category = copy.deepcopy(raw_category)
-            category_supported = retain_scoped_requirements(category)
-            _filter_legacy_choice_evidence(category)
-            derived_majors = _derive_track_applicable_majors(u, category)
-            has_explicit_program_mapping = any(
-                isinstance(category.get(key), (list, str))
-                for key in ("program_ids", "program_names")
-            )
-            if derived_majors or has_explicit_program_mapping or isinstance(category.get("applicable_majors"), list):
-                category["applicable_majors"] = derived_majors
-
-            raw_profiles = category.get("requirement_profiles")
-            profiles = [row for row in raw_profiles if isinstance(row, dict)] if isinstance(raw_profiles, list) else []
-            normalized_profiles: list[dict[str, Any]] = []
-            for raw_profile in profiles:
-                profile = copy.deepcopy(raw_profile)
-                profile_supported = retain_scoped_requirements(
-                    profile, cycle=category.get("cycle"), verified_at=category.get("verified_at"),
-                )
-                if not category_supported or not profile_supported:
-                    profile["requirements_review_status"] = "not_reviewed"
-                _filter_legacy_choice_evidence(profile)
-                context = copy.deepcopy(category)
-                context.update(profile)
-                profile_majors = profile.get("applicable_majors") or category.get("applicable_majors")
-                if profile_majors:
-                    profile["applicable_majors"] = copy.deepcopy(profile_majors)
-                    context["applicable_majors"] = copy.deepcopy(profile_majors)
-                score_profile = _derive_track_score_profile(u, context)
-                if score_profile:
-                    profile["score_profile"] = score_profile
-                if _should_keep_track_for_product_scope(u, profile):
-                    normalized_profiles.append(profile)
-            category["requirement_profiles"] = normalized_profiles
-
-            if _should_keep_track_for_product_scope(u, category) and normalized_profiles:
-                kept_categories.append(category)
-        u["admission_categories"] = kept_categories
-
-    _filter_academics_for_product_scope(academics)
-
+    u["cover_available"] = cover_available(str(u.get("id") or ""))
+    source = admissions_source.for_university(u)
+    source.normalize_public_fields(u)
     return u
 
 
@@ -306,7 +145,7 @@ def to_university_card(
         ],
         "abbreviations": [_safe_lower(x) for x in university_abbreviations(u)],
         "aid_any": _has_any_aid(u),
-        "catalog_costs": catalog_costs(u, mode),
+        "catalog_costs": admissions_source.catalog_costs(u, mode),
         "cover_available": bool(u.get("cover_available")),
     }
     # Compact places such as the compare tray show the same short label as the map.
@@ -315,9 +154,7 @@ def to_university_card(
         out["map_label"] = map_label
     if isinstance(u.get("admissions_catalog"), dict):
         out["admissions_catalog"] = u["admissions_catalog"]
-    if uid in admissions_catalog.institution_ids():
-        out.pop("finance")
-        out.pop("aid_any")
+    admissions_source.for_university(u).filter_card_finance(out)
     rank_meta = _rank_meta_from_university(u)
     if rank_meta:
         out["rank_meta"] = rank_meta

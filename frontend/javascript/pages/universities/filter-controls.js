@@ -1,6 +1,6 @@
 /* frontend/javascript/pages/universities/filter-controls.js */
 
-import { $, motionPress, saveFilters } from "../../utils.js";
+import { $, motionPress } from "../../utils.js";
 import { bindDialogDismiss, closeDialog, openDialog, settleDialogMotion } from "../../components/dialog.js";
 import { setRevealed } from "../../utils/motion-reveal.js";
 import { buildFilterResetPatch } from "./filter-reset.js";
@@ -14,7 +14,7 @@ import { createFilterStateUi, TRADEOFF_CONFIGS } from "./filter-state-ui.js";
  * @param {Record<string, any>} opts
  */
 function setupMobileFilterDrawer(opts) {
-    const { el, state, applyToForm, updateMobileFilterUi, resetFilterState, clearSavedScrollPosition, onFilterMutation, fetchAndRender, signal } = opts;
+    const { el, state, commitImmediate, applyToForm, updateMobileFilterUi, resetFilterState, signal } = opts;
     const toggleBtn = $("mobileFilterToggle");
     const sidebar = $("uSidebar");
     const dialog = $("filterDialog");
@@ -63,12 +63,8 @@ function setupMobileFilterDrawer(opts) {
     el.mobileResetFilters?.addEventListener("click", () => resetFilterState({ keepSaved: false, persistAndFetch: false }), { signal });
     el.mobileApplyFilters?.addEventListener("click", () => {
         if (!isEditing) return;
-        state.page = 1;
-        clearSavedScrollPosition();
-        onFilterMutation?.();
         void close({ apply: true });
-        saveFilters(state);
-        void fetchAndRender();
+        commitImmediate();
     }, { signal });
 
     return {
@@ -97,8 +93,9 @@ export function snapTradeoffPointerValue(rawValue, { center = TRADEOFF_CENTER, t
  * Bind DOM change/input/click handlers for location selects, toggles, tradeoffs, budget slider, and reset.
  * @param {Record<string, any>} options
  */
-function bindFilterControlInputs({ el, state, stateUi, budgetSlider, handleResetAllFilters, refetch, signal }) {
+function bindFilterControlInputs({ el, state, stateUi, budgetSlider, handleResetAllFilters, catalogQuery, signal }) {
     const opts = { signal };
+    const commit = catalogQuery.commitFilterChange;
 
     el.countrySelect?.addEventListener("change", () => {
         state.country = el.countrySelect.value;
@@ -107,24 +104,22 @@ function bindFilterControlInputs({ el, state, stateUi, budgetSlider, handleReset
         if (el.stateSelect) el.stateSelect.value = "";
         if (el.citySelect) el.citySelect.value = "";
         stateUi.updateLocationLogic(state.country);
-        refetch();
+        commit();
     }, opts);
     el.stateSelect?.addEventListener("change", () => {
         state.region = el.stateSelect.value;
         state.city = "";
         stateUi.updateCitiesForState(state.country, state.region);
-        refetch();
+        commit();
     }, opts);
     el.citySelect?.addEventListener("change", () => {
-        state.city = el.citySelect.value;
-        refetch();
+        commit({ city: el.citySelect.value });
     }, opts);
 
     const bindSelectValue = (id, stateKey) => {
         const select = $(id);
         select?.addEventListener("change", () => {
-            state[stateKey] = select.value;
-            refetch();
+            commit({ [stateKey]: select.value });
         }, opts);
     };
     bindSelectValue("studyLevelSelect", "study_level");
@@ -132,8 +127,7 @@ function bindFilterControlInputs({ el, state, stateUi, budgetSlider, handleReset
     bindSelectValue("costBasisSelect", "cost_basis");
 
     el.reviewedOnlyToggle?.addEventListener("change", () => {
-        state.only_reviewed = Boolean(el.reviewedOnlyToggle.checked);
-        refetch();
+        commit({ only_reviewed: Boolean(el.reviewedOnlyToggle.checked) });
     }, opts);
 
     TRADEOFF_CONFIGS.forEach((config) => {
@@ -157,13 +151,13 @@ function bindFilterControlInputs({ el, state, stateUi, budgetSlider, handleReset
         sliderEl.addEventListener("change", () => {
             syncTradeoff({ allowCenterSnap: isPointerDrag });
             isPointerDrag = false;
-            refetch();
+            commit();
         }, opts);
         sliderEl.addEventListener("dblclick", () => {
             isPointerDrag = false;
             sliderEl.value = String(TRADEOFF_CENTER);
             syncTradeoff();
-            refetch();
+            commit();
         }, opts);
     });
 
@@ -178,22 +172,22 @@ function bindFilterControlInputs({ el, state, stateUi, budgetSlider, handleReset
  * Create reset and price-clear actions shared by desktop, mobile drawer, and empty-state buttons.
  * @param {Record<string, any>} options
  */
-function createFilterResetActions({ el, state, getCurrentLimits, clearSavedScrollPosition, onFilterMutation, applyToForm, stateUi, reveal, fetchAndRender }) {
+function createFilterResetActions({ el, state, commitImmediate, getCurrentLimits, applyToForm, stateUi, reveal }) {
     const resetFilterState = ({ keepSaved = false, persistAndFetch = false } = {}) => {
-        clearSavedScrollPosition();
-        if (persistAndFetch) onFilterMutation?.();
-        Object.assign(state, buildFilterResetPatch(state, {
-            limits: getCurrentLimits(),
-            // The saved view always lists saved universities; a reset there clears only its filters.
-            onlySaved: Boolean(state.saved_view) || (keepSaved ? state.only_saved : false),
-        }));
-        if (persistAndFetch) saveFilters(state);
-        applyToForm();
-        if (el.stateDiv) reveal(el.stateDiv, false, { mode: "display" });
-        stateUi.updateCityDropdown([]);
-        stateUi.updateSliderVisibility();
-        stateUi.updateMobileFilterUi();
-        if (persistAndFetch) void fetchAndRender();
+        const apply = () => {
+            Object.assign(state, buildFilterResetPatch(state, {
+                limits: getCurrentLimits(),
+                // The saved view always lists saved universities; a reset there clears only its filters.
+                onlySaved: Boolean(state.saved_view) || (keepSaved ? state.only_saved : false),
+            }));
+            applyToForm();
+            if (el.stateDiv) reveal(el.stateDiv, false, { mode: "display" });
+            stateUi.updateCityDropdown([]);
+            stateUi.updateSliderVisibility();
+            stateUi.updateMobileFilterUi();
+        };
+        if (persistAndFetch) commitImmediate(apply);
+        else apply();
     };
 
     const handleResetAllFilters = ({ keepSaved = false } = {}) => resetFilterState({ keepSaved, persistAndFetch: true });
@@ -201,12 +195,11 @@ function createFilterResetActions({ el, state, getCurrentLimits, clearSavedScrol
     /** Drop only the price range; every other filter stays as the visitor set it. */
     const handleClearPriceFilter = () => {
         const limits = getCurrentLimits();
-        clearSavedScrollPosition();
-        onFilterMutation?.();
-        Object.assign(state, { min_tuition: limits.min, max_tuition: limits.max, page: 1 });
-        saveFilters(state);
-        applyToForm();
-        void fetchAndRender();
+        commitImmediate(() => {
+            state.min_tuition = limits.min;
+            state.max_tuition = limits.max;
+            applyToForm();
+        });
     };
 
     return { resetFilterState, handleResetAllFilters, handleClearPriceFilter };
@@ -218,6 +211,7 @@ function createFilterResetActions({ el, state, getCurrentLimits, clearSavedScrol
  * @param {{
  *   el: Record<string, any>,
  *   state: Record<string, any>,
+ *   catalogQuery: ReturnType<import("./catalog-query.js").createCatalogQuery>,
  *   defaultSortMode: string,
  *   getCurrentCurrency: () => string,
  *   setCurrentCurrency: (currency: string) => void,
@@ -225,14 +219,11 @@ function createFilterResetActions({ el, state, getCurrentLimits, clearSavedScrol
  *   setCurrentLimits: (limits: { min: number, max: number, step: number }) => void,
  *   syncSearchClearButton: () => void,
  *   syncSavedFilterButtons: () => void,
- *   clearSavedScrollPosition: () => void,
- *   refetch: () => void,
- *   fetchAndRender: () => Promise<void>|void,
  *   onFilterSummaryChange?: () => void,
  * }} options
  */
 export function createFilterControls(options) {
-    const { el, state, clearSavedScrollPosition, onFilterMutation, fetchAndRender, refetch } = options;
+    const { el, state, catalogQuery } = options;
     let mobileFiltersApi = null;
     let listenersController = null;
     // Restoring filters on load, after cities arrive or on a language change must not animate;
@@ -240,11 +231,12 @@ export function createFilterControls(options) {
     let revealMotionReady = false;
     const reveal = (node, visible, opts = {}) => setRevealed(node, visible, { ...opts, instant: !revealMotionReady });
 
+    const commitImmediate = (fn = null) => void catalogQuery.commitFilterChange(fn, { immediate: true, force: true });
     const budgetSlider = createBudgetSliderController(options);
     const stateUi = createFilterStateUi({ ...options, onFilterSummaryChange: options.onFilterSummaryChange || (() => {}), reveal });
     const applyToForm = () => stateUi.applyFormValues(budgetSlider.syncFromState);
     const resetActions = createFilterResetActions({
-        el, state, getCurrentLimits: options.getCurrentLimits, clearSavedScrollPosition, onFilterMutation, applyToForm, stateUi, reveal, fetchAndRender,
+        el, state, commitImmediate, getCurrentLimits: options.getCurrentLimits, applyToForm, stateUi, reveal,
     });
 
     const runInstant = (fn) => {
@@ -271,10 +263,10 @@ export function createFilterControls(options) {
         const { signal } = listenersController;
         window.addEventListener("citiesLoaded", initLocations, { signal });
         mobileFiltersApi = setupMobileFilterDrawer({
-            el, state, applyToForm, updateMobileFilterUi: stateUi.updateMobileFilterUi,
-            resetFilterState: resetActions.resetFilterState, clearSavedScrollPosition, onFilterMutation, fetchAndRender, signal,
+            el, state, commitImmediate, applyToForm, updateMobileFilterUi: stateUi.updateMobileFilterUi,
+            resetFilterState: resetActions.resetFilterState, signal,
         });
-        bindFilterControlInputs({ el, state, stateUi, budgetSlider, handleResetAllFilters: resetActions.handleResetAllFilters, refetch, signal });
+        bindFilterControlInputs({ el, state, stateUi, budgetSlider, handleResetAllFilters: resetActions.handleResetAllFilters, catalogQuery, signal });
     };
 
     return {

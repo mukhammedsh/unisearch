@@ -34,9 +34,8 @@ const {
   getCatalogMapTransitionBridge,
   mountPhotoCoverMorph,
   registerCatalogMapTransitionBridge,
-  resolveExpectedDetailCoverMode,
-  shouldMorphForwardCover,
 } = await import("../../frontend/javascript/components/cover-transition-map.js");
+const { resolveExpectedDetailCoverMode, shouldMorphForwardCover } = await import("../../frontend/javascript/utils/cover-mode.js");
 const {
   mountMapPopupStandIn,
   queueReverseMapTransitionRestore,
@@ -423,7 +422,7 @@ test("hasInstantUniversityDetail returns true for preloaded static-snapshot revi
     const target = String(url);
     if (target.endsWith("snapshot/manifest.json")) {
       return new Response(JSON.stringify({
-        schema_version: "static-snapshot-1.0",
+        schema_version: "static-snapshot-1.1",
         reviewed_ids: ["mit-usa-cambridge"],
       }), { status: 200, headers: { "Content-Type": "application/json" } });
     }

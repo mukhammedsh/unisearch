@@ -34,7 +34,7 @@ from app.core.settings import (
 )
 from app.core.version import APP_VERSION
 from app.routers import admissions, currency, exams, languages, root, universities
-from app.services.admissions_catalog import AdmissionsCatalogError, InstitutionNotFoundError
+from app.services.admissions_store import AdmissionsCatalogError, InstitutionNotFoundError
 from app.services.background_tasks import warmup_runtime
 from app.services.ml_scoring import reset_semantic_client_key, set_semantic_client_key
 from fastapi import FastAPI, Request, Response

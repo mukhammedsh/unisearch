@@ -1,6 +1,6 @@
+import { APP_EVENTS, onAppEvent } from "../../utils/app-events.js";
 import { API_BASE, loadProfileForApi, showToast } from "../../utils.js";
 import { t } from "../../i18n.js";
-import { convert } from "../../currency.js";
 import { isStaticSnapshotEnabled, loadStaticCatalog } from "../../utils/static-snapshot.js";
 import { profileRequiresServerCatalogCosts, queryStaticCatalog } from "./snapshot-filter.js";
 import { readStaleCatalogList, saveStaleCatalogList } from "./stale-list-cache.js";
@@ -30,15 +30,13 @@ function bindSessionCacheInvalidation() {
     return;
   }
   sessionCacheInvalidationBound = true;
-  for (const eventName of [
-    "profileUpdated",
-    "languageChanged",
-    "currencyChanged",
-    "unisearch:data-imported",
-    "unisearch:data-cleared",
-  ]) {
-    window.addEventListener(eventName, clearUniversitiesSessionCache);
-  }
+  onAppEvent([
+    APP_EVENTS.profileUpdated,
+    APP_EVENTS.languageChanged,
+    APP_EVENTS.currencyChanged,
+    APP_EVENTS.dataImported,
+    APP_EVENTS.dataCleared,
+  ], clearUniversitiesSessionCache);
 }
 bindSessionCacheInvalidation();
 
@@ -173,9 +171,7 @@ export async function fetchUniversitiesList(apiParams, { apiState, logTranslatio
     try {
       const staticCatalog = await loadStaticCatalog(paramsObj.lang || "eng", { signal: controller.signal });
       if (staticCatalog) {
-        const result = queryStaticCatalog(staticCatalog, paramsObj, {
-          convertToUsd: (amount, currency) => convert(amount, currency, "USD"),
-        });
+        const result = queryStaticCatalog(staticCatalog, paramsObj);
         snapshotPayload = { items: result.items, total: result.total };
         if (!needsServerCosts) {
           clearTimeout(staleTimer);

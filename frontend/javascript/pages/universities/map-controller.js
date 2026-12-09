@@ -1,5 +1,5 @@
-import { saveFilters } from "../../utils.js";
 import { routeUniversityDetail } from "../../routes.js";
+import { createRouteScope } from "../../utils/app-events.js";
 import {
   consumePendingCatalogMapState,
   rememberMapCoverSource,
@@ -19,73 +19,64 @@ import { createMapMarkers, createMapSelection } from "./map-markers.js";
 import { createMapViewRestore } from "./map-restore.js";
 import { createMapSurface } from "./map-surface.js";
 
-/** Wires the delegated clicks of the map popups and the results rail. */
-function bindMapClicks(ctx, { signal, selection, camera, resultsLoader }) {
-  const findSeedUniversity = (uniId) => resultsLoader.findLoadedCard(uniId)
-    || ctx.getLastRenderedItems().find((item) => String(item?.id || "").trim() === uniId)
-    || null;
-
-  bindMapPopupSeedClicks(ctx.el.mapContainer, signal, findSeedUniversity);
-  bindMapResultsPanelClicks(ctx.el.mapResults, signal, {
-    onLoadMore: () => { resultsLoader.loadNext().catch((error) => console.warn("Map results pagination failed", error)); },
-    isCompareSelectionMode: ctx.isCompareSelectionMode,
-    toggleCompareUniversity: ctx.toggleCompareUniversity,
-    getActiveMapUniId: selection.get,
-    openUniversityDetail: (uniId, options = {}) => {
-      const href = routeUniversityDetail(uniId);
-      rememberMapCoverSource(uniId, href, options.triggerEl || null);
-      rememberUniversitySeed(findSeedUniversity(String(uniId || "").trim()), href);
-      ctx.openUniversityDetail(uniId);
-    },
-    focusUniversity: (uniId) => camera.focusUniversity(uniId, { openPopup: true, fly: true, zoom: 14 }),
-  });
-}
-
 /**
  * Coordinates the Leaflet catalog map: view switching, Keep-Alive pause and resume, and teardown.
  * Markers, saved view state, camera moves, and data loading each have their own owner.
- * @param {Record<string, any>} ctx
+ * @param {Record<string, any>} deps
  */
-export function createUniversitiesMapController(ctx) {
-  const { el, state, getFocusUniId, isFocusUniDone, getLastRenderedItems, syncViewModeControls } = ctx;
+export function createUniversitiesMapController(deps) {
+  const { el, query, focus, view, compare, dataFlow, layoutSync, renderCard } = deps;
+  const { state } = query;
 
   const initialMapRestore = consumePendingCatalogMapState();
-  let disposed = false;
+  const routeScope = createRouteScope();
+  const isDisposed = routeScope.isDisposed;
   let paused = false;
   let suppressPointsRefresh = false;
   let needsInitialMapFrame = !initialMapRestore;
-  const domAbortController = new AbortController();
-  const isDisposed = () => disposed;
-  const getMapInstance = () => surface.get();
-  const selection = createMapSelection(el, initialMapRestore?.activeUniId);
 
-  const camera = createMapCameraController({
+  const selection = createMapSelection(el, initialMapRestore?.activeUniId);
+  // Single internal coordinator object so cross-part callbacks never rely on TDZ forward references.
+  const parts = {
+    camera: null,
+    restore: null,
+    resultsLoader: null,
+    markers: null,
+    pointsLoader: null,
+    surface: null,
+  };
+
+  const emptyMarkers = new Map();
+  const getMapInstance = () => parts.surface?.get() ?? null;
+  const getMarkersByUniId = () => parts.markers?.getByUniId() ?? emptyMarkers;
+
+  const camera = parts.camera = createMapCameraController({
     getMapInstance,
     getMapContainer: () => el.mapContainer,
-    getMarkersByUniId: () => markers.getByUniId(),
-    getMapResultsItems: () => resultsLoader.getItems(),
+    getMarkersByUniId,
+    getMapResultsItems: () => parts.resultsLoader?.getItems() ?? [],
     getActiveMapUniId: selection.get,
     updateSelection: selection.select,
     isMapMode: () => state.viewMode === "map",
     isDisposed,
-    setSuppressCloseClear: (value) => markers.setSuppressCloseClear(value),
+    setSuppressCloseClear: (value) => parts.markers?.setSuppressCloseClear(value),
   });
 
-  const restore = createMapViewRestore({
+  const restore = parts.restore = createMapViewRestore({
     el,
     initial: initialMapRestore,
     getMapInstance,
-    getMarkersByUniId: () => markers.getByUniId(),
+    getMarkersByUniId,
     selection,
     camera,
     isDisposed,
   });
 
-  const resultsLoader = createMapResultsLoader({
-    ...ctx,
+  const resultsLoader = parts.resultsLoader = createMapResultsLoader({
+    ...deps,
     getActiveMapUniId: selection.get,
     setActiveMapUniId: selection.set,
-    onOrderChanged: () => markers.refreshClusters(),
+    onOrderChanged: () => parts.markers?.refreshClusters(),
     onPanelRendered: restore.applyRailScroll,
     onInitialFrameReady: (sourceItems) => {
       const activeId = selection.get();
@@ -94,7 +85,7 @@ export function createUniversitiesMapController(ctx) {
         && Array.isArray(sourceItems)
         && sourceItems.some((item) => String(item?.id || "").trim() === activeId)
       );
-      if (!keepActiveSelection && !getFocusUniId() && state.viewMode === "map" && getMapInstance()) {
+      if (!keepActiveSelection && !focus.getId() && state.viewMode === "map" && getMapInstance()) {
         camera.frameToVisibleResults(sourceItems);
         needsInitialMapFrame = false;
       }
@@ -102,26 +93,26 @@ export function createUniversitiesMapController(ctx) {
     isDisposed,
   });
 
-  const markers = createMapMarkers({
+  const markers = parts.markers = createMapMarkers({
     selection,
     camera,
     getMapInstance,
     findLoadedCard: resultsLoader.findLoadedCard,
-    renderCard: ctx.renderCard,
-    universityLinkAttrs: ctx.universityLinkAttrs,
-    syncCardActionState: ctx.syncCardActionState,
+    renderCard,
+    universityLinkAttrs: compare.universityLinkAttrs,
+    syncCardActionState: compare.syncCardActionState,
     onPopupHydrated: restore.standIns.handlePopupHydrated,
     isDisposed,
   });
 
-  const pointsLoader = createMapPointsLoader({
-    ...ctx,
+  const pointsLoader = parts.pointsLoader = createMapPointsLoader({
+    ...deps,
     getMapInstance,
     onPointsLoaded: (points) => updateMapMarkers(points, { renderResults: false }),
     isDisposed,
   });
 
-  const surface = createMapSurface({
+  const surface = parts.surface = createMapSurface({
     initial: initialMapRestore,
     isDisposed,
     hooks: {
@@ -137,24 +128,40 @@ export function createUniversitiesMapController(ctx) {
       onMounted: (markersLayer) => {
         markers.attach(markersLayer);
         restore.standIns.armFallbackTimers();
-        restore.flyToSavedCamera(() => !disposed && state.viewMode === "map");
+        restore.flyToSavedCamera(() => !isDisposed() && state.viewMode === "map");
       },
     },
   });
 
   const warmup = createMapLibrariesWarmup(() => {
-    ctx.setViewModesReady(true);
-    syncViewModeControls();
+    view.setViewModesReady(true);
+    view.syncViewModeControls();
   });
 
-  bindMapClicks(ctx, { signal: domAbortController.signal, selection, camera, resultsLoader });
+  const findSeedUniversity = (uniId) => resultsLoader.findLoadedCard(uniId)
+    || dataFlow.getLastRenderedItems().find((item) => String(item?.id || "").trim() === uniId)
+    || null;
+  bindMapPopupSeedClicks(el.mapContainer, routeScope.signal, findSeedUniversity);
+  bindMapResultsPanelClicks(el.mapResults, routeScope.signal, {
+    onLoadMore: () => { resultsLoader.loadNext().catch((error) => console.warn("Map results pagination failed", error)); },
+    isCompareSelectionMode: compare.isCompareSelectionMode,
+    toggleCompareUniversity: compare.toggleCompareUniversity,
+    getActiveMapUniId: selection.get,
+    openUniversityDetail: (uniId, options = {}) => {
+      const href = routeUniversityDetail(uniId);
+      rememberMapCoverSource(uniId, href, options.triggerEl || null);
+      rememberUniversitySeed(findSeedUniversity(String(uniId || "").trim()), href);
+      compare.openUniversityDetail(uniId);
+    },
+    focusUniversity: (uniId) => camera.focusUniversity(uniId, { openPopup: true, fly: true, zoom: 14 }),
+  });
 
   const mapTransitionBridge = buildCatalogMapTransitionBridge({
     el,
     state,
-    isDisposed: () => disposed || paused,
+    isDisposed: () => isDisposed() || paused,
     getMapInstance,
-    getMarkersByUniId: markers.getByUniId,
+    getMarkersByUniId,
     getActiveMapUniId: selection.get,
     findLoadedCard: resultsLoader.findLoadedCard,
     camera,
@@ -162,16 +169,34 @@ export function createUniversitiesMapController(ctx) {
   });
   registerCatalogMapTransitionBridge(mapTransitionBridge);
 
+  function clearPendingTimers() {
+    surface.cancelTimers();
+    restore.cancel();
+    markers.cancelTimers();
+  }
+
+  routeScope.addCleanup(() => {
+    registerCatalogMapTransitionBridge(null);
+    camera.dispose();
+    resultsLoader.dispose();
+    pointsLoader.dispose();
+    clearPendingTimers();
+    restore.dispose();
+    warmup.cancel();
+    surface.destroy();
+    markers.dispose();
+  });
+
   function applyPostUpdateFocus() {
     camera.applyPostUpdateFocus({
-      focusUniId: getFocusUniId(),
-      isFocusDone: isFocusUniDone,
-      setFocusDone: ctx.setFocusUniDone,
+      focusUniId: focus.getId(),
+      isFocusDone: focus.isDone,
+      setFocusDone: focus.setDone,
     });
   }
 
   function updateMapMarkers(items, options = {}) {
-    if (disposed || !getMapInstance() || !markers.isAttached() || !window.L) return;
+    if (isDisposed() || !getMapInstance() || !markers.isAttached() || !window.L) return;
     if (options.renderResults !== false) {
       resultsLoader.renderPanel(items);
       restore.applyRailScroll();
@@ -179,13 +204,13 @@ export function createUniversitiesMapController(ctx) {
     if (markers.render(items)) {
       restore.openPopupUnlessCameraPending();
       applyPostUpdateFocus();
-    } else if (camera.hasPendingFocus() || (getFocusUniId() && !isFocusUniDone())) {
+    } else if (camera.hasPendingFocus() || (focus.getId() && !focus.isDone())) {
       applyPostUpdateFocus();
     }
   }
 
   function warmMapMode() {
-    if (!disposed && !getMapInstance()) warmup.schedule();
+    if (!isDisposed() && !getMapInstance()) warmup.schedule();
   }
 
   function applyViewVisibility(mode, { animate = false } = {}) {
@@ -199,11 +224,11 @@ export function createUniversitiesMapController(ctx) {
   async function showMap(shouldFetch) {
     await surface.init();
     const mapInstance = getMapInstance();
-    if (disposed || state.viewMode !== "map" || !mapInstance) return;
+    if (isDisposed() || state.viewMode !== "map" || !mapInstance) return;
     mapInstance.invalidateSize({ pan: false, animate: false });
-    const latestItems = getLastRenderedItems();
+    const latestItems = dataFlow.getLastRenderedItems();
     if (latestItems.length > 0 && !initialMapRestore) updateMapMarkers(latestItems, { renderResults: false });
-    if (needsInitialMapFrame && !getFocusUniId()) {
+    if (needsInitialMapFrame && !focus.getId()) {
       camera.frameToVisibleResults(resultsLoader.getCount() ? resultsLoader.getItems() : latestItems);
       needsInitialMapFrame = false;
     }
@@ -214,20 +239,20 @@ export function createUniversitiesMapController(ctx) {
   async function switchView(mode, shouldFetch = false, { animate = false } = {}) {
     const changed = state.viewMode !== mode;
     state.viewMode = mode;
-    saveFilters(state);
-    if (changed) ctx.syncSectionUrl();
-    syncViewModeControls();
+    query.persist();
+    if (changed) view.setSectionUrl(true);
+    view.syncViewModeControls();
 
-    const lastRenderedItems = getLastRenderedItems();
+    const lastRenderedItems = dataFlow.getLastRenderedItems();
     if (mode === "map" && Array.isArray(lastRenderedItems) && lastRenderedItems.length > 0) {
       resultsLoader.renderPanel(lastRenderedItems);
       restore.applyRailScroll();
     }
     applyViewVisibility(mode, { animate: animate && changed });
-    ctx.scheduleSyncWorkspaceDepth();
+    layoutSync.scheduleSyncWorkspaceDepth();
 
     if (mode === "map") await showMap(shouldFetch);
-    if (shouldFetch) ctx.fetchAndRender({ preserveVisibleResults: true, animateResults: false });
+    if (shouldFetch) dataFlow.fetchAndRender({ preserveVisibleResults: true, animateResults: false });
   }
 
   function resetForEmptySaved() {
@@ -236,18 +261,12 @@ export function createUniversitiesMapController(ctx) {
   }
 
   function scheduleInvalidateSize(delayMs = 150) {
-    if (disposed || state.viewMode !== "map" || !getMapInstance()) return;
+    if (isDisposed() || state.viewMode !== "map" || !getMapInstance()) return;
     surface.invalidateSizeSoon("resize", delayMs);
   }
 
-  function clearPendingTimers() {
-    surface.cancelTimers();
-    restore.cancel();
-    markers.cancelTimers();
-  }
-
   function pause() {
-    if (disposed || paused) return;
+    if (isDisposed() || paused) return;
     paused = true;
     suppressPointsRefresh = true;
     registerCatalogMapTransitionBridge(null);
@@ -255,7 +274,7 @@ export function createUniversitiesMapController(ctx) {
   }
 
   function resume({ railScrollTop = null, restoreCamera = null, snapToCoords = null } = {}) {
-    if (disposed) return;
+    if (isDisposed()) return;
     paused = false;
     registerCatalogMapTransitionBridge(mapTransitionBridge);
     suppressPointsRefresh = false;
@@ -264,33 +283,19 @@ export function createUniversitiesMapController(ctx) {
 
     restore.resumeParked(
       { railScrollTop, restoreCamera, snapToCoords },
-      () => !disposed && !paused && state.viewMode === "map",
+      () => !isDisposed() && !paused && state.viewMode === "map",
     );
-  }
-
-  function dispose() {
-    disposed = true;
-    registerCatalogMapTransitionBridge(null);
-    domAbortController.abort();
-    camera.dispose();
-    resultsLoader.dispose();
-    pointsLoader.dispose();
-    clearPendingTimers();
-    restore.dispose();
-    warmup.cancel();
-    surface.destroy();
-    markers.dispose();
   }
 
   function hasFocusedUniversity(uniId) {
     const id = String(uniId || "").trim();
     if (!id) return false;
-    return markers.getByUniId().has(id) || Boolean(resultsLoader.findLoadedCard(id));
+    return getMarkersByUniId().has(id) || Boolean(resultsLoader.findLoadedCard(id));
   }
 
   function frameFallbackResults() {
-    if (disposed || state.viewMode !== "map" || !getMapInstance() || !needsInitialMapFrame) return;
-    const sourceItems = resultsLoader.getCount() ? resultsLoader.getItems() : getLastRenderedItems();
+    if (isDisposed() || state.viewMode !== "map" || !getMapInstance() || !needsInitialMapFrame) return;
+    const sourceItems = resultsLoader.getCount() ? resultsLoader.getItems() : dataFlow.getLastRenderedItems();
     camera.frameToVisibleResults(sourceItems);
     needsInitialMapFrame = false;
   }
@@ -312,6 +317,6 @@ export function createUniversitiesMapController(ctx) {
     getMapResultsCount: resultsLoader.getCount,
     pause,
     resume,
-    dispose,
+    dispose: routeScope.dispose,
   };
 }

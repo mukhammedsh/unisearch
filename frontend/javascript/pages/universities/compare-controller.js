@@ -5,7 +5,6 @@ import {
     escapeHtmlAttr,
     motionPress,
     replayMotion,
-    saveFilters,
 } from "../../utils.js";
 import { getCurrentLanguage, t, tFormat } from "../../i18n.js";
 import {
@@ -51,22 +50,22 @@ function compensateCardAnchorShift(card, beforeTop) {
  * @param {{
  *   el: Record<string, any>,
  *   state: Record<string, any>,
+ *   catalogQuery: ReturnType<import("./catalog-query.js").createCatalogQuery>,
  *   initialCompareIds: string[],
  *   getLastRenderedItems: () => Array<Record<string, any>>,
  *   onRenderRecentlyViewed?: () => void,
  *   onHideSearchSuggestions?: () => void,
- *   onRefetch?: () => void,
  *   onSyncSectionVisibility?: (options: Record<string, any>) => Promise<void>,
  * }} options
  */
 export function createCompareController({
     el,
     state,
+    catalogQuery,
     initialCompareIds,
     getLastRenderedItems,
     onRenderRecentlyViewed,
     onHideSearchSuggestions,
-    onRefetch,
     onSyncSectionVisibility,
 }) {
     const savedUniversityIds = new Set(readIdListStorage(SAVED_UNIVERSITIES_KEY));
@@ -347,7 +346,7 @@ export function createCompareController({
             );
             persistSavedAndCompare();
             if (state.only_saved && wasSaved) {
-                onRefetch?.();
+                catalogQuery?.commitFilterChange();
             } else if (shouldCompensateShift) {
                 compensateCardAnchorShift(card, beforeTop);
             }
@@ -374,7 +373,7 @@ export function createCompareController({
         const nextTab = enabled ? "compare" : "catalog";
         if (nextTab === state.activeTab) return;
         state.activeTab = nextTab;
-        saveFilters(state);
+        catalogQuery?.persist();
         const items = getLastRenderedItems?.() || [];
         onSyncSectionVisibility?.({
             shouldFetch: !items.length,

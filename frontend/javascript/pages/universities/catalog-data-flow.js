@@ -1,3 +1,4 @@
+import { APP_EVENTS } from "../../utils/app-events.js";
 import { rememberAdmissionsMembership } from "../../utils/admissions-membership.js";
 /* frontend/javascript/pages/universities/catalog-data-flow.js */
 
@@ -6,7 +7,6 @@ import {
     loadProfile,
     loadProfileForApi,
     markMotionEnter,
-    saveFilters,
     setUrlParams,
     showToast,
 } from "../../utils.js";
@@ -45,6 +45,7 @@ const AI_FAST_FALLBACK_MS = 450;
  * @param {{
  *   el: Record<string, any>,
  *   state: Record<string, any>,
+ *   catalogQuery: ReturnType<import("./catalog-query.js").createCatalogQuery>,
  *   apiState: Record<string, any>,
  *   listView: ReturnType<import("./catalog-list-view.js").createCatalogListView>,
  *   viewState: ReturnType<import("./catalog-view-state.js").createCatalogViewState>,
@@ -63,6 +64,7 @@ const AI_FAST_FALLBACK_MS = 450;
 export function createCatalogDataFlow({
     el,
     state,
+    catalogQuery,
     apiState,
     listView,
     viewState,
@@ -111,9 +113,7 @@ export function createCatalogDataFlow({
             currentPage: state.page,
             pageSize: state.limit,
             onPageChange: (newPage) => {
-                state.page = newPage;
-                layoutSync.clearSavedScrollPosition();
-                void fetchAndRender();
+                void catalogQuery.setPage(newPage);
                 window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
             },
         });
@@ -284,7 +284,7 @@ export function createCatalogDataFlow({
                         defaultSortMode,
                     });
                     if (locationChanged || blockingChanged) {
-                        saveFilters(state);
+                        catalogQuery.persist();
                         if (locationChanged) filterControls.refreshLocationFilterLabels();
                         filterControls.applyToForm();
                         setUrlParams(viewState.sectionUrlParams());
@@ -354,7 +354,7 @@ export function createCatalogDataFlow({
             const changed = await ensureFocusedUniversityReconciled(activeFocusId);
             if (!isCurrentRun(runSeq)) return;
             if (changed) {
-                saveFilters(state);
+                catalogQuery.persist();
                 filterControls.refreshLocationFilterLabels();
                 filterControls.applyToForm();
             }
@@ -437,27 +437,28 @@ export function createCatalogDataFlow({
         }
     }
 
-    const bindWindowEvents = (bindWindowListener) => {
-        bindWindowListener("profileUpdated", () => {
+    const bindWindowEvents = (scope) => {
+        const logError = (err) => console.error(err);
+        const runFetch = (options) => { void fetchAndRender(options).catch(logError); };
+        const quietFetchOpts = { preserveVisibleResults: true, animateResults: false };
+        scope.on(window, APP_EVENTS.profileUpdated, () => {
             if (!isCurrentCatalog()) return;
             // A changed profile level refills the catalog's level filter.
             if (!state.saved_view) {
                 Object.assign(state, applyProfileLevelDefault(state.study_level, state.profile_level_seed, catalogStudyLevelFromProfile(loadProfile())));
                 filterControls.applyToForm();
             }
-            state.page = 1;
-            saveFilters(state);
             // The level chip follows the study level saved in the profile.
             quickFilters.render();
-            fetchAndRender().catch((err) => console.error(err));
+            Promise.resolve(catalogQuery.resetAndFetch()).catch(logError);
         });
-        bindWindowListener("languageChangeVisualPending", () => {
+        scope.on(window, APP_EVENTS.languageVisualPending, () => {
             if (isCurrentCatalog()) listView.showLanguageCardSkeletons();
         });
-        bindWindowListener("languageChangeFinished", () => {
+        scope.on(window, APP_EVENTS.languageFinished, () => {
             if (isCurrentCatalog()) listView.clearLanguageCardSkeletons();
         });
-        bindWindowListener("languageChanged", (event) => {
+        scope.on(window, APP_EVENTS.languageChanged, (event) => {
             if (!isCurrentCatalog()) return;
             const refreshPromise = (async () => {
                 updateCatalogCountLabels(state.lastCatalogTotal || 0, { savedView: Boolean(state.saved_view) });
@@ -470,22 +471,22 @@ export function createCatalogDataFlow({
                     shouldFetch: true,
                     updateUrl: true,
                     replaceUrl: true,
-                    fetchOptions: { preserveVisibleResults: true, animateResults: false },
+                    fetchOptions: quietFetchOpts,
                 });
             })();
             event?.detail?.waitUntil?.(refreshPromise);
-            refreshPromise.catch((err) => console.error(err));
+            refreshPromise.catch(logError);
         });
-        bindWindowListener("settingsChanged", () => {
+        scope.on(window, APP_EVENTS.settingsChanged, () => {
             if (isCurrentCatalog()) renderRecentlyViewedBar();
         });
-        bindWindowListener(ID_LIST_CHANGE_EVENT, (event) => {
+        scope.on(window, ID_LIST_CHANGE_EVENT, (event) => {
             if (!isCurrentCatalog()) return;
             if (!event?.detail?.key || event.detail.key === RECENT_UNIVERSITIES_KEY) {
                 renderRecentlyViewedBar();
             }
         });
-        bindWindowListener("storage", (event) => {
+        scope.on(window, "storage", (event) => {
             if (!isCurrentCatalog()) return;
             if (!event?.key || event.key === RECENT_UNIVERSITIES_KEY) {
                 renderRecentlyViewedBar();
@@ -495,23 +496,21 @@ export function createCatalogDataFlow({
             if (!isCurrentCatalog()) return;
             renderRecentlyViewedBar();
             compareController.renderCompareTray();
-            fetchAndRender().catch((err) => console.error(err));
+            runFetch();
         };
-        bindWindowListener("unisearch:data-imported", refreshAfterBulkDataChange);
-        bindWindowListener("unisearch:data-cleared", refreshAfterBulkDataChange);
-        bindWindowListener("app:online-reconnect", () => {
+        scope.on(window, [APP_EVENTS.dataImported, APP_EVENTS.dataCleared], refreshAfterBulkDataChange);
+        scope.on(window, APP_EVENTS.onlineReconnect, () => {
             if (!isCurrentCatalog() || (!lastFetchFailed && !showingStaleData)) return;
-            fetchAndRender({ preserveVisibleResults: !lastFetchFailed, animateResults: false }).catch((err) => console.error(err));
+            runFetch({ preserveVisibleResults: !lastFetchFailed, animateResults: false });
         });
         // Live rates that arrive after the first render patch only changed cards quietly in place; filters stay as they are.
-        bindWindowListener("currencyRatesUpdated", () => {
-            if (!isCurrentCatalog()) return;
-            fetchAndRender({ preserveVisibleResults: true, animateResults: false }).catch((err) => console.error(err));
+        scope.on(window, "currencyRatesUpdated", () => {
+            if (isCurrentCatalog()) runFetch(quietFetchOpts);
         });
-        bindWindowListener("currencyChanged", (event) => {
+        scope.on(window, APP_EVENTS.currencyChanged, (event) => {
             if (!isCurrentCatalog()) return;
             filterControls.handleCurrencyChanged(event);
-            fetchAndRender({ preserveVisibleResults: true, animateResults: false }).catch((err) => console.error(err));
+            runFetch(quietFetchOpts);
         });
     };
 

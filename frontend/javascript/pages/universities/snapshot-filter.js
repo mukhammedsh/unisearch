@@ -226,50 +226,58 @@ function matchesStudyLevel(entry, requestedLevel) {
   });
 }
 
-function resolveEntryCatalogCosts(entry, studyLevel) {
+/**
+ * US-dollar comparison ranges the snapshot builder computed for one cost basis.
+ * @typedef {{ range: [number, number] | null, published: Array<[number, number]> | null }} UsdComparison
+ * @typedef {Partial<Record<"annual_total" | "tuition", UsdComparison | null>>} UsdPrices
+ */
+
+/**
+ * The costs shown for the requested level and their US-dollar comparison ranges.
+ * @param {Record<string, any>} entry
+ * @param {string} studyLevel
+ * @returns {{ costs: Record<string, any>, usdPrices: UsdPrices }}
+ */
+function resolveEntryPrices(entry, studyLevel) {
   const normalized = normalizeLevel(studyLevel);
   if (normalized && entry?.costs_by_level && entry.costs_by_level[normalized]) {
-    return entry.costs_by_level[normalized];
+    return { costs: entry.costs_by_level[normalized], usdPrices: entry.usd_prices_by_level?.[normalized] || {} };
   }
-  return entry?.card?.catalog_costs || {};
+  return { costs: entry?.card?.catalog_costs || {}, usdPrices: entry?.usd_prices || {} };
 }
 
-function quoteRangeUsd(quote, convertToUsd) {
-  if (!quote || typeof quote !== "object") return null;
-  if (quote.annual_comparable === false) return null;
-  const minVal = parseOptionalNumber(quote.min);
-  const maxVal = parseOptionalNumber(quote.max);
-  if (minVal === null || maxVal === null) return null;
-  const currency = String(quote.currency || "USD").trim().toUpperCase();
-  const minUsd = currency === "USD" ? minVal : convertToUsd(minVal, currency);
-  const maxUsd = currency === "USD" ? maxVal : convertToUsd(maxVal, currency);
-  if (!Number.isFinite(minUsd) || !Number.isFinite(maxUsd)) return null;
-  return [minUsd, maxUsd];
+/** @param {unknown} pair */
+function isUsdPair(pair) {
+  return Array.isArray(pair) && pair.length === 2 && pair.every(Number.isFinite);
 }
 
-function evaluateTuitionFilter(card, catalogCosts, { minTuition, maxTuition, costBasis, convertToUsd }) {
+/**
+ * The comparable US-dollar range of one cost basis; null when its price is unknown or not annual.
+ * @param {UsdPrices} usdPrices
+ * @param {string} basis
+ * @returns {[number, number] | null}
+ */
+function usdRange(usdPrices, basis) {
+  const range = usdPrices?.[basis]?.range;
+  return isUsdPair(range) ? range : null;
+}
+
+function evaluateTuitionFilter(card, catalogCosts, usdPrices, { minTuition, maxTuition, costBasis }) {
   const isReviewed = hasReviewedAdmissions(card);
   let basis = costBasis === "tuition" ? "tuition" : "annual_total";
   let quote = catalogCosts?.[basis];
-  let range = quoteRangeUsd(quote, convertToUsd);
+  let range = usdRange(usdPrices, basis);
   if (!range && basis === "annual_total" && isReviewed) {
     basis = "tuition";
     quote = catalogCosts?.[basis];
-    range = quoteRangeUsd(quote, convertToUsd);
+    range = usdRange(usdPrices, basis);
   }
   if (!range || !quote) return { matched: false };
 
-  const currency = String(quote.currency || "USD").trim().toUpperCase();
   let filterMatch;
   if (Array.isArray(quote.intervals) && quote.intervals.length || Array.isArray(quote.amounts) && quote.amounts.length) {
-    const rawRanges = Array.isArray(quote.intervals) && quote.intervals.length
-      ? quote.intervals
-      : quote.amounts.map((amount) => ({ min: amount, max: amount }));
-    const usdRanges = rawRanges.map((row) => [
-      currency === "USD" ? Number(row.min) : convertToUsd(Number(row.min), currency),
-      currency === "USD" ? Number(row.max) : convertToUsd(Number(row.max), currency),
-    ]);
-    if (usdRanges.some(([low, high]) => !Number.isFinite(low) || !Number.isFinite(high))) {
+    const usdRanges = usdPrices[basis]?.published;
+    if (!Array.isArray(usdRanges) || !usdRanges.length || !usdRanges.every(isUsdPair)) {
       return { matched: false };
     }
     const anyMatches = usdRanges.some(([low, high]) => (
@@ -296,11 +304,11 @@ function evaluateTuitionFilter(card, catalogCosts, { minTuition, maxTuition, cos
   return { matched: true, basis, filterMatch };
 }
 
-function sortRecords(records, { q, sort, costBasis, convertToUsd }) {
+function sortRecords(records, { q, sort, costBasis }) {
   const mode = String(sort || "name_asc").trim();
   const nameKey = (row) => String(row.card?.name || "").toLowerCase();
   const costMin = (row) => {
-    const range = quoteRangeUsd(row.catalogCosts?.[costBasis], convertToUsd);
+    const range = usdRange(row.usdPrices, costBasis);
     return range ? range[0] : null;
   };
   const acceptRate = (row) => parseOptionalNumber(row.entry?.meta?.acceptance_rate);
@@ -372,7 +380,7 @@ function sortRecords(records, { q, sort, costBasis, convertToUsd }) {
   return applyPrimarySort(records);
 }
 
-function filterCatalogEntries(catalog, rawParams, { convertToUsd }) {
+function filterCatalogEntries(catalog, rawParams) {
   const params = rawParams instanceof URLSearchParams ? Object.fromEntries(rawParams) : (rawParams || {});
   const q = String(params.q || "").trim();
   const country = String(params.country || "").trim().toLowerCase();
@@ -410,10 +418,10 @@ function filterCatalogEntries(catalog, rawParams, { convertToUsd }) {
       if (searchScore <= 0) continue;
     }
 
-    const baseCosts = resolveEntryCatalogCosts(entry, studyLevel);
+    const { costs: baseCosts, usdPrices } = resolveEntryPrices(entry, studyLevel);
     let effectiveCosts = baseCosts;
     if (hasPriceFilter) {
-      const result = evaluateTuitionFilter(card, baseCosts, { minTuition, maxTuition, costBasis, convertToUsd });
+      const result = evaluateTuitionFilter(card, baseCosts, usdPrices, { minTuition, maxTuition, costBasis });
       if (!result.matched) continue;
       effectiveCosts = {
         ...baseCosts,
@@ -422,7 +430,7 @@ function filterCatalogEntries(catalog, rawParams, { convertToUsd }) {
     }
 
     const cardOut = effectiveCosts === card.catalog_costs ? card : { ...card, catalog_costs: effectiveCosts };
-    matched.push({ entry, card: cardOut, catalogCosts: effectiveCosts, searchScore });
+    matched.push({ entry, card: cardOut, catalogCosts: effectiveCosts, usdPrices, searchScore });
   }
 
   return { matched, q, costBasis, params };
@@ -432,13 +440,12 @@ function filterCatalogEntries(catalog, rawParams, { convertToUsd }) {
  * Query, filter, sort, and paginate a static catalog bundle identically to GET /universities.
  * @param {Record<string, any>} catalog
  * @param {URLSearchParams | Record<string, any>} rawParams
- * @param {{ convertToUsd: (amount: number, currency: string) => number }} deps
  * @returns {{ items: Array<Record<string, any>>, count: number, total: number, page: number, limit: number, sort: string }}
  */
-export function queryStaticCatalog(catalog, rawParams, { convertToUsd }) {
-  const { matched, q, costBasis, params } = filterCatalogEntries(catalog, rawParams, { convertToUsd });
+export function queryStaticCatalog(catalog, rawParams) {
+  const { matched, q, costBasis, params } = filterCatalogEntries(catalog, rawParams);
   const sort = String(params.sort || "name_asc").trim() || "name_asc";
-  const sorted = sortRecords(matched, { q, sort, costBasis, convertToUsd });
+  const sorted = sortRecords(matched, { q, sort, costBasis });
   const total = sorted.length;
   const page = Math.max(1, Number.parseInt(String(params.page || "1"), 10) || 1);
   const limit = Math.max(1, Number.parseInt(String(params.limit || "200"), 10) || 200);
@@ -452,12 +459,11 @@ export function queryStaticCatalog(catalog, rawParams, { convertToUsd }) {
  * @param {Record<string, any>} catalog
  * @param {URLSearchParams | Record<string, any>} rawParams
  * @param {{ west: number, south: number, east: number, north: number }} bounds
- * @param {{ convertToUsd: (amount: number, currency: string) => number }} deps
  * @returns {{ items: Array<Record<string, any>>, count: number, total: number, truncated: boolean }}
  */
-export function queryStaticMapPoints(catalog, rawParams, bounds, { convertToUsd }) {
-  const { matched, q, costBasis } = filterCatalogEntries(catalog, rawParams, { convertToUsd });
-  const sorted = sortRecords(matched, { q, sort: "rank_asc", costBasis, convertToUsd });
+export function queryStaticMapPoints(catalog, rawParams, bounds) {
+  const { matched, q, costBasis } = filterCatalogEntries(catalog, rawParams);
+  const sorted = sortRecords(matched, { q, sort: "rank_asc", costBasis });
   const west = Number(bounds.west);
   const south = Number(bounds.south);
   const east = Number(bounds.east);
@@ -500,11 +506,7 @@ export function queryStaticMapPoints(catalog, rawParams, bounds, { convertToUsd 
 export function queryStaticNavbarSearch(catalog, query, limit = 5) {
   const trimmed = String(query || "").trim();
   if (!trimmed) return [];
-  return queryStaticCatalog(
-    catalog,
-    { q: trimmed, sort: "relevance", page: 1, limit },
-    { convertToUsd: (amount) => amount },
-  ).items;
+  return queryStaticCatalog(catalog, { q: trimmed, sort: "relevance", page: 1, limit }).items;
 }
 
 /**

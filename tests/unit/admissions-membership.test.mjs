@@ -33,7 +33,7 @@ test("an active snapshot supplies membership without using the live API", async 
   window.APP_STATIC_SNAPSHOT = true;
   const request = t.mock.method(global, "fetch", async () => ({
     ok: true,
-    json: async () => ({ schema_version: "static-snapshot-1.0", reviewed_ids: ["snapshot-university"] }),
+    json: async () => ({ schema_version: "static-snapshot-1.1", reviewed_ids: ["snapshot-university"] }),
   }));
 
   await ensureAdmissionsMembership();

@@ -1,6 +1,7 @@
 import { CURRENCY_OPTIONS } from "./data/currency-options.js";
 import { COUNTRY_CURRENCY, TIME_ZONE_COUNTRY } from "./data/region-currency.js";
-import { safeDispatchEvent } from "./utils/runtime.js";
+import { APP_EVENTS, emitAppEvent } from "./utils/app-events.js";
+import { DEFAULT_COVER_PRIORITY, normalizeCoverPriority } from "./utils/cover-mode.js";
 import { safeLocalStorage } from "./utils/safe-storage.js";
 
 export const SETTINGS_CACHE_KEY = "unisearch_settings_cache_v1";
@@ -24,7 +25,6 @@ export const ACCESSIBILITY_SETTING_KEYS = [
   SETTING_MORE_CONTRAST,
   SETTING_UNDERLINE_LINKS,
 ];
-const DEFAULT_COVER_PRIORITY = Object.freeze(["photo", "map", "video"]);
 
 export const SETTINGS_DEFINITIONS = [
   {
@@ -106,23 +106,7 @@ const SETTINGS_DEFINITIONS_MAP = new Map(SETTINGS_DEFINITIONS.map((d) => [d.key,
 
 function normalizeSettingValue(definition, value) {
   if (definition?.type === "bool") return value === true;
-  if (definition?.type === "order") {
-    const allowed = Array.isArray(definition.items) ? definition.items : [];
-    const allowedSet = new Set(allowed);
-    const input = Array.isArray(value) ? value : (typeof value === "string" && value.trim() ? [value] : []);
-    const out = [];
-    const seen = new Set();
-    for (const raw of input) {
-      const key = String(raw ?? "").trim();
-      if (!allowedSet.has(key) || seen.has(key)) continue;
-      seen.add(key);
-      out.push(key);
-    }
-    for (const fallback of allowed) {
-      if (!seen.has(fallback)) out.push(fallback);
-    }
-    return out;
-  }
+  if (definition?.type === "order") return normalizeCoverPriority(value);
   if (definition?.type === "select") {
     const val = String(value ?? "").trim();
     if (Array.isArray(definition.options)) {
@@ -233,7 +217,10 @@ export function setSettingValue(key, value) {
       : row
   ));
   const saved = writeSettingsArray(next);
-  safeDispatchEvent("settingsChanged", { settings: saved, key, value });
+  emitAppEvent(APP_EVENTS.settingsChanged, { settings: saved, key, value });
+  if (key === SETTING_PREFERRED_CURRENCY || key === SETTING_CURRENCY_DISPLAY) {
+    emitCurrencySettingsChanged(key);
+  }
   return saved;
 }
 
@@ -244,7 +231,7 @@ export function shouldStoreRecentUniversities() {
 export function resetAccessibilitySettings() {
   const settings = readSettingsArray().filter((row) => !ACCESSIBILITY_SETTING_KEYS.includes(row.key));
   const saved = writeSettingsArray(settings);
-  safeDispatchEvent("settingsChanged", { settings: saved, key: "accessibility_reset" });
+  emitAppEvent(APP_EVENTS.settingsChanged, { settings: saved, key: "accessibility_reset" });
 }
 
 export function shouldOpenUniversitiesInNewTab() {
@@ -252,8 +239,7 @@ export function shouldOpenUniversitiesInNewTab() {
 }
 
 export function getPreferredCoverPriority() {
-  const val = getSettingValue(SETTING_PREFERRED_COVER);
-  return Array.isArray(val) && val.length ? [...val] : [...DEFAULT_COVER_PRIORITY];
+  return getSettingValue(SETTING_PREFERRED_COVER);
 }
 
 export function getPreferredCoverSetting() {
@@ -268,21 +254,27 @@ export function getCurrencyDisplayModeSetting() {
   return getSettingValue(SETTING_CURRENCY_DISPLAY) || "preferred";
 }
 
+/** Announces the effective currency preferences after a settings write. */
+export function emitCurrencySettingsChanged(key = SETTING_PREFERRED_CURRENCY) {
+  const preferredCurrency = getPreferredCurrencySetting();
+  const displayMode = getCurrencyDisplayModeSetting();
+  emitAppEvent(APP_EVENTS.currencyChanged, {
+    key,
+    value: key === SETTING_CURRENCY_DISPLAY ? displayMode : preferredCurrency,
+    currency: preferredCurrency,
+    preferredCurrency,
+    mode: displayMode,
+    displayMode,
+  });
+}
+
 export function resetSettingsToDefaults() {
   safeLocalStorage.remove(SETTINGS_CACHE_KEY);
   safeLocalStorage.remove("unisearch_preferred_currency");
   safeLocalStorage.remove("unisearch_guide_visited_v1");
   for (const legacyKey of LEGACY_GUIDE_READING_KEYS.values()) safeLocalStorage.remove(legacyKey);
   const defaults = writeSettingsArray([]);
-  const preferredCurrency = getPreferredCurrencySetting();
-  const displayMode = getCurrencyDisplayModeSetting();
-  safeDispatchEvent("settingsChanged", { settings: defaults, key: "reset", value: defaults });
-  safeDispatchEvent("currencyChanged", {
-    key: SETTING_PREFERRED_CURRENCY,
-    currency: preferredCurrency,
-    preferredCurrency,
-    mode: displayMode,
-    displayMode,
-  });
+  emitAppEvent(APP_EVENTS.settingsChanged, { settings: defaults, key: "reset", value: defaults });
+  emitCurrencySettingsChanged();
   return defaults;
 }

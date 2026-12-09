@@ -1,27 +1,41 @@
-"""Build truthful, program-scoped and level-scoped summaries of catalogued university data."""
+"""Build truthful, program-scoped summaries of catalogued university data."""
 
 from __future__ import annotations
 
 import re
 from collections.abc import Iterable
-from typing import Any
+from datetime import date
+from typing import Any, TypeGuard
 
-from app.services.university_level_coverage import (
-    _MBA_RE,
-    AVAILABLE,
-    NOT_CATALOGUED,
-    _course_deadline_rows,
-    _deadline_strings,
-    _deadline_values_for_record,
-    _has_exact_dated_deadline,
-    _has_requirements,
-    _levels_for_record,
-    _non_empty_requirement,
-    _non_empty_text,
-    _program_name,
-    build_coverage_by_level,
+AVAILABLE = "available"
+NOT_CATALOGUED = "not_catalogued"
+_LEVEL_KEYS = ("bachelor", "master", "doctorate", "professional")
+_MBA_RE = re.compile(r"\bm\.?b\.?a\.?\b|master(?:'s)?\s+of\s+business\s+administration", re.I)
+_MONTH_DATE_RE = re.compile(
+    r"\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|"
+    r"jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)"
+    r"\s+\d{1,2}(?:st|nd|rd|th)?[,]?\s+20\d{2}\b",
+    re.I,
 )
-
+_DAY_MONTH_DATE_RE = re.compile(
+    r"\b\d{1,2}(?:st|nd|rd|th)?\s+(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|"
+    r"apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|"
+    r"nov(?:ember)?|dec(?:ember)?)[,]?\s+20\d{2}\b",
+    re.I,
+)
+_ISO_DATE_RE = re.compile(r"\b20\d{2}-\d{2}-\d{2}\b")
+_COURSE_DEADLINE_KEYS = (
+    "deadline",
+    "deadlines",
+    "application_deadline",
+    "admission_rounds",
+    "mba_rounds",
+    "mba_deadlines",
+)
+_NON_COURSE_DEADLINE = re.compile(
+    r"scholarship|funding|financial aid|award|studentship|test.?booking|test.?registration|standardized.?test|admissions.?test",
+    re.I,
+)
 _UNPUBLISHED_DEADLINE_TEXT = re.compile(
     r"\b(?:not yet published|not published|not been published|to be announced|\bTBA\b)\b",
     re.I,
@@ -35,7 +49,6 @@ __all__ = [
     "AVAILABLE",
     "NOT_CATALOGUED",
     "_MBA_RE",
-    "build_coverage_by_level",
     "build_coverage_by_program",
 ]
 
@@ -53,6 +66,157 @@ _PROGRAM_REQUIREMENT_FIELDS = (
     "required_documents",
     "minimum_gpa",
 )
+
+
+def _non_empty_text(value: Any) -> TypeGuard[str]:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _program_name(program: dict[str, Any]) -> str:
+    return str(program.get("name") or program.get("title") or "").strip()
+
+
+def _levels_for_record(record: dict[str, Any], *, program: bool = False) -> set[str]:
+    """Return levels stated by this record; do not infer a degree from a generic label."""
+    raw_levels = record.get("study_levels")
+    if isinstance(raw_levels, (str, int)):
+        raw_levels = [raw_levels]
+    raw_scope = record.get("scope")
+    if isinstance(raw_scope, dict) and raw_scope.get("level"):
+        raw_levels = list(raw_levels) if isinstance(raw_levels, list) else []
+        raw_levels.append(raw_scope["level"])
+    levels: set[str] = set()
+    for raw_level in raw_levels if isinstance(raw_levels, list) else []:
+        value = re.sub(r"[^a-z]+", " ", str(raw_level or "").lower()).strip()
+        if value in {"bachelor", "bachelors", "undergraduate", "undergrad", "bachelor degree"}:
+            levels.add("bachelor")
+        elif value in {"master", "masters", "master degree", "postgraduate taught", "integrated master"}:
+            levels.add("master")
+        elif value in {"doctorate", "doctoral", "doctoral degree", "phd", "ph d", "dphil"}:
+            levels.add("doctorate")
+        elif value in {"professional", "professional degree", "professional program"}:
+            levels.add("professional")
+        elif value in {"mba", "master of business administration"}:
+            levels.add("mba")
+
+    labels = " ".join(
+        str(record.get(key) or "")
+        for key in ("id", "name", "title", "label", "scope", "program_name")
+    )
+    token_text = re.sub(r"[^a-z0-9]+", " ", labels.lower())
+    is_mba = bool(_MBA_RE.search(token_text))
+    has_non_mba_masters = bool(
+        re.search(r"\b(?:msc|mfin|mban|msx|master(?:'s)?\s+(?!of\s+business\s+administration))\b", token_text, re.I)
+    )
+    if is_mba:
+        # An explicitly MBA-scoped record describes the MBA track rather than
+        # every master's applicant at the institution unless non-MBA master's
+        # degrees are also named.
+        if not has_non_mba_masters:
+            levels.discard("master")
+        levels.add("mba")
+    if program and re.search(r"/admissions/undergraduate/courses/", str(record.get("url") or ""), re.I):
+        # Oxford integrated master's degrees are undergraduate admissions routes.
+        # Keep them at bachelor level so graduate-only awards (such as Clarendon)
+        # do not attach to the undergraduate course record.
+        levels.discard("master")
+        levels.add("bachelor")
+    return levels.intersection(set(_LEVEL_KEYS) | {"mba"})
+
+
+def _non_empty_requirement(value: Any) -> bool:
+    if isinstance(value, dict):
+        return any(_non_empty_requirement(item) for item in value.values())
+    if isinstance(value, list):
+        return any(_non_empty_requirement(item) for item in value)
+    return _non_empty_text(value) or (isinstance(value, (int, float)) and value > 0)
+
+
+def _has_requirements(category: dict[str, Any]) -> bool:
+    requirement_fields = (
+        "requirements",
+        "exam_requirements",
+        "score_profile",
+        "published_admission",
+        "language_requirements",
+        "extra_requirements",
+        "required_documents",
+        "minimum_scores",
+        "minimum_gpa",
+    )
+    profiles = category.get("requirement_profiles")
+    rows = [category]
+    if isinstance(profiles, list):
+        rows.extend(row for row in profiles if isinstance(row, dict))
+    return any(
+        _non_empty_requirement(row.get(key))
+        for row in rows
+        for key in requirement_fields
+    )
+
+
+def _has_exact_dated_deadline(value: str) -> bool:
+    for match in _ISO_DATE_RE.finditer(value):
+        try:
+            date.fromisoformat(match.group(0))
+            return True
+        except ValueError:
+            continue
+    return bool(_MONTH_DATE_RE.search(value) or _DAY_MONTH_DATE_RE.search(value))
+
+
+def _course_deadline_rows(value: Any) -> list[Any]:
+    rows: list[Any] = []
+    if isinstance(value, list):
+        for item in value:
+            rows.extend(_course_deadline_rows(item))
+    elif isinstance(value, dict):
+        scoped_deadlines = value.get("scoped_deadlines")
+        if isinstance(scoped_deadlines, list):
+            return _course_deadline_rows(scoped_deadlines)
+        kind = " ".join(str(value.get(key) or "") for key in ("deadline_type", "type", "kind", "notes"))
+        if _NON_COURSE_DEADLINE.search(kind):
+            return rows
+        if any(key in value for key in ("date", "application_deadline", "deadline")) or (
+            "publication_status" in value and _non_empty_text(value.get("deadline_type"))
+        ):
+            rows.append(value)
+        else:
+            for key, child in value.items():
+                if key in _COURSE_DEADLINE_KEYS:
+                    rows.extend(_course_deadline_rows(child))
+    elif _non_empty_text(value) and not _NON_COURSE_DEADLINE.search(value):
+        rows.append(value.strip())
+    return rows
+
+
+def _deadline_values_for_record(record: dict[str, Any]) -> list[Any]:
+    rows: list[Any] = []
+    for key in _COURSE_DEADLINE_KEYS:
+        if key in record:
+            rows.extend(_course_deadline_rows(record.get(key)))
+    return rows
+
+
+def _deadline_strings(rows: Iterable[Any]) -> list[str]:
+    strings: list[str] = []
+
+    def visit(value: Any, key: str = "") -> None:
+        if isinstance(value, dict):
+            for child_key, child in value.items():
+                visit(child, str(child_key))
+        elif isinstance(value, list):
+            for child in value:
+                visit(child, key)
+        elif _non_empty_text(value) and key.lower() in {"date", "deadline", "application_deadline"}:
+            strings.append(value.strip())
+
+    for row in rows:
+        if _non_empty_text(row):
+            strings.append(row.strip())
+        else:
+            visit(row)
+    return strings
 
 
 def _fact_status(status: str, scope: str = "not_catalogued", **metadata: Any) -> dict[str, Any]:

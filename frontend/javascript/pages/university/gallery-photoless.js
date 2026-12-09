@@ -1,18 +1,14 @@
 // The cover of a university that has no campus photo: its map, its videos, or a placeholder.
 import { heroIcon } from "../../icons.js";
 import { adoptCoverHandoff, removeCoverHandoff } from "../../components/cover-transition.js";
-import { getPreferredCoverPriority } from "../../settings.js";
 import { mountCoverMap } from "./cover-map.js";
+import { createCoverModeController } from "./cover-mode-controller.js";
 import {
   bindModeSwitch,
-  bindPreferredCoverSettingChange,
   createLazyCoverVideo,
   modeSwitchHtml,
-  prefersVideoCover,
   syncModeSwitchState,
-  whenUniversityVideos,
 } from "./cover-modes.js";
-import { readUniversityCoverMode, resolveInitialCoverMode } from "./cover-video-storage.js";
 
 function createPlaceholder() {
   const element = document.createElement("div");
@@ -24,18 +20,22 @@ function createPlaceholder() {
 
 export function mountPhotolessCover(cover, universityId, { coordinates, hasCoordinates, universityName, mapHref }) {
   const listeners = new AbortController();
-  const savedMode = readUniversityCoverMode(universityId);
-  let userChangedMode = false;
   let modeSwitch = null;
-  let universityVideos = [];
-  let coverMode = resolveInitialCoverMode({
-    savedMode,
-    priority: getPreferredCoverPriority(),
+  const controller = createCoverModeController({
+    universityId,
     coverAvailable: false,
     hasCoordinates,
-    hasVideos: false,
+    signal: listeners.signal,
+    onModeChange: applyCoverMode,
+    onVideosAvailable() {
+      if (!hasCoordinates) return;
+      cover.insertAdjacentHTML("beforeend", modeSwitchHtml(["map", "video"]));
+      modeSwitch = cover.querySelector(".d-cover-mode");
+      bindModeSwitch(modeSwitch, { onPick: controller.pickMode, signal: listeners.signal });
+    },
   });
-  if (hasCoordinates && coverMode === "map") {
+  const { getMode, getVideos } = controller;
+  if (getMode() === "map") {
     adoptCoverHandoff(cover);
   } else {
     removeCoverHandoff(cover);
@@ -51,15 +51,14 @@ export function mountPhotolessCover(cover, universityId, { coordinates, hasCoord
     cover.append(empty);
   }
 
-  function setMode(nextMode) {
-    coverMode = nextMode;
+  function applyCoverMode(coverMode) {
     syncModeSwitchState(modeSwitch, coverMode);
     if (coverMode === "video") {
       removeCoverHandoff(cover);
       coverMapController?.hide();
       if (empty) empty.hidden = true;
       cover.classList.remove("is-photo-missing");
-      coverVideo.show(universityVideos, () => coverMode === "video");
+      coverVideo.show(getVideos(), () => getMode() === "video");
       return;
     }
     coverVideo.hide();
@@ -70,30 +69,6 @@ export function mountPhotolessCover(cover, universityId, { coordinates, hasCoord
       cover.classList.add("is-photo-missing");
     }
   }
-
-  whenUniversityVideos(universityId, listeners.signal, (videos) => {
-    universityVideos = videos;
-    if (!hasCoordinates) {
-      setMode("video");
-      return;
-    }
-    cover.insertAdjacentHTML("beforeend", modeSwitchHtml(["map", "video"]));
-    modeSwitch = cover.querySelector(".d-cover-mode");
-    bindModeSwitch(modeSwitch, {
-      universityId,
-      getMode: () => coverMode,
-      onPick: (nextMode) => { userChangedMode = true; setMode(nextMode); },
-      signal: listeners.signal,
-    });
-    if (!userChangedMode && coverMode !== "video" && prefersVideoCover({ savedMode, coverAvailable: false, hasCoordinates })) {
-      setMode("video");
-    }
-  });
-
-  bindPreferredCoverSettingChange({
-    coverAvailable: false, hasCoordinates, getHasVideos: () => universityVideos.length > 0, getMode: () => coverMode,
-    setMode, signal: listeners.signal,
-  });
 
   return () => {
     listeners.abort();

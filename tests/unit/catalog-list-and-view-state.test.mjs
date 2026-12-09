@@ -16,6 +16,7 @@ import {
   selectedFilterOptionLabel,
 } from "../../frontend/javascript/pages/universities/catalog-list-view.js";
 import { createCatalogDataFlow } from "../../frontend/javascript/pages/universities/catalog-data-flow.js";
+import { createCatalogQuery } from "../../frontend/javascript/pages/universities/catalog-query.js";
 import { createRecentlyViewedController, formatRecentVisitDate } from "../../frontend/javascript/pages/universities/recently-viewed.js";
 import { RECENT_UNIVERSITIES_KEY, rememberRecentUniversity, writeIdListStorage } from "../../frontend/javascript/pages/shared/cache.js";
 import { resetStaticSnapshotCache } from "../../frontend/javascript/utils/static-snapshot.js";
@@ -398,6 +399,7 @@ describe("createCatalogViewState controls, search, and disposal", () => {
     const viewState = createCatalogViewState({
       el,
       state,
+      catalogQuery: { state, commitFilterChange: () => { refetchCalls += 1; }, persist: () => {} },
       getCurrentCurrency: () => "USD",
       getCurrentLimits: () => ({ min: 0, max: 100000, step: 100 }),
       getFocusUniId: () => "",
@@ -411,7 +413,6 @@ describe("createCatalogViewState controls, search, and disposal", () => {
       getLayoutSync: () => ({ restoreScrollPosition: () => { restoreScrollCalls += 1; } }),
       getUnifitBanner: () => ({ update: () => {} }),
       switchView: async (mode) => { switchedMode = mode; },
-      refetch: () => { refetchCalls += 1; },
       fetchAndRender: async () => {},
     });
 
@@ -669,9 +670,16 @@ describe("reconcileCatalogCards and quiet background catalog refreshes", () => {
     };
     let initialPainted = false;
 
+    const catalogQuery = createCatalogQuery({
+      state,
+      save: () => {},
+      onFetch: (options) => dataFlow.fetchAndRender(options),
+    });
+
     const dataFlow = createCatalogDataFlow({
       el,
       state,
+      catalogQuery,
       apiState,
       listView: {
         hasInitialPaint: () => initialPainted,
@@ -714,7 +722,11 @@ describe("reconcileCatalogCards and quiet background catalog refreshes", () => {
       renderCard: (u) => `<article class="uni-card" data-uni-id="${u.id}">${u.price}</article>`,
     });
 
-    dataFlow.bindWindowEvents((type, handler) => { windowHandlers.set(type, handler); });
+    dataFlow.bindWindowEvents({
+      on(_target, names, handler) {
+        for (const type of Array.isArray(names) ? names : [names]) windowHandlers.set(type, handler);
+      },
+    });
 
     try {
       // Initial fetch mounts cards and animates once.
@@ -805,7 +817,7 @@ describe("reconcileCatalogCards and quiet background catalog refreshes", () => {
         return {
           ok: true,
           headers: { get: () => "application/json" },
-          async json() { return { schema_version: "static-snapshot-1.0", reviewed_ids: ["mit"] }; },
+          async json() { return { schema_version: "static-snapshot-1.1", reviewed_ids: ["mit"] }; },
         };
       }
       if (target.includes("snapshot/catalog/")) {
@@ -814,6 +826,7 @@ describe("reconcileCatalogCards and quiet background catalog refreshes", () => {
           headers: { get: () => "application/json" },
           async json() {
             return {
+              schema_version: "static-snapshot-1.1",
               items: [{ card: mitCard, meta: { study_levels: ["undergraduate"] } }],
             };
           },
@@ -858,9 +871,16 @@ describe("reconcileCatalogCards and quiet background catalog refreshes", () => {
     };
     let initialPainted = false;
 
+    const catalogQuery = createCatalogQuery({
+      state,
+      save: () => {},
+      onFetch: (options) => dataFlow.fetchAndRender(options),
+    });
+
     const dataFlow = createCatalogDataFlow({
       el,
       state,
+      catalogQuery,
       apiState,
       listView: {
         hasInitialPaint: () => initialPainted,

@@ -1,4 +1,5 @@
 import { loadProfileForApi } from "../../utils.js";
+import { APP_EVENTS, emitAppEvent } from "../../utils/app-events.js";
 import { saveSelectedAdmissionChoice } from "../../utils/persistence.js";
 import { updateInPageHistoryState } from "../../utils/runtime.js";
 import { programProfileSuggestions } from "./program-filters.js";
@@ -47,9 +48,12 @@ export function clearAdmissionsContextCache() {
 const contextFromPage = (institutionId) => admissionContextFromPage(new URL(window.location.href), loadProfileForApi(), institutionId);
 
 function dispatchAdmissionContextEvent(institutionId, context, resolved, extra = {}) {
-  window.dispatchEvent(new CustomEvent("unisearch:admission-context", {
-    detail: { institutionId, context: { ...context }, resolved, ...extra },
-  }));
+  emitAppEvent(APP_EVENTS.admissionContextChanged, {
+    institutionId,
+    context: { ...context },
+    resolved,
+    ...extra,
+  });
 }
 
 /**
