@@ -1,6 +1,6 @@
 import { CURRENCY_OPTIONS } from "./data/currency-options.js";
 import { COUNTRY_CURRENCY, TIME_ZONE_COUNTRY } from "./data/region-currency.js";
-import { safeDispatchEvent } from "./utils/runtime.js";
+import { APP_EVENTS, emitAppEvent } from "./utils/app-events.js";
 import { safeLocalStorage } from "./utils/safe-storage.js";
 
 export const SETTINGS_CACHE_KEY = "unisearch_settings_cache_v1";
@@ -233,7 +233,10 @@ export function setSettingValue(key, value) {
       : row
   ));
   const saved = writeSettingsArray(next);
-  safeDispatchEvent("settingsChanged", { settings: saved, key, value });
+  emitAppEvent(APP_EVENTS.settingsChanged, { settings: saved, key, value });
+  if (key === SETTING_PREFERRED_CURRENCY || key === SETTING_CURRENCY_DISPLAY) {
+    emitCurrencySettingsChanged(key);
+  }
   return saved;
 }
 
@@ -244,7 +247,7 @@ export function shouldStoreRecentUniversities() {
 export function resetAccessibilitySettings() {
   const settings = readSettingsArray().filter((row) => !ACCESSIBILITY_SETTING_KEYS.includes(row.key));
   const saved = writeSettingsArray(settings);
-  safeDispatchEvent("settingsChanged", { settings: saved, key: "accessibility_reset" });
+  emitAppEvent(APP_EVENTS.settingsChanged, { settings: saved, key: "accessibility_reset" });
 }
 
 export function shouldOpenUniversitiesInNewTab() {
@@ -268,21 +271,27 @@ export function getCurrencyDisplayModeSetting() {
   return getSettingValue(SETTING_CURRENCY_DISPLAY) || "preferred";
 }
 
+/** Announces the effective currency preferences after a settings write. */
+export function emitCurrencySettingsChanged(key = SETTING_PREFERRED_CURRENCY) {
+  const preferredCurrency = getPreferredCurrencySetting();
+  const displayMode = getCurrencyDisplayModeSetting();
+  emitAppEvent(APP_EVENTS.currencyChanged, {
+    key,
+    value: key === SETTING_CURRENCY_DISPLAY ? displayMode : preferredCurrency,
+    currency: preferredCurrency,
+    preferredCurrency,
+    mode: displayMode,
+    displayMode,
+  });
+}
+
 export function resetSettingsToDefaults() {
   safeLocalStorage.remove(SETTINGS_CACHE_KEY);
   safeLocalStorage.remove("unisearch_preferred_currency");
   safeLocalStorage.remove("unisearch_guide_visited_v1");
   for (const legacyKey of LEGACY_GUIDE_READING_KEYS.values()) safeLocalStorage.remove(legacyKey);
   const defaults = writeSettingsArray([]);
-  const preferredCurrency = getPreferredCurrencySetting();
-  const displayMode = getCurrencyDisplayModeSetting();
-  safeDispatchEvent("settingsChanged", { settings: defaults, key: "reset", value: defaults });
-  safeDispatchEvent("currencyChanged", {
-    key: SETTING_PREFERRED_CURRENCY,
-    currency: preferredCurrency,
-    preferredCurrency,
-    mode: displayMode,
-    displayMode,
-  });
+  emitAppEvent(APP_EVENTS.settingsChanged, { settings: defaults, key: "reset", value: defaults });
+  emitCurrencySettingsChanged();
   return defaults;
 }

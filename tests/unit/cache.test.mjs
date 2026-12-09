@@ -31,33 +31,6 @@ beforeEach(() => {
   global.sessionStorage = window.sessionStorage;
 });
 
-test("guide listeners replace prior handlers instead of accumulating duplicates", () => {
-  const added = [];
-  const removed = [];
-  const originalAdd = window.addEventListener;
-  const originalRemove = window.removeEventListener;
-  window.addEventListener = (type, handler) => added.push([type, handler]);
-  window.removeEventListener = (type, handler) => removed.push([type, handler]);
-  try {
-    const first = () => {};
-    const second = () => {};
-    cache.bindGuideExternalUpdates(first);
-    cache.bindGuideExternalUpdates(second);
-    assert.deepEqual(added.slice(0, 3).map(([type]) => type), ["languageChanged", "examConfigLoaded", "languageConfigLoaded"]);
-    assert.deepEqual(removed.slice(-3).map(([type, handler]) => [type, handler === first]), [
-      ["languageChanged", true], ["examConfigLoaded", true], ["languageConfigLoaded", true],
-    ]);
-
-    cache.bindGuideHashChange(first);
-    cache.bindGuideHashChange(second);
-    assert.equal(removed.at(-1)[0], "hashchange");
-    assert.equal(removed.at(-1)[1], first);
-  } finally {
-    window.addEventListener = originalAdd;
-    window.removeEventListener = originalRemove;
-  }
-});
-
 test("tour state persists seen flag and consumes one-shot open requests", () => {
   assert.equal(cache.hasSeenUniversitiesTour(), false);
   cache.markUniversitiesTourSeen();

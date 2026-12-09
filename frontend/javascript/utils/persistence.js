@@ -1,5 +1,6 @@
 // @ts-check
 // Profile and catalog-filter storage. The profile schema itself lives in profile-schema.js.
+import { APP_EVENTS } from "./app-events.js";
 import { getUiLanguageForApi } from "./locale.js";
 import {
   buildNormalizedScoreEntry,
@@ -201,7 +202,7 @@ export function saveProfile(profile) {
   if (storedProfileIsFuture() || isFutureProfile(profile)) {
     console.warn("Refusing to overwrite future-version profile in localStorage; keeping in-memory fallback (persists only until page reload).");
     profileMemoryUnpersisted = true;
-    window.dispatchEvent(new Event("profileUpdated"));
+    window.dispatchEvent(new Event(APP_EVENTS.profileUpdated));
     return false;
   }
 
@@ -210,7 +211,7 @@ export function saveProfile(profile) {
   if (!persisted) {
     console.warn("Failed to persist profile in localStorage; using in-memory fallback (persists only until page reload).");
   }
-  window.dispatchEvent(new Event("profileUpdated"));
+  window.dispatchEvent(new Event(APP_EVENTS.profileUpdated));
   return persisted;
 }
 
@@ -218,7 +219,7 @@ export function clearProfile() {
   profileMemoryFallback = null;
   profileMemoryUnpersisted = false;
   const cleared = safeLocalStorage.remove(PROFILE_STORAGE_KEY);
-  window.dispatchEvent(new Event("profileUpdated"));
+  window.dispatchEvent(new Event(APP_EVENTS.profileUpdated));
   return cleared;
 }
 

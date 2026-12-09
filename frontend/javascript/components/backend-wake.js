@@ -1,4 +1,5 @@
 /* frontend/javascript/components/backend-wake.js */
+import { APP_EVENTS, emitAppEvent } from "../utils/app-events.js";
 import { API_BASE } from "../utils.js";
 import { isOnline, showNetworkStatusBanner } from "./network-status.js";
 
@@ -18,7 +19,7 @@ export const WAKE_MAX_ATTEMPTS = 6;
  */
 
 function dispatchReconnect() {
-  window.dispatchEvent(new CustomEvent("app:online-reconnect"));
+  emitAppEvent(APP_EVENTS.onlineReconnect);
 }
 
 function delay(ms) {

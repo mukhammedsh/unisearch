@@ -1,6 +1,7 @@
+import { APP_EVENTS, createRouteScope } from "../utils/app-events.js";
 import { setManualScrollRestoration } from "../utils.js";
 import { navigateToAppRoute, routeUniversities } from "../routes.js";
-import { bindGuideExternalUpdates, requestUniversitiesTourOpen } from "./shared/cache.js";
+import { requestUniversitiesTourOpen } from "./shared/cache.js";
 import { sectionsInNavOrder, setupGuideSectionNavigation } from "./guide-navigation.js";
 import { bindGuideLinkPreviews } from "./guide-link-preview.js";
 import { setupGuideReadingSettings } from "./guide-reading-settings.js";
@@ -23,12 +24,12 @@ function updateGuideNavHrefs(navLinks) {
   });
 }
 
-/** @type {(() => void) | null} */
-let activeGuideDispose = null;
+/** @type {ReturnType<typeof createRouteScope> | null} */
+let guideScope = null;
 
 export function disposeGuidePage() {
-  activeGuideDispose?.();
-  activeGuideDispose = null;
+  guideScope?.dispose();
+  guideScope = null;
 }
 
 export function initGuidePage() {
@@ -37,8 +38,9 @@ export function initGuidePage() {
   const page = document.getElementById("guidePage");
   if (!page) return;
 
-  const controller = new AbortController();
-  const { signal } = controller;
+  const scope = createRouteScope();
+  guideScope = scope;
+  const { signal } = scope;
 
   const navLinks = Array.from(page.querySelectorAll(".guide-nav a[href^='#guide-']"));
   const sections = sectionsInNavOrder(Array.from(page.querySelectorAll(".guide-section[id]")), navLinks);
@@ -70,7 +72,7 @@ export function initGuidePage() {
     navLinks,
     sections,
     guideNav,
-    signal,
+    scope,
   });
 
   syncGuideSidebarOffset(page);
@@ -101,11 +103,9 @@ export function initGuidePage() {
     { scroll: Boolean(initialTarget?.anchor), scrollBehavior: "instant", view: initialTarget ? "section" : "hub", anchor: initialTarget?.anchor || null }
   );
 
-  window.addEventListener("resize", () => {
-    syncGuideSidebarOffset(page);
-  }, { signal });
+  scope.on(window, "resize", () => syncGuideSidebarOffset(page));
 
-  const disposeExternalUpdates = bindGuideExternalUpdates(() => {
+  scope.on(window, [APP_EVENTS.languageChanged, "examConfigLoaded", "languageConfigLoaded"], () => {
     syncGuideSidebarOffset(page);
     updateGuideNavHrefs(navLinks);
     renderGuideReference();
@@ -113,9 +113,4 @@ export function initGuidePage() {
     navControl.refreshLabels();
     linkPreviews.refresh();
   });
-
-  activeGuideDispose = () => {
-    controller.abort();
-    disposeExternalUpdates();
-  };
 }

@@ -51,6 +51,7 @@ import {
     createCatalogViewState,
     resolveCompareRedirectUrl,
 } from "./universities/catalog-view-state.js";
+import { createRouteScope } from "../utils/app-events.js";
 import { createCatalogDataFlow } from "./universities/catalog-data-flow.js";
 
 export { reviewedCardIndicators };
@@ -60,13 +61,9 @@ const CACHE_TTL_MS = 30000;
 
 let activeSessionCleanup = null;
 let activeLifecycleHooks = null;
-let __universitiesWindowBindings = [];
+/** @type {ReturnType<typeof createRouteScope> | null} */
+let catalogScope = null;
 let __universitiesApiState = null;
-
-function bindWindowListener(eventName, handler) {
-    window.addEventListener(eventName, handler);
-    __universitiesWindowBindings.push([eventName, handler]);
-}
 
 export function disposeUniversitiesPage() {
     unregisterCatalogLifecycle(activeLifecycleHooks);
@@ -76,10 +73,8 @@ export function disposeUniversitiesPage() {
     activeSessionCleanup = null;
     abortUniversitiesApiRequests(__universitiesApiState);
     __universitiesApiState = null;
-    for (const [eventName, handler] of __universitiesWindowBindings) {
-        window.removeEventListener(eventName, handler);
-    }
-    __universitiesWindowBindings = [];
+    catalogScope?.dispose();
+    catalogScope = null;
 }
 
 export function initUniversitiesPage() {
@@ -384,6 +379,7 @@ export function initUniversitiesPage() {
         fetchOptions: hydratedFromSnapshot ? { preserveVisibleResults: true, animateResults: false } : undefined,
     }).catch((err) => console.error(err));
 
-    dataFlow.bindWindowEvents(bindWindowListener);
+    catalogScope = createRouteScope();
+    dataFlow.bindWindowEvents(catalogScope);
     layoutSync.syncWorkspaceDepth();
 }

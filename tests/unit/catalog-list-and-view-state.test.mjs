@@ -714,7 +714,11 @@ describe("reconcileCatalogCards and quiet background catalog refreshes", () => {
       renderCard: (u) => `<article class="uni-card" data-uni-id="${u.id}">${u.price}</article>`,
     });
 
-    dataFlow.bindWindowEvents((type, handler) => { windowHandlers.set(type, handler); });
+    dataFlow.bindWindowEvents({
+      on(_target, names, handler) {
+        for (const type of Array.isArray(names) ? names : [names]) windowHandlers.set(type, handler);
+      },
+    });
 
     try {
       // Initial fetch mounts cards and animates once.

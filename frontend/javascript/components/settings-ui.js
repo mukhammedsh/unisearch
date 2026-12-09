@@ -1,3 +1,4 @@
+import { APP_EVENTS, onAppEvent } from "../utils/app-events.js";
 import { applyTheme, getThemePreference, initCustomSelect, replayMotion, showToast } from "../utils.js";
 import { numberLocale } from "../utils/format.js";
 import { safeDispatchEvent } from "../utils/runtime.js";
@@ -16,8 +17,6 @@ import {
 } from "../pages/shared/cache.js";
 import {
   SETTING_STORE_RECENT_UNIVERSITIES,
-  SETTING_PREFERRED_CURRENCY,
-  SETTING_CURRENCY_DISPLAY,
   SETTING_REDUCED_MOTION,
   SETTING_MORE_CONTRAST,
   SETTING_UNDERLINE_LINKS,
@@ -419,15 +418,6 @@ export function initSettingsUI() {
       setSettingValue(key, nextValue);
       syncSettingsInputs();
       if (input.type === "checkbox") replayMotion(input, "motion-switch-toggle", { timeoutMs: 260 });
-      if (key === SETTING_PREFERRED_CURRENCY || key === SETTING_CURRENCY_DISPLAY) {
-        safeDispatchEvent("currencyChanged", {
-          key,
-          value: nextValue,
-          preferredCurrency: key === SETTING_PREFERRED_CURRENCY ? nextValue : getSettingValue(SETTING_PREFERRED_CURRENCY),
-          displayMode: key === SETTING_CURRENCY_DISPLAY ? nextValue : getSettingValue(SETTING_CURRENCY_DISPLAY),
-        });
-        syncPricePreview();
-      }
     });
   });
 
@@ -438,16 +428,15 @@ export function initSettingsUI() {
     });
   });
 
-  window.addEventListener("settingsChanged", () => {
+  onAppEvent(APP_EVENTS.settingsChanged, () => {
     syncSettingsInputs();
-    syncPricePreview();
     syncResetAccessibilityBtn();
   });
   window.addEventListener("themeChanged", syncThemeInputs);
-  window.addEventListener("currencyChanged", syncPricePreview);
+  onAppEvent(APP_EVENTS.currencyChanged, syncPricePreview);
   window.addEventListener("currencyRatesStatusUpdated", () => { syncRatesAttribution(); syncPricePreview(); });
   window.addEventListener("currencyRatesUpdated", () => { syncRatesAttribution(); syncPricePreview(); });
-  window.addEventListener("languageChanged", () => {
+  onAppEvent(APP_EVENTS.languageChanged, () => {
     syncRatesAttribution();
     syncPricePreview();
     syncClearRecentBtn();

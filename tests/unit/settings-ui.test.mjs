@@ -107,8 +107,11 @@ test("settings modal synchronizes controls, persists changes, and closes accessi
     getElementById: (id) => ({ settingsModal: modal, settingsBtn: openButton, settingsCloseBtn: closeButton }[id] || null),
     addEventListener: (type, handler) => { documentHandlers[type] = handler; },
   };
-  window.addEventListener = (type, handler) => { windowHandlers[type] = handler; };
-  window.dispatchEvent = (event) => { dispatched.push(event); };
+  window.addEventListener = (type, handler) => { (windowHandlers[type] ||= []).push(handler); };
+  window.dispatchEvent = (event) => {
+    dispatched.push(event);
+    windowHandlers[event.type]?.forEach((handler) => handler(event));
+  };
   window.matchMedia = (query) => ({ matches: !query.includes("max-width"), addEventListener() {} });
   window.setTimeout = (callback) => { callback(); return 1; };
   global.CustomEvent = class CustomEvent {
@@ -139,23 +142,25 @@ test("settings modal synchronizes controls, persists changes, and closes accessi
 
     currency.value = "EUR";
     currency.emit("change");
-    const currencyEvent = dispatched.find((event) => event.type === "currencyChanged" && event.detail.key === "preferred_currency");
-    assert.equal(currencyEvent.detail.preferredCurrency, "EUR");
-    assert.equal(currencyEvent.detail.displayMode, "preferred");
+    const currencyChanges = () => dispatched.filter((event) => event.type === "currencyChanged").map((event) => event.detail);
+    assert.deepEqual(currencyChanges(), [{
+      key: "preferred_currency", value: "EUR", currency: "EUR", preferredCurrency: "EUR",
+      mode: "preferred", displayMode: "preferred",
+    }]);
 
+    dispatched.length = 0;
     display.value = "both";
     display.emit("change");
-    const displayEvent = dispatched.find((event) => event.type === "currencyChanged" && event.detail.key === "currency_display_mode");
-    assert.equal(displayEvent.detail.preferredCurrency, "EUR");
-    assert.equal(displayEvent.detail.displayMode, "both");
+    assert.deepEqual(currencyChanges(), [{
+      key: "currency_display_mode", value: "both", currency: "EUR", preferredCurrency: "EUR",
+      mode: "both", displayMode: "both",
+    }]);
 
     theme.value = "dark";
     theme.emit("change");
     assert.equal(htmlAttrs["data-theme"], "dark");
     assert.equal(localValues.unisearch_theme, "dark");
 
-    windowHandlers.settingsChanged();
-    windowHandlers.themeChanged();
     modal.emit("click", { target: closeButton });
     await new Promise((resolve) => { setTimeout(resolve, 0); });
     assert.equal(modal.open, false, "the close button dismisses the dialog");
@@ -393,8 +398,16 @@ test("settings modal updates price preview, clears recent history, launches tour
     querySelectorAll: () => [],
     addEventListener: () => {},
   };
-  window.addEventListener = () => {};
-  window.dispatchEvent = (event) => { dispatched.push(event); };
+  const windowHandlers = new Map();
+  window.addEventListener = (type, handler) => {
+    const handlers = windowHandlers.get(type) || [];
+    handlers.push(handler);
+    windowHandlers.set(type, handlers);
+  };
+  window.dispatchEvent = (event) => {
+    dispatched.push(event);
+    windowHandlers.get(event.type)?.forEach((handler) => handler(event));
+  };
   window.matchMedia = (query) => ({ matches: !query.includes("max-width"), addEventListener() {} });
   window.setTimeout = (callback) => { callback(); return 1; };
   global.CustomEvent = class CustomEvent {

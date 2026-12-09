@@ -24,8 +24,7 @@ import {
   ACCESSIBILITY_SETTING_KEYS,
   GUIDE_READING_SETTING_KEYS,
   SETTINGS_DEFINITIONS,
-  SETTING_PREFERRED_CURRENCY,
-  getCurrencyDisplayModeSetting,
+  emitCurrencySettingsChanged,
   getPreferredCurrencySetting,
   readSettingsArray,
   resetSettingsToDefaults,
@@ -33,7 +32,7 @@ import {
 } from "./settings.js";
 import { loadProfile, saveProfile, clearProfile, calculateProfileCompletion } from "./utils/persistence.js";
 import { normalizeProfileData, isFutureProfile } from "./utils/profile-schema.js";
-import { safeDispatchEvent } from "./utils/runtime.js";
+import { APP_EVENTS, emitAppEvent } from "./utils/app-events.js";
 import { safeLocalStorage } from "./utils/safe-storage.js";
 import { applyTheme, getThemePreference, normalizeThemePreference } from "./utils/theme.js";
 
@@ -376,16 +375,9 @@ export async function applyUserDataBackup(backup) {
     );
     const saved = writeSettingsArray([...settings, ...retainedPreferences]);
     const preferredCurrency = getPreferredCurrencySetting();
-    const displayMode = getCurrencyDisplayModeSetting();
     safeLocalStorage.set("unisearch_preferred_currency", preferredCurrency);
-    safeDispatchEvent("settingsChanged", { settings: saved, key: "import", value: saved });
-    safeDispatchEvent("currencyChanged", {
-      key: SETTING_PREFERRED_CURRENCY,
-      currency: preferredCurrency,
-      preferredCurrency,
-      mode: displayMode,
-      displayMode,
-    });
+    emitAppEvent(APP_EVENTS.settingsChanged, { settings: saved, key: "import", value: saved });
+    emitCurrencySettingsChanged();
   }
   if (theme) {
     applyTheme(theme, { persist: true });
@@ -395,7 +387,7 @@ export async function applyUserDataBackup(backup) {
     setLanguage(language, { persist: true, emit: true });
     applyTranslations();
   }
-  safeDispatchEvent("unisearch:data-imported", { version: backup.version });
+  emitAppEvent(APP_EVENTS.dataImported, { version: backup.version });
   return true;
 }
 
@@ -412,7 +404,7 @@ export function clearAllDeviceData() {
   safeLocalStorage.remove(PROGRAM_FILTERS_STORAGE_KEY);
   resetSettingsToDefaults();
   applyTheme("system", { persist: true });
-  safeDispatchEvent("unisearch:data-cleared", { scope: "all" });
+  emitAppEvent(APP_EVENTS.dataCleared, { scope: "all" });
 }
 
 /**

@@ -8,6 +8,7 @@ All notable changes to UniSearch are documented here.
 - UniFit results no longer include a price range for universities without a reviewed admissions catalog. That reference price never affected ranking or budget fit.
 
 ### Fixed
+- Changing currency preferences now refreshes displayed prices once per change.
 - Keep published admissions translation caches thread-safe and generate draft translation packs with the same rules used by the live catalog.
 - Show the published Eastern Time cutoff for MIT's Social and Engineering Systems PhD application.
 - Link MIT's 2026–2027 undergraduate tuition and estimated budget to the working Student Financial Services page.

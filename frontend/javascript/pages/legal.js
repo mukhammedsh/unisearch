@@ -1,16 +1,17 @@
 /* legal.js - Table of contents, smooth scrolling, and scroll-spy for legal pages */
 
+import { APP_EVENTS, createRouteScope } from "../utils/app-events.js";
 import { setManualScrollRestoration } from "../utils.js";
 import { prefersReducedMotion, safeReplaceHistoryState } from "../utils/runtime.js";
 
 const PROGRAMMATIC_SCROLL_TIMEOUT_MS = 700;
 
-/** @type {AbortController | null} */
-let legalAbortController = null;
+/** @type {ReturnType<typeof createRouteScope> | null} */
+let legalScope = null;
 
 export function disposeLegalPage() {
-  legalAbortController?.abort();
-  legalAbortController = null;
+  legalScope?.dispose();
+  legalScope = null;
 }
 
 const currentHashId = () => String(window.location.hash || "").replace("#", "");
@@ -105,7 +106,7 @@ function sectionAtScrollPosition(sections) {
 }
 
 /** Pauses the scroll spy while a link or hash change is moving the page. */
-function createProgrammaticScrollGuard(signal) {
+function createProgrammaticScrollGuard(scope) {
   /** @type {ReturnType<typeof setTimeout> | null} */
   let timeout = null;
 
@@ -122,10 +123,8 @@ function createProgrammaticScrollGuard(signal) {
     }, PROGRAMMATIC_SCROLL_TIMEOUT_MS);
   };
 
-  for (const type of ["scrollend", "wheel", "touchstart"]) {
-    window.addEventListener(type, stop, { passive: true, signal });
-  }
-  signal.addEventListener("abort", stop, { once: true });
+  scope.on(window, ["scrollend", "wheel", "touchstart"], stop, { passive: true });
+  scope.addCleanup(stop);
 
   return { start, isActive: () => timeout !== null };
 }
@@ -140,12 +139,11 @@ export function initLegalPage() {
   const sections = Array.from(page.querySelectorAll(".legal-section[id]"));
   if (!sections.length) return;
 
-  const controller = new AbortController();
-  legalAbortController = controller;
-  const { signal } = controller;
+  const scope = createRouteScope();
+  legalScope = scope;
 
   const sectionById = new Map(sections.map((section) => [section.id, section]));
-  const programmaticScroll = createProgrammaticScrollGuard(signal);
+  const programmaticScroll = createProgrammaticScrollGuard(scope);
 
   const activateSection = (sectionId, { updateHash = false, scroll = false, scrollBehavior = null } = {}) => {
     const nextId = sectionById.has(sectionId) ? sectionId : sections[0].id;
@@ -166,24 +164,24 @@ export function initLegalPage() {
   };
 
   navLinks.forEach((link) => {
-    link.addEventListener("click", (event) => {
+    scope.on(link, "click", (event) => {
       event.preventDefault();
       event.stopPropagation();
       programmaticScroll.start();
       activateSection(linkSectionId(link), { updateHash: true, scroll: true });
-    }, { signal });
+    });
   });
 
-  window.addEventListener("hashchange", () => {
+  scope.on(window, "hashchange", () => {
     const hash = currentHashId();
     if (hash && !sectionById.has(hash)) return;
     programmaticScroll.start();
     activateSection(hash || sections[0].id, { scroll: true });
-  }, { signal });
+  });
 
   let scrollRafId = 0;
   const syncActiveSectionFromScroll = () => {
-    if (signal.aborted || programmaticScroll.isActive() || scrollRafId) return;
+    if (scope.isDisposed() || programmaticScroll.isActive() || scrollRafId) return;
     scrollRafId = window.requestAnimationFrame(() => {
       scrollRafId = 0;
       if (programmaticScroll.isActive()) return;
@@ -191,17 +189,16 @@ export function initLegalPage() {
       activateSection(id, { updateHash });
     });
   };
-  signal.addEventListener("abort", () => window.cancelAnimationFrame(scrollRafId), { once: true });
+  scope.addCleanup(() => window.cancelAnimationFrame(scrollRafId));
 
   updateLegalNavHrefs(navLinks);
-  window.addEventListener("scroll", syncActiveSectionFromScroll, { passive: true, signal });
+  scope.on(window, "scroll", syncActiveSectionFromScroll, { passive: true });
 
   const onExternalUpdate = () => {
     updateLegalNavHrefs(navLinks);
     syncActiveSectionFromScroll();
   };
-  window.addEventListener("languageChanged", onExternalUpdate, { signal });
-  window.addEventListener("resize", onExternalUpdate, { signal });
+  scope.on(window, [APP_EVENTS.languageChanged, "resize"], onExternalUpdate);
 
   const initialHash = currentHashId();
   if (initialHash && sectionById.has(initialHash)) {

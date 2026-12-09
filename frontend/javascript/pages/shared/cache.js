@@ -30,46 +30,7 @@ export const MAX_RECENT_UNIVERSITIES = 300;
 /** Fired on `window` after `writeIdListStorage`; `event.detail.key` names the changed list. */
 export const ID_LIST_CHANGE_EVENT = "unisearch:id-list-change";
 
-let __guideExternalUpdateHandler = null;
-let __guideHashChangeHandler = null;
-
 export { shouldOpenUniversitiesInNewTab };
-
-export function bindGuideExternalUpdates(handler) {
-  if (__guideExternalUpdateHandler) {
-    window.removeEventListener("languageChanged", __guideExternalUpdateHandler);
-    window.removeEventListener("examConfigLoaded", __guideExternalUpdateHandler);
-    window.removeEventListener("languageConfigLoaded", __guideExternalUpdateHandler);
-    __guideExternalUpdateHandler = null;
-  }
-  if (typeof handler !== "function") return () => {};
-  __guideExternalUpdateHandler = handler;
-  window.addEventListener("languageChanged", __guideExternalUpdateHandler);
-  window.addEventListener("examConfigLoaded", __guideExternalUpdateHandler);
-  window.addEventListener("languageConfigLoaded", __guideExternalUpdateHandler);
-  return () => {
-    if (__guideExternalUpdateHandler !== handler) return;
-    window.removeEventListener("languageChanged", handler);
-    window.removeEventListener("examConfigLoaded", handler);
-    window.removeEventListener("languageConfigLoaded", handler);
-    __guideExternalUpdateHandler = null;
-  };
-}
-
-export function bindGuideHashChange(handler) {
-  if (__guideHashChangeHandler) {
-    window.removeEventListener("hashchange", __guideHashChangeHandler);
-    __guideHashChangeHandler = null;
-  }
-  if (typeof handler !== "function") return () => {};
-  __guideHashChangeHandler = handler;
-  window.addEventListener("hashchange", __guideHashChangeHandler);
-  return () => {
-    if (__guideHashChangeHandler !== handler) return;
-    window.removeEventListener("hashchange", handler);
-    __guideHashChangeHandler = null;
-  };
-}
 
 export function hasSeenUniversitiesTour() {
   return safeLocalStorage.get(UNIVERSITIES_TOUR_SEEN_KEY) === "1";

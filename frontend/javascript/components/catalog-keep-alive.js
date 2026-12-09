@@ -1,6 +1,7 @@
 // @ts-check
 /* catalog-keep-alive.js - LRU(1) Keep-Alive parking for the live catalog view across university visits */
 
+import { APP_EVENTS, onAppEvent } from "../utils/app-events.js";
 import { getPreferredCurrency } from "../currency.js";
 import { getCurrentLanguage } from "../i18n.js";
 import { extractUniversityIdFromLocation, isUniversitiesListPath, isUniversityDetailPath } from "../routes.js";
@@ -41,15 +42,13 @@ function bindInvalidationListeners() {
     return;
   }
   invalidationListenersBound = true;
-  for (const eventName of [
-    "languageChanged",
-    "currencyChanged",
-    "profileUpdated",
-    "unisearch:data-imported",
-    "unisearch:data-cleared",
-  ]) {
-    window.addEventListener(eventName, evictParkedCatalog);
-  }
+  onAppEvent([
+    APP_EVENTS.languageChanged,
+    APP_EVENTS.currencyChanged,
+    APP_EVENTS.profileUpdated,
+    APP_EVENTS.dataImported,
+    APP_EVENTS.dataCleared,
+  ], evictParkedCatalog);
 }
 bindInvalidationListeners();
 

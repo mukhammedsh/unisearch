@@ -1,4 +1,5 @@
 /* frontend/javascript/components/network-status.js */
+import { APP_EVENTS, emitAppEvent } from "../utils/app-events.js";
 import { heroIcon } from "../icons.js";
 import { t } from "../i18n.js";
 import { API_BASE } from "../utils.js";
@@ -209,7 +210,7 @@ export function initNetworkStatusMonitor() {
   window.addEventListener("online", () => {
     showNetworkStatusBanner("online");
     window.dispatchEvent(new CustomEvent("app:online"));
-    window.dispatchEvent(new CustomEvent("app:online-reconnect"));
+    emitAppEvent(APP_EVENTS.onlineReconnect);
   });
 
   // A dialog opened after the banner would cover it. `toggle` does not bubble, so listen while capturing.

@@ -1,4 +1,5 @@
 /* frontend/javascript/components.js - Interface shell and layout components */
+import { APP_EVENTS, emitAppEvent } from "./utils/app-events.js";
 import {
   prefersReducedMotion,
   escapeHtml,
@@ -61,10 +62,6 @@ const UNIVERSITY_TRANSLATION_PAGES = new Set([
 ]);
 
 let languageTransitionSequence = 0;
-
-function dispatchLanguageTransitionEvent(type, detail) {
-    window.dispatchEvent(new CustomEvent(type, { detail }));
-}
 
 function pageNeedsUniversityTranslations() {
     const page = String(document.body?.dataset?.page || "").trim().toLowerCase();
@@ -502,14 +499,14 @@ function initLanguageSwitcher() {
             if (transitionSequence !== languageTransitionSequence) return;
             visualPending = true;
             document.documentElement.classList.add("is-language-switching");
-            dispatchLanguageTransitionEvent("languageChangeVisualPending", {
+            emitAppEvent(APP_EVENTS.languageVisualPending, {
                 language: nextLang,
                 previousLanguage,
             });
         }, LANGUAGE_TRANSITION_DELAY_MS);
 
         languageSelects.forEach((select) => setLanguageControlPending(select, true));
-        dispatchLanguageTransitionEvent("languageChangeStarted", {
+        emitAppEvent(APP_EVENTS.languageStarted, {
             language: nextLang,
             previousLanguage,
         });
@@ -544,13 +541,13 @@ function initLanguageSwitcher() {
                     }
                 },
             };
-            dispatchLanguageTransitionEvent("languageChanged", detail);
+            emitAppEvent(APP_EVENTS.languageChanged, detail);
             if (waiters.length) await Promise.allSettled(waiters);
         } finally {
             window.clearTimeout(visualTimer);
             if (transitionSequence === languageTransitionSequence) {
                 document.documentElement.classList.remove("is-language-switching");
-                dispatchLanguageTransitionEvent("languageChangeFinished", {
+                emitAppEvent(APP_EVENTS.languageFinished, {
                     language: getCurrentLanguage(),
                     previousLanguage,
                     visualPending,

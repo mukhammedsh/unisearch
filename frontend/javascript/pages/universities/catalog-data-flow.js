@@ -1,3 +1,4 @@
+import { APP_EVENTS } from "../../utils/app-events.js";
 import { rememberAdmissionsMembership } from "../../utils/admissions-membership.js";
 /* frontend/javascript/pages/universities/catalog-data-flow.js */
 
@@ -437,8 +438,8 @@ export function createCatalogDataFlow({
         }
     }
 
-    const bindWindowEvents = (bindWindowListener) => {
-        bindWindowListener("profileUpdated", () => {
+    const bindWindowEvents = (scope) => {
+        scope.on(window, APP_EVENTS.profileUpdated, () => {
             if (!isCurrentCatalog()) return;
             // A changed profile level refills the catalog's level filter.
             if (!state.saved_view) {
@@ -451,13 +452,13 @@ export function createCatalogDataFlow({
             quickFilters.render();
             fetchAndRender().catch((err) => console.error(err));
         });
-        bindWindowListener("languageChangeVisualPending", () => {
+        scope.on(window, APP_EVENTS.languageVisualPending, () => {
             if (isCurrentCatalog()) listView.showLanguageCardSkeletons();
         });
-        bindWindowListener("languageChangeFinished", () => {
+        scope.on(window, APP_EVENTS.languageFinished, () => {
             if (isCurrentCatalog()) listView.clearLanguageCardSkeletons();
         });
-        bindWindowListener("languageChanged", (event) => {
+        scope.on(window, APP_EVENTS.languageChanged, (event) => {
             if (!isCurrentCatalog()) return;
             const refreshPromise = (async () => {
                 updateCatalogCountLabels(state.lastCatalogTotal || 0, { savedView: Boolean(state.saved_view) });
@@ -476,16 +477,16 @@ export function createCatalogDataFlow({
             event?.detail?.waitUntil?.(refreshPromise);
             refreshPromise.catch((err) => console.error(err));
         });
-        bindWindowListener("settingsChanged", () => {
+        scope.on(window, APP_EVENTS.settingsChanged, () => {
             if (isCurrentCatalog()) renderRecentlyViewedBar();
         });
-        bindWindowListener(ID_LIST_CHANGE_EVENT, (event) => {
+        scope.on(window, ID_LIST_CHANGE_EVENT, (event) => {
             if (!isCurrentCatalog()) return;
             if (!event?.detail?.key || event.detail.key === RECENT_UNIVERSITIES_KEY) {
                 renderRecentlyViewedBar();
             }
         });
-        bindWindowListener("storage", (event) => {
+        scope.on(window, "storage", (event) => {
             if (!isCurrentCatalog()) return;
             if (!event?.key || event.key === RECENT_UNIVERSITIES_KEY) {
                 renderRecentlyViewedBar();
@@ -497,18 +498,17 @@ export function createCatalogDataFlow({
             compareController.renderCompareTray();
             fetchAndRender().catch((err) => console.error(err));
         };
-        bindWindowListener("unisearch:data-imported", refreshAfterBulkDataChange);
-        bindWindowListener("unisearch:data-cleared", refreshAfterBulkDataChange);
-        bindWindowListener("app:online-reconnect", () => {
+        scope.on(window, [APP_EVENTS.dataImported, APP_EVENTS.dataCleared], refreshAfterBulkDataChange);
+        scope.on(window, APP_EVENTS.onlineReconnect, () => {
             if (!isCurrentCatalog() || (!lastFetchFailed && !showingStaleData)) return;
             fetchAndRender({ preserveVisibleResults: !lastFetchFailed, animateResults: false }).catch((err) => console.error(err));
         });
         // Live rates that arrive after the first render patch only changed cards quietly in place; filters stay as they are.
-        bindWindowListener("currencyRatesUpdated", () => {
+        scope.on(window, "currencyRatesUpdated", () => {
             if (!isCurrentCatalog()) return;
             fetchAndRender({ preserveVisibleResults: true, animateResults: false }).catch((err) => console.error(err));
         });
-        bindWindowListener("currencyChanged", (event) => {
+        scope.on(window, APP_EVENTS.currencyChanged, (event) => {
             if (!isCurrentCatalog()) return;
             filterControls.handleCurrencyChanged(event);
             fetchAndRender({ preserveVisibleResults: true, animateResults: false }).catch((err) => console.error(err));

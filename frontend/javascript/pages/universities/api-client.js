@@ -1,3 +1,4 @@
+import { APP_EVENTS, onAppEvent } from "../../utils/app-events.js";
 import { API_BASE, loadProfileForApi, showToast } from "../../utils.js";
 import { t } from "../../i18n.js";
 import { isStaticSnapshotEnabled, loadStaticCatalog } from "../../utils/static-snapshot.js";
@@ -29,15 +30,13 @@ function bindSessionCacheInvalidation() {
     return;
   }
   sessionCacheInvalidationBound = true;
-  for (const eventName of [
-    "profileUpdated",
-    "languageChanged",
-    "currencyChanged",
-    "unisearch:data-imported",
-    "unisearch:data-cleared",
-  ]) {
-    window.addEventListener(eventName, clearUniversitiesSessionCache);
-  }
+  onAppEvent([
+    APP_EVENTS.profileUpdated,
+    APP_EVENTS.languageChanged,
+    APP_EVENTS.currencyChanged,
+    APP_EVENTS.dataImported,
+    APP_EVENTS.dataCleared,
+  ], clearUniversitiesSessionCache);
 }
 bindSessionCacheInvalidation();
 

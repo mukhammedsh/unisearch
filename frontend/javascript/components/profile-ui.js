@@ -1,3 +1,4 @@
+import { APP_EVENTS } from "../utils/app-events.js";
 import {
   MAJOR_OPTIONS,
   clearProfile,
@@ -237,7 +238,7 @@ const resetProfileData = (els, state) => {
     setProfileDraft(state, els, emptyProfile, { markAsSaved: true });
     applyDraftToInputs(els, state);
     closeResetDialog(els, state, false);
-    window.dispatchEvent(new Event("profileUpdated"));
+    window.dispatchEvent(new Event(APP_EVENTS.profileUpdated));
     showToast(t("profile.reset.done", "Profile data reset"), "success");
 };
 
