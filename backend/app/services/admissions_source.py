@@ -22,6 +22,7 @@ from typing import Any
 from app.services import (
     admissions_assessment,
     admissions_catalog,
+    admissions_costs,
     admissions_reading,
     price_quote,
     scoring_requirements,
@@ -190,7 +191,7 @@ class ReviewedSource:
         fee_status_context: str | None = None,
         intended_entry_cycle: str | None = None,
     ) -> dict[str, Any]:
-        return admissions_catalog.catalog_costs(
+        return admissions_costs.catalog_costs(
             self.institution_id,
             study_level,
             study_mode,

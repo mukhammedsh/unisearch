@@ -14,7 +14,7 @@ from typing import Any
 
 from app.core.files import file_mtime
 from app.core.paths import DATA_DIR
-from app.services import admissions_catalog, admissions_editorial, admissions_index
+from app.services import admissions_catalog, admissions_editorial, admissions_index, admissions_store
 
 SCHEMA_VERSION: int = 2
 ADMISSIONS_TRANSLATIONS_DIR: Path = DATA_DIR / "admissions" / "translations"
@@ -467,12 +467,12 @@ def _empty_sources() -> CurrentSources:
 
 @lru_cache(maxsize=128)
 def _collect_institution_sources_cached(institution_id: str, _cache_key: str) -> CurrentSources:
-    institution = admissions_catalog.get_institution(institution_id)
+    institution = admissions_store.get_institution(institution_id)
     if institution is None:
         return _empty_sources()
     return collect_sources_from_record(
         institution,
-        admissions_catalog.get_structured_records(institution_id),
+        admissions_store.get_structured_records(institution_id),
         editorial_rules=admissions_editorial.load_language_rules("eng"),
     )
 
@@ -480,7 +480,7 @@ def _collect_institution_sources_cached(institution_id: str, _cache_key: str) ->
 @lru_cache(maxsize=4)
 def _collect_current_sources_cached(cache_key: str) -> CurrentSources:
     sources = _empty_sources()
-    for uid in sorted(admissions_catalog.institution_ids()):
+    for uid in sorted(admissions_store.institution_ids()):
         inst_sources = _collect_institution_sources_cached(uid, cache_key)
         sources.entries.update(inst_sources.entries)
         sources.entry_texts.update(inst_sources.entry_texts)
@@ -493,16 +493,16 @@ def _collect_current_sources_cached(cache_key: str) -> CurrentSources:
 
 
 def _sources_cache_key() -> str:
-    catalog_rev = admissions_catalog.get_revision()
-    structured_rev = admissions_catalog.get_structured_revision()
+    catalog_rev = admissions_store.get_revision()
+    structured_rev = admissions_store.get_structured_revision()
     notes_rev = admissions_editorial.revision()
     return f"{catalog_rev}|{structured_rev}|{notes_rev}"
 
 
 def collect_institution_sources(institution_id: str) -> CurrentSources:
     """Return active cleaned English originals and hashes for one reviewed university."""
-    if institution_id not in admissions_catalog.institution_ids():
-        raise admissions_catalog.InstitutionNotFoundError(institution_id)
+    if institution_id not in admissions_store.institution_ids():
+        raise admissions_store.InstitutionNotFoundError(institution_id)
     cache_key = _sources_cache_key()
     with _SOURCES_LOCK:
         return _collect_institution_sources_cached(institution_id, cache_key)
@@ -518,7 +518,7 @@ def collect_current_sources() -> CurrentSources:
 def _allowed_translation_paths() -> dict[tuple[str, str], Path]:
     base_dir = ADMISSIONS_TRANSLATIONS_DIR.resolve()
     paths: dict[tuple[str, str], Path] = {}
-    for uid in admissions_catalog.institution_ids():
+    for uid in admissions_store.institution_ids():
         for code in TRANSLATION_LANGS:
             candidate = (base_dir / uid / f"{code}.json").resolve()
             if candidate.is_relative_to(base_dir):
@@ -530,8 +530,8 @@ def translation_file_path(institution_id: str, lang: str) -> Path:
     """Return the path to the admissions translation file for one reviewed university and language."""
     path = _allowed_translation_paths().get((institution_id, lang))
     if path is None:
-        if institution_id not in admissions_catalog.institution_ids():
-            raise admissions_catalog.InstitutionNotFoundError(institution_id)
+        if institution_id not in admissions_store.institution_ids():
+            raise admissions_store.InstitutionNotFoundError(institution_id)
         raise ValueError(f"Unsupported admissions translation language: {lang!r}")
     return path
 
@@ -553,8 +553,8 @@ def _load_pack_cached(path_str: str, mtime: float | None) -> dict[str, Any]:
 
 def load_raw_translations(institution_id: str, lang: str) -> dict[str, Any]:
     """Load the raw admissions translation JSON for one reviewed university and language code."""
-    if institution_id not in admissions_catalog.institution_ids():
-        raise admissions_catalog.InstitutionNotFoundError(institution_id)
+    if institution_id not in admissions_store.institution_ids():
+        raise admissions_store.InstitutionNotFoundError(institution_id)
     path = translation_file_path(institution_id, lang)
     return _load_pack_cached(str(path), file_mtime(str(path)))
 
@@ -664,16 +664,16 @@ _PACK_LOCK = threading.Lock()
 
 def get_institution_translation_revision(institution_id: str, lang: str) -> str:
     """Return a revision string that changes whenever catalog, editorial, or translation files change."""
-    if institution_id not in admissions_catalog.institution_ids():
-        raise admissions_catalog.InstitutionNotFoundError(institution_id)
+    if institution_id not in admissions_store.institution_ids():
+        raise admissions_store.InstitutionNotFoundError(institution_id)
     path = translation_file_path(institution_id, lang)
     return f"{_sources_cache_key()}|{file_mtime(str(path))}"
 
 
 def build_institution_runtime_pack(institution_id: str, lang: str) -> dict[str, Any]:
     """Verify source_sha256 against current English sources and return compact browser data for one university."""
-    if institution_id not in admissions_catalog.institution_ids():
-        raise admissions_catalog.InstitutionNotFoundError(institution_id)
+    if institution_id not in admissions_store.institution_ids():
+        raise admissions_store.InstitutionNotFoundError(institution_id)
     cache_key = _sources_cache_key()
     path = translation_file_path(institution_id, lang)
     with _PACK_LOCK:
@@ -687,7 +687,7 @@ def build_runtime_pack(lang: str) -> dict[str, Any]:
     entries: dict[str, str] = {}
     fields: dict[str, str] = {}
     summaries: dict[str, dict[str, str]] = {}
-    for uid in sorted(admissions_catalog.institution_ids()):
+    for uid in sorted(admissions_store.institution_ids()):
         pack = build_institution_runtime_pack(uid, lang)
         entries.update(pack["admissions_entries"])
         fields.update(pack["admissions_fields"])
@@ -853,7 +853,7 @@ def validate_translations() -> dict[str, Any]:
 
     sources_by_inst = {
         uid: collect_institution_sources(uid)
-        for uid in sorted(admissions_catalog.institution_ids())
+        for uid in sorted(admissions_store.institution_ids())
     }
     all_fields_total = len({fk for s in sources_by_inst.values() for fk in s.fields})
     lang_keys: dict[str, tuple[set[str], set[str], set[str]]] = {}

@@ -9,6 +9,7 @@ from app.routers._params import LangQuery, UniversityIdPath
 from app.schemas.admissions import AdmissionsContextRequest
 from app.services import (
     admissions_catalog,
+    admissions_costs,
     admissions_editorial,
     admissions_reading,
     admissions_translations,
@@ -99,7 +100,7 @@ def resolve_admissions_context(
             profile=profile,
             context=payload.context.model_dump(exclude_unset=True),
         )
-        resolved["selected_costs"] = admissions_catalog.selected_costs(university_id, resolved["context"])
+        resolved["selected_costs"] = admissions_costs.selected_costs(university_id, resolved["context"])
         resolved["price_records"] = admissions_catalog.context_price_records(university_id, resolved)
         resolved["date_records"] = admissions_catalog.context_date_records(university_id, resolved)
         resolved["requirement_records"] = admissions_catalog.context_requirement_records(university_id, resolved)

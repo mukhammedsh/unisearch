@@ -6,23 +6,24 @@ import copy
 from datetime import date
 from typing import Any
 
-from app.services import admissions_catalog
+from app.services import admissions_store
 from app.services import exams as exams_service
 from app.services import languages as languages_service
-from app.services.admissions_catalog import AdmissionsCatalogError, _cycle_axis
+from app.services.admissions_store import AdmissionsCatalogError
 from app.services.admissions_structured import (
     STRUCTURED_PUBLICATION_STATES,
     STRUCTURED_REVIEW_STATES,
     fact_content_sha256,
 )
+from app.services.entry_cycle import cycle_axis as _cycle_axis
 
 
 def get_assessment_revision() -> str:
-    return admissions_catalog.get_structured_revision()
+    return admissions_store.get_structured_revision()
 
 
 def _minimum_records(institution_id: str) -> dict[str, dict[str, Any]]:
-    return admissions_catalog.get_minimum_records(institution_id)
+    return admissions_store.get_minimum_records(institution_id)
 
 
 def _submitted_exams(profile):
@@ -390,7 +391,7 @@ def assess_resolved_context(resolved: dict[str, Any], profile: dict[str, Any]) -
     institution_id = resolved.get("institution_id")
     minimum_records = (
         _minimum_records(institution_id)
-        if requirement_facts and isinstance(institution_id, str) and institution_id in admissions_catalog.institution_ids()
+        if requirement_facts and isinstance(institution_id, str) and institution_id in admissions_store.institution_ids()
         else {}
     )
     for fact in requirement_facts:

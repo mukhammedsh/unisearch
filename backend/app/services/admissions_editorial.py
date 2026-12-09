@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import TypeAlias
 
 from app.core.paths import DATA_DIR
-from app.services.admissions_catalog import AdmissionsCatalogError
+from app.services.admissions_store import AdmissionsCatalogError
 
 EDITORIAL_NOTES_PATH = DATA_DIR / "admissions" / "editorial_notes.json"
 LANGUAGES = ("eng", "rus", "kaz")

@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from app.main import app
 from app.routers import universities as router
 from app.schemas.payloads import ProfilePayload, UniversitiesAiSortRequest, to_profile_dict
-from app.services import admissions_catalog, admissions_assessment, ai_scoring, universities
+from app.services import admissions_assessment, admissions_catalog, admissions_store, ai_scoring, universities
 
 
 MIT = "mit-usa-cambridge"
@@ -28,7 +28,7 @@ class AdmissionsCutoverTests(unittest.TestCase):
         with (
             patch("app.main.RATE_LIMIT_ENABLED", True),
             patch("app.main._GLOBAL_RATE_LIMITER.check", side_effect=AssertionError("Unexpected global rate limit")),
-            patch.object(admissions_catalog, "_load_institution", side_effect=AssertionError("Unexpected institution load")),
+            patch.object(admissions_store.default_store, "load_institution", side_effect=AssertionError("Unexpected institution load")),
         ):
             response = self.client.get("/universities/admissions/reviewed-ids")
         self.assertEqual(response.status_code, 200)

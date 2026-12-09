@@ -14,7 +14,7 @@ from app.core.utils import (
 from app.core.utils import (
     safe_lower as _safe_lower,
 )
-from app.services import admissions_catalog, admissions_editorial, admissions_source, price_quote
+from app.services import admissions_editorial, admissions_source, admissions_store, price_quote
 from app.services import search as search_service
 from app.services.admissions_source import catalog_cost_range_usd as _catalog_cost_range_usd
 from app.services.finance_modes import normalize_study_mode as _normalize_study_mode
@@ -351,7 +351,7 @@ def get_university_translation_bundle(
                 cached = (pack, clauses, admissions_editorial.clean_translation_pack(pack, lang))
                 _CLEAN_TRANSLATION_CACHE[lang] = cached
         pack = cached[2]
-    except admissions_catalog.AdmissionsCatalogError:
+    except admissions_store.AdmissionsCatalogError:
         # The admissions endpoints fail explicitly in this state; general translations stay available.
         _LOGGER.warning("Admissions editorial notes are unavailable; translations are served unfiltered")
     return {

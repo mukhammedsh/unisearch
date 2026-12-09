@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 from app.core.paths import DATA_DIR, UNIVERSITIES_TRANSLATIONS_PATH
 from app.main import app
-from app.services import admissions_catalog, admissions_editorial, admissions_translations, universities as uni_service
+from app.services import admissions_catalog, admissions_editorial, admissions_store, admissions_translations, universities as uni_service
 from fastapi.testclient import TestClient
 
 NU = "nazarbayev-university-kaz-astana"
@@ -66,8 +66,8 @@ class AdmissionsTranslationsTests(unittest.TestCase):
 
     def test_sources_cache_key_reads_public_revisions(self) -> None:
         with (
-            patch.object(admissions_catalog, "get_revision", return_value="catalog") as catalog_revision,
-            patch.object(admissions_catalog, "get_structured_revision", return_value="structured") as structured_revision,
+            patch.object(admissions_store, "get_revision", return_value="catalog") as catalog_revision,
+            patch.object(admissions_store, "get_structured_revision", return_value="structured") as structured_revision,
             patch.object(admissions_editorial, "revision", return_value="editorial"),
         ):
             self.assertEqual(admissions_translations._sources_cache_key(), "catalog|structured|editorial")

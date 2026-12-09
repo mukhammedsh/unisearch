@@ -128,7 +128,9 @@ backend/app/
 │   ├── admissions.py     # Selected admissions-context contract
 │   └── admission_evidence.py # Applicant evidence schemas
 └── services/
-    ├── admissions_catalog.py     # Reviewed catalog, study options, and context resolution
+    ├── admissions_store.py       # Thread-safe reviewed catalog store, SHA-256 validation, and LRU cache
+    ├── admissions_costs.py       # Published reference cost selection and USD ranges from the reviewed catalog
+    ├── admissions_catalog.py     # Reviewed study options, context resolution, and HTTP projections
     ├── admissions_assessment.py  # Source-backed requirements assessment
     ├── admissions_editorial.py   # Applicant-facing admissions copy and localization
     ├── admissions_reading.py     # Fills in what an admission context leaves no choice about, then assesses it

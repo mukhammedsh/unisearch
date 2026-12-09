@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 from app.schemas.admissions_structured import PriceRecord
-from app.services import admissions_catalog, admissions_index, admissions_structured, price_quote, universities
+from app.services import admissions_catalog, admissions_index, admissions_store, admissions_structured, price_quote, universities
 
 
 MIT = "mit-usa-cambridge"
@@ -191,14 +191,20 @@ class CatalogCostTests(unittest.TestCase):
         self.assertEqual(26442, imperial["catalog_costs"]["annual_total"]["min"])
 
     def test_published_living_estimates_stay_yearly_and_nu_monthly_costs_add_no_total(self):
-        index = {row["id"]: row for row in admissions_catalog._load_index()["summaries"].values()}
-        nu = index["nazarbayev-university-kaz-astana"]
+        nu = admissions_store.get_institution_summary("nazarbayev-university-kaz-astana")
+        imperial_summary = admissions_store.get_institution_summary(IMPERIAL)
+        stanford_summary = admissions_store.get_institution_summary(STANFORD)
+        self.assertIsNotNone(nu)
+        self.assertIsNotNone(imperial_summary)
+        self.assertIsNotNone(stanford_summary)
         self.assertEqual([], nu["living_estimates"])
-        monthly = admissions_structured.load_structured_records(admissions_catalog._load_index()["base_dir"] / "structured", [nu["id"]])[nu["id"]]
+        monthly = admissions_structured.load_structured_records(
+            admissions_store.default_store.get_base_dir() / "structured", [nu["id"]]
+        )[nu["id"]]
         self.assertEqual({("nu-a-fact-living", 400), ("nu-c-monthly-living-reference", 400)},
                          {(row.fact_id, row.amount) for row in admissions_structured.price_records(monthly) if row.billing_period == "month"})
-        self.assertEqual([(16392, 17042)], [(row["min"], row["max"]) for row in index[IMPERIAL]["living_estimates"]])
-        self.assertEqual([(49116, 49116)], [(row["min"], row["max"]) for row in index[STANFORD]["living_estimates"]])
+        self.assertEqual([(16392, 17042)], [(row["min"], row["max"]) for row in imperial_summary["living_estimates"]])
+        self.assertEqual([(49116, 49116)], [(row["min"], row["max"]) for row in stanford_summary["living_estimates"]])
         for level in ("undergraduate", "masters", "doctoral"):
             self.assertIsNone(admissions_catalog.catalog_costs("nazarbayev-university-kaz-astana", level)["annual_total"])
         self.assertIsNotNone(admissions_catalog.catalog_costs("nazarbayev-university-kaz-astana", "undergraduate")["tuition"])
@@ -426,7 +432,8 @@ class ProgramPriceScopeTests(unittest.TestCase):
                 self.assertIsNone(tuition(institution_id, option_id))
 
     def test_imperial_course_fee_without_a_period_records_the_published_yearly_rule(self):
-        institution = admissions_catalog._load_institution(IMPERIAL)[1]
+        institution = admissions_store.get_institution(IMPERIAL)
+        self.assertIsNotNone(institution)
         fact = next(row for row in institution["facts"] if row["id"] == "imperial-mathematics-finance-course-profile")
         self.assertIn("We charge tuition fees for every year that your course lasts", fact["value"]["fee_period_rule"])
         self.assertIn("imperial-pgt-tuition-fees-page", fact["source_ids"])

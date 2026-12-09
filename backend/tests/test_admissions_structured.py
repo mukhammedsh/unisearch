@@ -11,7 +11,7 @@ from pydantic import ValidationError
 
 from app.main import app
 from app.schemas.admissions_structured import DateRecord, MinimumRecord, PriceRecord, RequirementRecord, StructuredFile
-from app.services import admissions_assessment, admissions_catalog, admissions_index, admissions_structured as structured
+from app.services import admissions_assessment, admissions_catalog, admissions_index, admissions_store, admissions_structured as structured
 from app.services import admissions_structured_dates as structured_dates
 
 import importlib.util
@@ -279,11 +279,10 @@ class PriceRecordContextTests(unittest.TestCase):
         budget = next(row for row in first["price_records"] if row["basis"] == "annual_total")
         self.assertEqual(97545, budget["amount"])
         self.assertTrue(all("fact_sha256" not in row and "kind" not in row and "terms_evidence" not in row for row in first["price_records"]))
-        _revision, _institution, entities = admissions_catalog._load_institution(STANFORD)
-        before = copy.deepcopy(entities["structured_records"])
+        before = copy.deepcopy(admissions_store.get_structured_records(STANFORD))
         resolved = {"facts": [{"id": budget["fact_id"]}], "selected_option": None}
         admissions_catalog.context_price_records(STANFORD, resolved)[0]["amount"] = 0
-        self.assertEqual(before, admissions_catalog._load_institution(STANFORD)[2]["structured_records"])
+        self.assertEqual(before, admissions_store.get_structured_records(STANFORD))
 
     def test_nu_biomedical_phd_uses_live_sources_and_keeps_earlier_tuition_as_reference(self):
         option = "nu-b-study-ph-d-in-biomedical-sciences"
