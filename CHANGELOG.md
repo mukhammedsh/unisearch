@@ -11,6 +11,8 @@ All notable changes to UniSearch are documented here.
 - Correct the fourth-round decision date shown for 14 Imperial Business School master's courses.
 - Stop showing the old July 31 deadline for the joint Nazarbayev University and SOAS degree. Its 2027 programme deadline is unconfirmed, and the tuition figure comes from Nazarbayev University.
 - Replace the broken NU Biomedical Sciences PhD link, clarify the differing GPA figures, and keep the 2025–2026 tuition out of current cost estimates.
+- Show NU's published 2.75 master's GPA minimum for the 2027–2028 Biomedical Sciences PhD intake.
+- Cite Imperial's course page for current Pears Cumbria entry requirements and fees, with older test cutoffs retained as historical evidence.
 
 ### Maintenance
 - Show more flagged admissions sources in the tracking issue, with failed requests first and their error details.

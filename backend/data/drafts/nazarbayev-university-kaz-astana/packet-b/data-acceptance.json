@@ -1,15 +1,15 @@
 {
   "status": "accepted",
-  "reviewed_at": "2026-12-01",
-  "review_owner": "B (base acceptance); Codex (scoped ZYGP source review 2026-11-19; applicant-copy review 2026-11-20); Claude (scoped date recheck 2026-12-01)",
-  "catalog_sha256": "03bb5514dce8f9dad9f3fbb25c9fb4b7e846a86d82b73081522d15f9899f502d",
+  "reviewed_at": "2026-12-08",
+  "review_owner": "B (base acceptance); Codex (scoped ZYGP source review 2026-11-19; applicant-copy review 2026-11-20); Claude (scoped date recheck 2026-12-01); Codex (scoped admissions source recheck 2026-12-08)",
+  "catalog_sha256": "6d8691e4db489b4c472da15c0d086393766488492c5fd8a63f34781c18c1c241",
   "coverage": {
     "assigned_options": 93,
     "additional_offerings": 3,
-    "source_records": 165,
+    "source_records": 166,
     "source_backed_unknowns": 29
   },
-  "review": "B independently reviewed the base catalog on 2026-10-26. Codex rechecked the scoped ZYGP name and source description against current NU Registrar and CPS pages on 2026-11-19; on 2026-11-20 the applicant-facing reason and next step were rephrased without changing source facts, scope or publication status. No current intake, entry threshold, tuition or funding claim was added. Unchanged records remain covered by the original review. On 2026-12-01 Claude rechecked date facts against current NU pages: the 2027-2028 undergraduate IELTS/TOEFL deadline (June 1, 2027, 2 pm Astana time) replaced its TBA value; two central 2026-2027 master's announcements were added as sources for the MSBM, MPH and MD past-cycle dates they confirm; the joint SOAS programme start now follows the NU page (September 2027); mid-year, micro-credential, DBA and SOAS date wording was confirmed unchanged. Publication and review statuses were not changed. On 2026-12-01, the NU School of Medicine Admissions and Education page was reviewed for Bachelor in Nursing: its tuition table publishes USD 6,000 per academic year without specifying an academic year.",
+  "review": "B independently reviewed the base catalog on 2026-10-26. Codex rechecked the scoped ZYGP name and source description against current NU Registrar and CPS pages on 2026-11-19; on 2026-11-20 the applicant-facing reason and next step were rephrased without changing source facts, scope or publication status. No current intake, entry threshold, tuition or funding claim was added. Unchanged records remain covered by the original review. On 2026-12-01 Claude rechecked date facts against current NU pages: the 2027-2028 undergraduate IELTS/TOEFL deadline (June 1, 2027, 2 pm Astana time) replaced its TBA value; two central 2026-2027 master's announcements were added as sources for the MSBM, MPH and MD past-cycle dates they confirm; the joint SOAS programme start now follows the NU page (September 2027); mid-year, micro-credential, DBA and SOAS date wording was confirmed unchanged. Publication and review statuses were not changed. On 2026-12-01, the NU School of Medicine Admissions and Education page was reviewed for Bachelor in Nursing: its tuition table publishes USD 6,000 per academic year without specifying an academic year. On 2026-12-08 Codex checked the Biomedical Sciences PhD catalogue and current NU admissions pages and rechecked the joint SOAS programme. The 2027–2028 NU announcement links to central requirements that publish a master’s GPA of 2.75 for School of Medicine PhD applicants. The $23,500 historical fee and previous School of Medicine requirements remain traceable; the current tuition and deadlines have not been confirmed. The earlier SOAS deadline is kept as historical evidence only. Base independent acceptance and unchanged coverage remain in effect.",
   "runtime_scope_resolutions": [
     "Financial-support NUET/qualification checks apply only to the support application, not ordinary undergraduate admission.",
     "Source level labels resolve to actual option levels while original labels/scopes remain in provenance.",

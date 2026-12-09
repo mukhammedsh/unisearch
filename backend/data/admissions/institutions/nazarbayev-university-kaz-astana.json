@@ -3,7 +3,7 @@
   "id":"nazarbayev-university-kaz-astana",
   "official_name":"Nazarbayev University",
   "attributes":{
-   "data_acceptance":{"status":"accepted","reviewed_at":"2026-12-01","review_owner":"B (base acceptance); Codex (scoped ZYGP source review 2026-11-19; applicant-copy review 2026-11-20); Claude (scoped date recheck 2026-12-01)","catalog_sha256":"03bb5514dce8f9dad9f3fbb25c9fb4b7e846a86d82b73081522d15f9899f502d","coverage":{"assigned_options":93,"additional_offerings":3,"source_records":165,"source_backed_unknowns":29},"review":"B independently reviewed the base catalog on 2026-10-26. Codex rechecked the scoped ZYGP name and source description against current NU Registrar and CPS pages on 2026-11-19; on 2026-11-20 the applicant-facing reason and next step were rephrased without changing source facts, scope or publication status. No current intake, entry threshold, tuition or funding claim was added. Unchanged records remain covered by the original review. On 2026-12-01 Claude rechecked date facts against current NU pages: the 2027-2028 undergraduate IELTS/TOEFL deadline (June 1, 2027, 2 pm Astana time) replaced its TBA value; two central 2026-2027 master's announcements were added as sources for the MSBM, MPH and MD past-cycle dates they confirm; the joint SOAS programme start now follows the NU page (September 2027); mid-year, micro-credential, DBA and SOAS date wording was confirmed unchanged. Publication and review statuses were not changed. On 2026-12-01, the NU School of Medicine Admissions and Education page was reviewed for Bachelor in Nursing: its tuition table publishes USD 6,000 per academic year without specifying an academic year.","runtime_scope_resolutions":["Financial-support NUET/qualification checks apply only to the support application, not ordinary undergraduate admission.","Source level labels resolve to actual option levels while original labels/scopes remain in provenance.","Residency unconditional and UMC-conditional contexts share one official application family.","Scheduled December policy review is a future refresh, not an activation prerequisite.","All A/B publication gaps are bounded to their reviewed program/route/level IDs; original text remains in provenance.","Mid-year entry is an institution-wide undergraduate context with no invented program eligibility; its older cycle remains available as dated history.","Transfer, progression, joint BBA and NDS interpretations are reachable from their original source facts."],"publication_limitations":["ZYGP (formerly NUZYP) and NDS current recruitment remains unconfirmed.","Yearless or past fees and TBA/conflicting dates remain reference evidence.","Prior-degree equivalence, waivers, licensing and funding decisions remain manual."],"scope_corrections_reviewed_at":"2026-10-26"}
+   "data_acceptance":{"status":"accepted","reviewed_at":"2026-12-08","review_owner":"B (base acceptance); Codex (scoped ZYGP source review 2026-11-19; applicant-copy review 2026-11-20); Claude (scoped date recheck 2026-12-01); Codex (scoped admissions source recheck 2026-12-08)","catalog_sha256":"6d8691e4db489b4c472da15c0d086393766488492c5fd8a63f34781c18c1c241","coverage":{"assigned_options":93,"additional_offerings":3,"source_records":166,"source_backed_unknowns":29},"review":"B independently reviewed the base catalog on 2026-10-26. Codex rechecked the scoped ZYGP name and source description against current NU Registrar and CPS pages on 2026-11-19; on 2026-11-20 the applicant-facing reason and next step were rephrased without changing source facts, scope or publication status. No current intake, entry threshold, tuition or funding claim was added. Unchanged records remain covered by the original review. On 2026-12-01 Claude rechecked date facts against current NU pages: the 2027-2028 undergraduate IELTS/TOEFL deadline (June 1, 2027, 2 pm Astana time) replaced its TBA value; two central 2026-2027 master's announcements were added as sources for the MSBM, MPH and MD past-cycle dates they confirm; the joint SOAS programme start now follows the NU page (September 2027); mid-year, micro-credential, DBA and SOAS date wording was confirmed unchanged. Publication and review statuses were not changed. On 2026-12-01, the NU School of Medicine Admissions and Education page was reviewed for Bachelor in Nursing: its tuition table publishes USD 6,000 per academic year without specifying an academic year. On 2026-12-08 Codex checked the Biomedical Sciences PhD catalogue and current NU admissions pages and rechecked the joint SOAS programme. The 2027–2028 NU announcement links to central requirements that publish a master’s GPA of 2.75 for School of Medicine PhD applicants. The $23,500 historical fee and previous School of Medicine requirements remain traceable; the current tuition and deadlines have not been confirmed. The earlier SOAS deadline is kept as historical evidence only. Base independent acceptance and unchanged coverage remain in effect.","runtime_scope_resolutions":["Financial-support NUET/qualification checks apply only to the support application, not ordinary undergraduate admission.","Source level labels resolve to actual option levels while original labels/scopes remain in provenance.","Residency unconditional and UMC-conditional contexts share one official application family.","Scheduled December policy review is a future refresh, not an activation prerequisite.","All A/B publication gaps are bounded to their reviewed program/route/level IDs; original text remains in provenance.","Mid-year entry is an institution-wide undergraduate context with no invented program eligibility; its older cycle remains available as dated history.","Transfer, progression, joint BBA and NDS interpretations are reachable from their original source facts."],"publication_limitations":["ZYGP (formerly NUZYP) and NDS current recruitment remains unconfirmed.","Yearless or past fees and TBA/conflicting dates remain reference evidence.","Prior-degree equivalence, waivers, licensing and funding decisions remain manual."],"scope_corrections_reviewed_at":"2026-10-26"}
   }
  },
  "snapshot":{
@@ -41,11 +41,11 @@
   },
   {
    "path":"backend/data/drafts/nazarbayev-university-kaz-astana/research-catalog.json",
-   "sha256":"03bb5514dce8f9dad9f3fbb25c9fb4b7e846a86d82b73081522d15f9899f502d"
+   "sha256":"6d8691e4db489b4c472da15c0d086393766488492c5fd8a63f34781c18c1c241"
   },
   {
    "path":"backend/data/drafts/nazarbayev-university-kaz-astana/packet-b/data-acceptance.json",
-   "sha256":"af6c6d8481555c0f9aea2315f7470357840931f24eca15ae00af7009ab0c373e"
+   "sha256":"6ed7686debb5604b88b599d5ffb9d5cf9e1849ca8cddf0d9710fdcd08b0a2bff"
   }
  ],
  "sources":[
@@ -8775,21 +8775,21 @@
    "topic":"eligibility",
    "topics":[],
    "scope":{"option_ids":["nu-b-study-ph-d-in-biomedical-sciences"],"route_ids":["nu-b-route-ph-d-in-biomedical-sciences"],"levels":["doctoral"],"applicant_categories":[],"cycle":null,"fee_status":[],"additional_dimensions":{}},
-   "value":{"qualification":"Bachelor and master or MD/equivalent; final-year master transcript accepted for consideration","gpa":{"regular_own_page":3.0,"financial_aid_own_page":2.75,"central_regular_table":2.75,"scale":4,"scope":"master degree","assessment":"The NU admissions office lists a master’s CGPA of 2.75/4.00 on both the regular and financial-support pages. The earlier School of Medicine page listed 3.00/4.00 for regular admission. Confirm the applicable regular minimum in the application portal."},"english":{"IELTS":6.5,"each_section":6,"TOEFL":"ETS equivalent; Home Edition/PDT and IELTS Online/Indicator excluded where stated","waiver":"NU lists prior study in a country where English is the language of official communication and academic instruction, or a degree officially taught in English. The university decides whether the exemption applies."},"GRE":"optional; no numerical minimum","purpose_word_limit":500,"references":{"number":2,"age":"within12 months","referee_condition":null},"research_proposal":"The regular admissions table requests a written project proposal. The financial-support checklist asks for a statement of purpose of up to 500 words.","program_addition":"Three preferred PhD projects optional"},
+   "value":{"qualification":"Bachelor and master or MD/equivalent; final-year master transcript accepted for consideration","gpa":{"minimum":2.75,"scale":4,"scope":"master degree","assessment":"NU publishes a minimum master’s CGPA of 2.75 out of 4.00 for the 2027–2028 intake."},"english":{"IELTS":6.5,"each_section":6,"TOEFL":"ETS equivalent; Home Edition/PDT and IELTS Online/Indicator excluded where stated","waiver":"NU lists prior study in a country where English is the language of official communication and academic instruction, or a degree officially taught in English. The university decides whether the exemption applies."},"GRE":"optional; no numerical minimum","purpose_word_limit":500,"references":{"number":2,"age":"within12 months","referee_condition":null},"research_proposal":"The regular admissions table requests a written project proposal. The financial-support checklist asks for a statement of purpose of up to 500 words.","program_addition":"Three preferred PhD projects optional"},
    "conditions":["SOM aid checklist requests laboratory-work experience evidence for Biomedical Sciences; it explicitly makes this optional for Global Health."],
    "conditions_and_exceptions":null,
    "exceptions":null,
    "source_ids":["nu-b-src-doctoral-regular","nu-b-src-doctoral-aid"],
-   "publication_status":"published_with_source_scope_conflict",
-   "review_status":"verified_source_conflict",
+   "publication_status":"published",
+   "review_status":"verified",
    "checked_at":"2026-12-08",
    "content_reviewed_at":null,
    "period":null,
    "related_fact_ids":[],
    "provenance":{"packet_id":"b","evidence_file":"packet-b/research.json","original_id":"nu-b-phd-in-biomedical-sciences-entry"},
-   "attributes":{},
+   "attributes":{"historical_gpa_evidence":{"regular_minimum":3.0,"scale":4,"intake":"2026–2027","url":"https://www.nusom.nu.edu.kz/phd-in-biomedical-sciences"}},
    "index_attributes":{"owner_packet":"b"},
-   "normalized_status":{"publication":"conflicting","review":"conflicting"}
+   "normalized_status":{"publication":"published","review":"verified"}
   },
   {
    "id":"nu-b-phd-in-biomedical-sciences-application",
@@ -11921,9 +11921,9 @@
   },
   {
    "id":"nu-b-gap-som-phd-regular-gpa",
-   "reason":"NU publishes 2.75/4.00 in the central regular and financial-support tables. Earlier programme pages showed 3.00/4.00 for regular admission and 2.75/4.00 for financial support. Check the applicable regular minimum separately for each programme.",
-   "official_next_step":"Confirm the regular minimum with the programme admissions office or in the NU application portal.",
-   "scope":{"option_ids":["nu-b-study-ph-d-in-global-health","nu-b-study-ph-d-in-biomedical-sciences"],"route_ids":[],"levels":["doctoral"],"applicant_categories":[],"cycle":null,"fee_status":[],"additional_dimensions":{"programs":["PhD Biomedical Sciences","PhD Global Health"],"application_category":"regular"}},
+   "reason":"For Global Health, the School of Medicine page and the central regular admissions table give different master’s GPA thresholds. The programme’s financial-support table gives 2.75/4.00.",
+   "official_next_step":"Confirm the regular Global Health minimum with the programme admissions office or in the NU application portal.",
+   "scope":{"option_ids":["nu-b-study-ph-d-in-global-health","nu-b-study-ph-d-in-biomedical-sciences"],"route_ids":[],"levels":["doctoral"],"applicant_categories":[],"cycle":null,"fee_status":[],"additional_dimensions":{"programs":["PhD Global Health"],"application_category":"regular"}},
    "source_ids":["nu-b-src-ph-d-in-global-health","nu-b-src-doctoral-regular","nu-b-src-doctoral-aid"],
    "publication_status":"conflicting",
    "review_status":"verified_source_conflict",

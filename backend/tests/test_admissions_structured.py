@@ -299,8 +299,9 @@ class PriceRecordContextTests(unittest.TestCase):
         self.assertIn("https://nu.edu.kz/admissions/how-to-apply/doctoral_programs/regular-admissions-phd/", sources)
         self.assertNotIn("https://nusom.nu.edu.kz/phd-in-biomedical-sciences", sources)
         minimum = next(record for record in records(NU) if record.fact_id == "nu-b-phd-in-biomedical-sciences-entry")
-        self.assertEqual("manual_minimum", minimum.checks[0].kind)
-        self.assertTrue(any("2.75/4.00" in note and "3.00/4.00" in note for note in minimum.remaining_conditions))
+        gpa = minimum.checks[0]
+        self.assertEqual(("manual_minimum", 2.75, 4), (gpa.kind, gpa.minimum, gpa.scale))
+        self.assertIn("The GPA minimum applies to a master’s degree.", minimum.remaining_conditions)
 
     def test_executive_mba_price_is_one_whole_programme_fee_for_every_fee_status(self):
         for fee in ("unknown", "self_reported_home_domestic", "self_reported_international_overseas"):

@@ -19,7 +19,7 @@
   },
   {
    "path":"backend/data/drafts/imperial-college-london-uk/catalog.json",
-   "sha256":"88fbf3f96e429d6c3fdc1df89a81172441b640b68f82d9b70d2508bf8acbd6c6"
+   "sha256":"23b5e1dc07706092ceee8612266d60e27c0739d769fbece001eb4b3abc6de75a"
   },
   {
    "path":"backend/data/drafts/imperial-college-london-uk/course-qualification-panels.json",
@@ -35,7 +35,7 @@
   },
   {
    "path":"backend/data/drafts/imperial-college-london-uk/medicine-business-evidence.json",
-   "sha256":"042e6c193e53994cdd44ead91ad775af43179ada605a848c75b26a02fa1f4138"
+   "sha256":"f37e7a7fc3a6e1cad4f1123ea04e5a5994eaeb58399432d96fe7413779095daf"
   },
   {
    "path":"backend/data/drafts/imperial-college-london-uk/programme-overviews-evidence.json",
@@ -51,7 +51,7 @@
   },
   {
    "path":"backend/data/drafts/imperial-college-london-uk/sources.json",
-   "sha256":"a365fd62664fef950d33a9b85b5d0bad9e29079fa146b5e766205b1d66ffc532"
+   "sha256":"1d2120b297c1c1c5bf018f6a0f5fc6b800a707986233f6197bcfadf78375be45"
   }
  ],
  "sources":[
@@ -2734,7 +2734,7 @@
    "url":"https://cumbriamed.ac.uk/study/",
    "title":"Medicine – Graduate Entry (MBBS 4YFT) | The Pears Cumbria School of Medicine",
    "checked_at":"2026-10-01",
-   "attributes":{"access_status":"official_partner_school_admissions_page_reviewed","review_note":"Official Imperial–University of Cumbria programme page reviewed for 2026 historical UCAT/GAMSAT thresholds, 2027 application route, home-fee eligibility, entry criteria, curriculum, placements and careers.","institution_relationship":"Imperial and University of Cumbria joint medical school","relationship_source_ids":["imperial_page_medicine_graduate_entry"],"evidence_records":[{"id":"imperial_pcsm_admissions_2026_thresholds","url":"https://cumbriamed.ac.uk/study/","title":"Medicine – Graduate Entry (MBBS 4YFT) | The Pears Cumbria School of Medicine","checked_at":"2026-10-01","access_status":"official_partner_school_admissions_page_reviewed","review_note":"Official Imperial–University of Cumbria programme page reviewed for 2026 historical UCAT/GAMSAT thresholds, 2027 application route, home-fee eligibility, entry criteria, curriculum, placements and careers.","institution_relationship":"Imperial and University of Cumbria joint medical school","relationship_source_ids":["imperial_page_medicine_graduate_entry"]}]}
+   "attributes":{"access_status":"official_partner_school_admissions_page_reviewed","review_note":"Official Imperial–University of Cumbria programme page reviewed for 2026 historical UCAT/GAMSAT thresholds, 2027 application route, home-fee eligibility, entry criteria, curriculum, placements and careers.","institution_relationship":"Imperial and University of Cumbria joint medical school","relationship_source_ids":["imperial_page_medicine_graduate_entry"],"evidence_records":[{"id":"imperial_pcsm_admissions_2026_thresholds","url":"https://cumbriamed.ac.uk/study/","title":"Medicine – Graduate Entry (MBBS 4YFT) | The Pears Cumbria School of Medicine","checked_at":"2026-10-01","access_status":"official_partner_school_admissions_page_reviewed","review_note":"Official Imperial–University of Cumbria programme page reviewed for 2026 historical UCAT/GAMSAT thresholds, 2027 application route, home-fee eligibility, entry criteria, curriculum, placements and careers.","institution_relationship":"Imperial and University of Cumbria joint medical school","relationship_source_ids":["imperial_page_medicine_graduate_entry"]}],"historical_thresholds":{"entry_year":2026,"UCAT":{"home":1960,"contextual":1910},"GAMSAT":{"home":59,"contextual":53}}}
   },
   {
    "id":"imperial-ug-tuition-fees-page",
@@ -32524,11 +32524,11 @@
    "topic":"application_and_selection",
    "topics":[],
    "scope":{"option_ids":["imperial-option-medicine-graduate-entry"],"route_ids":[],"levels":["undergraduate"],"applicant_categories":["Home fee status applicants only"],"cycle":"2027 entry","fee_status":[],"additional_dimensions":{"original_scope_note":"","course_name":"Medicine (Graduate Entry) (MBBS 4YFT)"}},
-   "value":{"application_target":"UCAS A102; institution code I50","deadline":"15 October 2026, 18:00 UK time","eligible_fee_status":"Home fee status only","minimum":"2:1 or above in Biosciences or Allied Healthcare degree; degree list is non-exhaustive","test_alternatives":["GAMSAT within 2 years before UCAS submission","UCAT in the same year as UCAS submission"],"test_threshold":"A minimum threshold applies for 2027 entry; the official partner-school page currently gives 2026 applied thresholds only. 2026 Home: UCAT total 1960 or GAMSAT total 59; contextual: UCAT total 1910 or GAMSAT total 53. The 2026 UCAT scale maximum is 2700 after abstract reasoning removal; do not transfer historic scores to 2027.","English":"Higher English level; accepted qualification, exemption, or Imperial Pre-Sessional English Programme.","condition":"Correct test sitting must be supplied by required date; eligible contextual candidates may use a lower contextual score.","selection":"Applicants who meet the academic requirement are ranked for shortlisting by admissions-test score and invited to multiple mini interviews (MMIs). The UCAS application/personal statement may inform interview discussion and suitability."},
+   "value":{"application_target":"UCAS A102; institution code I50","deadline":"15 October 2026, 18:00 UK time","eligible_fee_status":"Home fee status only","minimum":"2:1 or above in Biosciences or Allied Healthcare degree; degree list is non-exhaustive","test_alternatives":["GAMSAT within 2 years before UCAS submission","UCAT in the same year as UCAS submission"],"test_threshold":"Imperial requires a qualifying score in either UCAT or GAMSAT for 2027 entry. Its course page does not publish a numerical cutoff for this intake.","English":"Higher English level; accepted qualification, exemption, or Imperial Pre-Sessional English Programme.","condition":"Correct test sitting must be supplied by required date; eligible contextual candidates may use a lower contextual score.","selection":"Applicants who meet the academic requirement are ranked for shortlisting by admissions-test score and invited to multiple mini interviews (MMIs). The UCAS application/personal statement may inform interview discussion and suitability."},
    "conditions":[],
    "conditions_and_exceptions":null,
    "exceptions":null,
-   "source_ids":["imperial_page_medicine_graduate_entry","imperial_ug_deadlines","imperial_ucas_application","imperial_english_rules","imperial_pcsm_admissions_2026_thresholds"],
+   "source_ids":["imperial_page_medicine_graduate_entry","imperial_ug_deadlines","imperial_ucas_application","imperial_english_rules"],
    "publication_status":"published",
    "review_status":"verified",
    "checked_at":"2026-10-01",
@@ -34922,7 +34922,7 @@
    "conditions":["Values summarize the individual course page; common Imperial tables are conditionally linked by fact ID and must still be evaluated for the applicant category and fee status.","The course page is not a determination of international equivalency; where the official mapping or offer condition depends on an individual credential, use the cited Imperial admissions route."],
    "conditions_and_exceptions":null,
    "exceptions":null,
-   "source_ids":["imperial_page_medicine_graduate_entry","imperial_pcsm_admissions_2026_thresholds"],
+   "source_ids":["imperial_page_medicine_graduate_entry"],
    "publication_status":"published",
    "review_status":"verified_course_page_sections",
    "checked_at":"2026-10-01",

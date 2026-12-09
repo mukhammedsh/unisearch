@@ -208,7 +208,7 @@ class UniversityCoverageTests(unittest.TestCase):
         self.assertEqual(budget["scope"]["route_ids"], ["mit-first-year", "mit-transfer"])
         self.assertEqual(budget["scope"]["option_ids"], [])
         self.assertEqual(budget["value"]["tuition"], 66720)
-        self.assertIn("https://sfs.mit.edu/cost-of-attendance-class-of-2030/", self.source_urls(first_year, budget).values())
+        self.assertIn("https://sfs.mit.edu/undergraduate-students/the-cost-of-attendance/coa/", self.source_urls(first_year, budget).values())
         self.assertEqual(admissions_catalog.resolve_context("mit-usa-cambridge")["facts"], [])
 
     def test_oxford_draft_data_is_not_exposed_as_reviewed_admissions(self):
