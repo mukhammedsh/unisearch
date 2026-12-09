@@ -143,7 +143,6 @@ backend/app/
     ├── universities.py           # Catalog loading, filtering, search, and sorting orchestrator
     ├── university_costs.py       # University cost quotes, financial aid, acceptance rate, and size bands
     ├── university_coverage.py    # Program-scoped catalog coverage summaries
-    ├── university_level_coverage.py # Level-scoped catalog coverage helpers
     ├── university_localization.py # Localized names, translation packs, and multilingual search aliases
     ├── university_majors.py      # Canonical major taxonomy and phrase matching
     ├── university_projection.py  # Schema normalization, public source URL sanitization, card and map projections

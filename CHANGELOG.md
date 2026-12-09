@@ -6,6 +6,7 @@ All notable changes to UniSearch are documented here.
 
 ### Removed
 - UniFit results no longer include a price range for universities without a reviewed admissions catalog. That reference price never affected ranking or budget fit.
+- University detail responses and static snapshots for universities without a reviewed admissions catalog no longer include the unused study-level coverage summary; program-level coverage is unchanged.
 
 ### Fixed
 - Changing currency preferences now refreshes displayed prices once per change.

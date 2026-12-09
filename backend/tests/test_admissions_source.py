@@ -13,7 +13,7 @@ from app.services import (
     university_projection,
 )
 from app.services.study_levels import catalog_level, legacy_level, same_level
-from app.services.university_coverage import build_coverage_by_level, build_coverage_by_program
+from app.services.university_coverage import build_coverage_by_program
 
 MIT = "mit-usa-cambridge"
 OXFORD = "university-of-oxford-uk-oxford"
@@ -92,11 +92,10 @@ class AdmissionsSourceTests(unittest.TestCase):
         card = {"finance": {}, "aid_any": False}
         source.filter_card_finance(card)
         self.assertEqual({"finance": {}, "aid_any": False}, card)
-        self.assertEqual({
-            "coverage_by_level": build_coverage_by_level(row),
-            "coverage_by_program": build_coverage_by_program(row),
-        }, source.detail_coverage())
-        self.assertTrue(source.detail_coverage()["coverage_by_program"])
+        coverage = source.detail_coverage()
+        self.assertEqual({"coverage_by_program": build_coverage_by_program(row)}, coverage)
+        self.assertNotIn("coverage_by_level", coverage)
+        self.assertTrue(coverage["coverage_by_program"])
 
     def test_consumers_do_not_import_the_reviewed_catalog(self) -> None:
         for module in (ml_scoring, scoring_requirements, university_projection):

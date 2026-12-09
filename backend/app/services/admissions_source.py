@@ -31,7 +31,7 @@ from app.services import (
 from app.services.finance_modes import normalize_study_mode
 from app.services.legacy_admissions_evidence import normalize_legacy_public_fields
 from app.services.university_costs import _get_list
-from app.services.university_coverage import build_coverage_by_level, build_coverage_by_program
+from app.services.university_coverage import build_coverage_by_program
 from app.services.university_localization import uniq_non_empty
 from app.services.university_tracks import (
     _canonical_major,
@@ -249,7 +249,6 @@ class LegacySource:
 
     def detail_coverage(self) -> dict[str, Any]:
         return {
-            "coverage_by_level": build_coverage_by_level(self.university),
             "coverage_by_program": build_coverage_by_program(self.university),
         }
 
