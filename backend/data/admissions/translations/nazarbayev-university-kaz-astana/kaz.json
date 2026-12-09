@@ -3773,6 +3773,7 @@
   "nu-b-src-phd-ba-cost":{"text":"Іскерлік әкімшілендіру PhD / оқу ақысы мен жарналар","source_sha256":"aaca113bbb02f71eff28319d01e3bf7875d39ec0fc42237fc1620d41a99cb8b7"},
   "nu-b-src-phd-in-business-administration":{"ref":"p_34a9b6a25411","source_sha256":"4ef59234d7f1e298c0f725ce80797819ef0de8417db22074a872c53e7dd37f8f"},
   "nu-b-src-phd-in-eurasian-studies":{"ref":"p_2c0bdb577673","source_sha256":"123b3823becd7aeeccf7b08e15d21e34a073c5b14fec43fb88cf11db214236f9"},
+  "nu-b-src-phd-opening-2027-28":{"text":"2027–2028 жылдарға арналған NU PhD бағдарламаларына өтінімдер","source_sha256":"0128dcf38bcf27db12fdc44caff9e16504e2b7c0aae96ead3340c1b4a0f5bf75"},
   "nu-b-src-soas-apply":{"text":"SOAS-та магистратура мен докторантураға өтініш беру тәртібі","source_sha256":"ec0c5ab60a5a830516d0580434010b6dc38464a49fc4bef5e34d11a10058692f"},
   "nu-b-src-soas-joint":{"text":"Жаһандық мәселелер және Еуразияны зерттеу магистрі (Назарбаев университетімен бірлескен дәреже)","source_sha256":"b3a71a3b670098412d70939625f27c62621df9a5235c1bbdb8481e6a842e22f9"},
   "nu-b-study-doctor-of-business-administration#/awards/0":{"ref":"p_0a7ca2153356","source_sha256":"a9f8cd25ed5e78943278217451ad8c4542ac75898c9cd95939c5121ba2b4b781"},
