@@ -3,9 +3,8 @@
 // already decoded; the reverse handoff restores the last catalog list before the snapshot so the
 // return morph only runs when both ends of the photo are visible in the viewport.
 
-import { getLoadedUniversityVideosMap, readUniversityCoverMode } from "../pages/university/cover-video-storage.js";
+import { resolveExpectedTransitionCoverMode } from "../pages/university/cover-mode-controller.js";
 import { extractUniversityIdFromLocation } from "../routes.js";
-import { getPreferredCoverPriority } from "../settings.js";
 import {
   captureSnapshotMetrics,
   clipInsetValue,
@@ -18,8 +17,6 @@ import {
   readCoverMotionTiming,
   readMorphTargetState,
   readViewportSize,
-  resolveExpectedDetailCoverMode,
-  shouldMorphForwardCover,
 } from "./cover-transition-map.js";
 import { buildReverseCoverHandoff } from "./cover-transition-reverse.js";
 import {
@@ -271,26 +268,15 @@ export function takeCoverHandoff(url) {
   pendingSource = null;
   if (!rawSource || rawSource.href !== url.href) return null;
 
-  const universityId = extractUniversityIdFromLocation(url);
-  const videosMap = getLoadedUniversityVideosMap();
-  const hasVideos = Boolean(
-    videosMap && universityId && Array.isArray(videosMap[universityId]) && videosMap[universityId].length > 0,
-  );
-  const savedMode = universityId ? readUniversityCoverMode(universityId) : null;
-  const priority = getPreferredCoverPriority();
-
   /** @type {{ kind: "photo" | "map", element: HTMLElement, src: string, coordinates: { lat: number, lon: number } | null, fromCatalogMap?: boolean, catalogMapBridge?: NonNullable<ReturnType<typeof getCatalogMapTransitionBridge>> } | null} */
   let source = null;
 
+  const expectedMode = resolveExpectedTransitionCoverMode({
+    universityId: extractUniversityIdFromLocation(url),
+    hasPhoto: rawSource.kind === "catalog-map-choice" ? rawSource.hasPhoto : rawSource.kind === "photo",
+    hasCoordinates: rawSource.kind === "map" || rawSource.hasCoordinates,
+  });
   if (rawSource.kind === "catalog-map-choice") {
-    const expectedMode = resolveExpectedDetailCoverMode({
-      hasPhoto: rawSource.hasPhoto,
-      hasCoordinates: rawSource.hasCoordinates,
-      savedMode,
-      priority,
-      hasVideos,
-      videosLoaded: videosMap !== null,
-    });
     if (expectedMode === "photo") {
       if (rawSource.photoElement && rawSource.photoElement.isConnected && isVisibleInViewport(rawSource.photoElement)) {
         source = {
@@ -314,17 +300,7 @@ export function takeCoverHandoff(url) {
     }
     if (!source) return null;
   } else {
-    if (!rawSource.element.isConnected) return null;
-    if (!shouldMorphForwardCover({
-      cardKind: rawSource.kind,
-      savedMode,
-      priority,
-      hasCoordinates: rawSource.hasCoordinates,
-      hasVideos,
-      videosLoaded: videosMap !== null,
-    })) {
-      return null;
-    }
+    if (!rawSource.element.isConnected || expectedMode !== rawSource.kind) return null;
     source = {
       kind: rawSource.kind,
       element: rawSource.element,

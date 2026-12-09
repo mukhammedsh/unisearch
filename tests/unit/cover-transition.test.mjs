@@ -34,9 +34,8 @@ const {
   getCatalogMapTransitionBridge,
   mountPhotoCoverMorph,
   registerCatalogMapTransitionBridge,
-  resolveExpectedDetailCoverMode,
-  shouldMorphForwardCover,
 } = await import("../../frontend/javascript/components/cover-transition-map.js");
+const { resolveExpectedDetailCoverMode, shouldMorphForwardCover } = await import("../../frontend/javascript/utils/cover-mode.js");
 const {
   mountMapPopupStandIn,
   queueReverseMapTransitionRestore,

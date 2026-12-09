@@ -3,7 +3,6 @@
 
 import { loadStaticSnapshotManifest, staticSnapshotAssetUrl } from "../../utils/static-snapshot.js";
 import { buildApiUrl } from "../shared/urls.js";
-import { setLoadedUniversityVideosMap } from "./cover-video-storage.js";
 
 /**
  * @typedef {{
@@ -31,6 +30,13 @@ const UI_TO_ISO_MAP = {
 
 /** @type {Promise<Record<string, NormalizedUniversityVideo[]> | null> | null} */
 let videosPromise = null;
+/** @type {Record<string, NormalizedUniversityVideo[]> | null} */
+let loadedVideosMap = null;
+
+/** Returns the manifest if already loaded, without starting a fetch. */
+export function getLoadedUniversityVideosMap() {
+  return loadedVideosMap;
+}
 
 /**
  * Maps UniSearch UI language codes (`eng`/`rus`/`kaz`) or BCP-47 tags to ISO 639-1 codes.
@@ -177,9 +183,8 @@ export function loadUniversityVideos() {
         return response.json();
       })
       .then((payload) => {
-        const normalized = normalizeUniversityVideosMap(payload);
-        setLoadedUniversityVideosMap(normalized);
-        return normalized;
+        loadedVideosMap = normalizeUniversityVideosMap(payload);
+        return loadedVideosMap;
       })
       .catch((error) => {
         console.warn("cover_videos_unavailable", error);

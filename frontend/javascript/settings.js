@@ -1,6 +1,7 @@
 import { CURRENCY_OPTIONS } from "./data/currency-options.js";
 import { COUNTRY_CURRENCY, TIME_ZONE_COUNTRY } from "./data/region-currency.js";
 import { APP_EVENTS, emitAppEvent } from "./utils/app-events.js";
+import { DEFAULT_COVER_PRIORITY, normalizeCoverPriority } from "./utils/cover-mode.js";
 import { safeLocalStorage } from "./utils/safe-storage.js";
 
 export const SETTINGS_CACHE_KEY = "unisearch_settings_cache_v1";
@@ -24,7 +25,6 @@ export const ACCESSIBILITY_SETTING_KEYS = [
   SETTING_MORE_CONTRAST,
   SETTING_UNDERLINE_LINKS,
 ];
-const DEFAULT_COVER_PRIORITY = Object.freeze(["photo", "map", "video"]);
 
 export const SETTINGS_DEFINITIONS = [
   {
@@ -106,23 +106,7 @@ const SETTINGS_DEFINITIONS_MAP = new Map(SETTINGS_DEFINITIONS.map((d) => [d.key,
 
 function normalizeSettingValue(definition, value) {
   if (definition?.type === "bool") return value === true;
-  if (definition?.type === "order") {
-    const allowed = Array.isArray(definition.items) ? definition.items : [];
-    const allowedSet = new Set(allowed);
-    const input = Array.isArray(value) ? value : (typeof value === "string" && value.trim() ? [value] : []);
-    const out = [];
-    const seen = new Set();
-    for (const raw of input) {
-      const key = String(raw ?? "").trim();
-      if (!allowedSet.has(key) || seen.has(key)) continue;
-      seen.add(key);
-      out.push(key);
-    }
-    for (const fallback of allowed) {
-      if (!seen.has(fallback)) out.push(fallback);
-    }
-    return out;
-  }
+  if (definition?.type === "order") return normalizeCoverPriority(value);
   if (definition?.type === "select") {
     const val = String(value ?? "").trim();
     if (Array.isArray(definition.options)) {
@@ -255,8 +239,7 @@ export function shouldOpenUniversitiesInNewTab() {
 }
 
 export function getPreferredCoverPriority() {
-  const val = getSettingValue(SETTING_PREFERRED_COVER);
-  return Array.isArray(val) && val.length ? [...val] : [...DEFAULT_COVER_PRIORITY];
+  return getSettingValue(SETTING_PREFERRED_COVER);
 }
 
 export function getPreferredCoverSetting() {

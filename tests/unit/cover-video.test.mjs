@@ -38,12 +38,13 @@ const {
   readUniversityVideoState,
   readVideoProgress,
   recordScopedVideoSelection,
-  resolveInitialCoverMode,
   resolveRememberedVideoIndex,
   writeUniversityCoverMode,
   writeUniversityVideoState,
   writeVideoProgress,
 } = await import("../../frontend/javascript/pages/university/cover-video-storage.js");
+
+const { resolveCoverMode } = await import("../../frontend/javascript/utils/cover-mode.js");
 
 test("YouTube message bridge rejects empty and untrusted origins", () => {
   const previousAddEventListener = global.window.addEventListener;
@@ -473,29 +474,29 @@ test("storage helpers persist per-university cover mode, video state, and timeco
   }
 });
 
-test("resolveInitialCoverMode applies per-university override, priority order, and availability fallbacks", () => {
+test("resolveCoverMode applies per-university override, priority order, and availability fallbacks", () => {
   assert.equal(
-    resolveInitialCoverMode({ savedMode: null, priority: ["video", "photo", "map"], coverAvailable: true, hasCoordinates: true, hasVideos: true }),
+    resolveCoverMode({ savedMode: null, priority: ["video", "photo", "map"], coverAvailable: true, hasCoordinates: true, hasVideos: true }),
     "video",
   );
   assert.equal(
-    resolveInitialCoverMode({ savedMode: null, priority: ["video", "map", "photo"], coverAvailable: true, hasCoordinates: true, hasVideos: false }),
+    resolveCoverMode({ savedMode: null, priority: ["video", "map", "photo"], coverAvailable: true, hasCoordinates: true, hasVideos: false }),
     "map",
   );
   assert.equal(
-    resolveInitialCoverMode({ savedMode: null, priority: ["video", "photo", "map"], coverAvailable: false, hasCoordinates: true, hasVideos: false }),
+    resolveCoverMode({ savedMode: null, priority: ["video", "photo", "map"], coverAvailable: false, hasCoordinates: true, hasVideos: false }),
     "map",
   );
   assert.equal(
-    resolveInitialCoverMode({ savedMode: "photo", priority: ["video", "map", "photo"], coverAvailable: true, hasCoordinates: true, hasVideos: true }),
+    resolveCoverMode({ savedMode: "photo", priority: ["video", "map", "photo"], coverAvailable: true, hasCoordinates: true, hasVideos: true }),
     "photo",
   );
   assert.equal(
-    resolveInitialCoverMode({ savedMode: null, defaultMode: "map", coverAvailable: true, hasCoordinates: true, hasVideos: true }),
+    resolveCoverMode({ savedMode: null, defaultMode: "map", coverAvailable: true, hasCoordinates: true, hasVideos: true }),
     "map",
   );
   assert.equal(
-    resolveInitialCoverMode({ savedMode: null, priority: ["map", "photo", "video"], coverAvailable: false, hasCoordinates: false, hasVideos: false }),
+    resolveCoverMode({ savedMode: null, priority: ["map", "photo", "video"], coverAvailable: false, hasCoordinates: false, hasVideos: false }),
     "empty",
   );
 

@@ -1,10 +1,8 @@
-// The parts every cover shares: the view switch, the preferred-view setting and the lazily loaded video.
+// Shared cover switch and lazy video rendering.
 import { heroIcon } from "../../icons.js";
 import { t } from "../../i18n.js";
 import { escapeHtmlAttr } from "../../utils.js";
-import { loadUniversityVideos } from "./cover-video-data.js";
-import { resolveInitialCoverMode, writeUniversityCoverMode } from "./cover-video-storage.js";
-import { SETTING_PREFERRED_COVER, getPreferredCoverPriority } from "../../settings.js";
+import { isCoverMode } from "../../utils/cover-mode.js";
 
 const COVER_MODES = {
   photo: { icon: "photo", label: () => t("university.cover.photo", "Photo") },
@@ -34,42 +32,10 @@ export function syncModeSwitchState(modeSwitch, coverMode) {
   }
 }
 
-/** Reports a different view picked on the switch, after remembering it for this university. */
-export function bindModeSwitch(modeSwitch, { universityId, getMode, onPick, signal }) {
+export function bindModeSwitch(modeSwitch, { onPick, signal }) {
   modeSwitch?.addEventListener("click", (event) => {
-    const button = event.target.closest("[data-cover-mode]");
-    if (!button) return;
-    const nextMode = button.dataset.coverMode;
-    if (nextMode === getMode()) return;
-    writeUniversityCoverMode(universityId, nextMode);
-    onPick(nextMode);
-  }, { signal });
-}
-
-/** Calls back once when this university turns out to have videos. */
-export function whenUniversityVideos(universityId, signal, onVideos) {
-  loadUniversityVideos().then((videosMap) => {
-    if (signal.aborted || !videosMap) return;
-    const entries = videosMap[universityId];
-    if (Array.isArray(entries) && entries.length) onVideos(entries);
-  }).catch((error) => console.warn("gallery_videos_render_failed", error));
-}
-
-/** Whether videos arriving should switch the cover to them: only if the applicant has not chosen a view. */
-export function prefersVideoCover({ savedMode, coverAvailable, hasCoordinates }) {
-  return resolveInitialCoverMode({
-    savedMode, priority: getPreferredCoverPriority(), coverAvailable, hasCoordinates, hasVideos: true,
-  }) === "video";
-}
-
-export function bindPreferredCoverSettingChange({ coverAvailable, hasCoordinates, getHasVideos, getMode, setMode, signal }) {
-  window.addEventListener("settingsChanged", (event) => {
-    const key = event?.detail?.key;
-    if (key !== SETTING_PREFERRED_COVER && key !== "reset") return;
-    const nextMode = resolveInitialCoverMode({
-      savedMode: null, priority: getPreferredCoverPriority(), coverAvailable, hasCoordinates, hasVideos: getHasVideos(),
-    });
-    if (nextMode !== getMode()) setMode(nextMode);
+    const nextMode = event.target.closest("[data-cover-mode]")?.dataset.coverMode;
+    if (isCoverMode(nextMode)) onPick(nextMode);
   }, { signal });
 }
 
