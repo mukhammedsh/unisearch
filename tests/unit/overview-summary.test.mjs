@@ -8,9 +8,10 @@ global.fetch = async url => ({ ok: true, text: () => readFile(new URL(`../../fro
 const i18n = await import("../../frontend/javascript/i18n.js");
 const { setLanguage } = i18n;
 const { costFact, deadlineFact } = await import("../../frontend/javascript/pages/university/admissions-key-facts.js");
+const { firstYearSharedRoute } = await import("../../frontend/javascript/pages/university/admissions-context.js");
 const { clearAdmissionContextReadings, readAdmissionContext } = await import("../../frontend/javascript/pages/university/admissions-context-reader.js");
 const {
-  costCard, deadlineCard, firstYearSharedRoute, legacyCards, legacyCostCard, legacyNeedsItems, mountOverviewSummary, peopleItems, renderSummary, reviewedCards, summaryIntro,
+  costCard, deadlineCard, legacyCards, legacyCostCard, legacyNeedsItems, mountOverviewSummary, peopleItems, renderSummary, reviewedCards, summaryIntro,
 } = await import("../../frontend/javascript/pages/university/overview-summary.js");
 const { checklistItems } = await import("../../frontend/javascript/pages/university/admissions-checklist.js");
 await initTestI18n(i18n);

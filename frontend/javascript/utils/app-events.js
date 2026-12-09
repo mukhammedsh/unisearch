@@ -5,6 +5,7 @@ export const APP_EVENTS = Object.freeze({
   currencyChanged: "currencyChanged",
   profileUpdated: "profileUpdated",
   settingsChanged: "settingsChanged",
+  admissionContextChanged: "unisearch:admission-context",
   dataImported: "unisearch:data-imported",
   dataCleared: "unisearch:data-cleared",
   onlineReconnect: "app:online-reconnect",
