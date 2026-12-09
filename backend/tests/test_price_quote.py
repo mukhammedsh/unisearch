@@ -90,6 +90,18 @@ class PublishedRangesUsdTests(unittest.TestCase):
             self.assertIsNone(price_quote.published_ranges_usd({"currency": "ZZZ", "amounts": [1, 2]}))
 
 
+class UsdComparisonTests(unittest.TestCase):
+    def test_comparison_carries_the_range_and_each_published_price(self):
+        with patch(CONVERT, side_effect=doubled):
+            comparison = price_quote.usd_comparison({"min": 1, "max": 3, "currency": "GBP", "amounts": [1, 3]})
+        self.assertEqual({"range": [2.0, 6.0], "published": [[2.0, 2.0], [6.0, 6.0]]}, comparison)
+
+    def test_comparison_of_a_non_annual_or_missing_quote_has_nothing_to_compare(self):
+        whole_program = {"min": 14000, "max": 14000, "currency": "USD", "annual_comparable": False}
+        self.assertEqual({"range": None, "published": None}, price_quote.usd_comparison(whole_program))
+        self.assertIsNone(price_quote.usd_comparison(None))
+
+
 class BudgetFitTests(unittest.TestCase):
     def test_no_budget_is_not_set_even_with_a_price(self):
         for budget in (None, 0, -5, float("nan")):

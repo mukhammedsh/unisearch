@@ -95,6 +95,21 @@ def published_ranges_usd(quote: object) -> list[UsdRange] | None:
     return [bound for bound in ranges if bound is not None]
 
 
+def usd_comparison(quote: object) -> dict[str, list[float] | list[list[float]] | None] | None:
+    """The quote's US-dollar range and separately published prices, for a client that compares them itself.
+
+    The static catalog snapshot carries this so its price filter compares numbers instead of converting currencies.
+    """
+    if not isinstance(quote, dict):
+        return None
+    bounds = usd_range(quote)
+    published = published_ranges_usd(quote)
+    return {
+        "range": list(bounds) if bounds else None,
+        "published": [list(bound) for bound in published] if published else None,
+    }
+
+
 def budget_fit(bounds: UsdRange | None, budget: float | None) -> tuple[BudgetStatus, float | None]:
     """How a US-dollar price range sits against an annual budget, and how far it exceeds it.
 

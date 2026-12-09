@@ -22,6 +22,7 @@ All notable changes to UniSearch are documented here.
 - Identify access challenges that return an otherwise blank success page so the source can be checked manually.
 - Retry source requests once after a network failure before flagging the source.
 - Convert and compare published prices with one set of rules, so a price that cannot be converted to US dollars stays unknown and is never read as a dollar amount.
+- While the server wakes up, the catalog's price filter and price sort use the same US-dollar prices as the server instead of converting them in the browser.
 
 ## 10.11.8 (2026-12-08) - CodeQL reliability fixes
 

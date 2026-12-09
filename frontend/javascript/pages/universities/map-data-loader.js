@@ -6,7 +6,7 @@ import {
 } from "../../utils.js";
 import { setHtml } from "../../utils/html.js";
 import { getCurrentLanguage } from "../../i18n.js";
-import { convert, getPreferredCurrency } from "../../currency.js";
+import { getPreferredCurrency } from "../../currency.js";
 import { SESSION_MAP_POINTS_CACHE_MAX } from "./api-client.js";
 import { loadStaticCatalog } from "../../utils/static-snapshot.js";
 import { profileRequiresServerCatalogCosts, queryStaticMapPoints } from "./snapshot-filter.js";
@@ -352,9 +352,7 @@ export function createMapPointsLoader(deps) {
         const staticCatalog = await loadStaticCatalog(paramsObj.lang || getCurrentLanguage() || "eng", { signal: controller.signal });
         if (staticCatalog) {
           if (isDisposed() || requestSeq !== runSeq || state.viewMode !== "map") return;
-          const staticData = queryStaticMapPoints(staticCatalog, paramsObj, rect, {
-            convertToUsd: (amount, currency) => convert(amount, currency, "USD"),
-          });
+          const staticData = queryStaticMapPoints(staticCatalog, paramsObj, rect);
           const points = filterUniqueMapItems(staticData.items, {
             onlySaved: Boolean(state.only_saved),
             onlyReviewed: Boolean(state.only_reviewed),

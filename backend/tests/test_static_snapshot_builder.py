@@ -9,7 +9,7 @@ if str(REPO_ROOT / "backend" / "scripts") not in sys.path:
     sys.path.insert(0, str(REPO_ROOT / "backend" / "scripts"))
 
 import build_static_snapshot as builder  # noqa: E402
-from app.services import admissions_catalog, universities  # noqa: E402
+from app.services import admissions_catalog, price_quote, universities  # noqa: E402
 
 
 class StaticSnapshotBuilderTests(unittest.TestCase):
@@ -19,7 +19,7 @@ class StaticSnapshotBuilderTests(unittest.TestCase):
             summary = builder.build_static_snapshot(out_dir, include_assets=False)
             manifest = json.loads((out_dir / "manifest.json").read_text(encoding="utf-8"))
 
-            self.assertEqual(manifest["schema_version"], "static-snapshot-1.0")
+            self.assertEqual(manifest["schema_version"], "static-snapshot-1.1")
             self.assertEqual(manifest["admissions_revision"], admissions_catalog.get_revision())
             self.assertEqual(set(manifest["reviewed_ids"]), admissions_catalog.institution_ids())
             self.assertFalse(manifest["assets_included"])
@@ -46,9 +46,21 @@ class StaticSnapshotBuilderTests(unittest.TestCase):
             for live_card in live_cards[:5]:
                 self.assertEqual(snapshot_cards_by_id[live_card["id"]]["card"], live_card)
 
+            # Every entry carries the server's US-dollar comparison of the prices its card shows.
+            for entry in catalog_eng["items"]:
+                costs = entry["card"].get("catalog_costs") or {}
+                for basis in ("annual_total", "tuition"):
+                    self.assertEqual(entry["usd_prices"][basis], price_quote.usd_comparison(costs.get(basis)))
+
             # Reviewed entries include per-level costs and study-options files with major_tags.
             mit_entry = snapshot_cards_by_id["mit-usa-cambridge"]
             self.assertIn("undergraduate", mit_entry["costs_by_level"])
+            undergraduate_costs = mit_entry["costs_by_level"]["undergraduate"]
+            self.assertEqual(
+                mit_entry["usd_prices_by_level"]["undergraduate"]["tuition"],
+                price_quote.usd_comparison(undergraduate_costs["tuition"]),
+            )
+            self.assertIsNotNone(mit_entry["usd_prices_by_level"]["undergraduate"]["tuition"]["range"])
             mit_options = json.loads(
                 (out_dir / "admissions" / "mit-usa-cambridge" / "study-options.json").read_text(encoding="utf-8")
             )

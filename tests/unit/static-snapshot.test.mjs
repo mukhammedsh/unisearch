@@ -30,7 +30,7 @@ afterEach(() => {
 });
 
 const SAMPLE_CATALOG = {
-  schema_version: "static-snapshot-1.0",
+  schema_version: "static-snapshot-1.1",
   lang: "eng",
   total: 3,
   items: [
@@ -51,10 +51,20 @@ const SAMPLE_CATALOG = {
         cover_available: true,
       },
       map_label: "MIT",
+      usd_prices: {
+        annual_total: { range: [92760, 92760], published: null },
+        tuition: { range: [66720, 66720], published: null },
+      },
       costs_by_level: {
         masters: {
           annual_total: { min: 98000, max: 98000, currency: "USD", annual_comparable: true },
           tuition: { min: 68000, max: 68000, currency: "USD", annual_comparable: true },
+        },
+      },
+      usd_prices_by_level: {
+        masters: {
+          annual_total: { range: [98000, 98000], published: null },
+          tuition: { range: [68000, 68000], published: null },
         },
       },
       meta: {
@@ -95,6 +105,7 @@ const SAMPLE_CATALOG = {
         cover_available: true,
       },
       map_label: "NU",
+      usd_prices: { annual_total: null, tuition: { range: [15000, 15000], published: null } },
       meta: {
         country: "kazakhstan",
         city: "astana",
@@ -133,6 +144,11 @@ const SAMPLE_CATALOG = {
         cover_available: true,
       },
       map_label: "Oxford",
+      // The builder converted these GBP quotes at 1.25 USD per GBP.
+      usd_prices: {
+        annual_total: { range: [56250, 68750], published: null },
+        tuition: { range: [43750, 56250], published: null },
+      },
       meta: {
         country: "united kingdom",
         city: "oxford",
@@ -157,8 +173,6 @@ const SAMPLE_CATALOG = {
   ],
 };
 
-const convertToUsd = (amount, currency) => (currency === "GBP" ? amount * 1.25 : amount);
-
 test("profileRequiresServerCatalogCosts keeps anonymous browsing on static snapshot", () => {
   assert.equal(profileRequiresServerCatalogCosts({}, {}), false);
   assert.equal(profileRequiresServerCatalogCosts({ budget: 30000, fundingType: "grant" }, { country: "Kazakhstan" }), false);
@@ -169,26 +183,51 @@ test("profileRequiresServerCatalogCosts keeps anonymous browsing on static snaps
 });
 
 test("queryStaticCatalog filters, searches (including layout flip), converts tuition, and sorts", () => {
-  const byCountry = queryStaticCatalog(SAMPLE_CATALOG, { country: "Kazakhstan" }, { convertToUsd });
+  const byCountry = queryStaticCatalog(SAMPLE_CATALOG, { country: "Kazakhstan" });
   assert.deepEqual(byCountry.items.map((u) => u.id), ["nu-kaz-astana"]);
 
   // Grant filter excludes explicit false (Oxford) while keeping reviewed unknown (null).
-  const grants = queryStaticCatalog(SAMPLE_CATALOG, { funding_type: "grant", sort: "rank_asc" }, { convertToUsd });
+  const grants = queryStaticCatalog(SAMPLE_CATALOG, { funding_type: "grant", sort: "rank_asc" });
   assert.deepEqual(grants.items.map((u) => u.id), ["mit-usa-cambridge", "nu-kaz-astana"]);
 
   // Keyboard layout flip: "ьше" -> "mit"
-  const flipped = queryStaticCatalog(SAMPLE_CATALOG, { q: "ьше", sort: "relevance" }, { convertToUsd });
+  const flipped = queryStaticCatalog(SAMPLE_CATALOG, { q: "ьше", sort: "relevance" });
   assert.equal(flipped.items[0].id, "mit-usa-cambridge");
 
   // Tuition filter with reviewed annual_total -> tuition partial fallback for NU ($15k) and GBP conversion for Oxford.
-  const affordable = queryStaticCatalog(SAMPLE_CATALOG, { max_tuition: "20000", cost_basis: "annual_total" }, { convertToUsd });
+  const affordable = queryStaticCatalog(SAMPLE_CATALOG, { max_tuition: "20000", cost_basis: "annual_total" });
   assert.deepEqual(affordable.items.map((u) => u.id), ["nu-kaz-astana"]);
   assert.equal(affordable.items[0].catalog_costs.tuition.filter_match, "partial");
 
   // Scoped costs_by_level applies when study_level is selected.
-  const masters = queryStaticCatalog(SAMPLE_CATALOG, { study_level: "masters", sort: "tuition_desc" }, { convertToUsd });
+  const masters = queryStaticCatalog(SAMPLE_CATALOG, { study_level: "masters", sort: "tuition_desc" });
   const mitMaster = masters.items.find((u) => u.id === "mit-usa-cambridge");
   assert.equal(mitMaster.catalog_costs.annual_total.min, 98000);
+});
+
+test("queryStaticCatalog compares the snapshot's US-dollar ranges and never converts currencies itself", () => {
+  const underFifty = queryStaticCatalog(SAMPLE_CATALOG, { max_tuition: "50000", cost_basis: "tuition", sort: "tuition_asc" });
+  assert.deepEqual(underFifty.items.map((u) => u.id), ["nu-kaz-astana", "oxford-uk"]);
+  assert.equal(underFifty.items[0].catalog_costs.tuition.filter_match, "full");
+  assert.equal(underFifty.items[1].catalog_costs.tuition.filter_match, "partial");
+
+  const oxford = SAMPLE_CATALOG.items[2];
+  const withAmounts = (published) => ({
+    ...SAMPLE_CATALOG,
+    items: [{
+      ...oxford,
+      card: { ...oxford.card, catalog_costs: { ...oxford.card.catalog_costs, tuition: { ...oxford.card.catalog_costs.tuition, amounts: [35000, 45000] } } },
+      usd_prices: { ...oxford.usd_prices, tuition: { range: [43750, 56250], published } },
+    }],
+  });
+  const listed = queryStaticCatalog(withAmounts([[43750, 43750], [56250, 56250]]), { max_tuition: "50000", cost_basis: "tuition" });
+  assert.deepEqual(listed.items.map((u) => u.id), ["oxford-uk"]);
+  assert.equal(listed.items[0].catalog_costs.tuition.filter_match, "partial");
+  // Separately listed prices the builder could not convert never match a price filter.
+  assert.deepEqual(queryStaticCatalog(withAmounts(null), { max_tuition: "50000", cost_basis: "tuition" }).items, []);
+
+  const unpriced = { ...SAMPLE_CATALOG, items: [{ ...oxford, usd_prices: undefined }] };
+  assert.deepEqual(queryStaticCatalog(unpriced, { max_tuition: "100000" }).items, []);
 });
 
 test("queryStaticMapPoints applies viewport bounds and antimeridian wrap", () => {
@@ -196,7 +235,6 @@ test("queryStaticMapPoints applies viewport bounds and antimeridian wrap", () =>
     SAMPLE_CATALOG,
     {},
     { west: -10, south: 45, east: 10, north: 60 },
-    { convertToUsd },
   );
   assert.deepEqual(europe.items.map((u) => u.id), ["oxford-uk"]);
   assert.equal(europe.items[0].map_label, "Oxford");
@@ -205,7 +243,6 @@ test("queryStaticMapPoints applies viewport bounds and antimeridian wrap", () =>
     SAMPLE_CATALOG,
     {},
     { west: 60, south: 35, east: -60, north: 60 },
-    { convertToUsd },
   );
   assert.deepEqual(wrapped.items.map((u) => u.id), ["mit-usa-cambridge", "nu-kaz-astana"]);
 });
@@ -245,7 +282,7 @@ test("fetchUniversitiesList serves static snapshot with zero backend API calls w
         ok: true,
         headers: new Headers({ "Content-Type": "application/json" }),
         async json() {
-          return { schema_version: "static-snapshot-1.0", assets_included: true, reviewed_ids: ["mit-usa-cambridge"] };
+          return { schema_version: "static-snapshot-1.1", assets_included: true, reviewed_ids: ["mit-usa-cambridge"] };
         },
       };
     }
@@ -288,7 +325,7 @@ test("loadStaticCatalog keeps the shared request alive when the first caller abo
         return payload;
       },
     });
-    if (u.endsWith("/snapshot/manifest.json")) return respond({ schema_version: "static-snapshot-1.0" });
+    if (u.endsWith("/snapshot/manifest.json")) return respond({ schema_version: "static-snapshot-1.1" });
     if (u.endsWith("/snapshot/catalog/eng.json")) {
       catalogRequests += 1;
       if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
@@ -327,7 +364,7 @@ test("getCachedStaticUniversityDetail returns resolved detail entries synchronou
       headers: new Headers({ "Content-Type": "application/json" }),
       async json() { return payload; },
     });
-    if (u.endsWith("/snapshot/manifest.json")) return respond({ schema_version: "static-snapshot-1.0" });
+    if (u.endsWith("/snapshot/manifest.json")) return respond({ schema_version: "static-snapshot-1.1" });
     if (u.endsWith("/snapshot/universities/eng/imperial-college-london-uk.json")) return respond(imperial);
     throw new Error(`Unexpected call: ${u}`);
   };

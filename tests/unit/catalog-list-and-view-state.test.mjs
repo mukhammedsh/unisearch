@@ -805,7 +805,7 @@ describe("reconcileCatalogCards and quiet background catalog refreshes", () => {
         return {
           ok: true,
           headers: { get: () => "application/json" },
-          async json() { return { schema_version: "static-snapshot-1.0", reviewed_ids: ["mit"] }; },
+          async json() { return { schema_version: "static-snapshot-1.1", reviewed_ids: ["mit"] }; },
         };
       }
       if (target.includes("snapshot/catalog/")) {
@@ -814,6 +814,7 @@ describe("reconcileCatalogCards and quiet background catalog refreshes", () => {
           headers: { get: () => "application/json" },
           async json() {
             return {
+              schema_version: "static-snapshot-1.1",
               items: [{ card: mitCard, meta: { study_levels: ["undergraduate"] } }],
             };
           },
