@@ -261,6 +261,7 @@ describe("createBudgetSliderController DOM binding & lifecycle", () => {
     let currency = "USD";
     let limits = { min: 0, max: 100000, step: 100 };
     let refetchCalls = 0;
+    let persistCalls = 0;
     const state = { min_tuition: 0, max_tuition: 100000, currency: "USD" };
     const el = {
       minSlider: createInputStub("0"),
@@ -275,11 +276,15 @@ describe("createBudgetSliderController DOM binding & lifecycle", () => {
     const controller = createBudgetSliderController({
       el,
       state,
+      catalogQuery: {
+        state,
+        commitFilterChange: () => { refetchCalls += 1; },
+        persist: () => { persistCalls += 1; },
+      },
       getCurrentCurrency: () => currency,
       setCurrentCurrency: (next) => { currency = next; },
       getCurrentLimits: () => limits,
       setCurrentLimits: (next) => { limits = next; },
-      refetch: () => { refetchCalls += 1; },
     });
 
     const ac = new AbortController();
@@ -311,6 +316,7 @@ describe("createBudgetSliderController DOM binding & lifecycle", () => {
       assert.equal(controller.handleCurrencyChanged({ detail: { currency: "EUR" } }), true);
       assert.equal(currency, "EUR");
       assert.equal(state.currency, "EUR");
+      assert.equal(persistCalls, 1);
 
       // Aborting removes all bound listeners.
       ac.abort();

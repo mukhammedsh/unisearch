@@ -1,6 +1,5 @@
 /* frontend/javascript/pages/universities/budget-slider.js */
 
-import { saveFilters } from "../../utils.js";
 import { tFormat } from "../../i18n.js";
 import {
     convert,
@@ -349,22 +348,23 @@ function createTrackPointerDownHandler({
  * @param {{
  *   el: Record<string, any>,
  *   state: Record<string, any>,
+ *   catalogQuery: ReturnType<import("./catalog-query.js").createCatalogQuery>,
  *   getCurrentCurrency: () => string,
  *   setCurrentCurrency: (currency: string) => void,
  *   getCurrentLimits: () => { min: number, max: number, step: number },
  *   setCurrentLimits: (limits: { min: number, max: number, step: number }) => void,
- *   refetch: () => void,
  * }} options
  */
 export function createBudgetSliderController({
     el,
     state,
+    catalogQuery,
     getCurrentCurrency,
     setCurrentCurrency,
     getCurrentLimits,
     setCurrentLimits,
-    refetch,
 }) {
+    const commit = catalogQuery.commitFilterChange;
     const updateLabels = () => {
         const limits = getCurrentLimits();
         const currency = getCurrentCurrency() || getPreferredCurrency();
@@ -473,7 +473,7 @@ export function createBudgetSliderController({
         fillTrack();
         updateLabels();
         syncThumbLayer();
-        refetch();
+        commit();
     };
 
     const handleCurrencyChanged = (event) => {
@@ -505,7 +505,7 @@ export function createBudgetSliderController({
         state.min_tuition = clampedMin;
         state.max_tuition = clampedMax;
         state.currency = newCurrency;
-        saveFilters(state);
+        catalogQuery.persist();
         fillTrack();
         updateLabels();
         syncThumbLayer();
@@ -517,8 +517,8 @@ export function createBudgetSliderController({
         if (el.minSlider && el.maxSlider) {
             el.minSlider.addEventListener("input", () => handleSlide("min"), listenerOpts);
             el.maxSlider.addEventListener("input", () => handleSlide("max"), listenerOpts);
-            el.minSlider.addEventListener("change", () => refetch(), listenerOpts);
-            el.maxSlider.addEventListener("change", () => refetch(), listenerOpts);
+            el.minSlider.addEventListener("change", () => commit(), listenerOpts);
+            el.maxSlider.addEventListener("change", () => commit(), listenerOpts);
             el.minSlider.addEventListener("pointerdown", () => { preferredThumb = "min"; syncThumbLayer(); }, listenerOpts);
             el.maxSlider.addEventListener("pointerdown", () => { preferredThumb = "max"; syncThumbLayer(); }, listenerOpts);
             el.minSlider.addEventListener("focus", () => { preferredThumb = "min"; syncThumbLayer(); }, listenerOpts);
@@ -536,7 +536,7 @@ export function createBudgetSliderController({
                     targetSlider.value = String(value);
                     handleSlide(activeThumb);
                 },
-                onCommit: refetch,
+                onCommit: () => commit(),
                 signal,
             });
             sliderContainer.addEventListener("pointerdown", onTrackPointerDown, listenerOpts);
